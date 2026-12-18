@@ -72,8 +72,7 @@ function forgePanel(){
  '<div class="switch"><button data-tab="shop" aria-pressed="'+(!bag)+'">Mağaza</button><button data-tab="bag" aria-pressed="'+bag+'">Envanter　'+count+'/30</button></div>'+
  '<div class="categories">'+tabs+'</div><div class="shelf">'+list+'</div>'+
  '<div class="account">'+(bag&&items.length===1?'Henüz bu türde bir parça almadın. Mağazada dene.':'Rakip +3 NP　·　Ölüm −1 NP　·　Talim 0 NP')+'</div>'+
- '<button id="acquire" '+(on||waiting!==null||(!owned&&missing)?'disabled':'')+'>'+(waiting!==null?'Bekleniyor…':text)+'</button>'+
- '<div class="account">'+(writeFailed?'Kayıt yapılamadı. Eşyalar yalnız bu oturumda.':net?'Ortak arenada savaş devam ediyor. Alımlar oturumluk.':'Savaş durdu. NP her girişte sıfırlanır, eşyaların kalır.')+'</div>';
+ '<button id="acquire" '+(on||waiting!==null||(!owned&&missing)?'disabled':'')+'>'+(waiting!==null?'Bekleniyor…':text)+'</button>';
  let parts=me.owned.filter(id=>catalog[id].tier===tier).length;
  $('legendary').innerHTML='<small>'+(whole?'SET ÖNİZLEMESİ':on?'KUŞANILDI':'PARÇA ÖNİZLEMESİ')+'　 /　'+(tier?parts+' / 6':'BAŞLANGIÇ')+'</small><h2>'+house[0]+'</h2><p>'+house[5]+'</p>'+
  (!owned?'<button id="track" '+(wish===pick?'disabled':'')+'>'+(wish===pick?'◆ Hedefin':'Hedef seç')+'</button>':'')+

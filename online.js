@@ -59,14 +59,26 @@ function inputSender(socket){
 function enterWorld(url,ticket){
  return new Promise((resolve,reject)=>{
  const socket=new WebSocket(url);
- let stop,joined=false;
+ let stop,joined=false,leaving=false;
  const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({ticket}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
+  if(leaving){
+   if(packet.saved===true){socket.onclose=null;socket.close(1000);location.reload()}
+   return
+  }
   if(!joined){
+   if(packet.progress!==1){socket.close();return}
    clearTimeout(timer);joined=true;uid=packet.id;w=packet.w;lastEvent=w.seq;me=find(uid);online=true;
    stop=inputSender(socket);
+   exitWorld=()=>{
+    if(leaving)return;
+    leaving=true;stop();
+    $('exit').textContent='…';
+    socket.send(JSON.stringify({leave:true}));
+    setTimeout(()=>{if(socket.readyState===1)$('error').textContent='Kayıt bekleniyor…'},5000)
+   };
    resolve();return
   }
   const prior=w;
@@ -87,7 +99,8 @@ function enterWorld(url,ticket){
   events()
  };
  socket.onclose=e=>{
-  clearTimeout(timer);stop?.();online=false;walkView=null;
+  clearTimeout(timer);stop?.();online=false;walkView=null;exitWorld=null;
+  if(leaving&&e.code===1000&&e.reason==='saved'){location.reload();return}
   if(!joined)reject(Error(e.code===4002?'Bu hesap zaten arenada. Önce diğer oturumu kapat.':e.code===4001?'Giriş süren doldu. Tekrar giriş yap.':e.code===1013?'Arena dolu. Biraz sonra tekrar dene.':'Arenaya ulaşılamadı. Sunucu uyanıyor olabilir. Tekrar dene.'));
   else $('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.'
  }

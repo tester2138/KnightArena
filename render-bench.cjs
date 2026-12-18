@@ -7,7 +7,8 @@ async function compareFrames(){
  document.body.append(report);
  try{
   const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-  $('nick').value='Benchmark';mute=true;$('start').click();
+  mute=true;game=world();w=game.w;me=game.add('Benchmark',0);uid=me.id;game.spawn(me,true);
+  $('menu').hidden=true;$('hud').hidden=false;startWish();skillBelt();
   W=canvas.width=overlay.width=1280;H=canvas.height=overlay.height=720;
   gl.viewport(0,0,W,H);previous=0;
   me.x=me.z=0;

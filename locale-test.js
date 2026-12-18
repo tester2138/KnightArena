@@ -11,4 +11,6 @@ for(const code of Object.keys(table)){
 const source=fs.readFileSync('dist/index.html','utf8');
 for(const [,script] of source.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script);
 assert(!/captureFrame|inspectHands|photoMode|KeyP"|KeyO'|id="photo"|bindDirector|handView\(/.test(source));
-console.log('OK 12 languages, 333 labels each, classes, RTL, controls and bundle syntax')
+assert(!/solo=1|Play solo|Leaving resets|NP and items reset on exit|Oturumluk NP|Alımlar oturumluk/.test(source));
+assert(source.includes('const net=true;')&&source.includes('packet.saved===true'));
+console.log('OK online only, 12 languages, classes, RTL, controls and bundle syntax')

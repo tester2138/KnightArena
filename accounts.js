@@ -22,7 +22,7 @@ function accountMenu(){
   $('loginTab').setAttribute('aria-pressed',!create);$('joinTab').setAttribute('aria-pressed',create);
   $('gateSubmit').textContent=create?'KARAKTERİNİ SEÇ':'ARENAYA GİR';
   $('gateHelp').textContent=create?'Her hesabın tek bir karakteri var. Sonraki adımda sınıfını seçeceksin.':'Kayıtlı karakterinle doğrudan savaşa katıl.';
-  $('mode').textContent='Ortak arena · 12 bot · Oturumluk NP ve eşyalar'
+  $('mode').textContent=''
  }
  $('loginTab').onclick=()=>mode(false);$('joinTab').onclick=()=>mode(true);
  $('backGate').onclick=()=>{if(!busy)mode(true)};

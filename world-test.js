@@ -21,7 +21,8 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
  assert(state.players.find(p=>p.id===a.id).shield>0);
  const changed=state.players.find(p=>p.id===a.id);
  assert(changed.owned.includes(6)&&changed.np<60);
- a.socket.send(JSON.stringify({leave:true}));await once(a.socket,'close');
+ a.socket.send(JSON.stringify({leave:true}));let ack;do{ack=JSON.parse((await once(a.socket,'message'))[0])}while(!ack.saved);
+ assert.equal(ack.np,changed.np);a.socket.close();await once(a.socket,'close');
  for(let i=0;i<2;i++)state=require('./wire').unpack(JSON.parse((await once(b.socket,'message'))[0]));
  assert(!state.players.some(p=>p.id===a.id));const again=await connect('A');
  const restored=again.w.players.find(p=>p.id===again.id);

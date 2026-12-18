@@ -26,7 +26,10 @@ function createWorld(origin,key,store=remoteStore()){
    if(p){
     delete inputs[p.id];w.players=w.players.filter(q=>q!==p);
     await save();active.delete(account);
-    if(socket.readyState===1)socket.close(1000,'saved')
+    if(socket.readyState===1){
+     socket.send(JSON.stringify({saved:true,np:p.np}));
+     setTimeout(()=>{if(socket.readyState===1)socket.close(1000,'saved')},3000).unref()
+    }
    }
   }
   socket.on('close',leave);

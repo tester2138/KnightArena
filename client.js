@@ -1,4 +1,5 @@
-let selected=0,game,me,w,uid,token,lastEvent=0,net=location.protocol.startsWith('http')&&(location.pathname==='/arena'||!!window.arenaSocket&&location.hostname==='knightarena.vercel.app'&&new URLSearchParams(location.search).get('solo')!=='1'),online=false;
+const net=true;
+let selected=0,game,me,w,uid,lastEvent=0,online=false,exitWorld;
 let turn=.285,turning=false;
 $('menu').addEventListener('pointerdown',e=>{
  if(e.target.closest('main,button,input,select,#scrub'))return;
@@ -11,27 +12,19 @@ $('showWings').onclick=()=>{wingsVisible=!wingsVisible;$('showWings').textConten
 let keys={},queue=[],target=0,yaw=Math.PI,pitch=.208,zoom=6.78,drag=false,fx=[],feed=[],attacks={},shaking=0,mute=false,audio,noticeEnd=0,panel="",pendingBuy=null,lastSave="",lastHud=0;
 const find=id=>w.players.find(p=>p.id===id),esc=s=>s.replace(/[&<>"']/g,"");
 kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();
-$('mode').textContent=net?'Ortak arena · 12 bot · Oturumluk NP ve eşyalar':'Tek oyuncu · 12 bot · +3 NP zafer · −1 NP ölüm · Kalıcı eşyalar';
+
 function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
-if(window.arenaSocket&&location.hostname==='knightarena.vercel.app'){
- const swap=document.createElement('a');
- swap.href=net?'/?solo=1':'/';swap.textContent=net?'Tek oyunculu oyna  ↗':'Ortak arenaya geç  ↗';
- swap.style.cssText='display:block;text-align:center;color:#e9c586;margin-top:8px;font-size:13px';
- $('mode').after(swap);
- if(net)fetch(window.arenaSocket.replace('wss:','https:'),{mode:'no-cors',cache:'no-store'}).catch(()=>{})
-}
-const signIn=net&&window.arenaSocket?accountMenu():null;
-async function api(path,body){let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('Sunucu bağlantısı kesildi. Sayfayı yenile.');return r.json()}
+if(window.arenaSocket)fetch(window.arenaSocket.replace('wss:','https:'),{mode:'no-cors',cache:'no-store'}).catch(()=>{});
+const signIn=accountMenu();
 $('start').onclick=async()=>{
- if(phone)enterWideScreen();cancelDemo();$('start').disabled=true;let name=esc($('nick').value.trim())||'Gezgin';
+ if(phone)enterWideScreen();cancelDemo();$('start').disabled=true;
  try{audio??=new AudioContext();audio.resume();tone(170,.45,.1,'sine',510)}catch{}
- if(net){
- try{if(signIn){await signIn()}else{let data=await api('/join',{name,c:selected});token=data.token;uid=data.id;w=data.w;lastEvent=w.seq;me=find(uid);online=true;poll()}}
+ try{await signIn()}
  catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
- }else{game=world();w=game.w;me=game.add(name,selected,0,loadCollection(name));uid=me.id;game.spawn(me,true)}
+
  $('menu').hidden=true;$('hud').hidden=false;
- startWish();skillBelt();if(mapOpen){beginFight(chapter);return}
+ startWish();skillBelt();
  if(!phone)message(wish===6?"Kül Hisarı  ·  İlk zaferinle Köz silahını al  ·  B":"Kül Hisarı  ·  B Mağaza  ·  I Envanter",4)
 };
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
@@ -56,10 +49,6 @@ function control(){
  if(k!=null&&(k!==3||me.c>=2)&&k!==5&&(!size(me,k)||me.c>=2)&&(!t||dist(me,t)>range(me,k)))message("Menzil dışında",.48);
  return {x:z*sin(yaw)-x*cos(yaw),z:z*cos(yaw)+x*sin(yaw),yaw:pursuit.id&&t?atan2(t.x-me.x,t.z-me.z):yaw,k,id:target}
 }
-async function poll(){
- if(!online)return;
- try{let buy=pendingBuy;pendingBuy=null;let state=await api('/sync',{token,input:control(),seq:lastEvent,buy});w=state;me=find(uid);if(buy!=null){waiting=null;if(me.owned.includes(wish))wish=nextWish();if(catalog[buy].slot===2)wingsVisible=true}events();setTimeout(poll,24)}
- catch{online=false;$('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.'}}
 function toggle(s){
  if(duel?.result)return;
  if(phone)releasePad();panel=panel===s?'':s;keys={};queue=[];drag=false;
@@ -71,7 +60,7 @@ function showPanel(){
  let html='<button id="close" aria-label="Kapat">✕</button><small>KÜL HİSARI</small><h2>Sıralama</h2><p>Şöhret · Zafer +3, ölüm −1. Harcamalar sıranı etkilemez.</p>'+rows;
  if($('panel').dataset.view!==html){$('panel').dataset.view=html;$('panel').innerHTML=html;$('close').onclick=()=>toggle(panel);
  }}
-$('shop').onclick=()=>toggle('shop');$('ranking').onclick=()=>toggle('rank');$('sound').onclick=()=>{$('sound').textContent=(mute=!mute)?'M · Sessiz':'M · Ses'};$('exit').onclick=()=>{if(!me.np||confirm('Çıkınca '+me.np+' NP sıfırlanacak. '+(net?'Arena eşyaları da silinecek.':'Satın aldığın eşyalar kalacak.')+' Çıkmak istiyor musun?'))location.reload()};
+$('shop').onclick=()=>toggle('shop');$('ranking').onclick=()=>toggle('rank');$('sound').onclick=()=>{$('sound').textContent=(mute=!mute)?'M · Sessiz':'M · Ses'};$('exit').onclick=()=>{if(exitWorld)exitWorld();else location.reload()};
 addEventListener('keydown',e=>{
  if(!me&&e.target.closest?.('#gate,select'))return;
 
@@ -253,7 +242,7 @@ function frame(now){
  if(mapOpen){mapScene()
  }else if(!me){previewScene()
  }else{
- if(duel)duelStep(dt);else if(!net){let input=control();game.tick(dt,{[uid]:input});events();huntTick()}
+
  shaking=max(0,shaking-dt*.65);trauma=max(0,trauma-dt*1.9);push*=Math.exp(-14*dt);
  track(dt);
  const display=walkView&&sampleWalk(walkView,performance.now());
