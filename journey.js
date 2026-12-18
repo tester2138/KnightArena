@@ -22,7 +22,7 @@ function bindJourney(){
  $('nick').addEventListener('input',()=>{loadBook();petButton()});
  $('route').onclick=()=>{
   if($('start').disabled)return;
-  cancelDemo();mapOpen=true;handView(false);turn=.25;renderMap()
+  cancelDemo();mapOpen=true;turn=.25;renderMap()
  };
  $('backMap').onclick=closeMap;
  $('spirit').onclick=chooseBird;
@@ -183,46 +183,3 @@ function huntArt(){
  }
 }
 
-let still=null;
-function photoMode(){
- if(net||!me||panel||summary||duel?.result)return;
- keys={};drag=false;queue=[];queuedDodge=false;
- if(still)still=null;
- else{
-  still={actor:me,a:yaw,p:pitch,d:zoom,h:1.28,drag:false};
-  $('focusHero').textContent='Rakibe odaklan';
-  $('focusHero').disabled=!find(target)
- }
- $('hud').hidden=!!still;$('director').hidden=!still
-}
-function bindDirector(){
- $('takeStill').onclick=()=>captureFrame=true;
- $('closeStill').onclick=photoMode;
- $('openStill').hidden=net;$('openStill').onclick=photoMode;
- $('turnStill').onclick=()=>{still.a+=Math.PI};
- $('focusHero').onclick=()=>{
-  still.actor=still.actor===me?find(target)||me:me;
-  $('focusHero').textContent=still.actor===me?'Rakibe odaklan':'Bana odaklan'
- };
- const stage=$('director');
- stage.onpointerdown=e=>{
-  if(e.target.closest('button'))return;
-  still.drag=true;stage.setPointerCapture(e.pointerId)
- };
- stage.onpointermove=e=>{
-  if(!still?.drag)return;
-  still.a-=e.movementX*.008;
-  still.p=max(-.52,min(1.31,still.p+e.movementY*.005))
- };
- stage.onlostpointercapture=()=>{if(still)still.drag=false};
- stage.onwheel=e=>{
-  e.preventDefault();
-  if(e.shiftKey)still.h=max(.3,min(3,still.h-(e.deltaY||e.deltaX)*.002));
-  else still.d=max(1.38,min(16,still.d+e.deltaY*.007))
- }
-}
-function stillCamera(){
- const {actor:p,a,h,d}=still;
- let pitch=max(still.p,-Math.asin(min(1,(h-.12)/d)));
- camera(p.x,h,p.z,a,pitch,d)
-}

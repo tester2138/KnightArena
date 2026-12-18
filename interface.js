@@ -12,8 +12,8 @@ function abilityColor(c,k){
  return k===5?'#ffe0a1':k===6?'#ffd074':c===3?['#ff9953','#99edff','#d7bfff','#83e4ff','#ff7946'][k]:['#ffa462','#dfadff','#92ffd4','#a7e6ff'][c]
 }
 function skillName(c,k){
- let note=k===5?'115 can · 1,65 sn %70 koruma':k===3?['48 hasar','Sıçra · 59 hasar','2,85 m · 1,6 sn sabitle · 38 + 3×15 zehir','3,45 m · 1,1 sn dondur · 1,5 sn yavaşlat · 61 hasar'][c]:damage[c][k]+' hasar'+(k===2?' · %48 yavaşlatır (10 sn ara)':'')+(size({c},k)?' · '+size({c},k).toLocaleString('tr-TR')+' m alan':'');
- return classes[c][5][k]+' · '+note+' · '+cooldownFor(c,k).toLocaleString('tr-TR')+' sn'
+ let note=k===5?'115 can · 1,65 sn %70 koruma':k===3?['48 hasar','Sıçra · 59 hasar','2,85 m · 1,6 sn sabitle · 38 + 3×15 zehir','3,45 m · 1,1 sn dondur · 1,5 sn yavaşlat · 61 hasar'][c]:damage[c][k]+' hasar'+(k===2?' · %48 yavaşlatır (10 sn ara)':'')+(size({c},k)?' · '+size({c},k).toLocaleString(kaLocale)+' m alan':'');
+ return classes[c][5][k]+' · '+note+' · '+cooldownFor(c,k).toLocaleString(kaLocale)+' sn'
 }
 function chooseClass(i){
  selected=i;let [name,txt,hp,speed,color,skills]=classes[i];
@@ -23,7 +23,7 @@ function chooseClass(i){
  $('choices').innerHTML=classes.map(([n,t,,,co],j)=>'<button aria-label="'+n+'" aria-pressed="'+(i===j)+'" class="'+(i===j?'on':'')+'">'+sigil(j,[0,1,0,0][j],j===i?'#ffda89':'#b3ab99')+'<span><strong>'+n+'</strong>'+t+'</span></button>').join('');
  Array.from($('choices').children).forEach((b,j)=>b.onclick=()=>chooseClass(j));
  $('heroName').textContent=name;$('heroText').textContent=['Büyük kılıç','Çift hançer','Uzun yay','Kristal asa'][i];
- $('info').innerHTML='<span>Can <b>'+hp+'</b></span><span>Hız <b>'+speed.toLocaleString('tr-TR')+'</b></span><span>Ulti <b>'+skills[6]+'</b></span>';
+ $('info').innerHTML='<span>Can <b>'+hp+'</b></span><span>Hız <b>'+speed.toLocaleString(kaLocale)+'</b></span><span>Ulti <b>'+skills[6]+'</b></span>';
  $('previewSkills').innerHTML=skills.map((n,k)=>'<button title="'+skillName(i,k)+'" aria-label="'+n+'">'+skillArt(i,k)+'</button>').join('');
  Array.from($('previewSkills').children).forEach((b,k)=>b.onclick=()=>playDemo(k))
 }
@@ -43,7 +43,7 @@ function pauseDemo(){
 }
 $('pauseDemo').onclick=pauseDemo;
 function playDemo(k,boost=false){
- cancelDemo();handView(false);
+ cancelDemo();
  let c=selected,a=-1.285,tgt=c>=2?[-1.59,0,.41]:[0,0,0];
  let e=demo={c,k,from:0,boost,skin:0,x:0,z:0,tx:tgt[0],tz:tgt[2],yaw:a,t:time,n:1,mine:true,show:true,spots:[],rad:min(2.35,size({c},k)),hits:[]};
  if(k===3&&c<2){e.tx=-.86;e.tz=.26}
@@ -61,18 +61,15 @@ function previewScene(){
  if(demo&&!frozen&&time-demo.t>spellLife(demo)+2.15)cancelDemo();
  let age=demo?max(0,time-demo.t):0,u=demo?smooth01(age/.24)*(1-smooth01((age-spellLife(demo))/.37)):0;
  if(demo)$('seek').value=Math.round(min(1,age/spellLife(demo))*1000);
- let d=max(3.63+.094*tierOf(fitting,2),7.34*H/W)*(1-.708*preview)+u*1.85;
+ let d=max(3.63+.094*tierOf(fitting,2),7.34*H/W)+u*1.85;
  let adjust=u;
  let high=demo&&(demo.k===6||demo.k===4||demo.c===0&&demo.k===2||demo.c===3);
  if(high)d+=1.25*adjust;
- let offset=(captureFrame?0:.143)*W*d/H, focus=demo&&demo.c>=2?-.54:0;
- if(inspectHands){
- let distance=selected===1?2.01:1.61;
- camera([.064,.01,.29,.39][selected]*cos(turn)-(captureFrame?0:.143)*W*distance/H,1.12,0,Math.PI,.089,distance)
- }else camera(focus-cos(orbit)*offset,1.008+.849*preview+(high?.54:.25)*adjust, sin(orbit)*offset,Math.PI+orbit,.018+u*.144,d);
+ let offset=.143*W*d/H, focus=demo&&demo.c>=2?-.54:0;
+ camera(focus-cos(orbit)*offset,1.008+(high?.54:.25)*adjust, sin(orbit)*offset,Math.PI+orbit,.018+u*.144,d);
  let slide=demo?.k===3&&demo.c<2?smooth01(age/contactDelay(demo.c,3))*u:0;
  let p={x:slide*(demo?.tx??0),z:slide*(demo?.tz??0),yaw:demo?demo.yaw:turn+sin(time*.53)*.096,c:selected,...fitting,id:0,run:false};
- knight(p,0,true);shadowCount=idx;if(!demo&&!preview&&!inspectHands)escort(p);
+ knight(p,0,true);shadowCount=idx;if(!demo)escort(p);
  if(demo)effects();
  atmosphere(true);finish()
 }

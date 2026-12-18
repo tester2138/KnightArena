@@ -44,7 +44,7 @@ function conditionArt(){
   }
  }
  poisonHits=poisonHits.filter(v=>time-v.t<.77);
- if(still||captureFrame)return;
+ 
  ctx.save();ctx.textAlign='center';ctx.font='bold 18px system-ui';ctx.shadowColor='#112000';ctx.shadowBlur=5;
  for(const v of poisonHits)if(v.mine){
   const age=time-v.t,q=project([v.x,2.25+age,v.z]);if(!q)continue;

@@ -1,5 +1,9 @@
 # KnightArena · Kül Hisarı
 
+**V16 · 12 dil**
+
+Girişte dil listesini kullan. Seçim bu tarayıcıda saklanır. Savaşta değiştirilemez. Fotoğraf modu, yakın inceleme ve tekerlekle yakınlaştırma kaldırıldı.
+
 **V15 · [Hesaplı ortak arena](https://knightarena.vercel.app)**
 
 Hesap aç, nick ve şifreni gir, ardından dört sınıftan birini kalıcı olarak seç. Sonraki girişlerde aynı karakterle başlarsın. NP ve çevrimiçi alışverişler oturumluk.
@@ -29,7 +33,7 @@ Sınıf seçiminde **Kuzey Işıkları** ile karlı avluya geç. **Bahara dön**
 * Sınıf seçiminde 1–7 ile bir yeteneği izle, Boşluk ile dondur, P ile arayüzsüz kaydet. Savaşçı 5 ve Büyücü 7 ile başla.
 * Mermer yansıması desteklenen cihazlarda avluda ve arena merkezi yakınında çalışır. Önceki sürüm yedek/v10 klasöründe.
 
-**V10 · [Tutulma Seferi ve yeni kontroller](TUTULMA.md)** · Seferde Shift ile kaç, serbest arenada H ile ava çık, O ile fotoğraf çek. V9 yedeği yedek/v9 klasöründe.
+**V10 · [Tutulma Seferi ve yeni kontroller](TUTULMA.md)** · Seferde Shift ile kaç, serbest arenada H ile ava çık. V9 yedeği yedek/v9 klasöründe.
 
 KnightArena.html dosyasını Chrome ile aç. Kurulum, internet ve hesap gerekmez.
 Bir sınıf seç ve Arenaya Gir düğmesine bas. Herkes rakip. Düşünce 3 saniye içinde geri dönersin.
@@ -76,7 +80,7 @@ grove.js doku paketini ve çevreyi, motion.js hareket ve kılıç izlerini yöne
 
 ## Görsel sürüm 4 · İnsan karakterler
 
-Dört sınıfın oyuncuları, botları ve talim hedefleri sekiz yetişkin insan modelini kullanır. Karakter seçiminde modelin üzerinde sürükleyerek döndür, tekerlekle yakınlaştır veya Yakından incele düğmesine bas. Kanatları gizle tercihi arenaya taşınır. Oyun içinde V ile değişir. Önceki sürüm yedek/v3 altında saklanır.
+Dört sınıfın oyuncuları, botları ve talim hedefleri sekiz yetişkin insan modelini kullanır. Karakter seçiminde modelin üzerinde sürükleyerek döndür. Kanatları gizle tercihi arenaya taşınır. Oyun içinde V ile değişir. Önceki sürüm yedek/v3 altında saklanır.
 
 Gövde ve yüzler [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) koleksiyonunun [Avatar Studio](https://github.com/memoriesrohit/avatar-studio) uyarlamasından alınmıştır. Kaynak modeller ryan_smart, mei_casual, hannah_casual, andre_casual, james_formal, sophia_formal, aisha_formal ve kenji_formal. İki MIT bildirimi assets/actors/LICENSE.txt dosyasında ve derlenmiş HTML içinde bulunur. Deri dokusu [Poly Haven Brown Leather](https://polyhaven.com/a/brown_leather) (CC0).
 
@@ -84,7 +88,7 @@ actors.js iskelet, yüz dokuları ve eklem hareketlerini yönetir. model.js zır
 
 ## Görsel sürüm 5 · Kül Hisarı
 
-Seçim ekranında 1–7 tuşları veya yetenek simgeleri hareketi yavaş çekimde gösterir. Boşluk ile durdurup devam edebilirsin. Durdurduğunda fareyle sahneyi döndür, Esc ile normal duruşa dön. P tuşu veya Kare kaydet düğmesi arayüzsüz PNG indirir. Maçta P anlık kare alır, oyun akmaya devam eder. [Oyun içi kareler](renders/v5/index.html) yerel klasörden açılır.
+Seçim ekranında 1–7 tuşları veya yetenek simgeleri hareketi yavaş çekimde gösterir. Boşluk ile durdurup devam edebilirsin. Durdurduğunda fareyle sahneyi döndür, Esc ile normal duruşa dön.
 
 Savaşçı kılıcı iki elle kavrar. Suikastçının iki hançeri farklı açılarda süpürür. Okçu kiriş gerer, büyücü asa ve boş eliyle büyüyü yönlendirir. Açılış ekranındaki gösterim menzilleri kadraja göre kısaltılır. V12 ile birlikte isabet hesabı saldırının temas anında yapılır. Görsel darbe, kamera tepkisi, ses ve sayı hareketin temas anına bağlanır. Seri kullanımda yeni saldırı önceki toparlanmayı kesebilir.
 
@@ -100,7 +104,7 @@ Bu oyunların görüntüleri ve hareket kayıtları pakete dahil edilmedi.
 
 ## Görsel sürüm 6 · Silah tutuşları
 
-Seçim ekranında Silahı incele ile el ve kabzaya yaklaş. Modeli sürükleyerek yandan kontrol et. Yüzü incele portreyi, Tam boy önceki kadrajı açar. V ve Kanatları gizle artık diğer oyuncuların kanatlarını da bu ekranda gizler. [Tam boy](renders/v6/savasci.png) ve [yakın çekim](renders/v6/kabza.png) oyun içinden kaydedildi. Önceki paket yedek/v5 altında.
+Modeli sürükleyerek farklı açılardan görebilirsin.
 
 ### Görsel analiz ve uygulama
 
@@ -124,7 +128,7 @@ Yeni katmanlı zırh, hareketli gölgeler ve derinliğe bağlı kamera efektleri
 
 [Portre](renders/v8/portre.png) · [Güncel plan](GRAFIK-PLANI.md)
 
-Savaşçı seçiliyken Yüzü incele ve Silahı incele düğmeleriyle ayrıntılara bak. Tam boy görünümünde Ezici ve Kıyamet ile ağır vuruşları dene. Zeminin darbe tepkisini görmek için meydanda, yolda ve çimde aynı yeteneği kullan. V7 yedeği yedek/v7 içinde.
+Tam boy görünümünde Ezici ve Kıyamet ile ağır vuruşları dene. Zeminin darbe tepkisini görmek için meydanda, yolda ve çimde aynı yeteneği kullan. V7 yedeği yedek/v7 içinde.
 
 ## V9 · Hisar Çarşısı
 

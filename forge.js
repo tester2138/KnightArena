@@ -49,7 +49,7 @@ function studio(dt){
  let old=time;forgeTime+=dt;time=forgeTime;
  let p={...forecast(),id:0,x:0,z:0,yaw:angle+.047*sin(time),c:me.c};
  let left=$('ledger').offsetWidth/innerWidth,d=max(3.38+.13*tierOf(p,2),3.71*H/((1-left)*W));
- camera(-(captureFrame?0:left*.49)*W*d/H, .93,0,Math.PI,.048,d);
+ camera(-(left*.49)*W*d/H, .93,0,Math.PI,.048,d);
  knight(p,0,true);shadowCount=idx;atmosphere(true);finish();time=old
 }
 function forgePanel(){

@@ -49,17 +49,6 @@ function atmosphere(menu){
  if(i%3===0)halo(A,w*12,'#ff9635',.45)
  }
 }
-let captureFrame=false;
-function capture(){
- let out=document.createElement('canvas');out.width=W;out.height=H;
- let g=out.getContext('2d');g.drawImage(canvas,0,0);g.drawImage(overlay,0,0);
- let file='KnightArena-'+['Warrior','Assassin','Archer','Mage'][selected]+'-'+Date.now()+'.png';
- out.toBlob(blob=>{
- if(!blob)return;
- let a=document.createElement('a');a.download=file;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
- });captureFrame=false
-}
-
 // Attack sound design. A filtered gust leads into a metal, string or resonance transient.
 let windSample;
 function battleSound(e,hit){

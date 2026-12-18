@@ -6,7 +6,8 @@ for(let [folder,type] of [['assets','jpg'],['assets/actors','webp']]){
  for(let f of fs.readdirSync(__dirname+'/'+folder).filter(f=>f.endsWith('.'+type))){
  images[f.split('.')[0]]='data:image/'+(type==='jpg'?'jpeg':'webp')+';base64,'+fs.readFileSync(__dirname+'/'+folder+'/'+f).toString('base64')
  }}
-const script=files.map(f=>read(f+'.js')).join('\n;\n');
+const {runtime,compile}=require('./locale-build.cjs');
+const script=files.map(f=>['arena','trials','accounts','online','interface','forge','client','solstice','journey','pursuit','grove'].includes(f)?compile(read(f+'.js')):read(f+'.js')).join('\n;\n');
 const notice=read('assets/actors/LICENSE.txt');
 const models=read('assets/actors/rigs.json');
-fs.writeFileSync(__dirname+'/KnightArena.html',read('layout.html').replace('/*GAME*/',()=>script+'\n/*'+notice+'*/\n;initActors('+models+');loadMaterials('+JSON.stringify(images)+');'));
+fs.writeFileSync(__dirname+'/KnightArena.html',read('layout.html').replace('<style>',()=>'<script>'+runtime+'</script><style>').replace('/*GAME*/',()=>script+'\n/*'+notice+'*/\n;initActors('+models+');loadMaterials('+JSON.stringify(images)+');'));

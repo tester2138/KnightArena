@@ -170,11 +170,11 @@ h1 em{font-style:normal;color:var(--gold)}.brand small{display:block;letter-spac
 #hunt strong{display:block;font:17px var(--serif);margin:4px 0}
 #hunt span{font-size:11px;color:#ffe9b3}
 #map button:disabled{opacity:.61}
-#director{position:absolute;inset:0;cursor:grab;background:linear-gradient(0deg,#05080bbf,transparent 17%,transparent 90%,#05080b99);text-align:center;padding:3vh 0;touch-action:none}
-#director div{position:absolute;bottom:3%;width:100%}
-#director button{margin:4px;padding:10px 16px;color:#fff2ce;background:#0c1015d9;border-block:1px solid var(--line);font:15px var(--serif)}
-#director #takeStill{color:#281804;background:#efcb85}
-#director p{font-size:11px;margin-top:7px;text-shadow:0 1px 4px #000}
+
+
+
+
+
 @media(max-width:1230px){#nav{max-width:37%;flex-wrap:wrap;justify-content:flex-end}#feed{top:calc(4% + 78px)}.duelling #nav{justify-content:flex-start;max-width:25%}}
 #previewSkills button{transform:none;width:43px;height:43px;display:block;padding:0;border-radius:10px;border-color:#c69859;background:#09131e;box-shadow:0 0 0 2px #080911a6,0 2px 10px #0008}
 #previewSkills button:last-child{border-color:#ffe09f;outline:1px solid #cf9b51;outline-offset:2px}
@@ -211,6 +211,38 @@ h1 em{font-style:normal;color:var(--gold)}.brand small{display:block;letter-spac
 .accountMenu #mode{color:#edd3a7;font-size:13px;line-height:1.4}
 .accountMenu main{max-height:96dvh;overflow:auto;scrollbar-width:thin;padding:4px}
 @media(max-width:650px){.accountMenu main{width:88vw;background:#071018eb;padding:18px;z-index:8}.accountMenu:not(.picking) #heroLabel{display:none}}
+#language{color:#ffdf9d;background:#0c161bf2;border:1px solid #be9b5b94;border-radius:3px;font:14px system-ui;cursor:pointer;min-height:36px;padding:6px 10px;max-width:155px;color-scheme:dark}
+#language:focus-visible{outline:2px solid #ffdfa0}
+#gate input,#nick{text-transform:none;letter-spacing:normal}
+#tools{align-items:center}
+#guide{top:calc(3.5% + 52px)}
+#skills,#previewSkills,.brand,.medal{direction:ltr}
+#skills button{white-space:normal;overflow-wrap:anywhere;line-height:1.14;min-height:92px;justify-content:flex-start}
+#skills{align-items:flex-start}
+#hint{white-space:normal;max-width:78vw;width:max-content;margin-inline:auto}
+#heroLabel{max-width:61vw}
+#nav{max-width:45vw;flex-wrap:wrap;justify-content:flex-end}
+#nav button{white-space:nowrap}
+#feed{top:calc(4% + 78px)}
+#choices button,.ware{text-align:start}
+#gate nav button{font-size:clamp(15px,1.5vw,20px)}
+#gateSubmit,#start{font-size:clamp(11px,1.05vw,15px);letter-spacing:1px}
+.categories{flex-wrap:wrap;gap:5px}
+.categories button{overflow-wrap:anywhere}
+html[dir=rtl] :is(button,small,label,.overline,#gateSubmit,#start,#heroName,.brand small,#arrival small),html:is(:lang(hi),:lang(bn)) :is(button,small,label,#gateSubmit,#start){letter-spacing:normal!important}
+html[dir=rtl] :is(#skills button,.brand small){direction:rtl}
+html[dir=rtl] :is(.brand,#tools,#nav){direction:ltr}
+html[dir=rtl] #choices .on:before{left:auto;right:0}
+html[dir=rtl] #choices .on:after{right:auto;left:6%}
+html[dir=rtl] #feed{text-align:left;right:auto;left:3%;top:24%}
+html[dir=rtl] #arrival p{text-align:right}
+html[dir=rtl] #arrival b{float:left}
+html[dir=rtl] :is(#gateHelp,#gate label,#gate input,.account,#mode){line-height:1.55}
+html[dir=rtl] #gate label{font-size:13px}
+html[dir=rtl] #ledger,html[dir=rtl] #legendary{direction:rtl}
+@media(max-width:1100px){#guide{display:none}#nav button{font-size:10px;padding:6px}#tools{max-width:56%}}
+@media(max-width:650px){#menu #tools{position:fixed;top:5px;right:5%;max-width:90%;z-index:10}#tools button:not(#pauseDemo){display:none}#menu main{max-height:calc(100dvh - 60px);top:calc(50% + 23px)}}
+html[dir=rtl] #handle:placeholder-shown{text-align:right}
 </style>
 <canvas id="view"></canvas><canvas id="overlay"></canvas><div id="veil"></div><div id="hurt"></div>
 <section id="menu"><main>
@@ -219,18 +251,15 @@ h1 em{font-style:normal;color:var(--gold)}.brand small{display:block;letter-spac
 <div id="info"></div><div class="field"><label for="nick">Savaşçı adı</label><input id="nick" maxlength="16" value="Murat" placeholder="Gezgin" autocomplete="off"></div>
 <button id="route" hidden>☾　Tutulma Seferi　<span>5 DÜELLO　↗</span></button><button id="start">ARENAYA GİR</button><div id="mode"></div></main>
 <aside id="map" hidden><button id="backMap">←　Sınıf seçimine dön</button><small id="bookCount"></small><h2>Tutulma Seferi</h2><p id="tale"></p><div id="mapList"></div><p id="tactic"></p><button id="launch"></button><footer>Zafer ödülü　·　<b id="birdName"></b></footer></aside>
-<div id="tools"><button id="spirit" hidden></button><button id="pauseDemo" hidden>Durdur · Boşluk</button><button id="winter" aria-pressed="false" title="Avluyu ve serbest arenayı kışa çevir">❄　Kuzey Işıkları</button><button id="photo">Kare kaydet · P</button><button id="legend">Güneş Tahtı’nı dene</button><button id="showWings">Kanatları gizle</button><button id="gripView">Silahı incele</button><button id="inspect">Yüzü incele</button></div><div id="guide">Sürükle · Döndür &nbsp; / &nbsp; Tekerlek · Yakınlaştır</div>
+<div id="tools"><button id="spirit" hidden></button><button id="pauseDemo" hidden>Durdur · Boşluk</button><button id="winter" aria-pressed="false" title="Avluyu ve serbest arenayı kışa çevir">❄　Kuzey Işıkları</button><button id="legend">Güneş Tahtı’nı dene</button><button id="showWings">Kanatları gizle</button></div><div id="guide">Sürükle · Döndür</div>
 <div id="heroLabel"><h2 id="heroName"></h2><p><span id="heroText"></span> &nbsp; · &nbsp; <span id="stance"></span></p><div id="previewSkills"></div><span id="previewCaption"></span><div id="scrub" hidden>
 <div><button id="again">↻ Tekrar</button><button id="contact">Vuruş anı</button><button id="awaken">Zincirli</button></div>
 <input id="seek" aria-label="Yetenek zamanı" type="range" min="0" max="1000" value="0"></div></div></section>
 <section id="hud" hidden><small id="meter" hidden></small><div id="stats"></div><div id="hunt" hidden></div><div id="conditions"></div><div id="victim"></div>
 <div id="duelUI" hidden><div id="gateName"></div><div id="gateWarning"></div><i id="countdown"></i><div id="gateClock"></div><button id="evade"></button><button id="retreat">Duraklat　·　Esc</button></div>
-<div id="nav"><button id="openStill">O · Fotoğraf</button><button id="ranking">L · Sıralama</button><button id="shop">B · Mağaza</button><button id="bag">I · Envanter</button><button id="sound">M · Ses</button><button id="exit">Çık</button></div>
+<div id="nav"><button id="ranking">L · Sıralama</button><button id="shop">B · Mağaza</button><button id="bag">I · Envanter</button><button id="sound">M · Ses</button><button id="exit">Çık</button></div>
 <div id="feed"></div><div id="notice"></div><div id="death"></div><div id="chain"></div>
-<div id="dock"><div id="sequence"></div><div id="skills"></div><div id="hint"></div></div><div id="panel" hidden></div></section><section id="director" hidden><small>KÜL HİSARI　 /　 FOTOĞRAF MODU</small><div>
-<button id="turnStill">Karşı açı</button><button id="focusHero">Rakibe odaklan</button>
-<button id="takeStill">Kare kaydet · P</button><button id="closeStill">Devam et · Esc</button>
-<p>Sürükle　Döndür　 /　 Tekerlek　Yaklaş　 /　 Shift + tekerlek　Yükseklik</p></div></section>
+<div id="dock"><div id="sequence"></div><div id="skills"></div><div id="hint"></div></div><div id="panel" hidden></div></section>
 <section id="outcome" hidden><article><small>KNIGHTARENA　 /　 TUTULMA SEFERİ</small><h2 id="verdict"></h2><p id="duelStats"></p><p id="reward"></p><small id="writeState"></small><div><button id="nextGate">Sonraki muhafız</button><button id="retry"></button><button id="returnArena">Serbest arenaya geç</button></div></article></section>
 <section id="forge" hidden><div id="ledger"></div><button id="leaveForge">Arenaya dön　×</button><div id="legendary"></div></section><div id="error"></div>
 <script>window.onerror=(m,s,l)=>document.getElementById('error').textContent=m+' · '+l;</script>

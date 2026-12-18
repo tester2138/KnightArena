@@ -14,7 +14,7 @@ module.exports=async function account(req,res){
  if(req.method!=='POST'||req.headers.origin!=='https://knightarena.vercel.app'||req.headers['content-type']!=='application/json')return reply(403,'Geçersiz istek.');
  const {name,password,action,c}=req.body||{};
  const display=typeof name==='string'?name.trim().normalize('NFC'):'';
- if(!/^[\p{L}\p{N}_-]{1,16}$/u.test(display))return reply(400,'Nick için 1–16 harf, rakam, tire veya alt çizgi kullan.');
+ if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(display))return reply(400,'Nick için 1–16 harf, rakam, tire veya alt çizgi kullan.');
  if(typeof password!=='string'||!password||password.length>1024)return reply(400,'Şifreni kontrol et.');
  const signup=action==='register';
  if(signup?(!Number.isInteger(c)||c<0||c>3):action!=='login')return reply(400,'Geçersiz seçim.');
