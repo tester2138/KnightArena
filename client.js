@@ -26,12 +26,13 @@ if(window.arenaSocket&&location.hostname==='knightarena.vercel.app'){
  $('mode').after(swap);
  if(net)fetch(window.arenaSocket.replace('wss:','https:'),{mode:'no-cors',cache:'no-store'}).catch(()=>{})
 }
+const signIn=net&&window.arenaSocket?accountMenu():null;
 async function api(path,body){let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('Sunucu bağlantısı kesildi. Sayfayı yenile.');return r.json()}
 $('start').onclick=async()=>{
  cancelDemo();$('start').disabled=true;let name=esc($('nick').value.trim())||'Gezgin';
  try{audio??=new AudioContext();audio.resume();tone(170,.45,.1,'sine',510)}catch{}
  if(net){
- try{if(window.arenaSocket){$('mode').textContent='Ortak arenaya bağlanılıyor… İlk bağlantı bir dakika sürebilir.';await enterWorld(window.arenaSocket,name,selected)}else{let data=await api('/join',{name,c:selected});token=data.token;uid=data.id;w=data.w;lastEvent=w.seq;me=find(uid);online=true;poll()}}
+ try{if(signIn){await signIn()}else{let data=await api('/join',{name,c:selected});token=data.token;uid=data.id;w=data.w;lastEvent=w.seq;me=find(uid);online=true;poll()}}
  catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
  }else{game=world();w=game.w;me=game.add(name,selected,0,loadCollection(name));uid=me.id;game.spawn(me,true)}
  $('menu').hidden=true;$('hud').hidden=false;
@@ -76,6 +77,7 @@ function showPanel(){
  }}
 $('shop').onclick=()=>toggle('shop');$('ranking').onclick=()=>toggle('rank');$('sound').onclick=()=>{$('sound').textContent=(mute=!mute)?'M · Sessiz':'M · Ses'};$('exit').onclick=()=>{if(!me.np||confirm('Çıkınca '+me.np+' NP sıfırlanacak. '+(net?'Arena eşyaları da silinecek.':'Satın aldığın eşyalar kalacak.')+' Çıkmak istiyor musun?'))location.reload()};
 addEventListener('keydown',e=>{
+ if(!me&&e.target.closest?.('#gate'))return;
  if(e.code==="KeyP"&&e.target!==$("nick")&&!e.repeat){captureFrame=true;return}
  if(summary||duel?.result)return;
  if(still||me&&e.code==='KeyO'&&!panel){

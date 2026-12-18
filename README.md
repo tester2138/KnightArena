@@ -1,5 +1,9 @@
 # KnightArena · Kül Hisarı
 
+**V15 · [Hesaplı ortak arena](https://knightarena.vercel.app)**
+
+Hesap aç, nick ve şifreni gir, ardından dört sınıftan birini kalıcı olarak seç. Sonraki girişlerde aynı karakterle başlarsın. NP ve çevrimiçi alışverişler oturumluk.
+
 **V14 · [Web sürümü](https://knightarena.vercel.app) · [Ortak sunucu kurulumu](WEB.md)**
 
 Tab en yakın üç rakip arasında dolaşır. İlk seçimde, bu üçlüdeyse son 4 saniye içinde sana vuran son kişi önceliklidir. İki saniye ara verirsen öncelik yeniden hesaplanır.

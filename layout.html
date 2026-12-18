@@ -198,6 +198,19 @@ h1 em{font-style:normal;color:var(--gold)}.brand small{display:block;letter-spac
 #victim small{display:block;margin-top:3px}
 #conditions{position:absolute;top:19%;left:3%;background:#071423cf;border-left:2px solid #8be0ee;padding:6px 12px}
 #conditions:empty{display:none}
+.accountMenu main>.field,.accountMenu:not(.picking) main>:is(.rule,#choices,#info,#start,#backGate){display:none}
+#gate nav{display:flex;gap:24px;border-bottom:1px solid #d5b57750;margin:0 0 26px}
+#gate nav button{flex:1;padding:12px 0;color:#b3b8b9;font:21px var(--serif);border-bottom:2px solid transparent}
+#gate nav [aria-pressed=true]{color:#ffe8b2;border-color:#e6bb6d;background:linear-gradient(transparent,#e4ab4c1a)}
+#gate label{display:block;margin:18px 0;color:#e5c891}
+#gate input{display:block;width:100%;background:#040c11a8;border:1px solid #dcb77e59;color:#fff6dc;margin-top:8px;font:17px system-ui;padding:13px 15px;border-radius:3px}
+#gate input::placeholder{color:#8c9699}
+#gateHelp{color:#c5cbcb;font-size:13px;line-height:1.55}
+#gateSubmit{width:100%;margin-top:22px;background:linear-gradient(110deg,#be8d51,#ffe4a7,#b88246);color:#2a1c0c;letter-spacing:2px;font:bold 15px var(--serif);padding:18px;clip-path:polygon(0 50%,4% 0,96% 0,100% 50%,96% 100%,4% 100%)}
+#backGate{display:block;margin:9px auto;color:#e2c392;font-size:13px}
+.accountMenu #mode{color:#edd3a7;font-size:13px;line-height:1.4}
+.accountMenu main{max-height:96dvh;overflow:auto;scrollbar-width:thin;padding:4px}
+@media(max-width:650px){.accountMenu main{width:88vw;background:#071018eb;padding:18px;z-index:8}.accountMenu:not(.picking) #heroLabel{display:none}}
 </style>
 <canvas id="view"></canvas><canvas id="overlay"></canvas><div id="veil"></div><div id="hurt"></div>
 <section id="menu"><main>

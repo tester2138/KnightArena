@@ -1,9 +1,9 @@
-function enterWorld(url,name,c){
+function enterWorld(url,ticket){
  return new Promise((resolve,reject)=>{
  const socket=new WebSocket(url);
  let interval,joined=false;
  const timer=setTimeout(()=>socket.close(),85000);
- socket.onopen=()=>socket.send(JSON.stringify({name,c}));
+ socket.onopen=()=>socket.send(JSON.stringify({ticket}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
   if(!joined){
@@ -14,7 +14,7 @@ function enterWorld(url,name,c){
    },40);
    resolve();return
   }
-  w=packet;me=find(uid);
+  w=unpackFrame(packet);me=find(uid);
   if(waiting!=null&&pendingBuy==null){
    if(me.owned.includes(waiting)){
     if(me.owned.includes(wish))wish=nextWish();
@@ -26,7 +26,7 @@ function enterWorld(url,name,c){
  };
  socket.onclose=e=>{
   clearTimeout(timer);clearInterval(interval);online=false;
-  if(!joined)reject(Error(e.code===1013?'Arena dolu. Biraz sonra tekrar dene.':'Arenaya ulaşılamadı. Sunucu uyanıyor olabilir. Tekrar dene.'));
+  if(!joined)reject(Error(e.code===4002?'Bu hesap zaten arenada. Önce diğer oturumu kapat.':e.code===4001?'Giriş süren doldu. Tekrar giriş yap.':e.code===1013?'Arena dolu. Biraz sonra tekrar dene.':'Arenaya ulaşılamadı. Sunucu uyanıyor olabilir. Tekrar dene.'));
   else $('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.'
  }
  })

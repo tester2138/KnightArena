@@ -1,6 +1,9 @@
 'use strict';
 const {WebSocketServer}=require('ws'),{world}=require('./arena'),http=require('node:http');
-function createWorld(origin){
+const stateFrame=require('./wire');
+function createWorld(origin,key){
+ const verify=require('./tickets')(key),active=new Set();
+ let frameCache=new Map();
  const game=world(),w=game.w,inputs={},sessions=new Map();
  const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
@@ -10,11 +13,11 @@ function createWorld(origin){
   verifyClient:info=>info.origin===origin});
  hub.on('connection',socket=>{
   if(hub.clients.size>24)return socket.close(1013,'Dolu');
-  let p,seq=0,last=Date.now(),budget=60,until=last+1000;
+  let p,account,seq=0,last=Date.now(),budget=60,until=last+1000;
   socket.on('error',()=>socket.terminate());
   socket.on('close',()=>{
    sessions.delete(socket);
-   if(p){delete inputs[p.id];w.players=w.players.filter(q=>q!==p)}
+   if(p){active.delete(account);delete inputs[p.id];w.players=w.players.filter(q=>q!==p)}
   });
   socket.on('message',raw=>{
    if(Date.now()>until){budget=60;until=Date.now()+1000}
@@ -23,8 +26,11 @@ function createWorld(origin){
    if(!b)return socket.close(1007);
    if(!p){
     if(sessions.size>=20)return socket.close(1013,'Dolu');
-    if(!Number.isInteger(b.c)||b.c<0||b.c>3)return socket.close(1008);
-    p=game.add(String(b.name||'').replace(/[&<>"']/g,'').trim().slice(0,16)||'Gezgin',b.c);
+    const profile=verify(b.ticket);
+    if(!profile)return socket.close(4001,'Giriş gerekli');
+    if(active.has(profile.id))return socket.close(4002,'Hesap açık');
+    account=profile.id;active.add(account);
+    p=game.add(profile.name,profile.c);
     game.spawn(p);seq=w.seq;
     socket.send(JSON.stringify({id:p.id,w:{...w,events:[]}}));sessions.set(socket,p);return
    }
@@ -40,12 +46,13 @@ function createWorld(origin){
    if(!p)return;
    if(idle>350)delete inputs[p.id];
    if(!send||socket.bufferedAmount>24000||socket.readyState!==1)return;
-   socket.send(JSON.stringify({...w,events:w.events.filter(e=>e.n>seq)}));seq=w.seq
+   if(!frameCache.has(seq))frameCache.set(seq,stateFrame(w,seq));
+   socket.send(frameCache.get(seq));seq=w.seq
   }
  });
  let count=0;
  const clock=setInterval(()=>{
-  const send=++count%3===0;
+  const send=++count%3===0;if(send)frameCache.clear();
   for(const s of hub.clients)s.step?.(send);
   if(sessions.size)game.tick(.025,inputs)
  },25);
