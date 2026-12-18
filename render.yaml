@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: knightarena-kul-hisari
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm install --omit=dev --ignore-scripts
+    startCommand: node world-server.js
+    healthCheckPath: /
+    envVars:
+      - key: GAME_ORIGIN
+        value: https://knightarena.vercel.app

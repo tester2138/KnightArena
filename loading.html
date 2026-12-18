@@ -1,0 +1,45 @@
+<style>
+#arrival{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 135%,#b26027 0%,#46291e 25%,transparent 52%),radial-gradient(ellipse at 50% 42%,#203235,#091117 58%,#040709);color:#f8e4bc;transition:opacity .55s}
+#arrival:before{content:'';position:absolute;inset:14px;border:1px solid #e6ac5538;pointer-events:none}
+#arrival svg{height:114px;margin:auto;filter:drop-shadow(0 2px 14px #ffa04677);animation:breathe 2s infinite alternate}
+@keyframes breathe{to{filter:drop-shadow(0 0 28px #f58b2988);transform:translateY(-5px)}}
+#arrival h1{font:normal clamp(40px,6vw,86px) Georgia;margin:16px 0 8px;letter-spacing:-.055em}
+#arrival small{font:600 11px system-ui;color:#d3a766;letter-spacing:.6em}
+#arrival section{width:min(440px,78vw);margin:9vh auto 0;font:13px system-ui;color:#e5d6ba}
+#arrival aside{height:2px;background:#ffffff25;margin:15px 0;position:relative}
+#arrival i{display:block;height:100%;background:linear-gradient(90deg,#916435,#ffe7a3);box-shadow:0 0 11px #fbb34c;width:0;transition:width .25s}
+#arrival b{float:right;color:#ffe3a4;font-variant-numeric:tabular-nums}
+#arrival p{text-align:left;margin:0}
+#arrival button{color:#ffe2a3;background:#221d19;padding:10px 24px;border:1px solid #987340}
+</style>
+<div id="arrival" role="status">
+<svg viewBox="0 0 110 130" fill="none" stroke="#dbb777"><path d="M55 2 107 65 55 128 3 65Z" opacity=".45"/><path fill="#edce8d" d="M55 14 62 31 55 87 48 31ZM15 44 39 58 49 84 24 62ZM95 44 71 58 61 84 86 62ZM27 76 55 94 83 76 55 116Z"/></svg>
+<h1>KnightArena</h1><small>KÜL HİSARI</small>
+<section><p><b id="loadPct">0%</b><span id="loadStage">Hisarın kapıları açılıyor…</span></p><aside><i id="loadBar"></i></aside>
+<button hidden onclick="location.reload()" id="loadRetry">Yeniden dene</button></section></div>
+<script>
+async function bootArena(files){
+ const el=id=>document.getElementById(id);
+ function progress(n,label){el('loadPct').textContent=n+'%';el('loadBar').style.width=n+'%';el('loadStage').textContent=label}
+ try{
+ let next=0,done=0,parts=[];
+ async function worker(){
+ while(next<files.length){
+ const index=next++;
+ const res=await fetch('/'+files[index],{signal:AbortSignal.timeout(60000)});
+ if(!res.ok)throw Error();
+ parts[index]=await res.arrayBuffer();
+ progress(Math.round(++done/files.length*86),'Harita ve karakterler yükleniyor')
+ }}
+ await Promise.all(Array.from({length:5},worker));
+ progress(90,'Zırhlar ve silahlar hazırlanıyor');
+ const data=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ const split=data.indexOf(');loadMaterials(');
+ initActors(JSON.parse(data.slice(';initActors('.length,split)));
+ progress(96,'Işık ve gölgeler hazırlanıyor');
+ await loadMaterials(JSON.parse(data.slice(split+');loadMaterials('.length,-2)));
+ progress(100,'Arena hazır');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{el('arrival').style.opacity=0;setTimeout(()=>el('arrival').remove(),600)}))
+ }catch(e){el('loadStage').textContent='Yükleme tamamlanamadı. Bağlantını kontrol et.';el('loadRetry').hidden=false;console.error(e)}
+}
+</script>

@@ -1,0 +1,223 @@
+// Original bind-space vertices and up to four influences per vertex.
+let actors;
+function initActors(source){
+ const unpack=(s,T)=>{const b=atob(s),v=new Uint8Array(b.length);for(let i=0;i<b.length;i++)v[i]=b.charCodeAt(i);return new T(v.buffer)};
+ actors=source.map(({data,indices,joints,coarse})=>{
+ let verts=unpack(data,Float32Array);
+ return {verts,coarse:unpack(coarse,Uint16Array),indices:unpack(indices,Uint16Array),joints,cache:new Float32Array(verts.length/17*10)}
+ })
+}
+function portraitMaps(images){
+ let face=sheet(4096,4096),normal=sheet(2048,2048);
+ for(let c=0;c<8;c++){
+ let u=c%4,v=c>>2;
+ face.drawImage(images[c+'_0'],1024*u,1024*v,1024,1024);
+ if(images[c+'_1'])face.drawImage(images[c+'_1'],1024*u,2048+1024*v,1024,1024);
+ normal.drawImage(images[c+'_2'],512*u,512*v,512,512);
+ }
+ normal.drawImage(images.brown_leather,0,1024,1024,1024);
+ // Forged steel: directional polishing lines, hammer marks and fine hairline scratches.
+ let grain=normal.createImageData(1024,1024);
+ for(let y=0;y<1024;y++){
+ let streak=rand()*22;
+ for(let x=0;x<1024;x++){
+ let i=(x+y*1024)*4,v=83+streak+rand()*69;
+ grain.data[i]=grain.data[i+1]=grain.data[i+2]=v;grain.data[i+3]=255
+ }}
+ normal.putImageData(grain,1024,1024);
+ normal.save();normal.beginPath();normal.rect(1024,1024,1024,1024);normal.clip();
+ for(let i=0;i<4800;i++){
+ let x=1024+rand()*1024,y=1024+rand()*1024;
+ normal.strokeStyle=i%3?'#ffffff42':'#0000004d';normal.lineWidth=.3+rand();
+ normal.beginPath();normal.moveTo(x,y);normal.lineTo(x+rand()*87,y+rand()*42-21);normal.stroke()
+ }
+ normal.restore();seed=3289;
+ bindMap(6,'faces',face.canvas);bindMap(7,'pores',normal.canvas)
+}
+const sub=(a,b)=>plus(a,b,-1),length3=a=>hypot(...a);
+function frameAxes(yaw,lean=0){
+ const X=[cos(yaw),0,-sin(yaw)],Y=norm([sin(yaw)*lean,1,cos(yaw)*lean]);
+ return [X,Y,cross(X,Y)]
+}
+function offset3(origin,axes,x,y,z){
+ return plus(plus(plus(origin,axes[0],x),axes[1],y),axes[2],z)
+}
+// Rotation taking the old limb to the new direction using the shortest arc.
+function swing(axes,from,to){
+ let a=norm(offset3([0,0,0],axes,...from)),b=norm(to),k=cross(a,b),d=1+dot(a,b);
+ if(d<.00001)return axes;
+ return axes.map(v=>{let w=cross(k,v);return plus(plus(v,w),cross(k,w),1/d)})
+}
+function skinActor(rig,matrices,c,far,falling,portrait){
+ const {verts:v}=rig;let cache=rig.cache,indices=far?rig.coarse:rig.indices;
+ for(let i=0,d=0;i<v.length;i+=17,d+=10){
+ let x=v[i],y=v[i+1],z=v[i+2],nx=v[i+3],ny=v[i+4],nz=v[i+5];
+ let X=0,Y=0,Z=0,A=0,B=0,C=0;
+ for(let j=i+9;j<i+17;j+=2){
+ let w=v[j+1];if(w===0)break;
+ let M=matrices[v[j]];
+ X+=w*(M[0]*x+M[1]*y+M[2]*z+M[3]);
+ Y+=w*(M[4]*x+M[5]*y+M[6]*z+M[7]);
+ Z+=w*(M[8]*x+M[9]*y+M[10]*z+M[11]);
+ A+=w*(M[0]*nx+M[1]*ny+M[2]*nz);
+ B+=w*(M[4]*nx+M[5]*ny+M[6]*nz);
+ C+=w*(M[8]*nx+M[9]*ny+M[10]*nz)
+ }
+ cache[d]=X;cache[d+1]=Y;cache[d+2]=Z;cache[d+3]=A;cache[d+4]=B;cache[d+5]=C;
+ cache[d+6]=v[i+6];cache[d+7]=v[i+7];cache[d+8]=c;cache[d+9]=-8-v[i+8]
+ }
+ if(portrait){const high=portraitMesh(rig);cache=high.data;indices=high.indices}
+ if(!falling&&typeof gl!=="undefined"){submitHuman(cache,indices);return}
+ for(let i=0;i<indices.length;i++){
+ let j=indices[i]*10;for(let k=0;k<10;k++)geometry[idx++]=cache[j+k]
+ }
+}
+function articulate(p,hero){
+ let {c,x,z,id}=p;
+ const variant=p.guardian?c:p.kind===2?[4,7,3,0][id%4]:p.kind===1?[[4,7,3],[5,6,2],[6,1,5],[7,0,4]][c][Math.floor((id-1)/4)%3]:c;
+ const rig=actors[variant],J=rig.joints,M=[];
+ const far=!hero&&p!==me&&hypot(x-eye[0],z-eye[2])>10.7;
+ const breath=sin(time*2.14+id)*.008;
+ let act=attacks[id],motion=pose(p,act);
+ const {m,a,k,gait,step,rot,power,sweep,spin,strike,wind,recover}=motion;
+ const scale=[1.185,1.2,1.205,1.17][c],limb=(i,j)=>length3(sub(J[i],J[j]))*scale;
+ const {rise,drive,brace,vertical}=motion;
+ 
+ const stance=(1-m.run)*(1-power)*(c===1?.27:c===3?.07:.184);
+ const pelvis=frameAxes(a+spin-gait*.1+stance+.26*sweep),chest=frameAxes(rot-.44*stance,.022+.22*m.run+drive*(vertical?.47:k===3&&c<2?.52:.274)-brace*(vertical?.21:.085)-m.recoil*1.3);
+ const evade=typeof duel!=='undefined'&&duel&&p===me&&duel.roll?sin(Math.PI*duel.roll/.32):0;
+ const crouch=.19*evade+motion.load*.042+.012+(c===1?.043:0)+.048*Math.abs(gait)+drive*(vertical?.207:c===1?.161:.096)+brace*.05-rise;
+ const recoil=p.blow==null?0:m.recoil*.62;
+ const root=offset3([x+recoil*sin(p.blow||0),J[0][1]*scale-crouch,z+recoil*cos(p.blow||0)],pelvis,.041*step+.152*stance,0,.198*drive-.091*brace+.052*motion.load);
+ const move=(org,F,from,to)=>offset3(org,F,...sub(J[to],J[from]).map(v=>v*scale));
+ const point=(i,pos,F)=>{
+ let b=J[i],T=[];
+ for(let h=0;h<3;h++){
+ let u=F[0][h]*scale,v=F[1][h]*scale,w=F[2][h]*scale;
+ T.push(u,v,w,pos[h]-u*b[0]-v*b[1]-w*b[2])
+ }
+ M[i]=T
+ };
+ point(0,root,pelvis);
+ const waist=plus(move(root,pelvis,0,1),[0,breath,0]);
+ const P=(u,y,v)=>offset3(waist,chest,u,y-1.17,v);
+ point(1,waist,chest);for(let i of [10,11,42,61])M[i]=M[1];
+ let neck=move(waist,chest,1,12),head=frameAxes(a+spin+(rot-a-spin)*.27+.057*sin(time*1.36+id),.018+.035*sin(time*1.72+id)+.072*power);
+ point(12,neck,head);point(13,move(neck,head,12,13),head);
+ const blink=max(0,1-Math.abs((time+id*.71)%4.17-.12)/.088);
+ for(let j of [16,17,33,34]){
+ let t=j===17||j===34?-.014:.005;
+ M[j]=M[13].slice();
+ for(let h=0;h<3;h++)M[j][4*h+3]+=t*blink*head[1][h]
+ }
+ let hands=[],legs=[];
+ for(let s of [-1,1]){
+ const i=s>0?2:6,j=s>0?43:62;
+ let hip=move(root,pelvis,0,i);
+ let foot=offset3([x,J[i+2][1]*scale,z],pelvis,s*(.163+.073*power+.143*stance),max(0,step*s)*.29+rise*(s>0?1.31:.91)+(s>0?.095*sin(Math.PI*strike)*power:0),gait*s*.45+s*(.139+drive*.207+brace*.094)-.043);
+ if(c===0&&power>0&&k!==4&&k!==3){
+  let planted=offset3([x,foot[1],z],frameAxes(a+.184),s*.19,0,s*.139-.043+(s>0?.22*drive:0));
+  foot=mix3(foot,planted,power*(1-m.run))
+ }
+ let knee=bend(hip,foot,plus(pelvis[2],pelvis[0],s*.15),limb(i,i+1),limb(i+1,i+2));
+ point(i,hip,swing(pelvis,sub(J[i+1],J[i]),sub(knee,hip)));
+ point(i+1,knee,swing(pelvis,sub(J[i+2],J[i+1]),sub(foot,knee)));
+ point(i+2,foot,frameAxes(a+spin+s*.13));
+ legs.push({s,hip,knee,foot});
+ const shoulder=move(waist,chest,1,j),armed=s===1||c===1;
+ let U=s*(c===0?.397:.34),Y=1.112+.07*m.run,V=.234-gait*s*.26;
+ if(hero){
+ Y+=[.181,.041,.149,.201][c]*(s>0?1:.34);
+ V+=(s>0?.099:-.132)+breath;
+ U+=s*.028
+ }
+ if(armed){U+=s*.116*power;Y+=power*.41-sweep*.16*s;V+=power*.34}
+ else{Y+=.17*power;V-=power*.27;U-=.13*power}
+ if(c===2){
+ U=s>0?.351+.179*power:-.317+.403*power;Y=1.16+.532*power;
+ V=s>0?.271+.191*power:.161-.133*wind*(1-strike)+.19*strike*power
+ }
+ if(c===3){
+  U+=s*.103;
+  const lift=[.09,.17,.44,.13,.28,0,.55][k];
+  Y+=power*((s>0?.05:.225)+lift*(1-strike*.81));
+  V+=s>0?power*(-.15+.28*strike):.65*power
+ }
+ if(k===5&&power>0){U*=1-.78*power;V+=(.42-V)*power;Y+=(1.53-Y)*power}
+ if(!hero&&c<2){Y+=(1-power)*(s>0?.104:.19);V+=(1-power)*.09}
+ if(c===1&&k!==5){
+ const lead=(k===1||k===4)?s<0?sweep:2*strike*strike*power-power:s*sweep;
+ U-=s*power*(.27+.193*lead);
+ V+=power*(.104-.184*lead*lead);
+ Y+=power*(k===2?.245-.54*strike:.174*s*lead)
+ }
+ if(c===3&&k!==5){
+ Y+=s>0?brace*(k===6?.53:.266)-drive*.24:drive*.27;
+ U-=s*.26*drive;V+=s>0?.41*drive:-.23*brace
+ }
+
+ hands.push({s,j,shoulder,goal:P(U,Y,V),l1:limb(j,j+1),l2:limb(j+1,j+2)})
+ }
+ const sword=fitHands(c,P,chest,motion,hands);
+ for(let arm of hands){
+ const {s,j,shoulder,wrist,l1,l2}=arm;
+ const pole=offset3([0,0,0],chest,s*(.71+.24*brace),-.87+.43*drive,-.85);
+ let elbow=arm.elbow=bend(shoulder,wrist,pole,l1,l2);
+ let fore=swing(chest,sub(J[j+2],J[j+1]),sub(wrist,elbow));
+ point(j,shoulder,swing(chest,sub(J[j+1],J[j]),sub(elbow,shoulder)));
+ point(j+1,elbow,fore);
+ if(arm.axis)wrapGrip(arm,J,point);
+ else{
+ point(j+2,wrist,fore);
+ arm.grip=move(wrist,fore,j+2,j+6);
+ for(let digit=0;digit<5;digit++){
+ let b=j+3+3*digit;
+ for(let h=0;h<3;h++)point(b+h,plus(move(wrist,fore,j+2,b+h),chest[0],-s*.006*h*h),fore)
+ }
+ }
+ }
+ skinActor(rig,M,variant,far,p.dead,hero||p===me);
+ return {sword,motion,act,P,hands,legs,chest,pelvis,neck,root,head,variant,far}
+}
+
+// Refine only exposed skin after skinning, sharing the same curved edge across triangles.
+function portraitMesh(rig){
+ const src=rig.cache;
+ if(!rig.portrait){
+  const pairs=[],edges=new Map(),out=[],ix=rig.indices;
+  function edge(a,b){
+   const key=Math.min(a,b)*65536+Math.max(a,b);
+   if(!edges.has(key)){
+    edges.set(key,src.length/10+pairs.length/2);
+    pairs.push(a*10,b*10)
+   }
+   return edges.get(key)
+  }
+  for(let i=0;i<ix.length;i+=3){
+   const a=ix[i],b=ix[i+1],c=ix[i+2];
+   if(src[a*10+9]!==-8||src[b*10+9]!==-8||src[c*10+9]!==-8){out.push(a,b,c);continue}
+   const u=edge(a,b),v=edge(b,c),w=edge(c,a);
+   out.push(a,u,w,u,b,v,w,v,c,u,v,w)
+  }
+  rig.portrait={pairs,indices:new Uint16Array(out),data:new Float32Array(src.length+pairs.length*5)}
+ }
+ const {pairs,data}=rig.portrait;
+ data.set(src);
+ for(let i=0,j=src.length;i<pairs.length;i+=2,j+=10){
+  const a=pairs[i],b=pairs[i+1];
+  let pa=0,pb=0;
+  for(let k=0;k<3;k++){
+   const delta=src[b+k]-src[a+k];
+   pa+=delta*src[a+k+3];pb+=delta*src[b+k+3]
+  }
+  for(let k=0;k<10;k++)data[j+k]=(src[a+k]+src[b+k])*.5;
+  const len=hypot(data[j+3],data[j+4],data[j+5]);
+  if(len<.001)continue;
+  const curve=Math.max(-.002,Math.min(.002,(pb-pa)*.085));
+  for(let k=0;k<3;k++){
+   data[j+k+3]/=len;
+   data[j+k]+=curve*data[j+k+3]
+  }
+ }
+ return rig.portrait
+}

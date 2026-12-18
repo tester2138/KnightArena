@@ -1,0 +1,18 @@
+const fs=require('node:fs'),z=require('node:zlib'),crypto=require('node:crypto');
+require('./build');
+const endpoint=process.env.ARENA_SOCKET||'';
+if(endpoint&&!/^wss:\/\/[a-z0-9.-]+$/.test(endpoint))throw Error('Invalid ARENA_SOCKET');
+const html=fs.readFileSync('KnightArena.html','utf8');
+const cut=html.lastIndexOf(';initActors(');
+if(cut<0)throw Error('Asset boundary');
+const pack=z.gzipSync(html.slice(cut,html.lastIndexOf('</script>')),{level:6});
+const dir='dist/';
+fs.mkdirSync(dir,{recursive:true});
+const parts=[];
+for(let i=0;i<pack.length;i+=900000){
+ let chunk=pack.subarray(i,i+900000),file=crypto.createHash('sha256').update(chunk).digest('hex').slice(0,20)+'.bin';
+ fs.writeFileSync(dir+file,chunk);parts.push(file)
+}
+fs.writeFileSync(dir+'index.html',html.slice(0,cut).replace('<style>','<script>window.arenaSocket='+JSON.stringify(endpoint)+'</script><style>').replace('<style>',()=>fs.readFileSync('loading.html','utf8')+'<style>')+'\n;bootArena('+JSON.stringify(parts)+');</script></html>');
+fs.writeFileSync(dir+'vercel.json',JSON.stringify({headers:[{source:'/(.*).bin',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}]}));
+console.log(JSON.stringify(parts))

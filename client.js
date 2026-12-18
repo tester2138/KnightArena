@@ -1,0 +1,265 @@
+let selected=0,game,me,w,uid,token,lastEvent=0,net=location.protocol.startsWith('http')&&(location.pathname==='/arena'||!!window.arenaSocket&&!location.search.includes('solo=1')),online=false;
+let inspectHands=false,preview=0,turn=.285,turning=false;
+$('menu').addEventListener('pointerdown',e=>{
+ if(e.target.closest('main,button,input,#scrub'))return;
+ turning=true;$('menu').setPointerCapture(e.pointerId)
+});
+$('menu').addEventListener('pointermove',e=>{if(turning){if(demo)orbit+=e.movementX*.011;else turn+=e.movementX*.011}});
+for(let event of ['pointerup','pointercancel'])$('menu').addEventListener(event,()=>turning=false);
+function handView(v){
+ inspectHands=v;preview=0;$('gripView').textContent=v?'Tam boy':'Silahı incele';$('inspect').textContent='Yüzü incele'
+}
+$('gripView').onclick=()=>{cancelDemo();handView(!inspectHands);turn=.32};
+$('inspect').onclick=()=>{if(inspectHands)handView(false);if(demo)cancelDemo();preview=preview>.6?0:1;turn=-.28;$('inspect').textContent=preview>.6?'Tam boy':'Yüzü incele'};
+let impactHold=0,pressure=0,wingsVisible=true;
+$('showWings').onclick=()=>{wingsVisible=!wingsVisible;$('showWings').textContent=wingsVisible?'Kanatları gizle':'Kanatları göster'};
+let keys={},queue=[],target=0,yaw=Math.PI,pitch=.208,zoom=6.78,drag=false,fx=[],feed=[],attacks={},shaking=0,mute=false,audio,noticeEnd=0,panel="",pendingBuy=null,lastSave="",lastHud=0;
+const find=id=>w.players.find(p=>p.id===id),esc=s=>s.replace(/[&<>"']/g,"");
+chooseClass(0);bindForge();bindJourney();bindDirector();
+$('mode').textContent=net?'Ortak arena · 12 bot · 20 oyuncu kapasitesi · Oturumluk eşyalar':'Tek oyuncu · 12 bot · +3 NP zafer · −1 NP ölüm · Kalıcı eşyalar';
+function tone(f,d,vol=.05,type="sine",end=40){
+ if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
+async function api(path,body){let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('Sunucu bağlantısı kesildi. Sayfayı yenile.');return r.json()}
+$('start').onclick=async()=>{
+ cancelDemo();$('start').disabled=true;let name=esc($('nick').value.trim())||'Gezgin';
+ try{audio??=new AudioContext();audio.resume();tone(170,.45,.1,'sine',510)}catch{}
+ if(net){
+ try{if(window.arenaSocket)await enterWorld(window.arenaSocket,name,selected);else{let data=await api('/join',{name,c:selected});token=data.token;uid=data.id;w=data.w;lastEvent=w.seq;me=find(uid);online=true;poll()}}
+ catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
+ }else{game=world();w=game.w;me=game.add(name,selected,0,loadCollection(name));uid=me.id;game.spawn(me,true)}
+ $('menu').hidden=true;$('hud').hidden=false;
+ startWish();skillBelt();if(mapOpen){beginFight(chapter);return}
+ message(wish===6?"Kül Hisarı  ·  İlk zaferinle Köz silahını al  ·  B":"Kül Hisarı  ·  B Mağaza  ·  I Envanter",4)
+};
+function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
+function enqueue(k){if(!me||me.dead||panel)return;if(queue.length<3)queue.push({k,t:time})}
+function control(){
+ if(!find(target)||find(target).dead||find(target).peace){
+  const resume=!!pursuit.id&&!me.dead;
+  choose();follow(resume?target:0)
+ }
+ let x=+!!keys.KeyD-!!keys.KeyA,z=+!!keys.KeyW-!!keys.KeyS,k=null;
+ if(panel||me.dead){x=z=0;queue=[]}
+ else{
+ while(queue.length&&time-queue[0].t>.6)queue.shift();
+ if(!me.lock&&!me.frozen){
+ let i=queue.findIndex(a=>!me.cd[a.k]);
+ if(i>=0)k=queue.splice(i,1)[0].k;
+ else for(let j=0;j<7;j++)if((keys['Digit'+(j+1)]||j===0&&keys.Space)&&!me.cd[j]){k=j;break}
+ }}
+ if(k!=null&&k!==5&&!pursuit.id){choose();follow(target)}
+ let t=find(target);
+ if(k!=null&&(k!==3||me.c>=2)&&k!==5&&(!size(me,k)||me.c>=2)&&(!t||dist(me,t)>range(me,k)))message("Menzil dışında",.48);
+ return {x:z*sin(yaw)-x*cos(yaw),z:z*cos(yaw)+x*sin(yaw),yaw:pursuit.id&&t?atan2(t.x-me.x,t.z-me.z):yaw,k,id:target}
+}
+async function poll(){
+ if(!online)return;
+ try{let buy=pendingBuy;pendingBuy=null;let state=await api('/sync',{token,input:control(),seq:lastEvent,buy});w=state;me=find(uid);if(buy!=null){waiting=null;if(me.owned.includes(wish))wish=nextWish();if(catalog[buy].slot===2)wingsVisible=true}events();setTimeout(poll,24)}
+ catch{online=false;$('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.'}}
+function toggle(s){
+ if(duel?.result)return;
+ panel=panel===s?'':s;keys={};queue=[];drag=false;
+ $('panel').hidden=panel!=='rank';$('forge').hidden=!forgeOpen();$('hud').hidden=forgeOpen();
+ if(forgeOpen())openForge();else{hud();if(panel)showPanel()}
+}
+function showPanel(){
+ let rows=[...w.players].filter(q=>q.kind!==2).sort((a,b)=>b.score-a.score).map((q,i)=>'<div class="row" style="color:'+(q.id===uid?'#ffd081':'#d8e2ef')+'"><span>'+(i+1)+'. '+esc(q.name)+(q.kind?' · BOT':'')+'</span>'+q.score+' NP</div>').join('');
+ let html='<button id="close" aria-label="Kapat">✕</button><small>KÜL HİSARI</small><h2>Sıralama</h2><p>Şöhret · Zafer +3, ölüm −1. Harcamalar sıranı etkilemez.</p>'+rows;
+ if($('panel').dataset.view!==html){$('panel').dataset.view=html;$('panel').innerHTML=html;$('close').onclick=()=>toggle(panel);
+ }}
+$('shop').onclick=()=>toggle('shop');$('ranking').onclick=()=>toggle('rank');$('sound').onclick=()=>{$('sound').textContent=(mute=!mute)?'M · Sessiz':'M · Ses'};$('exit').onclick=()=>{if(!me.np||confirm('Çıkınca '+me.np+' NP sıfırlanacak. '+(net?'Arena eşyaları da silinecek.':'Satın aldığın eşyalar kalacak.')+' Çıkmak istiyor musun?'))location.reload()};
+addEventListener('keydown',e=>{
+ if(e.code==="KeyP"&&e.target!==$("nick")&&!e.repeat){captureFrame=true;return}
+ if(summary||duel?.result)return;
+ if(still||me&&e.code==='KeyO'&&!panel){
+  if(!e.repeat&&(e.code==='KeyO'||e.code==='Escape'))photoMode();
+  return
+ }
+ if(mapOpen){if(e.code==='Escape')closeMap();else if(e.code==='Enter'&&e.target.tagName!=='BUTTON')$('launch').click();return}
+ if(!me){if(e.code==='Escape'&&demo){cancelDemo();return}if(e.code==='Space'&&demo&&e.target!==$('nick')){e.preventDefault();if(!e.repeat)pauseDemo();return}if(e.target===$('nick')&&e.code!=='Enter')return;if(e.code==='Enter'&&e.target.tagName!=='BUTTON')$('start').click();if(/^Digit[1-7]$/.test(e.code)&&!e.repeat)playDemo(+e.code[5]-1);return}
+ let k=e.code;if(['Space','Tab'].includes(k))e.preventDefault();if(e.repeat)return;
+ if(duel&&!panel){
+  if(k==='ShiftLeft'||k==='ShiftRight'){queuedDodge=true;return}
+  if(k==='Escape'){showReport(true);return}
+  if(k==='KeyL')return
+ }
+ if(forgeOpen()&&!['KeyI','KeyB','Escape','KeyM'].includes(k))return;keys[k]=true;if(k==='KeyZ'||k==='Tab'){choose(k==='Tab');follow(target)}
+ if(k==='KeyC'&&!panel){follow(pursuit.id?0:target);message(pursuit.id?'Hedef kilitli':'Serbest kamera',1)}
+ if(k==='KeyH')focusHunt();
+ if(k==='KeyN'&&!duel&&!panel){setSeason((skyMode+1)%4);message(['Gökyüzü · Döngü','Gökyüzü · Gündüz','Gökyüzü · Tutulma','Gökyüzü · Kuzey ışıkları'][skyMode])}
+ if(k==='KeyJ'&&!duel&&!net&&!panel&&journal.hunts){journal.stars=!journal.stars;storeBook();message(journal.stars?'Yıldız izi açık':'Yıldız izi kapalı')}
+ if(k==='KeyV'){wingsVisible=!wingsVisible;message(wingsVisible?'Kanatlar açık':'Kanatlar gizlendi',1)}
+ if(k==='KeyF')$('meter').hidden=!$('meter').hidden;if(k==='KeyB')toggle('shop');if(k==='KeyI')toggle('bag');if(k==='KeyL')toggle('rank');if(k==='Escape'&&panel)toggle(panel);if(k==='KeyM')$('sound').click();
+ if(/^Digit[1-7]$/.test(k))enqueue(+k[5]-1);if(k==='Space')enqueue(0)
+});
+addEventListener('keyup',e=>delete keys[e.code]);addEventListener('blur',()=>{keys={};queue=[];drag=false});
+addEventListener('contextmenu',e=>e.preventDefault());
+$('hud').onpointerdown=e=>{
+ if(e.target!==$('hud')||panel||duel?.result)return;
+ if(e.button===2){drag=true;return}
+ let best=Infinity;
+ for(let q of w.players){if(q.id===uid||q.dead||q.peace)continue;let a=project([q.x,1.3,q.z]);if(!a)continue;
+ let d=hypot(e.clientX*W/innerWidth-a[0],e.clientY*H/innerHeight-a[1]);if(d<max(25,a[2]*1.45)&&d<best){best=d;target=q.id}}
+ if(best<Infinity){follow(target);enqueue(0)}
+};
+addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){yaw-=e.movementX*.006;pitch=max(.06,min(1.12,pitch+e.movementY*.005))}});
+addEventListener('wheel',e=>{if(still)return;if(!me){if(demo)return;if(inspectHands)handView(false);preview=max(0,min(1,preview-e.deltaY*.0016));$('inspect').textContent=preview>.6?'Tam boy':'Yüzü incele';return}if(!panel)zoom=min(15,max(4,zoom+e.deltaY*.006))});
+function events(){
+ for(let e of w.events){if(e.n<=lastEvent)continue;lastEvent=e.n;
+ let a=find(e.from);if(!a)continue;
+ if(e.poison){
+  const victim=find(e.to);
+  if(victim)poisonHits.push({x:victim.x,z:victim.z,t:time,d:e.d,mine:e.from===uid||e.to===uid});
+  continue
+ }
+ if(e.kill){
+ let b=find(e.to);if(!b)continue;
+ if(e.to===uid)message(e.loss?"Yenildin  ·  −1 NP":"Yenildin  ·  0 NP");
+ if(e.reward)feed.unshift({s:esc(a.name)+' ⚔ '+esc(b.name),t:time});
+ if(e.from===uid){message(e.reward?'+'+e.reward+' NP   ·   '+e.streak+' seri':'Talim tamamlandı');tone(390,.52,.11,'sine',980);huntVictory(e.to)}
+ continue}
+ let mine=e.from===uid,hurt=e.hits.some(h=>h[0]===uid);
+ if(e.windup){
+  if(mine&&e.aim&&e.k!==5&&target===e.aim)follow(e.aim);
+  const act=attacks[e.from]={...e,t:time,mine,hurt:false,spots:[]};
+  if(hypot(me.x-e.tx,me.z-e.tz)<35||mine||e.aim===uid){
+   battleSound(act,false);fx.push(act)
+  }
+  continue
+ }
+ if(mine&&e.rad&&e.hits.length&&!e.hits.some(h=>h[0]===target)&&(!e.aim||target===e.aim)){
+  const victim=e.hits.map(h=>find(h[0])).filter(q=>q&&!q.dead).sort((a,b)=>dist(me,a)-dist(me,b))[0];
+  if(victim)follow(victim.id)
+ }
+ let act=fx.find(v=>v.castId===e.castId);
+ if(e.cancelled){if(act)act.cancelled=true;continue}
+ if(!act){
+  if(!mine&&!hurt&&hypot(me.x-e.tx,me.z-e.tz)>35)continue;
+  act={};fx.push(act)
+ }
+ const spots=e.hits.map(([id,d,crit,blocked])=>{let q=find(id);return q&&{x:q.x,z:q.z,d,crit,id,blocked}}).filter(Boolean);
+ Object.assign(act,e,{windup:false,t:time-contactDelay(e.c,e.k),mine,hurt,spots});
+ if(mine&&spots.length&&e.boost)message(awakened[e.c]+'  ·  '+classes[e.c][5][e.k],1.1);
+ if(mine&&!spots.length&&damage[e.c][e.k])message('Iskaladın',.55)
+ }}
+function effects(){
+ drawTrails();
+ fx=fx.filter(e=>!e.cancelled&&time-e.t<(e.windup?2:spellLife(e)));
+ for(let e of fx){
+
+ let U=e.k===6,x=e.tx,z=e.tz,age=time-e.t,delay=contactDelay(e.c,e.k);
+ let c=spellHue(e);
+ let important=e.show||e.mine||e.hurt||hypot(x-me.x,z-me.z)<12;
+ if(e.windup||age<delay){
+  if(important){
+   const u=min(.999,age/delay);
+   if(!e.rad&&e.k<3&&e.aim){const q=find(e.aim);if(q){e.tx=q.x;e.tz=q.z}}
+   incoming(e,u,c);gather(e,u,c)
+  }
+  continue
+ }
+ beatFX(e);
+ let f=(age-delay)/(spellLife(e)-delay);
+ if(!important){if(e.rad)ring(x,z,e.rad*(.11+.89*Math.sqrt(f)),c,.055,32,.043);continue}
+ aftermath(e,f,c);
+ impact(e,x,z,f,c,U);
+ signature(e,f,c);
+ for(let b of e.spots){
+ if(!e.show&&(e.mine||b.id===uid)){
+ if(captureFrame||still)continue;
+ let p=project([b.x,3.27+f*1.51+(b.id%3)*.26,b.z]);if(!p)continue;
+ ctx.globalAlpha=1-f*f;ctx.fillStyle=b.blocked?"#9eeaff":b.id===uid?'#ff6969':b.crit?'#ffd04a':'white';ctx.font='bold '+Math.round(H*(b.crit?.042:.029))+'px system-ui';ctx.textAlign='center';ctx.shadowBlur=4;ctx.shadowColor='#000';ctx.fillText((b.blocked?'◇ ':b.id===uid?'−':'')+b.d+(b.crit?'!':''),p[0]+sin(e.n+b.id)*26,p[1]);ctx.shadowBlur=0;ctx.globalAlpha=1}
+ }
+ }}
+function labels(){
+ let h=max(11,H*.015);
+ let occupied=[];ctx.textAlign='center';ctx.font='600 '+h+'px system-ui';
+ for(let q of w.players){
+ if(q.dead||q.id===uid||q.guardian)continue;
+ let a=project([q.x,2.86,q.z]);if(!a||a[2]<H/34&&q.id!==target)continue;
+ let [x,y,f]=a,b=q.id===target,c=q.kind===2?'#e7c98a':b?'#ffbf44':'#ff6475';
+ for(let j=0;j<4&&occupied.some(p=>Math.abs(x-p[0])<6.3*h&&Math.abs(y-p[1])<1.9*h);j++)y-=2*h;
+ occupied.push([x,y]);ctx.fillStyle='#0c111c91';ctx.fillRect(x-3.1*h,y-.065*h,6.2*h,.41*h);
+ ctx.shadowColor='#06070a';ctx.shadowBlur=4;ctx.strokeStyle='#15131bc9';ctx.lineWidth=2;ctx.strokeText(q.name,x,y-h*.32,h*5.85);
+ ctx.fillStyle=b?c:'white';ctx.fillText(q.name,x,y-h*.32,h*5.85);ctx.shadowBlur=0;
+ ctx.fillStyle=c;ctx.fillRect(x-3*h,y,h*6*q.hp/classes[q.c][2],h*.23)
+ }
+ let r=H*.069,x=W-r-29,y=H-r-30;
+ ctx.strokeStyle='#997343';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r+4,0,TAU);ctx.stroke();
+ ctx.fillStyle='#0a1215d4';ctx.strokeStyle='#ecd19c';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#d7be8960';ctx.fillRect(x-r,y-1,2*r,2);ctx.fillRect(x-1,y-r,2,2*r);
+ ctx.beginPath();ctx.arc(x,y,r*.21,0,TAU);ctx.fill();ctx.fillStyle='#f1dba1';ctx.fillText('K',x,y-r-9);
+ for(let q of w.players)if(!q.dead){ctx.fillStyle=q===hunt?.rival?'#ffdf57':q.id===uid?'white':q.kind===2?'#d1a96c':q.id===target?'#ffdc36':'#ff5465';
+ ctx.beginPath();ctx.arc(x+q.x*r/50,y+q.z*r/50,q.id===uid?4:2.5,0,TAU);ctx.fill()}
+ ctx.strokeStyle='white';ctx.beginPath();ctx.moveTo(x+me.x*r/50,y+me.z*r/50);ctx.lineTo(x+me.x*r/50+sin(yaw)*12,y+me.z*r/50+cos(yaw)*12);ctx.stroke()
+}
+function hud(){
+ let bar=q=>'<div class="bar"><i style="width:'+q.hp*100/(q.guardian?duel.health:classes[q.c][2])+'%"></i></div>';
+ $('stats').innerHTML='<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+trackWish();
+ let q=find(target);$('victim').hidden=!q;if(q)$('victim').innerHTML=(q.id===pursuit.id?'◎ ':'')+esc(q.name)+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>';
+ $('conditions').textContent=statusText(me);
+ if(duel)duelHud();huntHud();
+ $('death').textContent=me.dead&&!duel?'Yeniden doğuş · '+Math.ceil(me.dead):'';
+ if(time>noticeEnd)$('notice').textContent='';
+ $('hint').textContent='WASD Hareket　·　Sağ sürükle Kamera　·　Z En yakın　·　Tab Yakın 3　·　C Kilit　·　1–7 Yetenek　·　V Kanatlar　·　N Işık'+(!net&&journal.hunts?'　·　J Yıldız izi':'');
+ feed=feed.filter(a=>time-a.t<4).slice(0,4);$('feed').innerHTML=feed.map(a=>a.s).join('<br>');
+ Array.from($('skills').children).forEach((b,i)=>{let d=me.cd[i],a=b.querySelector('i');a.style.setProperty('--cd',d*100/cooldownFor(me.c,i)+'%');a.textContent=d?(Math.ceil(d*10)/10).toFixed(1):''});
+ chainMeter();counter();if(panel)showPanel();
+
+}
+let previous=performance.now(),sampleStart=previous,frames=0,fps=0;
+function profile(now){
+ frames++;
+ if(now-sampleStart<1250)return;
+ fps=Math.round(1000*frames/(now-sampleStart));frames=0;sampleStart=now;
+ if(!document.hidden&&me&&!still&&!summary&&fps>2&&fps<44&&qualityScale>.72){qualityScale=max(.72,qualityScale-.14);resize()}
+ if(me)$('meter').textContent=fps+' FPS';
+}
+function frame(now){
+ profile(now);let dt=max(0,min(.09,(now-previous)/1000));previous=now;
+ if(summary){requestAnimationFrame(frame);return}
+ if(forgeOpen()){
+  if(net)time+=dt;
+  studio(dt);forgePanel();if(captureFrame)capture();requestAnimationFrame(frame);return
+ }
+ if(still)dt=0;
+ if(impactHold>0&&me&&!net){
+  const pause=min(dt,impactHold);impactHold-=pause;dt-=pause*.84
+ }
+ time+=me||!demo?dt:frozen?0:dt*.49;
+ if(mapOpen){mapScene()
+ }else if(!me){previewScene()
+ }else{
+ if(!still){
+ if(duel)duelStep(dt);else if(!net){let input=control();game.tick(dt,{[uid]:input});events();huntTick()}
+ }
+ shaking=max(0,shaking-dt*.65);trauma=max(0,trauma-dt*1.9);push*=Math.exp(-14*dt);
+ if(!still)track(dt);
+ let back=me.x*sin(yaw)+me.z*cos(yaw),edge=back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
+ let opponent=find(target);
+ let crowd=opponent&&!opponent.dead?min(1,max(0,(5.2-dist(me,opponent))/3)):0;
+ pressure+=(crowd-pressure)*(1-Math.exp(-dt*6));
+ const lock=pursuit.blend;
+ const autoPitch=.165+.36/(1+pursuit.distance*.34);
+ let angle=max((1-lock)*min(1.12,pitch+pressure*.24)+lock*autoPitch,Math.acos(min(1,edge/zoom))*.93);
+ let shoulder=(.58+pressure*.38)*(1+lock*(1.05/(1+.23*pursuit.distance)-.45))*max(0,min(1,(9-zoom)/2));
+ let kick=shaking*sin(time*71);
+ if(still)stillCamera();else camera(me.x-cos(yaw)*shoulder,1.64+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,zoom+kick*.34+.6*pressure-push);
+ let q=find(target);
+ if(!still&&q&&!q.dead)ring(q.x,q.z,1.06,'#ffb134',.055,32,.082);
+ for(let p of [me,...w.players.filter(p=>p!==me).sort((a,b)=>dist(me,a)-dist(me,b))])if(!p.dead||p.dead>(p.kind===2?1.26:2.26)){
+ let a=project([p.x,1.3,p.z]);if(a&&(p===me||p===still?.actor||a[2]<F/2.6)&&a[1]>-2.3*a[2]&&a[1]<H+2.3*a[2]&&a[0]>-2*a[2]&&a[0]<W+2*a[2]){
+  const act=attacks[p.id];
+  if(p.c<2&&act?.k===3&&act.windup&&!p.dead){
+   const t=smooth01((time-act.t)/contactDelay(p.c,3));
+   animateCharacter({...p,x:act.x+(p.x-act.x)*t,z:act.z+(p.z-act.z)*t})
+  }else animateCharacter(p)
+ }}
+ if(duel)shrineField(duel.index);
+ shadowCount=idx;effects();conditionArt();atmosphere(false);escort(me);if(!still)huntArt();
+ if(duel){warningMesh(duel);dashTrail(duel)}
+ finish();if(!captureFrame&&!still)labels();if(!still&&time-lastHud>.065){hud();lastHud=time}
+ }
+ if(captureFrame)capture();requestAnimationFrame(frame)
+}
+$("photo").onclick=()=>captureFrame=true;

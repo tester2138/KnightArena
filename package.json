@@ -1,0 +1,1 @@
+{"name":"knightarena-world","version":"14.0.0","private":true,"engines":{"node":"24.x"},"scripts":{"start":"node world-server.js","test":"node targeting-test.js && node pursuit-test.js && node world-test.js"},"dependencies":{"ws":"8.23.4"}}

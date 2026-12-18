@@ -1,0 +1,12 @@
+const fs=require('node:fs');
+const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
+const files=['arena','render','grove','court','optics','motion','actors','model','impact','cinema','arts','interface','forge','trials','solstice','journey','pursuit','targeting','online','client'];
+const images={};
+for(let [folder,type] of [['assets','jpg'],['assets/actors','webp']]){
+ for(let f of fs.readdirSync(__dirname+'/'+folder).filter(f=>f.endsWith('.'+type))){
+ images[f.split('.')[0]]='data:image/'+(type==='jpg'?'jpeg':'webp')+';base64,'+fs.readFileSync(__dirname+'/'+folder+'/'+f).toString('base64')
+ }}
+const script=files.map(f=>read(f+'.js')).join('\n;\n');
+const notice=read('assets/actors/LICENSE.txt');
+const models=read('assets/actors/rigs.json');
+fs.writeFileSync(__dirname+'/KnightArena.html',read('layout.html').replace('/*GAME*/',()=>script+'\n/*'+notice+'*/\n;initActors('+models+');loadMaterials('+JSON.stringify(images)+');'));
