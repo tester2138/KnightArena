@@ -2,7 +2,7 @@ function enterWorld(url,name,c){
  return new Promise((resolve,reject)=>{
  const socket=new WebSocket(url);
  let interval,joined=false;
- const timer=setTimeout(()=>socket.close(),12000);
+ const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({name,c}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);

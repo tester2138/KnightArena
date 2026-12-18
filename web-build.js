@@ -1,6 +1,6 @@
 const fs=require('node:fs'),z=require('node:zlib'),crypto=require('node:crypto');
 require('./build');
-const endpoint=process.env.ARENA_SOCKET||'';
+const endpoint=process.env.ARENA_SOCKET??'wss://knightarena-kul-hisari.onrender.com';
 if(endpoint&&!/^wss:\/\/[a-z0-9.-]+$/.test(endpoint))throw Error('Invalid ARENA_SOCKET');
 const html=fs.readFileSync('KnightArena.html','utf8');
 const cut=html.lastIndexOf(';initActors(');

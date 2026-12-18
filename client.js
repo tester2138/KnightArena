@@ -1,4 +1,4 @@
-let selected=0,game,me,w,uid,token,lastEvent=0,net=location.protocol.startsWith('http')&&(location.pathname==='/arena'||!!window.arenaSocket&&!location.search.includes('solo=1')),online=false;
+let selected=0,game,me,w,uid,token,lastEvent=0,net=location.protocol.startsWith('http')&&(location.pathname==='/arena'||!!window.arenaSocket&&location.hostname==='knightarena.vercel.app'&&new URLSearchParams(location.search).get('solo')!=='1'),online=false;
 let inspectHands=false,preview=0,turn=.285,turning=false;
 $('menu').addEventListener('pointerdown',e=>{
  if(e.target.closest('main,button,input,#scrub'))return;
@@ -19,12 +19,19 @@ chooseClass(0);bindForge();bindJourney();bindDirector();
 $('mode').textContent=net?'Ortak arena · 12 bot · 20 oyuncu kapasitesi · Oturumluk eşyalar':'Tek oyuncu · 12 bot · +3 NP zafer · −1 NP ölüm · Kalıcı eşyalar';
 function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
+if(window.arenaSocket&&location.hostname==='knightarena.vercel.app'){
+ const swap=document.createElement('a');
+ swap.href=net?'/?solo=1':'/';swap.textContent=net?'Tek oyunculu oyna  ↗':'Ortak arenaya geç  ↗';
+ swap.style.cssText='display:block;text-align:center;color:#e9c586;margin-top:8px;font-size:13px';
+ $('mode').after(swap);
+ if(net)fetch(window.arenaSocket.replace('wss:','https:'),{mode:'no-cors',cache:'no-store'}).catch(()=>{})
+}
 async function api(path,body){let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('Sunucu bağlantısı kesildi. Sayfayı yenile.');return r.json()}
 $('start').onclick=async()=>{
  cancelDemo();$('start').disabled=true;let name=esc($('nick').value.trim())||'Gezgin';
  try{audio??=new AudioContext();audio.resume();tone(170,.45,.1,'sine',510)}catch{}
  if(net){
- try{if(window.arenaSocket)await enterWorld(window.arenaSocket,name,selected);else{let data=await api('/join',{name,c:selected});token=data.token;uid=data.id;w=data.w;lastEvent=w.seq;me=find(uid);online=true;poll()}}
+ try{if(window.arenaSocket){$('mode').textContent='Ortak arenaya bağlanılıyor… İlk bağlantı bir dakika sürebilir.';await enterWorld(window.arenaSocket,name,selected)}else{let data=await api('/join',{name,c:selected});token=data.token;uid=data.id;w=data.w;lastEvent=w.seq;me=find(uid);online=true;poll()}}
  catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
  }else{game=world();w=game.w;me=game.add(name,selected,0,loadCollection(name));uid=me.id;game.spawn(me,true)}
  $('menu').hidden=true;$('hud').hidden=false;
@@ -195,7 +202,7 @@ function labels(){
 }
 function hud(){
  let bar=q=>'<div class="bar"><i style="width:'+q.hp*100/(q.guardian?duel.health:classes[q.c][2])+'%"></i></div>';
- $('stats').innerHTML='<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+trackWish();
+ $('stats').innerHTML='<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online?'<small>● '+w.players.filter(p=>!p.kind).length+' oyuncu · 12 bot</small>':'')+trackWish();
  let q=find(target);$('victim').hidden=!q;if(q)$('victim').innerHTML=(q.id===pursuit.id?'◎ ':'')+esc(q.name)+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>';
  $('conditions').textContent=statusText(me);
  if(duel)duelHud();huntHud();

@@ -19,6 +19,7 @@
 <button hidden onclick="location.reload()" id="loadRetry">Yeniden dene</button></section></div>
 <script>
 async function bootArena(files){
+ document.getElementById('menu').inert=true;
  const el=id=>document.getElementById(id);
  function progress(n,label){el('loadPct').textContent=n+'%';el('loadBar').style.width=n+'%';el('loadStage').textContent=label}
  try{
@@ -38,7 +39,7 @@ async function bootArena(files){
  initActors(JSON.parse(data.slice(';initActors('.length,split)));
  progress(96,'Işık ve gölgeler hazırlanıyor');
  await loadMaterials(JSON.parse(data.slice(split+');loadMaterials('.length,-2)));
- progress(100,'Arena hazır');
+ el('menu').inert=false;progress(100,'Arena hazır');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{el('arrival').style.opacity=0;setTimeout(()=>el('arrival').remove(),600)}))
  }catch(e){el('loadStage').textContent='Yükleme tamamlanamadı. Bağlantını kontrol et.';el('loadRetry').hidden=false;console.error(e)}
 }
