@@ -402,20 +402,56 @@ void main(){
 `]]){
  let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(prog,s)}
 gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
+// Locations live for the lifetime of a linked program. Avoid querying WebGL during passes.
+const locations=new WeakMap(),hasStencil=gl.getContextAttributes().stencil;
+function uniformFor(program,key){
+ let uniforms=locations.get(program);
+ if(!uniforms){uniforms=new Map();locations.set(program,uniforms)}
+ if(!uniforms.has(key))uniforms.set(key,gl.getUniformLocation(program,key));
+ return uniforms.get(key)
+}
 let geometry=new Float32Array(15000000),idx=0,staticBuffer=gl.createBuffer(),dynamic=gl.createBuffer(),staticCount;
 const palette={};
 function rgb(c){if(!palette[c])palette[c]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);return palette[c]}
 function triangle(a,b,c,color,g=0){
  let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u,co=rgb(color);
- for(let p of [a,b,c]){geometry[idx++]=p[0];geometry[idx++]=p[1];geometry[idx++]=p[2];geometry[idx++]=nx;geometry[idx++]=ny;geometry[idx++]=nz;geometry[idx++]=co[0];geometry[idx++]=co[1];geometry[idx++]=co[2];geometry[idx++]=g}}
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{let d=hypot(...a)||1;return a.map(x=>x/d)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-function rod(a,b,r,s,c,g=0,n=5){
- let d=norm(b.map((v,i)=>v-a[i])),u=norm(cross(d,Math.abs(d[1])>.98?[0,0,1]:[0,1,0])),v=cross(d,u),A,B;
+ let j=idx;idx+=30;
+ geometry[j]=a[0];geometry[j+1]=a[1];geometry[j+2]=a[2];
+ geometry[j+10]=b[0];geometry[j+11]=b[1];geometry[j+12]=b[2];
+ geometry[j+20]=c[0];geometry[j+21]=c[1];geometry[j+22]=c[2];
+ for(let k=0;k<3;k++,j+=10){
+  geometry[j+3]=nx;geometry[j+4]=ny;geometry[j+5]=nz;
+  geometry[j+6]=co[0];geometry[j+7]=co[1];geometry[j+8]=co[2];geometry[j+9]=g
+ }
+}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{let d=hypot(a[0],a[1],a[2])||1;return [a[0]/d,a[1]/d,a[2]/d]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// Both primitives emit synchronously. Reuse their unit circles and scratch points.
+const circles=[],halfCircles=[];
+function unitCircle(n,half=false){
+ const table=half?halfCircles:circles;
+ if(table[n])return table[n];
+ const pair=new Float64Array((n+1)*2);
  for(let i=0;i<=n;i++){
- let angle=(i+.5)*TAU/n,x=cos(angle),y=sin(angle),m=[u[0]*x+v[0]*y,u[1]*x+v[1]*y,u[2]*x+v[2]*y];
- let C=[a[0]+m[0]*r,a[1]+m[1]*r,a[2]+m[2]*r],D=[b[0]+m[0]*s,b[1]+m[1]*s,b[2]+m[2]*s];
- if(i){triangle(A,C,B,c,g);if(s){triangle(B,C,D,c,g);triangle(B,D,b,c,g)}}
- A=C;B=D}}
+  const angle=(i+(half?.5:0))*TAU/n;
+  pair[i*2]=cos(angle);pair[i*2+1]=sin(angle)
+ }
+ return table[n]=pair
+}
+const rodPoints=Array.from({length:4},()=>[0,0,0]);
+function rod(a,b,r,s,c,g=0,n=5){
+ const d=norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
+ const u=norm(cross(d,Math.abs(d[1])>.98?[0,0,1]:[0,1,0])),v=cross(d,u),circle=unitCircle(n,true);
+ let A=rodPoints[0],B=rodPoints[1],C=rodPoints[2],D=rodPoints[3];
+ for(let i=0;i<=n;i++){
+  const x=circle[i*2],y=circle[i*2+1];
+  for(let k=0;k<3;k++){
+   const m=u[k]*x+v[k]*y;
+   C[k]=a[k]+m*r;D[k]=b[k]+m*s
+  }
+  if(i){triangle(A,C,B,c,g);if(s){triangle(B,C,D,c,g);triangle(B,D,b,c,g)}}
+  const prevA=A,prevB=B;A=C;B=D;C=prevA;D=prevB
+ }
+}
 let seed=3289;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const dark="#162039",steel="#506281",gold="#d89e53",light="#ffdf95",stone="#303c58",pillars=[];
 let texture=gl.createTexture(),noisePixels=new Uint8Array(65536);
@@ -423,7 +459,39 @@ for(let i=0;i<65536;i++)noisePixels[i]=rand()*256;
 gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,noisePixels);gl.generateMipmap(gl.TEXTURE_2D);
 gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 const quad=(a,b,c,d,col,g=0)=>{triangle(a,b,c,col,g);triangle(a,c,d,col,g)};
-let sceneryStart,sceneryEnd;
+let sceneryStart,sceneryEnd,drawArena;
+// Partition in original triangle order. Never reorder foliage or change the shadow bake.
+// Wind displaces x by < .1. Grass sink affects clip y only, so reject on x planes only.
+function staticRanges(buffer,count,limit=count){
+ const ranges=[];
+ for(let start=0;start<limit;start+=768){
+  const end=min(start+768,limit);
+  let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+  for(let i=start*10;i<end*10;i+=10){
+   const x=geometry[i],y=geometry[i+1],z=geometry[i+2];
+   x0=min(x,x0);x1=max(x,x1);y0=min(y,y0);y1=max(y,y1);z0=min(z,z0);z1=max(z,z1)
+  }
+  ranges.push({start,end,x:(x0+x1)/2,y:(y0+y1)/2,z:(z0+z1)/2,
+   dx:(x1-x0)/2+.2,dy:(y1-y0)/2+.2,dz:(z1-z0)/2+.2})
+ }
+ return function renderStatic(reflected=false){
+  const f=2*F/W,ax=fw[0]+rt[0]*f,az=fw[2]+rt[2]*f,bx=fw[0]-rt[0]*f,bz=fw[2]-rt[2]*f;
+  let first=0;
+  bindGeometry(buffer);
+  for(const r of ranges){
+   const x=r.x-eye[0],z=r.z-eye[2],y=(reflected?-r.y:r.y)-eye[1];
+   const height=y*fw[1]+r.dy*Math.abs(fw[1]);
+   // Support point of the entire box against z + clipX and z - clipX.
+   if(x*ax+z*az+height+r.dx*Math.abs(ax)+r.dz*Math.abs(az)<0||
+      x*bx+z*bz+height+r.dx*Math.abs(bx)+r.dz*Math.abs(bz)<0){
+    if(r.start>first)gl.drawArrays(gl.TRIANGLES,first,r.start-first);
+    first=r.end
+   }
+  }
+  // The randomly scattered meadow stays in one contiguous draw.
+  if(first<count)gl.drawArrays(gl.TRIANGLES,first,count-first)
+ }
+}
 function arena(){
  const polar=(r,a,y)=>[sin(a)*r,y,cos(a)*r];
  for(let i=0;i<96;i++){
@@ -458,24 +526,33 @@ function arena(){
  }
  citadel(polar);forest(polar);
  if(idx>geometry.length)throw Error("Orman kapasitesi");
- gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);staticCount=idx/10;idx=0
+ gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);staticCount=idx/10;drawArena=staticRanges(staticBuffer,staticCount,sceneryEnd);idx=0
 }
 
 const attrs=['pos','norm','col','glow'].map(a=>gl.getAttribLocation(prog,a));
-function draw(buffer,count,start=0){
+function bindGeometry(buffer){
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,i*12)});
+}
+function draw(buffer,count,start=0){
+ if(!count)return;
+ bindGeometry(buffer);
  gl.drawArrays(gl.TRIANGLES,start,count)}
 function camera(x,y,z,yaw,pitch,distance){
  F=H*1.02;fw=[sin(yaw)*cos(pitch),-sin(pitch),cos(yaw)*cos(pitch)];rt=[-cos(yaw),0,sin(yaw)];up=cross(rt,fw);
  eye=[x-fw[0]*distance,y-fw[1]*distance,z-fw[2]*distance];
- for(let [k,v] of Object.entries({eye,fw,rt,up}))gl.uniform3fv(gl.getUniformLocation(prog,k),v);
- gl.uniform2f(gl.getUniformLocation(prog,'focal'),2*F/W,2*F/H);gl.uniform1f(gl.getUniformLocation(prog,'clock'),time);
+ gl.uniform3fv(uniformFor(prog,'eye'),eye);gl.uniform3fv(uniformFor(prog,'fw'),fw);
+ gl.uniform3fv(uniformFor(prog,'rt'),rt);gl.uniform3fv(uniformFor(prog,'up'),up);
+ gl.uniform2f(uniformFor(prog,'focal'),2*F/W,2*F/H);gl.uniform1f(uniformFor(prog,'clock'),time);
  let shade=skyStage();
- gl.uniform1f(gl.getUniformLocation(prog,'winter'),frostActive()?1:0);
- gl.uniform4fv(gl.getUniformLocation(prog,'eclipse'),shade);
+ gl.uniform1f(uniformFor(prog,'winter'),frostActive()?1:0);
+ gl.uniform4fv(uniformFor(prog,'eclipse'),shade);
  illuminate();idx=0;ctx.clearRect(0,0,W,H)}
-function project(p){let d=[p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]],z=dot(d,fw);if(z<.2)return null;return [W*.5+F*dot(d,rt)/z,H*.5-F*dot(d,up)/z,F/z]}
+function project(p){
+ const x=p[0]-eye[0],y=p[1]-eye[1],z=p[2]-eye[2],depth=x*fw[0]+y*fw[1]+z*fw[2];
+ if(depth<.2)return null;
+ return [W*.5+F*(x*rt[0]+y*rt[1]+z*rt[2])/depth,H*.5-F*(x*up[0]+y*up[1]+z*up[2])/depth,F/depth]
+}
 const halos=new Map();
 function halo(p,r,c,alpha=.6){
  let q=project(p);if(!q)return;
@@ -498,6 +575,10 @@ const tint=p=>p.skin?houses[p.skin][1]:classes[p.c][4];
 const humanData=new Float32Array(2400000),humanIndices=new Uint16Array(1060000);
 const vertexBuffer=gl.createBuffer(),faceBuffer=gl.createBuffer(),batches=[];
 let humanFloats=0,humanCount=0,lastIndices;
+// The poses change every frame, but their triangle order usually stays constant.
+// Cache by slot, index identity and both offsets (including 16-bit batch boundaries).
+const indexLayout=[];
+let layoutSize=0,layoutDirty=false;
 function submitHuman(data,indices){
  let batch=batches.at(-1);
  if(!batch||(humanFloats-batch.offset+data.length)/10>65535){
@@ -505,14 +586,21 @@ function submitHuman(data,indices){
  }
  let base=(humanFloats-batch.offset)/10;
  humanData.set(data,humanFloats);humanFloats+=data.length;
- for(let i=0;i<indices.length;i++)humanIndices[humanCount++]=base+indices[i];
+ const slot=indexLayout[layoutSize];
+ if(!slot||slot.indices!==indices||slot.base!==base||slot.start!==humanCount){
+  indexLayout[layoutSize]={indices,base,start:humanCount};layoutDirty=true;
+  if(base===0)humanIndices.set(indices,humanCount);
+  else for(let i=0;i<indices.length;i++)humanIndices[humanCount+i]=base+indices[i]
+ }
+ layoutSize++;humanCount+=indices.length;
  batch.count+=indices.length;lastIndices=indices
 }
 function uploadHumans(){
  gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
  gl.bufferData(gl.ARRAY_BUFFER,humanData.subarray(0,humanFloats),gl.STREAM_DRAW);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faceBuffer);
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,humanIndices.subarray(0,humanCount),gl.STREAM_DRAW)
+ if(layoutDirty)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,humanIndices.subarray(0,humanCount),gl.STREAM_DRAW);
+ indexLayout.length=layoutSize;layoutSize=0;layoutDirty=false
 }
 function drawHumans(){
  gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);

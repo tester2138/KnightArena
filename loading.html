@@ -34,11 +34,15 @@ async function bootArena(files){
  }}
  await Promise.all(Array.from({length:5},worker));
  progress(90,'Zırhlar ve silahlar hazırlanıyor');
- const data=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
+ parts.length=0;
+ let data=await new Response(stream).text();
  const split=data.indexOf(');loadMaterials(');
  initActors(JSON.parse(data.slice(';initActors('.length,split)));
  progress(96,'Işık ve gölgeler hazırlanıyor');
- await loadMaterials(JSON.parse(data.slice(split+');loadMaterials('.length,-2)));
+ const textures=JSON.parse(data.slice(split+');loadMaterials('.length,-2));
+ data=null;
+ await loadMaterials(textures);
  el('menu').inert=false;progress(100,'Arena hazır');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{el('arrival').style.opacity=0;setTimeout(()=>el('arrival').remove(),600)}))
  }catch(e){el('loadStage').textContent='Yükleme tamamlanamadı. Bağlantını kontrol et.';el('loadRetry').hidden=false;console.error(e)}

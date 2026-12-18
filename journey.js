@@ -62,7 +62,7 @@ function mapScene(){
 function clearFight(){
  keys={};queue=[];fx=[];feed=[];attacks={};poses.clear();ribbons.clear();target=0;follow(0);poisonHits=[];drag=false;queuedDodge=false;
  noticeEnd=impactHold=0;combo=trauma=shaking=push=0;summary=false;reportAt=0;
- $('outcome').hidden=true;$('notice').textContent='';$('death').textContent='';$('hurt').style.opacity=0;
+ $('outcome').hidden=true;$('notice').textContent='';updateText($('death'),'');$('hurt').style.opacity=0;
  $('hud').hidden=false;lastHud=-1
 }
 function beginFight(i){
@@ -123,11 +123,11 @@ function duelStep(dt){
 }
 function duelHud(){
  const t=duel,c=t.cast;
- $('gateWarning').textContent=c?guardians[c.type][2]+'　·　'+guardians[c.type][3]:t.stun?'Muhafız sersemledi':t.phase===1?'I　·　Muhafızı yen':'II　·　Tutulma';
+ updateText($('gateWarning'),c?guardians[c.type][2]+'　·　'+guardians[c.type][3]:t.stun?'Muhafız sersemledi':t.phase===1?'I　·　Muhafızı yen':'II　·　Tutulma');
  $('countdown').style.width=(c?100*(1-c.left/c.duration):0)+'%';
- $('evade').textContent=t.cool?'Kaçış　'+t.cool.toFixed(1)+' sn':phone?'Kaçış':'Shift　·　Kaçış';
+ updateText($('evade'),t.cool?'Kaçış　'+t.cool.toFixed(1)+' sn':phone?'Kaçış':'Shift　·　Kaçış');
  $('evade').disabled=t.cool>0;
- $('gateClock').textContent=t.elapsed.toFixed(1)+' sn　·　'+t.perfect+' kusursuz'
+ updateText($('gateClock'),t.elapsed.toFixed(1)+' sn　·　'+t.perfect+' kusursuz');
 }
 
 // Free-for-all bounty. The marked rival and the clock are local to this arena.
@@ -153,7 +153,7 @@ function huntHud(){
  const el=$('hunt');el.hidden=net||!!duel||!hunt;
  if(el.hidden)return;
  const q=hunt.rival;
- el.innerHTML='<small>HİSAR AVI　 /　'+Math.ceil(hunt.until-w.time)+' sn</small><strong>'+esc(q.name)+'　·　'+(q.dead?'Doğuyor':Math.round(dist(q,me))+' m')+'</strong><span>'+(phone?'':'H　')+'Hedefle　 ·　✧ '+journal.hunts+'</span>'
+ updateMarkup(el,'<small>HİSAR AVI　 /　'+Math.ceil(hunt.until-w.time)+' sn</small><strong>'+esc(q.name)+'　·　'+(q.dead?'Doğuyor':Math.round(dist(q,me))+' m')+'</strong><span>'+(phone?'':'H　')+'Hedefle　 ·　✧ '+journal.hunts+'</span>');
 }
 function focusHunt(){
  if(!hunt||duel||net||panel)return;

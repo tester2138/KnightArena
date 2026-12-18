@@ -5,7 +5,7 @@ function bindMap(unit,name,img){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
  gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
- gl.uniform1i(gl.getUniformLocation(prog,name),unit);
+ gl.uniform1i(uniformFor(prog,name),unit);
  return map
 }
 function sheet(w,h){
@@ -28,7 +28,7 @@ async function loadMaterials(src){
  bindMap(unit+1,unit?'bumpMap':'groundMap',a.canvas)
  }
  bindMap(3,'skyMap',maps.alps_field);
- gl.uniform1f(gl.getUniformLocation(prog,'ready'),1);
+ gl.uniform1f(uniformFor(prog,'ready'),1);
  portraitMaps(maps);foliage(maps);arena();bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode;requestAnimationFrame(frame)
  }catch(e){$('error').textContent='Sahne yüklenemedi · '+e.message;throw e}
 }
@@ -43,11 +43,11 @@ function bakeShadows(){
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,map,0);
  gl.bindTexture(gl.TEXTURE_2D,null);
  gl.viewport(0,0,size,size);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- let pass=gl.getUniformLocation(prog,'castShadow');
+ let pass=uniformFor(prog,'castShadow');
  gl.uniform1f(pass,2);draw(staticBuffer,sceneryEnd-sceneryStart,sceneryStart);
  gl.uniform1f(pass,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  gl.deleteRenderbuffer(dep);gl.deleteFramebuffer(fb);
- gl.bindTexture(gl.TEXTURE_2D,map);gl.uniform1i(gl.getUniformLocation(prog,'shade'),5);
+ gl.bindTexture(gl.TEXTURE_2D,map);gl.uniform1i(uniformFor(prog,'shade'),5);
  gl.viewport(0,0,W,H)
 }
 // Branchlets, blades and flowers share one alpha-cut atlas.

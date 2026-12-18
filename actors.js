@@ -2,9 +2,28 @@
 let actors;
 function initActors(source){
  const unpack=(s,T)=>{const b=atob(s),v=new Uint8Array(b.length);for(let i=0;i<b.length;i++)v[i]=b.charCodeAt(i);return new T(v.buffer)};
- actors=source.map(({data,indices,joints,coarse})=>{
+ actors=source.map(({data,indices,joints,coarse},variant)=>{
  let verts=unpack(data,Float32Array);
- return {verts,coarse:unpack(coarse,Uint16Array),indices:unpack(indices,Uint16Array),joints,cache:new Float32Array(verts.length/17*10)}
+ // Keep the same index order. The distant mesh never reads most of the bind pose.
+ const low=unpack(coarse,Uint16Array),remap=new Int32Array(verts.length/17).fill(-1);
+ let count=0;
+ for(let i=0;i<low.length;i++){
+  const id=low[i];
+  if(remap[id]<0)remap[id]=count++;
+  low[i]=remap[id]
+ }
+ const compact=new Float32Array(count*17);
+ for(let i=0;i<remap.length;i++)if(remap[i]>=0)compact.set(verts.subarray(i*17,i*17+17),remap[i]*17);
+ const mesh=(verts,indices)=>{
+  const cache=new Float32Array(verts.length/17*10);
+  for(let i=0,d=0;i<verts.length;i+=17,d+=10){
+   cache[d+6]=verts[i+6];cache[d+7]=verts[i+7];cache[d+8]=variant;cache[d+9]=-8-verts[i+8];
+   // Precompute offsets into the contiguous array of 3x4 joint transforms.
+   for(let j=i+9;j<i+17;j+=2)verts[j]*=12
+  }
+  return {verts,indices,cache}
+ };
+ return {...mesh(verts,unpack(indices,Uint16Array)),joints,distant:mesh(compact,low)}
  })
 }
 function portraitMaps(images){
@@ -42,7 +61,8 @@ function frameAxes(yaw,lean=0){
  return [X,Y,cross(X,Y)]
 }
 function offset3(origin,axes,x,y,z){
- return plus(plus(plus(origin,axes[0],x),axes[1],y),axes[2],z)
+ const a=axes[0],b=axes[1],c=axes[2];
+ return [origin[0]+a[0]*x+b[0]*y+c[0]*z,origin[1]+a[1]*x+b[1]*y+c[1]*z,origin[2]+a[2]*x+b[2]*y+c[2]*z]
 }
 // Rotation taking the old limb to the new direction using the shortest arc.
 function swing(axes,from,to){
@@ -50,23 +70,26 @@ function swing(axes,from,to){
  if(d<.00001)return axes;
  return axes.map(v=>{let w=cross(k,v);return plus(plus(v,w),cross(k,w),1/d)})
 }
-function skinActor(rig,matrices,c,far,falling,portrait){
- const {verts:v}=rig;let cache=rig.cache,indices=far?rig.coarse:rig.indices;
+// Skinning completes synchronously before the next actor starts.
+const jointTransforms=new Float64Array(12*128);
+function skinActor(rig,M,c,far,falling,portrait){
+ const mesh=far&&!portrait?rig.distant:rig;
+ const v=mesh.verts;let {cache,indices}=mesh;
  for(let i=0,d=0;i<v.length;i+=17,d+=10){
  let x=v[i],y=v[i+1],z=v[i+2],nx=v[i+3],ny=v[i+4],nz=v[i+5];
  let X=0,Y=0,Z=0,A=0,B=0,C=0;
  for(let j=i+9;j<i+17;j+=2){
  let w=v[j+1];if(w===0)break;
- let M=matrices[v[j]];
- X+=w*(M[0]*x+M[1]*y+M[2]*z+M[3]);
- Y+=w*(M[4]*x+M[5]*y+M[6]*z+M[7]);
- Z+=w*(M[8]*x+M[9]*y+M[10]*z+M[11]);
- A+=w*(M[0]*nx+M[1]*ny+M[2]*nz);
- B+=w*(M[4]*nx+M[5]*ny+M[6]*nz);
- C+=w*(M[8]*nx+M[9]*ny+M[10]*nz)
+ const o=v[j];
+ X+=w*(M[o+0]*x+M[o+1]*y+M[o+2]*z+M[o+3]);
+ Y+=w*(M[o+4]*x+M[o+5]*y+M[o+6]*z+M[o+7]);
+ Z+=w*(M[o+8]*x+M[o+9]*y+M[o+10]*z+M[o+11]);
+ A+=w*(M[o+0]*nx+M[o+1]*ny+M[o+2]*nz);
+ B+=w*(M[o+4]*nx+M[o+5]*ny+M[o+6]*nz);
+ C+=w*(M[o+8]*nx+M[o+9]*ny+M[o+10]*nz)
  }
  cache[d]=X;cache[d+1]=Y;cache[d+2]=Z;cache[d+3]=A;cache[d+4]=B;cache[d+5]=C;
- cache[d+6]=v[i+6];cache[d+7]=v[i+7];cache[d+8]=c;cache[d+9]=-8-v[i+8]
+
  }
  if(portrait){const high=portraitMesh(rig);cache=high.data;indices=high.indices}
  if(!falling&&typeof gl!=="undefined"){submitHuman(cache,indices);return}
@@ -77,7 +100,7 @@ function skinActor(rig,matrices,c,far,falling,portrait){
 function articulate(p,hero){
  let {c,x,z,id}=p;
  const variant=p.guardian?c:p.kind===2?[4,7,3,0][id%4]:p.kind===1?[[4,7,3],[5,6,2],[6,1,5],[7,0,4]][c][Math.floor((id-1)/4)%3]:c;
- const rig=actors[variant],J=rig.joints,M=[];
+ const rig=actors[variant],J=rig.joints,M=jointTransforms;
  const far=!hero&&p!==me&&hypot(x-eye[0],z-eye[2])>10.7;
  const breath=sin(time*2.14+id)*.008;
  let act=attacks[id],motion=pose(p,act);
@@ -93,24 +116,24 @@ function articulate(p,hero){
  const root=offset3([x+recoil*sin(p.blow||0),J[0][1]*scale-crouch,z+recoil*cos(p.blow||0)],pelvis,.041*step+.152*stance,0,.198*drive-.091*brace+.052*motion.load);
  const move=(org,F,from,to)=>offset3(org,F,...sub(J[to],J[from]).map(v=>v*scale));
  const point=(i,pos,F)=>{
- let b=J[i],T=[];
+ let b=J[i];
  for(let h=0;h<3;h++){
  let u=F[0][h]*scale,v=F[1][h]*scale,w=F[2][h]*scale;
- T.push(u,v,w,pos[h]-u*b[0]-v*b[1]-w*b[2])
+ const start=12*i+h*4;M[start]=u;M[start+1]=v;M[start+2]=w;M[start+3]=pos[h]-u*b[0]-v*b[1]-w*b[2]
  }
- M[i]=T
+
  };
  point(0,root,pelvis);
  const waist=plus(move(root,pelvis,0,1),[0,breath,0]);
  const P=(u,y,v)=>offset3(waist,chest,u,y-1.17,v);
- point(1,waist,chest);for(let i of [10,11,42,61])M[i]=M[1];
+ point(1,waist,chest);for(let i of [10,11,42,61])M.copyWithin(i*12,12,24);
  let neck=move(waist,chest,1,12),head=frameAxes(a+spin+(rot-a-spin)*.27+.057*sin(time*1.36+id),.018+.035*sin(time*1.72+id)+.072*power);
  point(12,neck,head);point(13,move(neck,head,12,13),head);
  const blink=max(0,1-Math.abs((time+id*.71)%4.17-.12)/.088);
  for(let j of [16,17,33,34]){
  let t=j===17||j===34?-.014:.005;
- M[j]=M[13].slice();
- for(let h=0;h<3;h++)M[j][4*h+3]+=t*blink*head[1][h]
+ M.copyWithin(j*12,13*12,14*12);
+ for(let h=0;h<3;h++)M[j*12+4*h+3]+=t*blink*head[1][h]
  }
  let hands=[],legs=[];
  for(let s of [-1,1]){

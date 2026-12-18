@@ -5,22 +5,33 @@ function vertex(p,n,c,g){
  geometry[idx++]=c[0];geometry[idx++]=c[1];geometry[idx++]=c[2];geometry[idx++]=g
 }
 const plus=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t],mix3=(a,b,t)=>plus(a,plus(b,a,-1),t);
+// Only two adjacent rings are needed to generate an entire surface.
+const latheRows=[[],[]];
 function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1]){
- let axis=plus(B,A,-1),len=hypot(...axis),d=norm(axis);if(len<.001)return;
- let u=norm(cross(d,Math.abs(dot(side,d))>.98?[1,0,0]:side)),v=cross(d,u),co=rgb(color),last;
+ const axis=plus(B,A,-1),len=hypot(axis[0],axis[1],axis[2]);if(len<.001)return;
+ const d=[axis[0]/len,axis[1]/len,axis[2]/len];
+ const u=norm(cross(d,Math.abs(dot(side,d))>.98?[1,0,0]:side)),v=cross(d,u),co=rgb(color),circle=unitCircle(n);
  for(let j=0;j<profile.length;j++){
- let [t,r,w=r]=profile[j],a=profile[max(0,j-1)],b=profile[min(profile.length-1,j+1)],slope=(a[1]-b[1])/max(.001,(b[0]-a[0])*len);
- let center=plus(A,axis,t),row=[];
- for(let i=0;i<=n;i++){
- let ang=i*TAU/n,X=cos(ang),Y=sin(ang),p=plus(plus(center,u,r*X),v,w*Y),N=plus(plus([0,0,0],u,X),v,Y*r/max(.001,w));
- row.push([p,norm(plus(N,d,slope))]);
- if(i&&last){
- let l=last[i-1],m=last[i],q=row[i-1],h=row[i];
- vertex(l[0],l[1],co,g);vertex(m[0],m[1],co,g);vertex(q[0],q[1],co,g);
- vertex(m[0],m[1],co,g);vertex(h[0],h[1],co,g);vertex(q[0],q[1],co,g)
- }}
- last=row
- }}
+  const item=profile[j],t=item[0],r=item[1],w=item[2]===undefined?r:item[2];
+  const a=profile[max(0,j-1)],b=profile[min(profile.length-1,j+1)],slope=(a[1]-b[1])/max(.001,(b[0]-a[0])*len);
+  const center=plus(A,axis,t),row=latheRows[j&1],last=latheRows[1-(j&1)];
+  for(let i=0;i<=n;i++){
+   const X=circle[i*2],Y=circle[i*2+1],rx=r*X,wy=w*Y,ny=Y*r/max(.001,w);
+   const h=row[i]??(row[i]=[[0,0,0],[0,0,0]]),p=h[0],normal=h[1];
+   for(let k=0;k<3;k++){
+    p[k]=center[k]+u[k]*rx+v[k]*wy;
+    normal[k]=0+u[k]*X+v[k]*ny+d[k]*slope
+   }
+   const length=hypot(normal[0],normal[1],normal[2])||1;
+   normal[0]/=length;normal[1]/=length;normal[2]/=length;
+   if(i&&j){
+    const l=last[i-1],m=last[i],q=row[i-1];
+    vertex(l[0],l[1],co,g);vertex(m[0],m[1],co,g);vertex(q[0],q[1],co,g);
+    vertex(m[0],m[1],co,g);vertex(h[0],h[1],co,g);vertex(q[0],q[1],co,g)
+   }
+  }
+ }
+}
 function knight(p,unused,hero=false){
  const {x,z,id,c}=p,r=articulate(p,hero),{hands,legs,neck,root,motion,P,chest,pelvis,act}=r;
  const {power,sweep,k,phase,gait,wind,strike}=motion;
@@ -250,14 +261,23 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  }
  }
 }
+// Adjacent cloth panels share their corner positions. Preserve draw order and seams.
+function fabricGrid(columns,rows,sample,emit){
+ let left=[],right=[];
+ for(let j=0;j<=rows;j++)left.push(sample(0,j));
+ for(let i=0;i<columns;i++){
+  for(let j=0;j<=rows;j++)right[j]=sample(i+1,j);
+  for(let j=0;j<rows;j++)emit(i,j,left[j],right[j],right[j+1],left[j+1]);
+  const swap=left;left=right;right=swap
+ }
+}
 function cloak(p,r,cloth,gold,detail){
  const tier=tierOf(p,3),{P,motion}=r,n=detail?20:7,rows=detail?13:5;
  function sample(i,j){
  let t=j/rows,u=i*2/n-1,wave=sin(u*13+time*3.1+p.id+t*3);
  return P(u*(.217+.193*t)+t*t*(.083*sin(time*3+p.id)-.29*motion.sweep),1.682-[1.32,.94,1.12,1.42][p.c]*(.68+tier*.064)*t+.111*u*u*t+.039*wave*t,-.196-t*(.266+.62*motion.m.run+.23*motion.power)-.033*wave-.042*cos(u*3.14))
  }
- for(let i=0;i<n;i++)for(let j=0;j<rows;j++){
- let A=sample(i,j),B=sample(i+1,j),C=sample(i+1,j+1),D=sample(i,j+1);
+ fabricGrid(n,rows,sample,(i,j,A,B,C,D)=>{
  let border=i===0||i===n-1||j===rows-1;
  quad(A,B,C,D,border?gold:cloth,border?0:-.25);
  if(detail&&tier>1&&(j===rows-3||i===2||i===n-3))rod(A,j===rows-3?B:D,.005,.005,gold,0,3);
@@ -266,7 +286,7 @@ function cloak(p,r,cloth,gold,detail){
  if(Math.abs(u)+Math.abs(v)===4)rod(u*v>0?B:A,u*v>0?D:C,.008,.008,gold,0,3);
  if(tier>=4&&i===n/2&&j>=3&&j<=9)rod(A,D,.011,.011,gold,0,3)
  }
- }
+ })
 }
 function plumes(p,P,color,trim,plate,near,detail,hero,power){
  const tier=tierOf(p,2);if(!tier||p.kind===2)return;
@@ -309,9 +329,9 @@ function finish(){
  uploadHumans();
  movingSun?.();mirrorPass?.();
  if(lensPass&&!lensPass.begin())lensPass=null;
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);draw(staticBuffer,staticCount);(inCourt()?cloister:rampart)();
- if(!movingSun&&gl.getContextAttributes().stencil){
- let shadow=gl.getUniformLocation(prog,'castShadow');
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);drawArena();(inCourt()?cloister:rampart)();
+ if(!movingSun&&hasStencil){
+ let shadow=uniformFor(prog,'castShadow');
  gl.uniform1f(shadow,1);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);
  gl.depthMask(false);draw(dynamic,shadowCount/10);drawHumans();gl.depthMask(true);
  gl.disable(gl.STENCIL_TEST);gl.uniform1f(shadow,0)
@@ -463,11 +483,10 @@ function regalia(p,r,detail,plate,cloth,gold,color){
  let rad=.141+.128*t+.018*flute+.023*sin(t*3.14);
  return P(scale*rad*sin(a),h,rad*f*(1-.1*t))
  }
- for(let i=0;i<n;i++)for(let j=0;j<rows;j++){
- let a=fold(i,j),b=fold(i+1,j),d=fold(i,j+1),e=fold(i+1,j+1);
+ fabricGrid(n,rows,fold,(i,j,a,b,e,d)=>{
  quad(a,b,e,d,j===rows-1?'#644932':cloth,-.23);
  if(j===rows-1)wire(d,e,.004)
- }
+ })
  for(let {s,shoulder,elbow} of hands){
  let heavy=c===0||c===3,front=chest[2],wide=heavy?.18:.139;
  let origin=mix3(shoulder,elbow,.13);
@@ -580,21 +599,18 @@ function tailoring(p,r,detail,rank,metal,trim,cloth){
    return P(W*sin(a)*radius,Y+.051-.187*t-.054*t*cos(a)+q+.031*sin(a+t),radius*cos(a)*.94)
   };
   const steps=detail?42:16,rows=detail?10:4;
-  for(let i=0;i<steps;i++)for(let j=0;j<rows;j++){
-   let a=i*TAU/steps,b=(i+1)*TAU/steps,t=j/rows,u=(j+1)/rows;
-   let A=fold(a,t),B=fold(b,t),C=fold(b,u),D=fold(a,u);
+  fabricGrid(steps,rows,(i,j)=>fold(i*TAU/steps,j/rows),(i,j,A,B,C,D)=>{
    quad(A,B,C,D,fabric,-.31);
    if(j===rows-1)seam(C,D,.004,edge)
-  }
+  })
   let back=(t,x)=>{
    let wave=sin(time*2.7-6*t+p.id),length=c===3?1.23:c===0?.93:.72;
    return P(.12*W+t*(.184+.08*wave)+x*(.071+.036*t),Y-.051-t*length+.052*x*t+.069*wave*t+.29*motion.m.run*t,-.131-.35*t-.055*wave-.44*motion.m.run*t+.041*x*x)
   };
-  for(let i=0;i<12;i++)for(let j=0;j<4;j++){
-   let a=i/12,b=(i+1)/12,u=j*.5-1,v=u+.5;
-   quad(back(a,u),back(a,v),back(b,v),back(b,u),fabric,-.31);
-   if(j===0)seam(back(a,u),back(b,u),.003)
-  }
+  fabricGrid(12,4,(i,j)=>back(i/12,j*.5-1),(i,j,A,B,C,D)=>{
+   quad(A,D,C,B,fabric,-.31);
+   if(j===0)seam(A,B,.003)
+  })
   // Stitch the diagonal strap to the chest, not the hand holding the weapon.
   function strap(t,x){
    let q=(.76-1.48*t)+x*.119;

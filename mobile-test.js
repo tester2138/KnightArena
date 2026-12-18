@@ -10,7 +10,7 @@ assert.equal(preferredLanguage(null,['ja-JP']),'en');
 assert.equal(preferredLanguage('tr',['en-US']),'tr');
 assert.equal(preferredLanguage(null,['pt-BR']),'pt');
 assert.equal(phone,true);
-let drag=false,yaw=0,pitch=.4,panel='',duel=null,me={dead:false},queue=[],enqueue=k=>queue.push(k),picked=false,pickUnder=()=>picked=true;
+let notifyInput=null,drag=false,yaw=0,pitch=.4,panel='',duel=null,me={dead:false},queue=[],enqueue=k=>queue.push(k),picked=false,pickUnder=()=>picked=true;
 pad.stick=1;
 moveStick({pointerId:1,clientX:50,clientY:-80});
 assert.equal(pad.z,1);

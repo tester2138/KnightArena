@@ -86,7 +86,9 @@ function optics(){
  return {
  begin(){
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
- if(width!==W||height!==H)resizeTarget();
+ // No attachments change until the next resize.
+ if(width===W&&height===H)return true;
+ resizeTarget();
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){gl.bindFramebuffer(gl.FRAMEBUFFER,null);return false}
  return true
  },
@@ -95,11 +97,11 @@ function optics(){
  gl.useProgram(program);
  attrs.forEach(a=>gl.disableVertexAttribArray(a));
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,8,0);
- gl.uniform2f(gl.getUniformLocation(program,'px'),1/W,1/H);
- gl.uniform1f(gl.getUniformLocation(program,'lens'),me&&!forgeOpen()?0:1);
+ gl.uniform2f(uniformFor(program,'px'),1/W,1/H);
+ gl.uniform1f(uniformFor(program,'lens'),me&&!forgeOpen()?0:1);
  for(let [i,tex] of [color,depth].entries()){
  gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
- gl.uniform1i(gl.getUniformLocation(program,i?'depthMap':'scene'),i)
+ gl.uniform1i(uniformFor(program,i?'depthMap':'scene'),i)
  }
  gl.drawArrays(gl.TRIANGLES,0,3);
  units.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});
@@ -123,19 +125,19 @@ function makeSunMap(){
  gl.bindRenderbuffer(gl.RENDERBUFFER,z);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,side,side);
  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,z);
  let ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.uniform1i(gl.getUniformLocation(prog,'actorSun'),8);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.uniform1i(uniformFor(prog,'actorSun'),8);
  if(!ok)return null;
  return ()=>{
   gl.activeTexture(gl.TEXTURE0+8);let playing=me&&!forgeOpen(),span=playing?18:4.65;
  let x=playing?me.x+.78:1,z=playing?me.z+.55:.7;
  let snap=v=>Math.round(v*side/span)*span/side;
- gl.uniform3f(gl.getUniformLocation(prog,'sunBox'),snap(x),snap(z),span);
+ gl.uniform3f(uniformFor(prog,'sunBox'),snap(x),snap(z),span);
  gl.bindTexture(gl.TEXTURE_2D,null);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,side,side);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniform1f(gl.getUniformLocation(prog,'castShadow'),3);
+ gl.uniform1f(uniformFor(prog,'castShadow'),3);
  draw(dynamic,shadowCount/10);drawHumans();
- gl.uniform1f(gl.getUniformLocation(prog,'castShadow'),0);
+ gl.uniform1f(uniformFor(prog,'castShadow'),0);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
  gl.bindTexture(gl.TEXTURE_2D,map)
  }

@@ -1,5 +1,15 @@
 # KnightArena · Kül Hisarı
 
+**V18 · Performans**
+
+Grafik dosyaları, gölgelendiriciler, kalite eşikleri ve oyun kuralları V17 ile aynı. Uzak iskeletlerde yalnızca çizilecek noktalar işlenir. Sabit sahne grupları kamera ve yansıma için ayrı kontrol edilir. Savaşta değişmeyen arayüz parçaları ve üçgen sıraları tekrar oluşturulmaz.
+
+Çevrimiçi yürüyüşte tarayıcı, iki doğrulanmış konum arasını en fazla 70 ms boyunca yumuşatır. Bu kısa görsel gecikme komutlara veya sunucunun vuruş hesabına uygulanmaz. İlk adım, duruş, ölüm ve büyük sıçramalar doğrudan gösterilir. Oyuncu girdileri değiştiğinde erken gönderilir.
+
+- `node performance-test.js` ile 13 karakterli sahnenin 84 geometri örneğini ve işlemci sürelerini kontrol et. Eski sürümün kaynak dizinini ilk argüman olarak vererek aynı koşullarda karşılaştır. Örnekler GPU ve tarayıcı sürelerini içermez.
+- `node range-test.js` ile ana görüntü ve yansımada kamera dışındaki üçgenlerin sınırlarını doğrula. Aynı Node sürümünde eski ve yeni harita özetleri eşleşmeli.
+- `node realtime-test.js` ile komut kuyruğunu, konum geçişlerini ve çizim tamponlarını denetle.
+
 **V17 · Telefon kontrolleri**
 
 Telefonda yatay oyna. Soldaki çubuk hareket eder, boş alanda sürüklemek kamerayı döndürür. Rakibe dokunarak saldır, nişangâhla yakındaki üç rakip arasında geçiş yap. Üstteki hedef adına dokunarak kilidi açıp kapat. Büyük saldırı düğmesini basılı tutarak tekrar vur. Sağ üstteki menüden mağaza ve envantere ulaş.

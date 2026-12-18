@@ -91,7 +91,7 @@ function courtGeometry(radius,n){
  if(idx>geometry.length)throw Error('Avlu geometrisi kapasitesi');
  const mesh=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
  gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
- const count=idx/10;idx=0;return ()=>draw(mesh,count)
+ const renderCourt=staticRanges(mesh,idx/10);idx=0;return renderCourt
 }
 function seasons(){
  const inner=inCourt(),x=inner?0:me.x,z=inner?0:me.z;
@@ -129,7 +129,7 @@ function seasons(){
 function makeMirror(){
  if(!mirrorCapable)return;
  const target=gl.createFramebuffer(),depth=gl.createRenderbuffer(),color=gl.createTexture();
- const U=k=>gl.getUniformLocation(prog,k);
+ const U=k=>uniformFor(prog,k);
  const width=768,height=448;
  gl.activeTexture(gl.TEXTURE0+9);gl.bindTexture(gl.TEXTURE_2D,color);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -151,7 +151,7 @@ function makeMirror(){
   gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,width,height);
   gl.clearColor(.14,.19,.28,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform1f(U('reflection'),1);basis(-1);
-  draw(staticBuffer,staticCount);(inCourt()?cloister:rampart)();
+  drawArena(true);(inCourt()?cloister:rampart)(true);
   drawHumans();draw(dynamic,shadowCount/10);
   basis(1);gl.clearColor(0,0,0,0);gl.uniform1f(U('reflection'),0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.bindTexture(gl.TEXTURE_2D,color);

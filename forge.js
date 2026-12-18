@@ -53,13 +53,13 @@ function studio(dt){
  knight(p,0,true);shadowCount=idx;atmosphere(true);finish();time=old
 }
 function forgePanel(){
+ const key=JSON.stringify([panel,pick,section,me.gear,me.np,me.owned,whole,waiting,writeFailed,wish]);
+ if($('ledger').dataset.key===key)return;
+ $('ledger').dataset.key=key;
  let bag=panel==='bag',item=catalog[pick],tier=item.tier,house=houses[tier],owned=me.owned.includes(pick),on=me.gear[section]===pick;
  let count=me.owned.length-6,missing=max(0,item.price-me.np);
  let text=on?'Kuşanıldı':owned?'Kuşan':missing?missing+' NP eksik':'Satın al ve kuşan  ·  '+item.price+' NP';
  let items=catalog.filter(i=>i.slot===section&&(!bag||me.owned.includes(i.id)));
- let key=JSON.stringify([panel,pick,me.gear,me.np,me.owned,whole,waiting,writeFailed,wish]);
- if($('ledger').dataset.key===key)return;
- $('ledger').dataset.key=key;
  $('forge').style.setProperty('--gem',house[1]);
  let tabs=slots.map((slot,j)=>'<button data-slot="'+j+'" aria-pressed="'+(section===j)+'">'+slot+'</button>').join('');
  let list=items.map(i=>{

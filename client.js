@@ -35,7 +35,7 @@ $('start').onclick=async()=>{
  if(!phone)message(wish===6?"Kül Hisarı  ·  İlk zaferinle Köz silahını al  ·  B":"Kül Hisarı  ·  B Mağaza  ·  I Envanter",4)
 };
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
-function enqueue(k){if(!me||me.dead||panel)return;if(queue.length<3)queue.push({k,t:time})}
+function enqueue(k){if(!me||me.dead||panel)return;if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
 function control(){
  if(!find(target)||find(target).dead||find(target).peace){
   const resume=!!pursuit.id&&!me.dead;
@@ -64,7 +64,7 @@ function toggle(s){
  if(duel?.result)return;
  if(phone)releasePad();panel=panel===s?'':s;keys={};queue=[];drag=false;
  $('panel').hidden=panel!=='rank';$('forge').hidden=!forgeOpen();$('hud').hidden=forgeOpen();
- if(forgeOpen())openForge();else{hud();if(panel)showPanel()}
+ notifyInput?.();if(forgeOpen())openForge();else{radarBounds=null;hud();if(panel)showPanel()}
 }
 function showPanel(){
  let rows=[...w.players].filter(q=>q.kind!==2).sort((a,b)=>b.score-a.score).map((q,i)=>'<div class="row" style="color:'+(q.id===uid?'#ffd081':'#d8e2ef')+'"><span>'+(i+1)+'. '+esc((q.kind===2?kaText(q.name):q.name))+(q.kind?' · BOT':'')+'</span>'+q.score+' NP</div>').join('');
@@ -91,9 +91,9 @@ addEventListener('keydown',e=>{
  if(k==='KeyJ'&&!duel&&!net&&!panel&&journal.hunts){journal.stars=!journal.stars;storeBook();message(journal.stars?'Yıldız izi açık':'Yıldız izi kapalı')}
  if(k==='KeyV'){wingsVisible=!wingsVisible;message(wingsVisible?'Kanatlar açık':'Kanatlar gizlendi',1)}
  if(k==='KeyF')$('meter').hidden=!$('meter').hidden;if(k==='KeyB')toggle('shop');if(k==='KeyI')toggle('bag');if(k==='KeyL')toggle('rank');if(k==='Escape'&&panel)toggle(panel);if(k==='KeyM')$('sound').click();
- if(/^Digit[1-7]$/.test(k))enqueue(+k[5]-1);if(k==='Space')enqueue(0)
+ if(/^Digit[1-7]$/.test(k))enqueue(+k[5]-1);if(k==='Space')enqueue(0);if(/^Key[WASD]$/.test(k))notifyInput?.()
 });
-addEventListener('keyup',e=>delete keys[e.code]);addEventListener('blur',()=>{keys={};queue=[];drag=false});
+addEventListener('keyup',e=>{delete keys[e.code];if(/^Key[WASD]$/.test(e.code))notifyInput?.()});addEventListener('blur',()=>{keys={};queue=[];drag=false;notifyInput?.()});
 addEventListener('contextmenu',e=>e.preventDefault());
 $('hud').onpointerdown=e=>{
  if(e.target!==$('hud')||panel||duel?.result)return;
@@ -176,6 +176,10 @@ function effects(){
  ctx.globalAlpha=1-f*f;ctx.fillStyle=b.blocked?"#9eeaff":b.id===uid?'#ff6969':b.crit?'#ffd04a':'white';ctx.font='bold '+Math.round(H*(b.crit?.042:.029))+'px system-ui';ctx.textAlign='center';ctx.shadowBlur=4;ctx.shadowColor='#000';ctx.fillText((b.blocked?'◇ ':b.id===uid?'−':'')+b.d+(b.crit?'!':''),p[0]+sin(e.n+b.id)*26,p[1]);ctx.shadowBlur=0;ctx.globalAlpha=1}
  }
  }}
+// Layout only changes on resize or re-entering the arena. Reading a rect every
+// frame forces pending HUD styles to be resolved before the next draw.
+let radarBounds=null;
+addEventListener('resize',()=>radarBounds=null);
 function labels(){
  let h=phone?max(10,10*W/innerWidth):max(11,H*.015);
  let occupied=[];ctx.textAlign='center';ctx.font='600 '+h+'px system-ui';
@@ -191,7 +195,8 @@ function labels(){
  }
  let r=H*.069,x=W-r-29,y=H-r-30;
  if(phone){
-  const point=$('radarSpot').getBoundingClientRect();
+  const point=radarBounds??$('radarSpot').getBoundingClientRect();
+  if(point.width)radarBounds=point;
   r=point.width*.45*W/innerWidth;x=(point.left+point.width/2)*W/innerWidth;y=(point.top+point.height/2)*H/innerHeight;
  }
  ctx.strokeStyle='#997343';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r+4,0,TAU);ctx.stroke();
@@ -202,17 +207,26 @@ function labels(){
  ctx.beginPath();ctx.arc(x+q.x*r/50,y+q.z*r/50,q.id===uid?4:2.5,0,TAU);ctx.fill()}
  ctx.strokeStyle='white';ctx.beginPath();ctx.moveTo(x+me.x*r/50,y+me.z*r/50);ctx.lineTo(x+me.x*r/50+sin(yaw)*12,y+me.z*r/50+cos(yaw)*12);ctx.stroke()
 }
+// Keep existing elements alive on unchanged HUD ticks, including during a touch.
+const lastMarkup=new WeakMap();
+function updateMarkup(node,html){
+ if(lastMarkup.get(node)===html)return;
+ node.innerHTML=html;lastMarkup.set(node,html)
+}
+function updateText(node,text){
+ if(node.textContent!==text)node.textContent=text
+}
 function hud(){
  let bar=q=>'<div class="bar"><i style="width:'+q.hp*100/(q.guardian?duel.health:classes[q.c][2])+'%"></i></div>';
- $('stats').innerHTML='<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online?'<small>● Oyuncu '+w.players.filter(p=>!p.kind).length+' · 12 bot</small>':'')+trackWish();
- let q=find(target);$('victim').hidden=!q;if(q)$('victim').innerHTML=(q.id===pursuit.id?'◎ ':'')+esc((q.kind===2?kaText(q.name):q.name))+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>';
- $('conditions').textContent=statusText(me);
+ updateMarkup($('stats'),'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online?'<small>● Oyuncu '+w.players.filter(p=>!p.kind).length+' · 12 bot</small>':'')+trackWish());
+ let q=find(target);$('victim').hidden=!q;if(q)updateMarkup($('victim'),(q.id===pursuit.id?'◎ ':'')+esc((q.kind===2?kaText(q.name):q.name))+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>');
+ updateText($('conditions'),statusText(me));
  if(duel)duelHud();huntHud();
- $('death').textContent=me.dead&&!duel?'Yeniden doğuş · '+Math.ceil(me.dead):'';
- if(time>noticeEnd)$('notice').textContent='';
- $('hint').textContent='WASD Hareket　·　Sağ sürükle Kamera　·　Z En yakın　·　Tab Yakın 3　·　C Kilit　·　1–7 Yetenek　·　V Kanatlar　·　N Işık'+(!net&&journal.hunts?'　·　J Yıldız izi':'');
- feed=feed.filter(a=>time-a.t<4).slice(0,4);$('feed').innerHTML=feed.map(a=>a.s).join('<br>');
- Array.from($('skills').children).forEach((b,i)=>{let d=me.cd[i],a=b.querySelector('i');a.style.setProperty('--cd',d*100/cooldownFor(me.c,i)+'%');a.textContent=d?(Math.ceil(d*10)/10).toFixed(1):''});
+ updateText($('death'),me.dead&&!duel?'Yeniden doğuş · '+Math.ceil(me.dead):'');
+ if(time>noticeEnd)updateText($('notice'),'');
+ updateText($('hint'),'WASD Hareket　·　Sağ sürükle Kamera　·　Z En yakın　·　Tab Yakın 3　·　C Kilit　·　1–7 Yetenek　·　V Kanatlar　·　N Işık'+(!net&&journal.hunts?'　·　J Yıldız izi':''));
+ feed=feed.filter(a=>time-a.t<4).slice(0,4);updateMarkup($('feed'),feed.map(a=>a.s).join('<br>'));
+ Array.from($('skills').children).forEach((b,i)=>{let d=me.cd[i];if(b.lastCooldown===d)return;b.lastCooldown=d;let a=b.querySelector('i');a.style.setProperty('--cd',d*100/cooldownFor(me.c,i)+'%');updateText(a,d?(Math.ceil(d*10)/10).toFixed(1):'')});
  chainMeter();counter();if(panel)showPanel();
 
 }
@@ -222,7 +236,7 @@ function profile(now){
  if(now-sampleStart<1250)return;
  fps=Math.round(1000*frames/(now-sampleStart));frames=0;sampleStart=now;
  if(!document.hidden&&me&&!summary&&fps>2&&fps<44&&qualityScale>.72){qualityScale=max(.72,qualityScale-.14);resize()}
- if(me)$('meter').textContent=fps+' FPS';
+ if(me)updateText($('meter'),fps+' FPS');
 }
 function frame(now){
  profile(now);let dt=max(0,min(.09,(now-previous)/1000));previous=now;
@@ -242,6 +256,20 @@ function frame(now){
  if(duel)duelStep(dt);else if(!net){let input=control();game.tick(dt,{[uid]:input});events();huntTick()}
  shaking=max(0,shaking-dt*.65);trauma=max(0,trauma-dt*1.9);push*=Math.exp(-14*dt);
  track(dt);
+ const display=walkView&&sampleWalk(walkView,performance.now());
+ if(display){
+  const server=w,player=me;
+  // The view exists only during this synchronous draw, never across an input event.
+  try{w=display;me=find(uid);drawBattle(dt)}
+  finally{w=server;me=player}
+ }else{walkView=null;drawBattle(dt)}
+ if(time-lastHud>.065){hud();lastHud=time}
+ }
+ requestAnimationFrame(frame)
+}
+
+
+function drawBattle(dt){
  let back=me.x*sin(yaw)+me.z*cos(yaw),edge=back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
  let opponent=find(target);
  let crowd=opponent&&!opponent.dead?min(1,max(0,(5.2-dist(me,opponent))/3)):0;
@@ -265,8 +293,5 @@ function frame(now){
  if(duel)shrineField(duel.index);
  shadowCount=idx;effects();conditionArt();atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}
- finish();labels();if(time-lastHud>.065){hud();lastHud=time}
- }
- requestAnimationFrame(frame)
+ finish();labels();
 }
-

@@ -27,7 +27,7 @@ for(let c=0;c<4;c++){
   assert(e.boost);assert.equal(e.hits.length,1);
   const [,d,crit]=e.hits[0];
   assert.equal(d,Math.round((damage[c][finisher]+[32,78,22,24][c])*(crit?1.48:1)));
-  assert.equal(q.hp,650-d);
+  assert.equal(q.hp,Math.max(0,650-d));
   assert(!p.primed&&!p.chain);if(!c)assert(p.shield>0);
   if(c===3)assert.equal(p.hp,565)
  }

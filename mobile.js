@@ -55,7 +55,7 @@ function moveLook(e){
 }
 function endTouch(e){
  if(e.pointerId===pad.stick){
-  pad.x=pad.z=0;pad.stick=null;$('stick').firstElementChild.style.transform=''
+  pad.x=pad.z=0;pad.stick=null;$('stick').firstElementChild.style.transform='';notifyInput?.()
  }
  if(e.pointerId===pad.fire){pad.fire=null;pad.attack=false}
  if(e.pointerId===pad.look?.id){
@@ -92,9 +92,14 @@ function setupPhone(){
  $('hunt').onpointerdown=focusHunt;
  $('stick').onpointerdown=e=>{
   if(panel||me.dead||pad.stick!==null)return;
-  $('stick').setPointerCapture(e.pointerId);pad.stick=e.pointerId;moveStick(e)
+  $('stick').setPointerCapture(e.pointerId);pad.stick=e.pointerId;moveStick(e);notifyInput?.()
  };
- $('stick').onpointermove=moveStick;
+ $('stick').onpointermove=e=>{
+  if(e.pointerId!==pad.stick)return;
+  const idle=!pad.x&&!pad.z;
+  moveStick(e);
+  if(idle!==(!pad.x&&!pad.z))notifyInput?.()
+ };
  $('hud').onpointermove=moveLook;
  $('hud').oncontextmenu=e=>e.preventDefault();
  for(const event of ['pointerup','pointercancel','lostpointercapture'])addEventListener(event,endTouch,true);

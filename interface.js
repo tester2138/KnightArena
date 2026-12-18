@@ -75,7 +75,7 @@ function previewScene(){
 }
 function counter(){
  if(time-comboTime>1.62)combo=0;
- $('chain').innerHTML=combo>1?combo+'<small>İSABET</small>':'';
+ updateMarkup($('chain'),combo>1?combo+'<small>İSABET</small>':'');
  $('hurt').style.opacity=String(max(trauma,me.dead?0:max(0,.3-me.hp/classes[me.c][2])*1.48))
 }
 

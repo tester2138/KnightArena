@@ -5,8 +5,8 @@ function illuminate(){
  let dt=time-e.t-contactDelay(e.c,e.k);
  if(dt<0)pos=[e.x,1.58,e.z];
  amount=(e.boost?2.2:e.k===6?1.72:1.26)*(dt<0?.49:Math.exp(-6*dt))}
- gl.uniform3fv(gl.getUniformLocation(prog,'lightPos'),pos);
- gl.uniform3fv(gl.getUniformLocation(prog,'lightTint'),rgb(c).map(v=>v*amount))
+ gl.uniform3fv(uniformFor(prog,'lightPos'),pos);
+ gl.uniform3fv(uniformFor(prog,'lightTint'),rgb(c).map(v=>v*amount))
 }
 function impact(e,x,z,f,c,U){
  if((e.mine||e.show||e.hurt)&&e.k!==3&&e.k!==5)resonance(e,f,c);

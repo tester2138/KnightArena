@@ -17,8 +17,13 @@ document.documentElement.lang=kaLocale==='zh'?'zh-Hans':kaLocale;
 document.documentElement.dir=['ar','ur'].includes(kaLocale)?'rtl':'ltr';
 const kaStrings=new Map(kaLocales.tr.map((k,i)=>[k,kaLocales[kaLocale][i]]));
 const kaMatcher=new RegExp('(?<![\\p{L}\\p{M}])(?:'+[...kaStrings.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}\\p{M}])','gu');
+const translatedLabels=new Map();
 function kaText(s){
- return kaLocale==='tr'?s:s.replace(kaMatcher,key=>kaStrings.get(key))
+ if(kaLocale==='tr')return s;
+ if(translatedLabels.has(s))return translatedLabels.get(s);
+ const result=s.replace(kaMatcher,key=>kaStrings.get(key));
+ if(translatedLabels.size<1024)translatedLabels.set(s,result);
+ return result
 }
 function kaMarkup(root){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
