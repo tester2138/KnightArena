@@ -1,5 +1,13 @@
 # KnightArena · Kül Hisarı
 
+**V19 · Görünürlük ve çizim performansı**
+
+Çayırın görünür bölümü rüzgâr, uzaklık ve yansıma paylarıyla hesaplanır. Kamera çok az hareket ettiğinde aynı liste tekrar kullanılır. 32 bit indeks desteği olmayan tarayıcılar eski çizim yolunu kullanır. Mermer zeminin yansıması yalnızca okunabilecek bölgede çizilir. Hareketli gölgeler için konuma özel bir program kullanılır. Tek ekleme bağlı karakter noktalarında gereksiz ağırlık hesabı atlanır. Çözünürlük, ışık örnekleri, görüş uzaklığı ve oyun kuralları korunur.
+
+- `node visibility-test.js` ile atlanan çimleri, küçük kamera hareketlerinde liste kullanımını ve yansıma sınırlarını kontrol et.
+- `node web-build.js` sonrasında `node render-bench.cjs` çalıştır ve yazdırılan yerel adresi tarayıcıda aç. Bu sayfa yalnızca ölçüm içindir. Canlı sürümde ölçüm kodu çalışmaz.
+- Karşılaştırma 1280 × 720 çözünürlükte 12 kez aynı sahneyi iki yöntemle çizer. `changes` farklı RGBA bileşenlerinin sayısını, `maxDelta` en büyük kanal farkını verir. Aynı sahnenin tekrarlı çiziminde de sürücüye göre küçük farklar oluşabilir. Ardından sabit sahnede eski ve yeni çizim yollarını dönüşümlü olarak dörder kez 40 kare boyunca ölçer. `old` ve `new` değerleri kare başına milisaniyedir. İki yol aynı karakter hesaplarını kullanır. Sonuçları çevrimiçi maçın FPS değeri olarak yorumlama.
+
 **V18 · Performans**
 
 Grafik dosyaları, gölgelendiriciler, kalite eşikleri ve oyun kuralları V17 ile aynı. Uzak iskeletlerde yalnızca çizilecek noktalar işlenir. Sabit sahne grupları kamera ve yansıma için ayrı kontrol edilir. Savaşta değişmeyen arayüz parçaları ve üçgen sıraları tekrar oluşturulmaz.

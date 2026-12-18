@@ -126,6 +126,31 @@ function seasons(){
 
 // Render from below the marble plane with the camera basis reflected about Y.
 // Omit the court floor itself and exclude particles from the reflection.
+// Only the inlaid floor (radius 9.68) samples polish. Project a circumscribed
+// polygon, clipping its edges in front of the near plane before dividing by z.
+function polishBounds(width,height){
+ let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+ function include(x,y,z){
+  const u=.5+x*F/(W*z),v=.5+y*F/(H*z);
+  left=min(left,u);right=max(right,u);bottom=min(bottom,v);top=max(top,v)
+ }
+ const near=.08,r=9.72/cos(Math.PI/16);
+ let a,b,c;
+ for(let i=0;i<=16;i++){
+  const x=r*cos(i*TAU/16)-eye[0],y=-eye[1],z=r*sin(i*TAU/16)-eye[2];
+  const u=x*rt[0]+z*rt[2],v=x*up[0]+y*up[1]+z*up[2],d=x*fw[0]+y*fw[1]+z*fw[2];
+  if(d>=near)include(u,v,d);
+  if(i&&(d>=near)!==(c>=near)){
+   const t=(near-c)/(d-c);
+   include(a+(u-a)*t,b+(v-b)*t,near)
+  }
+  a=u;b=v;c=d
+ }
+ if(left>1.01||right<-.01||bottom>1.01||top<-.01)return null;
+ // The maximum bump offset is .014 UV. Also cover filtering and fragment quads.
+ const x=max(0,Math.floor(width*(left-.02))-2),y=max(0,Math.floor(height*(bottom-.02))-2);
+ return [x,y,min(width,Math.ceil(width*(right+.02))+2)-x,min(height,Math.ceil(height*(top+.02))+2)-y]
+}
 function makeMirror(){
  if(!mirrorCapable)return;
  const target=gl.createFramebuffer(),depth=gl.createRenderbuffer(),color=gl.createTexture();
@@ -145,14 +170,17 @@ function makeMirror(){
  const basis=s=>{for(let [name,v] of Object.entries({eye,up,rt,fw}))gl.uniform3f(U(name),v[0],v[1]*s,v[2])};
  return ()=>{
   const center=inCourt()||hypot(me.x,me.z)<20;
-  gl.uniform2f(U('screenSize'),center?W:0,H);
-  if(!center)return;
+  const rect=center&&polishBounds(width,height);
+  gl.uniform2f(U('screenSize'),rect?W:0,H);
+  if(!rect)return;
   gl.activeTexture(gl.TEXTURE0+9);gl.bindTexture(gl.TEXTURE_2D,null);
   gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,width,height);
   gl.clearColor(.14,.19,.28,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.SCISSOR_TEST);gl.scissor(...rect);
   gl.uniform1f(U('reflection'),1);basis(-1);
   drawArena(true);(inCourt()?cloister:rampart)(true);
   drawHumans();draw(dynamic,shadowCount/10);
+  gl.disable(gl.SCISSOR_TEST);
   basis(1);gl.clearColor(0,0,0,0);gl.uniform1f(U('reflection'),0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.bindTexture(gl.TEXTURE_2D,color);
  }

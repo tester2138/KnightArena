@@ -460,10 +460,61 @@ gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE
 gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 const quad=(a,b,c,d,col,g=0)=>{triangle(a,b,c,col,g);triangle(a,c,d,col,g)};
 let sceneryStart,sceneryEnd,drawArena;
+// Two crossed quads per tuft, in spray() order. Keep the original static
+// buffer for the shadow bake and for WebGL implementations without uint indices.
+function meadowDraw(start,end){
+ if(start===end||(end-start)%12||!gl.getExtension?.('OES_element_index_uint'))return null;
+ const n=(end-start)/12,centers=new Float32Array(n*2),indices=new Uint32Array(n*12);
+ for(let i=0;i<n;i++){
+  const k=10*(start+i*12);
+  const x=centers[2*i]=(geometry[k]+geometry[k+10])*.5;
+  const z=centers[2*i+1]=(geometry[k+2]+geometry[k+12])*.5;
+  // Guard the bounds and material contract if the mesh ever changes.
+  if(Math.abs(x)>51||Math.abs(z)>51)return null;
+  for(let j=0;j<120;j+=10){
+   if(Math.abs(geometry[k+j]-x)>.9||Math.abs(geometry[k+j+2]-z)>.9||
+      Math.abs(geometry[k+j+1])>1||geometry[k+j+9]!==-6)return null;
+  }
+ }
+ // The symmetric vertical bound includes both the main and reflected views.
+ const view={buffer:gl.createBuffer(),planes:new Float64Array(16),count:-1};
+ if(!view.buffer)return null;
+ const next=new Float64Array(16);
+ function plane(i,v,f){
+  const x=next[i]=fw[0]+v[0]*f,y=next[i+1]=fw[1]+v[1]*f,z=next[i+2]=fw[2]+v[2]*f;
+  // Include the full height (also reflected), wind, and vertical grass sink.
+  next[i+3]=-x*eye[0]-y*eye[1]-z*eye[2]+Math.abs(x)+Math.abs(y)+Math.abs(z)+(i===12?.56*Math.abs(f):0)
+ }
+ return function drawMeadow(){
+  const p=view.planes;
+  plane(0,rt,2*F/W);plane(4,rt,-2*F/W);plane(8,up,2*F/H);plane(12,up,-2*F/H);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,view.buffer);
+  // Reuse only while the maximum plane drift over the entire meadow is
+  // smaller than the extra margin used when the list was built.
+  let refresh=view.count<0;
+  for(let j=0;j<16&&!refresh;j+=4)
+   refresh=51*(Math.abs(p[j]-next[j])+Math.abs(p[j+2]-next[j+2]))+Math.abs(p[j+3]-next[j+3])>.95;
+  if(refresh){
+   p.set(next);
+   let k=0;
+   for(let i=0,b=start;i<centers.length;i+=2,b+=12){
+    const x=centers[i],z=centers[i+1];
+    if(x*p[0]+z*p[2]+p[3]<-1||x*p[4]+z*p[6]+p[7]<-1||
+       x*p[8]+z*p[10]+p[11]<-1||x*p[12]+z*p[14]+p[15]<-1)continue;
+    for(let a=b;a<b+12;a++)indices[k++]=a
+   }
+   view.count=k;
+   if(k)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices.subarray(0,k),gl.DYNAMIC_DRAW)
+  }
+  if(view.count)gl.drawElements(gl.TRIANGLES,view.count,gl.UNSIGNED_INT,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faceBuffer)
+ }
+}
 // Partition in original triangle order. Never reorder foliage or change the shadow bake.
 // Wind displaces x by < .1. Grass sink affects clip y only, so reject on x planes only.
 function staticRanges(buffer,count,limit=count){
  const ranges=[];
+ const meadow=meadowDraw(limit,count),stop=meadow?limit:count;
  for(let start=0;start<limit;start+=768){
   const end=min(start+768,limit);
   let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
@@ -488,8 +539,8 @@ function staticRanges(buffer,count,limit=count){
     first=r.end
    }
   }
-  // The randomly scattered meadow stays in one contiguous draw.
-  if(first<count)gl.drawArrays(gl.TRIANGLES,first,count-first)
+  if(first<stop)gl.drawArrays(gl.TRIANGLES,first,stop-first);
+  if(meadow)meadow()
  }
 }
 function arena(){

@@ -121,6 +121,35 @@ function prepareLens(){
 }
 
 // Orthographic light-space height field for moving actors, distinct from the baked grove.
+// The moving height map only uses position. Use identical projection and
+// packing, with the scene's position attribute so both meshes keep their layout.
+function heightProgram(){
+ const program=gl.createProgram();
+ if(!program)return null;
+ for(const [type,src] of [[gl.VERTEX_SHADER,`
+ attribute vec3 pos;
+ uniform vec3 sunBox;
+ varying float height;
+ void main(){
+  height=pos.y;
+  gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y-sunBox.xy)/sunBox.z*2.,.99-pos.y*.22,1.);
+ }`],[gl.FRAGMENT_SHADER,`
+ precision highp float;
+ varying float height;
+ void main(){
+  float h=clamp(height*.125,0.,1.)*255.;
+  gl_FragColor=vec4(floor(h)/255.,fract(h),0.,1.);
+ }`]]){
+  const shader=gl.createShader(type);
+  if(!shader){gl.deleteProgram(program);return null}
+  gl.shaderSource(shader,src);gl.compileShader(shader);
+  gl.attachShader(program,shader);gl.deleteShader(shader)
+ }
+ gl.bindAttribLocation(program,attrs[0],'pos');
+ gl.linkProgram(program);
+ if(gl.getProgramParameter(program,gl.LINK_STATUS))return program;
+ gl.deleteProgram(program);return null
+}
 function makeSunMap(){
  if(!sunCapable)return null;
  const side=1536,fb=gl.createFramebuffer(),z=gl.createRenderbuffer(),map=gl.createTexture();
@@ -134,17 +163,23 @@ function makeSunMap(){
  let ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.uniform1i(uniformFor(prog,'actorSun'),8);
  if(!ok)return null;
+ const heightOnly=heightProgram();
  return ()=>{
   gl.activeTexture(gl.TEXTURE0+8);let playing=me&&!forgeOpen(),span=playing?18:4.65;
  let x=playing?me.x+.78:1,z=playing?me.z+.55:.7;
  let snap=v=>Math.round(v*side/span)*span/side;
- gl.uniform3f(uniformFor(prog,'sunBox'),snap(x),snap(z),span);
+ x=snap(x);z=snap(z);
+ gl.uniform3f(uniformFor(prog,'sunBox'),x,z,span);
  gl.bindTexture(gl.TEXTURE_2D,null);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,side,side);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniform1f(uniformFor(prog,'castShadow'),3);
+ if(heightOnly){
+  gl.useProgram(heightOnly);
+  gl.uniform3f(uniformFor(heightOnly,'sunBox'),x,z,span)
+ }else gl.uniform1f(uniformFor(prog,'castShadow'),3);
  draw(dynamic,shadowCount/10);drawHumans();
- gl.uniform1f(uniformFor(prog,'castShadow'),0);
+ if(heightOnly)gl.useProgram(prog);
+ else gl.uniform1f(uniformFor(prog,'castShadow'),0);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
  gl.bindTexture(gl.TEXTURE_2D,map)
  }

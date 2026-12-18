@@ -77,10 +77,22 @@ function skinActor(rig,M,c,far,falling,portrait){
  const v=mesh.verts;let {cache,indices}=mesh;
  for(let i=0,d=0;i<v.length;i+=17,d+=10){
  let x=v[i],y=v[i+1],z=v[i+2],nx=v[i+3],ny=v[i+4],nz=v[i+5];
+ // A rigid vertex needs just one affine transform. Preserve evaluation
+ // order, including the accumulator's initial +0 for signed zero.
+ if(v[i+10]===1&&v[i+12]===0){
+  const o=v[i+9]|0;
+  cache[d]=0+(M[o]*x+M[o+1]*y+M[o+2]*z+M[o+3]);
+  cache[d+1]=0+(M[o+4]*x+M[o+5]*y+M[o+6]*z+M[o+7]);
+  cache[d+2]=0+(M[o+8]*x+M[o+9]*y+M[o+10]*z+M[o+11]);
+  cache[d+3]=0+(M[o]*nx+M[o+1]*ny+M[o+2]*nz);
+  cache[d+4]=0+(M[o+4]*nx+M[o+5]*ny+M[o+6]*nz);
+  cache[d+5]=0+(M[o+8]*nx+M[o+9]*ny+M[o+10]*nz);
+  continue
+ }
  let X=0,Y=0,Z=0,A=0,B=0,C=0;
  for(let j=i+9;j<i+17;j+=2){
  let w=v[j+1];if(w===0)break;
- const o=v[j];
+ const o=v[j]|0;
  X+=w*(M[o+0]*x+M[o+1]*y+M[o+2]*z+M[o+3]);
  Y+=w*(M[o+4]*x+M[o+5]*y+M[o+6]*z+M[o+7]);
  Z+=w*(M[o+8]*x+M[o+9]*y+M[o+10]*z+M[o+11]);
