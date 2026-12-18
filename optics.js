@@ -35,11 +35,15 @@ function optics(){
  float shade=0.;
  vec2 axis=vec2(.932,.362);
  for(int i=0;i<8;i++){
+ // The occlusion weight is exactly zero from 27 m. Keep rotating the
+ // axis for the following bloom pass, even when no depth taps are needed.
+ if(z<27.){
  float radius=.023+.021*float(i);
  vec2 offset=axis*px*clamp(radius/(px.y*z),1.4,36.);
  float a=(z-zAt(uv+offset))/radius,d=(z-zAt(uv-offset))/radius;
  float occ=max(0.,clamp(a,-1.,1.)+clamp(d,-1.,1.)-.105);
  shade+=occ*(1.-smoothstep(1.,2.7,max(abs(a),abs(d))));
+ }
  axis=mat2(.362,.932,-.932,.362)*axis;
  }
  c*=1.-min(.42,shade*.101)*(1.-smoothstep(12.,27.,z));
@@ -52,8 +56,11 @@ function optics(){
  axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
  vec2 q=uv+axis*px*sqrt(t)*(4.+blur*5.);
  vec3 s=sampleRGB(q);
+ // Combat keeps the entire frame in focus. Only the haze uses depth.
+ if(lens>0.){
  float valid=step(min(6.,z*.6),zAt(q));
  haze+=s*valid;total+=valid;
+ }
  scatter+=s*smoothstep(.66,.99,luma(s))*(1.-t);
  }
  c=mix(c,haze/max(1.,total),blur*.95);
