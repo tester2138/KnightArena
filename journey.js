@@ -71,7 +71,7 @@ function beginFight(i){
  $('hud').classList.add('duelling');$('duelUI').hidden=false;
  $('duelUI').style.setProperty('--fire',houses[i+1][1]);
  $('gateName').textContent=(i+1)+' / 5　·　'+houses[i+1][0];
- message('W ile yaklaş　·　Shift ile kaç　·　6 ile korun',2.65);
+ message(phone?kaText('Kaçış')+' · '+classes[me.c][5][5]:'W ile yaklaş　·　Shift ile kaç　·　6 ile korun',2.65);
  tone(128,.87,.12,'triangle',52)
 }
 function returnArena(){
@@ -85,10 +85,10 @@ function showReport(retreat=false){
  const t=duel,win=t.result==='won',i=t.index;
  if(t.result&&retreat)return;
  summary=true;keys={};queue=[];drag=false;
- $('outcome').hidden=false;$('hud').hidden=true;
+ if(phone)releasePad();$('outcome').hidden=false;$('hud').hidden=true;
  $('outcome').style.setProperty('--fire',houses[i+1][1]);
  $('verdict').textContent=retreat?'Sefer duraklatıldı':win?(i===4?'Tutulma sona erdi':'Mühür kırıldı'):'Muhafız galip geldi';
- $('reward').textContent=retreat?'Düelloya dönebilir veya serbest arenaya geçebilirsin.':win?houses[i+1][0]+' Ankası sana eşlik ediyor. Menüde Anka düğmesiyle değiştir.':guardians[t.lastType??i][3]+' Sarı işarette Shift kullan.';
+ $('reward').textContent=retreat?'Düelloya dönebilir veya serbest arenaya geçebilirsin.':win?houses[i+1][0]+' Ankası sana eşlik ediyor. Menüde Anka düğmesiyle değiştir.':guardians[t.lastType??i][3]+(phone?'':' Sarı işarette Shift kullan.');
  $('duelStats').textContent=(t.elapsed.toFixed(1))+' sn　·　'+t.perfect+' kusursuz kaçış　·　'+(win?'+3 NP　·　':'')+me.np+' NP bakiye';
  $('writeState').textContent=saveWarning?'Tarayıcı kaydedemedi. Bu ilerleme oturumla sınırlı.':'';
  $('nextGate').hidden=!win||i===4;$('retry').textContent=retreat?'Düelloya dön':'Tekrar savaş';
@@ -125,7 +125,7 @@ function duelHud(){
  const t=duel,c=t.cast;
  $('gateWarning').textContent=c?guardians[c.type][2]+'　·　'+guardians[c.type][3]:t.stun?'Muhafız sersemledi':t.phase===1?'I　·　Muhafızı yen':'II　·　Tutulma';
  $('countdown').style.width=(c?100*(1-c.left/c.duration):0)+'%';
- $('evade').textContent=t.cool?'Kaçış　'+t.cool.toFixed(1)+' sn':'Shift　·　Kaçış';
+ $('evade').textContent=t.cool?'Kaçış　'+t.cool.toFixed(1)+' sn':phone?'Kaçış':'Shift　·　Kaçış';
  $('evade').disabled=t.cool>0;
  $('gateClock').textContent=t.elapsed.toFixed(1)+' sn　·　'+t.perfect+' kusursuz'
 }
@@ -153,7 +153,7 @@ function huntHud(){
  const el=$('hunt');el.hidden=net||!!duel||!hunt;
  if(el.hidden)return;
  const q=hunt.rival;
- el.innerHTML='<small>HİSAR AVI　 /　'+Math.ceil(hunt.until-w.time)+' sn</small><strong>'+esc(q.name)+'　·　'+(q.dead?'Doğuyor':Math.round(dist(q,me))+' m')+'</strong><span>H　Hedefle　 ·　✧ '+journal.hunts+'</span>'
+ el.innerHTML='<small>HİSAR AVI　 /　'+Math.ceil(hunt.until-w.time)+' sn</small><strong>'+esc(q.name)+'　·　'+(q.dead?'Doğuyor':Math.round(dist(q,me))+' m')+'</strong><span>'+(phone?'':'H　')+'Hedefle　 ·　✧ '+journal.hunts+'</span>'
 }
 function focusHunt(){
  if(!hunt||duel||net||panel)return;

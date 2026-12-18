@@ -1,0 +1,103 @@
+// Keep desktop and tablets on the keyboard layout.
+const phone=!!(navigator.userAgentData?.mobile||/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)||
+ (navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=600&&!/iPad|Macintosh|Android/i.test(navigator.userAgent)));
+const pad={x:0,z:0,attack:false,stick:null,fire:null,look:null};
+async function enterWideScreen(){
+ if(!phone)return;
+ const root=document.documentElement;
+ try{
+  if(!document.fullscreenElement&&!document.webkitFullscreenElement){
+   if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
+   else await root.webkitRequestFullscreen?.()
+  }
+ }catch{}
+ try{await screen.orientation?.lock?.('landscape')}catch{}
+}
+function releasePad(){
+ Object.assign(pad,{x:0,z:0,attack:false,stick:null,fire:null,look:null});
+ drag=false;
+ $('stick').firstElementChild.style.transform='';
+ $('hud').classList.remove('open')
+}
+function moveStick(e){
+ if(e.pointerId!==pad.stick)return;
+ const r=$('stick').getBoundingClientRect(),radius=r.width*.36;
+ let x=(e.clientX-r.left-r.width/2)/radius,z=(r.top+r.height/2-e.clientY)/radius;
+ const length=Math.hypot(x,z),limit=Math.max(1,length);
+ x/=limit;z/=limit;
+ pad.x=length<.12?0:x;pad.z=length<.12?0:z;
+ $('stick').firstElementChild.style.transform='translate('+x*radius+'px,'+(-z*radius)+'px)'
+}
+function bindAbility(button,i){
+ button.onpointerdown=e=>{
+  if(panel||me.dead||duel?.result)return;
+  if(i===0){
+   if(pad.fire!==null)return;
+   button.setPointerCapture(e.pointerId);
+   pad.fire=e.pointerId;pad.attack=true
+  }
+  enqueue(i)
+ }
+}
+function beginLook(e){
+ if($('hud').classList.contains('open')){$('hud').classList.remove('open');return}
+ if(pad.look)return;
+ $('hud').setPointerCapture(e.pointerId);
+ pad.look={id:e.pointerId,x:e.clientX,y:e.clientY}
+}
+function moveLook(e){
+ const a=pad.look;
+ if(a?.id!==e.pointerId)return;
+ const dx=e.clientX-a.x,dy=e.clientY-a.y;
+ if(!drag&&Math.hypot(dx,dy)<6)return;
+ drag=true;yaw-=dx*.006;pitch=Math.max(.06,Math.min(1.12,pitch+dy*.005));
+ a.x=e.clientX;a.y=e.clientY
+}
+function endTouch(e){
+ if(e.pointerId===pad.stick){
+  pad.x=pad.z=0;pad.stick=null;$('stick').firstElementChild.style.transform=''
+ }
+ if(e.pointerId===pad.fire){pad.fire=null;pad.attack=false}
+ if(e.pointerId===pad.look?.id){
+  if(!drag&&e.type==='pointerup'&&!panel&&!me.dead)pickUnder(e.clientX,e.clientY);
+  drag=false;pad.look=null
+ }
+}
+function setupPhone(){
+ document.documentElement.classList.add('phone');
+ const rotate={tr:'Telefonunu yatay çevir',en:'Rotate your phone to landscape',ar:'أدِر هاتفك أفقيًا',zh:'请横屏游玩',hi:'फ़ोन को क्षैतिज घुमाएँ',es:'Gira tu teléfono en horizontal',fr:'Tournez le téléphone à l’horizontale',bn:'ফোনটি আড়াআড়ি করুন',pt:'Gire o celular na horizontal',ru:'Поверните телефон горизонтально',ur:'فون کو افقی کریں',id:'Putar ponsel ke posisi mendatar'};
+ document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>KnightArena<small>'+rotate[kaLocale]+'</small></button>');
+ $('portrait').onclick=enterWideScreen;
+ $('hud').insertAdjacentHTML('beforeend','<div id="radarSpot"></div><div id="stick"><i></i></div><button id="swapTarget" aria-label="Target"><svg viewBox="0 0 40 40" stroke="currentColor" fill="none" stroke-width="2"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 1v11m0 16v11M1 20h11m16 0h11"/></svg></button><button id="quickMenu" aria-label="Menu">☰</button>');
+ if(document.fullscreenEnabled||document.webkitFullscreenEnabled){
+  for(const id of ['tools','nav']){
+   let b=document.createElement('button');b.className='wide';b.textContent='⛶';b.ariaLabel='Fullscreen';b.onclick=enterWideScreen;$(id).append(b)
+  }
+ }
+ const more=document.createElement('button');
+ more.textContent='•••';more.className='moreTools';more.ariaLabel='Menu';
+ $('tools').append(more);
+ $('tools').addEventListener('click',e=>{
+  if(e.target===more)$('tools').classList.toggle('expanded');
+  else if(e.target.closest('button'))$('tools').classList.remove('expanded')
+ });
+ $('retreat').textContent=$('retreat').textContent.split('·')[0].trim();
+ for(const button of $('nav').children)button.textContent=button.textContent.replace(/^[LBIM] · /,'');
+ $('quickMenu').onclick=()=>{
+  const open=!$('hud').classList.contains('open');releasePad();$('hud').classList.toggle('open',open)
+ };
+ $('nav').addEventListener('click',()=>$('hud').classList.remove('open'));
+ $('swapTarget').onpointerdown=()=>{if(!panel&&!me.dead&&!duel){choose(true);follow(target)}};
+ $('victim').onpointerdown=()=>{if(!panel&&!me.dead)follow(pursuit.id?0:target)};
+ $('hunt').onpointerdown=focusHunt;
+ $('stick').onpointerdown=e=>{
+  if(panel||me.dead||pad.stick!==null)return;
+  $('stick').setPointerCapture(e.pointerId);pad.stick=e.pointerId;moveStick(e)
+ };
+ $('stick').onpointermove=moveStick;
+ $('hud').onpointermove=moveLook;
+ $('hud').oncontextmenu=e=>e.preventDefault();
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])addEventListener(event,endTouch,true);
+ for(const event of ['resize','blur'])addEventListener(event,releasePad);
+ document.addEventListener('visibilitychange',releasePad)
+}

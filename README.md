@@ -1,5 +1,11 @@
 # KnightArena · Kül Hisarı
 
+**V17 · Telefon kontrolleri**
+
+Telefonda yatay oyna. Soldaki çubuk hareket eder, boş alanda sürüklemek kamerayı döndürür. Rakibe dokunarak saldır, nişangâhla yakındaki üç rakip arasında geçiş yap. Üstteki hedef adına dokunarak kilidi açıp kapat. Büyük saldırı düğmesini basılı tutarak tekrar vur. Sağ üstteki menüden mağaza ve envantere ulaş.
+
+İlk girişte tarayıcının desteklenen ilk dili seçilir. Eşleşme yoksa İngilizce açılır. Manuel seçim önceliklidir. Telefonlarda tarayıcı izin verdiğinde arenaya girişte tam ekran ve yatay yön kilidi istenir.
+
 **V16 · 12 dil**
 
 Girişte dil listesini kullan. Seçim bu tarayıcıda saklanır. Savaşta değiştirilemez. Fotoğraf modu, yakın inceleme ve tekerlekle yakınlaştırma kaldırıldı.

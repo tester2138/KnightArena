@@ -1,11 +1,11 @@
-const $=id=>document.getElementById(id),canvas=$("view"),overlay=$("overlay"),ctx=overlay.getContext("2d"),gl=canvas.getContext("webgl",{alpha:true,stencil:true,antialias:true,premultipliedAlpha:false});
+const $=id=>document.getElementById(id),canvas=$("view"),overlay=$("overlay"),ctx=overlay.getContext("2d"),gl=canvas.getContext("webgl",{alpha:true,stencil:true,antialias:!phone,premultipliedAlpha:false});
 if(!gl){$("error").textContent="WebGL açılamadı. Chrome'da grafik hızlandırmayı etkinleştir.";throw Error("WebGL")}
 let shadowCount=0,W,H,F,eye,fw,rt,up,time=0;
-let qualityScale=1;function resize(){let scale=min(devicePixelRatio||1,1.45,1780/innerWidth)*qualityScale;W=canvas.width=overlay.width=Math.round(innerWidth*scale);H=canvas.height=overlay.height=Math.round(innerHeight*scale);gl.viewport(0,0,W,H)}
+let qualityScale=1;function resize(){let scale=min(devicePixelRatio||1,phone?1.25:1.45,(phone?1080:1780)/innerWidth)*qualityScale;W=canvas.width=overlay.width=Math.round(innerWidth*scale);H=canvas.height=overlay.height=Math.round(innerHeight*scale);gl.viewport(0,0,W,H)}
 resize();addEventListener('resize',resize);
 const gradients=gl.getExtension('OES_standard_derivatives')&&gl.getExtension('EXT_shader_texture_lod');
 const sunCapable=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=9;
-const mirrorCapable=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=10;
+const mirrorCapable=!phone&&gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=10;
 let prog=gl.createProgram();
 for(let [type,src] of [[gl.VERTEX_SHADER,`
 attribute vec3 pos,norm,col;attribute float glow;

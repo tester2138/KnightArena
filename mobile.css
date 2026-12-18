@@ -1,0 +1,143 @@
+.phone{
+ --l:max(12px,env(safe-area-inset-left));--r:max(10px,env(safe-area-inset-right));
+ --b:max(6px,env(safe-area-inset-bottom));--t:max(6px,env(safe-area-inset-top));
+ --u:clamp(.86px,.255dvh,1.12px);
+ overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;-webkit-touch-callout:none
+}
+.phone body{position:relative;overscroll-behavior:none}
+.phone input{-webkit-user-select:text}
+.phone :is(button,select){touch-action:manipulation}
+.phone #portrait{display:none}
+@media(orientation:portrait){
+ .phone #portrait{display:flex;position:fixed;inset:0;width:100%;height:100%;align-items:center;justify-content:center;flex-direction:column;gap:22px;z-index:10001;background:radial-gradient(ellipse at 50% 75%,#34302a,#0a1219 66%);color:#f8d89f;font:34px var(--serif)}
+ .phone #portrait small{font:16px system-ui;color:#fff}
+ .phone #portrait svg{width:86px}
+}
+.phone #menu main,.phone #menu #map{left:var(--l);top:var(--t);width:40vw;max-height:calc(100% - var(--b) - var(--t));transform:none;overflow:auto;padding:4px 10px;background:linear-gradient(90deg,#071015db,transparent);touch-action:pan-y}
+.phone #menu #map{width:50vw}
+.phone #menu .brand{margin:0 0 4px;gap:6px}
+.phone .brand svg{height:36px;width:25px}
+.phone .brand h1{font-size:min(6vw,38px)}
+.phone .brand small,.phone .rule,.phone #guide,.phone #choices button small{display:none}
+.phone #choices button{height:clamp(37px,10dvh,48px);padding:2px 10px;font-size:17px;gap:12px}
+.phone #choices button svg{width:24px;height:26px}
+.phone #choices button strong{font-size:18px}
+.phone #info{font-size:10px;margin:3px 0;gap:10px}
+.phone #info b{font-size:12px}
+.phone .field{margin:0;padding:0;height:32px}
+.phone #nick{font-size:16px}
+.phone #route,.phone #route+#start,.phone #gateSubmit{font-size:13px;margin:4px 0;padding:7px 9px;min-height:36px;height:auto}
+.phone #route span{letter-spacing:0}
+.phone #mode,.phone #gateHelp,.phone #backGate{font-size:11px;margin:4px 0;line-height:1.3}
+.phone #gate nav{gap:12px;margin:0 0 5px}
+.phone #gate nav button{padding:7px 0}
+.phone #gate label{margin:5px 0;font-size:11px}
+.phone #gate input{padding:6px 9px;margin-top:2px;font-size:16px}
+.phone #menu #tools{top:var(--t);right:var(--r);max-width:52%;gap:5px}
+.phone #tools:not(.expanded) button:not(#pauseDemo):not(.wide):not(.moreTools){display:none}
+.phone #menu #tools .wide,.phone #nav .wide{display:block;font:22px system-ui;padding:1px 8px;height:36px}
+.phone #heroLabel{left:69%;transform:translateX(-50%);bottom:var(--b);width:48vw;min-width:0;padding:0}
+.phone #heroLabel :is(h2,p,#previewCaption){display:none}
+.phone #previewSkills{gap:1.7vw;margin:5px auto}
+.phone #previewSkills button{width:min(4.6vw,37px);height:min(4.6vw,37px)}
+.phone #scrub{width:100%}
+.phone #scrub button{font-size:10px;padding:5px}
+.phone #arrival svg{height:19dvh}
+.phone #arrival section{margin-top:5vh}
+.phone #hud{overscroll-behavior:none}
+.phone #hud:not(:has(#panel:not([hidden]))),.phone #skills button,.phone #stick,.phone #swapTarget,.phone #evade{touch-action:none}
+.phone #panel{z-index:12;max-height:90%;touch-action:pan-y}
+.phone #stats{left:calc(var(--l) + 7px);top:var(--t);width:min(34vw,239px);padding:2px 0 0 45px;transform:none;font-size:10px}
+.phone #stats .seal{height:32px;width:32px;top:9px}
+.phone #stats .seal svg{width:23px}
+.phone #stats strong{font-size:14px;max-width:15vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.phone #stats .bar{margin:3px 0;height:9px}
+.phone #stats footer,.phone #stats small{font-size:10px}
+.phone #stats .goal,.phone #feed,.phone #hint{display:none}
+.phone #victim{top:var(--t);width:24vw;font-size:14px;pointer-events:auto}
+.phone #conditions{top:calc(var(--t) + 65px);left:var(--l);font-size:11px;padding:2px 6px}
+.phone #hunt{left:var(--l);top:calc(var(--t) + 86px);padding:3px 6px;max-width:26vw}
+.phone #hunt strong{font-size:13px;margin:1px}
+.phone #hunt small{display:none}
+.phone #notice,.phone #chain,.phone #death{font-size:14px;max-width:42vw}
+.phone #radarSpot{position:absolute;top:var(--t);right:var(--r);width:min(22dvh,92px);aspect-ratio:1;pointer-events:none}
+.phone #quickMenu,.phone #swapTarget,.phone #stick,.phone #stick i{position:absolute;border-radius:50%;color:#ffe6ab;border:1px solid #eac992b0;background:radial-gradient(#39414bde,#07101ae3);box-shadow:0 0 0 2px #14141599,inset 0 0 0 3px #0004}
+.phone #quickMenu{top:var(--t);right:calc(var(--r) + min(22dvh,92px) + 6px);width:40px;height:40px;font-size:20px;z-index:6}
+.phone #nav{display:none}
+.phone #hud.open #nav{display:grid;grid-template-columns:repeat(2,1fr);top:calc(var(--t) + 45px);right:var(--r);padding:8px;background:#071017f5;z-index:7;border:1px solid var(--line)}
+.phone #nav button{font-size:13px;min-height:40px}
+.phone #stick{left:calc(var(--l) + 22 * var(--u));bottom:calc(var(--b) + 24 * var(--u));width:calc(132 * var(--u));aspect-ratio:1;background:radial-gradient(#17243521 49%,#eec37c38 50%,#18243059 52%,#070e1666);display:grid;place-items:center}
+.phone #stick i{width:44%;height:44%;background:radial-gradient(at 40% 25%,#e8dab684,#3e485ab5 65%,#171d26);pointer-events:none}
+.phone #dock{position:absolute;inset:0;transform:none;pointer-events:none}
+.phone #sequence{position:absolute;bottom:var(--b);left:47%;transform:translateX(-50%);font-size:10px;padding:4px 10px;max-width:31vw;white-space:normal}
+.phone #skills button,.phone #swapTarget{
+ --d:50;position:absolute;right:calc(var(--r) + var(--x)*var(--u));bottom:calc(var(--b) + var(--y)*var(--u));
+ width:calc(var(--d)*var(--u));height:calc(var(--d)*var(--u));min-height:0;transform:translate(50%,50%);pointer-events:auto;
+ font-size:0;border-radius:50%;padding:0
+}
+.phone #skills button:active,.phone #swapTarget:active{filter:brightness(1.6);box-shadow:0 0 20px #ffd786a6}
+.phone #skills button .medal{width:100%;height:100%;margin:0;flex:none}
+.phone #skills button span{display:none}
+.phone #skills button:first-child{--x:103;--y:93;--d:74}
+.phone #skills button:first-child .medal{box-shadow:0 0 0 2px #131820,0 0 0 4px #d6bc86,0 3px 10px 5px #06070888}
+.phone #skills button:nth-child(2){--x:181;--y:38}
+.phone #skills button:nth-child(3){--x:193;--y:101}
+.phone #skills button:nth-child(4){--x:159;--y:155}
+.phone #skills button:nth-child(5){--x:96;--y:177}
+.phone #skills button:nth-child(6){--x:36;--y:149}
+.phone #skills button:nth-child(7){--x:37;--y:35;--d:56}
+.phone #swapTarget{--x:30;--y:92}
+.phone #swapTarget svg{width:72%}
+.phone .duelling :is(#quickMenu,#swapTarget){display:none}
+.phone #duelUI{transform:none;left:32%;width:36%;top:15%}
+.phone #gateWarning{font-size:13px}
+.phone #duelUI #evade{right:calc(var(--r) + 105 * var(--u));transform:translateX(50%);bottom:var(--b);top:auto;padding:6px 2px;width:calc(64 * var(--u));min-height:36px;font-size:11px}
+.phone #duelUI #retreat{left:auto;right:var(--r);top:var(--t);font-size:11px}
+.phone #outcome article{max-height:90dvh;overflow:auto;padding:15px}
+.phone #forge{--side:51vw}
+.phone #ledger{padding:var(--t) 8px var(--b) var(--l);overflow:auto}
+.phone .shelf{min-height:105px}
+.phone #leaveForge{top:var(--t);right:var(--r)}
+.phone #legendary{max-height:65dvh;overflow:auto;bottom:var(--b)}
+.phone #hunt{pointer-events:auto}
+.phone #notice,.phone #death{left:50%;transform:translateX(-50%)}
+.phone #notice{top:20%}
+.phone #death:not(:empty){font-size:20px;padding:16px}
+.phone #skills button span{display:grid;place-items:center;bottom:-2px;right:-2px;width:16px;height:16px;font:11px system-ui;pointer-events:none}
+.phone #swapTarget svg{fill:none}
+.phone #duelUI #evade{white-space:normal;line-height:1.1}
+.phone #menu,.phone #forge{touch-action:pan-y}
+.phone #menu #tools .moreTools{display:block;min-height:36px;width:38px;font-size:16px}
+.phone #menu #tools.expanded{background:#081019ee;z-index:10;padding:6px;max-height:84dvh;overflow:auto;width:47vw}
+.phone #menu #tools.expanded button{display:block;min-height:36px}
+.phone #menu #tools.expanded button:not(.moreTools):not(.wide){width:100%;order:1}
+.phone #menu main:focus-within{scroll-padding-bottom:12px}
+@media(max-height:365px){
+ .phone #menu .brand h1{font-size:27px}
+ .phone #menu .brand svg{height:28px}
+ .phone #menu .brand{margin:0}
+ .phone #menu main:has(#joinTab[aria-pressed=true]) .brand{display:none}
+ .phone #choices button{height:35px}
+ .phone #choices button div small,.phone #choices button div span{display:none}
+ .phone #heroLabel{left:69%}
+ .phone #gate nav button{font-size:14px}
+ .phone #ledger header h2{font-size:18px}
+ .phone #ledger header small{display:none}
+ .phone #ledger{gap:4px}
+ .phone .shelf{min-height:85px}
+ .phone #hunt{top:calc(var(--t) + 80px)}
+}
+.phone #menu #tools button.moreTools,.phone #menu #tools button.wide{display:block}
+.phone #menu #tools.expanded button:not(#pauseDemo){display:block}
+.phone #choices{gap:2px;margin-top:5px}
+@media(max-height:365px){
+ .phone #menu:not(.accountMenu) #choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .phone #menu:not(.accountMenu) #choices button{gap:4px;padding:2px 4px;height:46px}
+ .phone #menu:not(.accountMenu) #choices span{font-size:0;display:block;min-width:0}
+ .phone #menu:not(.accountMenu) #choices .on:after{display:none}
+ .phone #menu:not(.accountMenu) #choices strong{font:14px system-ui;overflow-wrap:anywhere}
+ .phone #menu:not(.accountMenu) #choices svg{width:19px;flex-shrink:0}
+ .phone #info{flex-wrap:wrap;gap:3px 7px}
+ .phone #menu #gate label{margin:3px 0}
+ .phone #menu #gate nav{margin-bottom:2px}
+}

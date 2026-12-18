@@ -29,7 +29,7 @@ function chooseClass(i){
 }
 function skillBelt(){
  $('skills').innerHTML=classes[selected][5].map((n,k)=>'<button title="'+skillName(selected,k)+'" aria-label="'+n+'"><div class="medal">'+skillArt(selected,k)+'<span>'+(k+1)+'</span><i></i></div>'+n+'</button>').join('');
- Array.from($('skills').children).forEach((b,i)=>b.onpointerdown=()=>enqueue(i))
+ Array.from($('skills').children).forEach((b,i)=>phone?bindAbility(b,i):b.onpointerdown=()=>enqueue(i))
 }
 let orbit=0,frozen=false,demo=null,combo=0,comboTime=-10,trauma=0,push=0;
 function cancelDemo(){

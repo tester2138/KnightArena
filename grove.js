@@ -33,7 +33,7 @@ async function loadMaterials(src){
  }catch(e){$('error').textContent='Sahne yüklenemedi · '+e.message;throw e}
 }
 function bakeShadows(){
- const size=2048,fb=gl.createFramebuffer(),dep=gl.createRenderbuffer(),map=gl.createTexture();
+ const size=phone?1024:2048,fb=gl.createFramebuffer(),dep=gl.createRenderbuffer(),map=gl.createTexture();
  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,map);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);

@@ -8,7 +8,9 @@ function initActors(source){
  })
 }
 function portraitMaps(images){
- let face=sheet(4096,4096),normal=sheet(2048,2048);
+ let faceSize=(typeof phone!=='undefined'&&phone)?2048:4096;
+ let face=sheet(faceSize,faceSize),normal=sheet(2048,2048);
+ face.scale(faceSize/4096,faceSize/4096);
  for(let c=0;c<8;c++){
  let u=c%4,v=c>>2;
  face.drawImage(images[c+'_0'],1024*u,1024*v,1024,1024);
