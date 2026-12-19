@@ -12,6 +12,9 @@ function accountMenu(){
  <button id="gateSubmit" type="submit"></button></form>`;
  kaMarkup(form);main.querySelector('.brand').after(form);
  start.after(Object.assign(document.createElement('button'),{id:'backGate',textContent:'← Hesap bilgilerine dön'}));
+ const tour=document.createElement('button');
+ tour.type='button';tour.id='tour';tour.textContent='◇　'+tourName;form.append(tour);
+ tour.onclick=()=>{if(!busy&&!start.disabled)startTour()};
  $('mode').setAttribute('role','status');
  let registering=false,picking=false,busy=false;
  function mode(create){
@@ -20,8 +23,8 @@ function accountMenu(){
   $('pass').type='password';$('pass').autocomplete=create?'new-password':'current-password';
   $('repeatLabel').hidden=!create;$('repeatPass').required=create;
   $('loginTab').setAttribute('aria-pressed',!create);$('joinTab').setAttribute('aria-pressed',create);
-  $('gateSubmit').textContent=create?'KARAKTERİNİ SEÇ':'ARENAYA GİR';
-  $('gateHelp').textContent=create?'Her hesabın tek bir karakteri var. Sonraki adımda sınıfını seçeceksin.':'Kayıtlı karakterinle doğrudan savaşa katıl.';
+  $('gateSubmit').textContent=create?'KARAKTERİNİ SEÇ':townCopy[1];
+  $('gateHelp').textContent=create?'Her hesabın tek bir karakteri var. Sonraki adımda sınıfını seçeceksin.':townCopy[2];
   $('mode').textContent=''
  }
  $('loginTab').onclick=()=>mode(false);$('joinTab').onclick=()=>mode(true);
@@ -48,12 +51,7 @@ function accountMenu(){
    const data=await r.json();
    if(!r.ok){if(registering)mode(true);throw Error((data.error&&kaText(data.error))||'Yeniden dene.')}
    mode(false);chooseClass(data.c);nick.value=data.name;loadBook();
-   const issued=Date.now(),choice=await chooseBattle(data.name);
-   if(Date.now()-issued>90000){
-    const fresh=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',name:data.name,password:$('pass').value}),signal:AbortSignal.timeout(25000)});
-    if(!fresh.ok)throw Error('Giriş süren doldu. Tekrar giriş yap.');
-    data.ticket=(await fresh.json()).ticket
-   }
+   const choice={mode:'city'};
    $('mode').textContent='Arenaya bağlanılıyor… İlk bağlantı bir dakika sürebilir.';
    await enterWorld(window.arenaSocket,data.ticket,choice);
    $('pass').value=$('repeatPass').value='';

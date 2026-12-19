@@ -74,25 +74,28 @@ function inputSender(socket){
 function enterWorld(url,ticket,choice){
  return new Promise((resolve,reject)=>{
  const socket=new WebSocket(url);
- let stop,joined=false,leaving=false,result,returning=false;
+ let destination,stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,delta:1}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
+  if(packet.chat){if(inTown())townMessage(packet.chat);return}
+  if(packet.slowChat){message(townCopy[9]);return}
+  if(packet.declined){
+   destination=null;townBusy(false);
+   message(packet.declined==='full'?'Arena dolu. Biraz sonra tekrar dene.':townCopy[10],3);
+   return
+  }
   if(packet.result){
+   townBusy(false);destination=null;
    stop?.();exitWorld=null;walkView=null;pendingBuy=waiting=null;
    result=showSiegeResult(packet.result);return
   }
   if(packet.lobby&&result){
    result.confirm(packet.np).then(async()=>{
     if(socket.readyState!==1)return;
-    const name=me.name;
-    me=w=uid=null;online=false;joined=false;leaving=false;returning=true;result=null;
-    clearFight();$('hud').hidden=true;$('hud').classList.remove('warring','open');
-    $('front').hidden=true;$('menu').hidden=false;$('exit').textContent=words[19];
-    yaw=Math.PI;pitch=.208;zoom=6.78;radarBounds=null;
-    choice=await chooseBattle(name);
-    document.querySelector('#menu main').inert=false;
+    joined=false;returning=true;result=null;
+    choice={mode:'city'};
     if(socket.readyState===1)socket.send(JSON.stringify({...choice,delta:1}))
    });
    return
@@ -101,16 +104,29 @@ function enterWorld(url,ticket,choice){
    if(packet.saved===true){socket.onclose=null;socket.close(1000);location.reload()}
    return
   }
+  if(packet.w&&destination){
+   stop?.();choice=destination;destination=null;joined=false;returning=true
+  }
   if(!joined){
    if(packet.progress!==1||packet.w?.mode!==choice.mode){socket.close();return}
    clearTimeout(timer);joined=true;uid=packet.id;w=packet.w;lastEvent=w.seq;me=find(uid);online=true;
-   if(w.mode!=='arena')yaw=me.yaw;
+   resetRoom();
+   if(w.war)prepareValley();
+   if(inTown())prepareTown();
+   yaw=me.yaw;
+   travelTo=next=>{
+    if(destination||leaving||socket.readyState!==1||result)return;
+    destination=next;townBusy(true);
+    socket.send(JSON.stringify({...next,travel:true,delta:1}))
+   };
+   sendTown=text=>{if(!destination&&socket.readyState===1)socket.send(JSON.stringify({chat:text}))};
    trialCommand=trial=>socket.send(JSON.stringify({trial}));
    if(w.trial)syncTrial(true);
    if(w.war)$('hud').classList.add('warring');
    stop=inputSender(socket);
    exitWorld=()=>{
-    if(leaving)return;
+    if(leaving||destination)return;
+    if(!inTown())return travelTo({mode:'city'});
     leaving=true;stop();
     $('exit').textContent='…';
     socket.send(JSON.stringify({leave:true}));
@@ -144,6 +160,7 @@ function enterWorld(url,ticket,choice){
  socket.onclose=e=>{
   clearTimeout(timer);stop?.();online=false;walkView=null;exitWorld=null;
   if(result)result.cancel();
+  if($('travelling'))townBusy(false);sendTown=travelTo=null;
   if(returning||result){$('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.';return}
   if(leaving&&e.code===1000&&e.reason==='saved'){location.reload();return}
   if(!joined)reject(Error(e.code===4002?'Bu hesap zaten arenada. Önce diğer oturumu kapat.':e.code===4001?'Giriş süren doldu. Tekrar giriş yap.':e.code===1013?'Arena dolu. Biraz sonra tekrar dene.':'Arenaya ulaşılamadı. Sunucu uyanıyor olabilir. Tekrar dene.'));

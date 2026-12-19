@@ -325,14 +325,14 @@ function plumes(p,P,color,trim,plate,near,detail,hero,power){
 const edgeSpark="#ffe49f";
 function finish(){
  const field=inValley();
- if(!field)for(let [x,y,z] of pillars){
+ if(!field&&!inTown())for(let [x,y,z] of pillars){
  rod([x,y,z],[x+.15*sin(time*7+x),y+1+.24*sin(time*9+z),z],.44,0,"#ff8525",1.65);
  if(!frostActive())halo([x,y+.34,z],2.5,"#ff7826",.88)}
  gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.DYNAMIC_DRAW);
  uploadHumans();
  movingSun?.();mirrorPass?.();
  if(lensPass&&!lensPass.begin())lensPass=null;
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(field)drawValley();else{drawArena();(inCourt()?cloister:rampart)()}
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(inTown())drawTown();else if(field)drawValley();else{drawArena();(inCourt()?cloister:rampart)()}
  if(!movingSun&&hasStencil){
  let shadow=uniformFor(prog,'castShadow');
  gl.uniform1f(shadow,1);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);

@@ -3,10 +3,12 @@
 let drawValley,passShadow,shadingPass=false,standards=[],beacons=[];
 const inValley=()=>scouting||typeof w!=='undefined'&&!!w?.war&&!forgeOpen();
 function setValley(on){
- if(shadingPass===on)return;
- shadingPass=on;
+ const city=inTown(),pass=city?'city':on;
+ if(shadingPass===pass)return;
+ shadingPass=pass;
+ gl.uniform1f(uniformFor(prog,'cityPass'),city?1:0);
  gl.uniform1f(uniformFor(prog,'valleyPass'),on?1:0);
- gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,on?passShadow:arenaShadow)
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,city?townShadow:on?passShadow:arenaShadow)
 }
 const hues=t=>t===1?['#124493','#338bd0','#a5ebff']:['#84172a','#c43a31','#ffbc7d'];
 function block(x,y,z,a,b,d,col,m=-2){

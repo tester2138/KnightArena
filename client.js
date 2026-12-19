@@ -41,13 +41,14 @@ $('start').onclick=async()=>{
  if(!phone&&w.mode==='arena')message(wish===6?"Kül Hisarı  ·  İlk zaferinle Köz silahını al  ·  B":"Kül Hisarı  ·  B Mağaza  ·  I Envanter",4)
 };
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
-function enqueue(k){if(!me||me.dead||panel)return;if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
+function enqueue(k){if(inTown()||!me||me.dead||panel)return;if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
 let orbitPointer=null,jumpQueued=false;
 function requestJump(){
  if(!me||me.dead||panel||summary||me.frozen||me.root||me.air)return;
  jumpQueued=true;notifyInput?.()
 }
 function control(){
+ if(w.mode==='city')return townControl();
  let t=find(target);
  if(!t||t.dead||t.peace||w.war&&dist(me,t)>42||protectedKeep(t)||t.kind===3&&(!t.hp||dist(me,t)>35)){
   const resume=!!pursuit.id&&!me.dead;
@@ -70,13 +71,13 @@ function control(){
  return {jump,dodge,x:z*sin(yaw)-x*cos(yaw),z:z*cos(yaw)+x*sin(yaw),yaw:pursuit.id&&t?atan2(t.x-me.x,t.z-me.z):yaw,k,id:target}
 }
 function toggle(s){
- if(duel?.result)return;
+ if(inTown()||duel?.result)return;
  if(phone)releasePad();panel=panel===s?'':s;keys={};queue=[];jumpQueued=false;stopOrbit();
  $('panel').hidden=panel!=='rank';$('forge').hidden=!forgeOpen();$('hud').hidden=forgeOpen();
  notifyInput?.();if(forgeOpen())openForge();else{radarBounds=null;hud();if(panel)showPanel()}
 }
 function showPanel(){
- let rows=[...w.players].filter(q=>q.kind!==2&&q.kind!==3).sort((a,b)=>b.score-a.score).map((q,i)=>'<div class="row" style="color:'+(q.id===uid?'#ffd081':'#d8e2ef')+'"><span>'+(i+1)+'. '+esc(fighterName(q))+(q.kind?' · BOT':'')+'</span>'+q.score+' NP</div>').join('');
+ let rows=[...w.players].filter(q=>q.kind!==2&&q.kind!==3).sort((a,b)=>b.score-a.score).map((q,i)=>'<div class="row" style="color:'+(q.id===uid?'#ffd081':'#d8e2ef')+'"><span>'+(i+1)+'. '+esc(fighterName(q))+'</span>'+q.score+' NP</div>').join('');
  let html='<button id="close" aria-label="Kapat">✕</button><small>KÜL HİSARI</small><h2>Sıralama</h2><p>Şöhret · Zafer +3, ölüm −1. Harcamalar sıranı etkilemez.</p>'+rows;
  if($('panel').dataset.view!==html){$('panel').dataset.view=html;$('panel').innerHTML=html;$('close').onclick=()=>toggle(panel);
  }}
@@ -84,6 +85,7 @@ $('shop').onclick=()=>toggle('shop');$('ranking').onclick=()=>toggle('rank');$('
 addEventListener('keydown',e=>{
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
+ if(inTown()){townKey(e);return}
  if(summary||duel?.result)return;
  if(mapOpen){if(e.code==='Escape')closeMap();else if(e.code==='Enter'&&e.target.tagName!=='BUTTON')$('launch').click();return}
  if(!me){if(e.code==='Escape'&&demo){cancelDemo();return}if(e.code==='Space'&&demo&&e.target!==$('nick')){e.preventDefault();if(!e.repeat)pauseDemo();return}if(e.target===$('nick')&&e.code!=='Enter')return;if(e.code==='Enter'&&e.target.tagName!=='BUTTON')$('start').click();if(/^Digit[1-7]$/.test(e.code)&&!e.repeat)playDemo(+e.code[5]-1);return}
@@ -112,6 +114,7 @@ $('hud').onpointerdown=e=>{
  $('hud').setPointerCapture(e.pointerId)
 };
 function pickUnder(px,py){
+ if(inTown())return;
  let best=Infinity;
  for(let q of w.players){if(q.id===uid||q.dead||q.peace||me.team&&q.team===me.team||protectedKeep(q)||w.war&&dist(me,q)>38||q.kind===3&&(!q.hp||dist(me,q)>34))continue;let a=project([q.x,q.kind===3?4.5:1.3+floorY(q)+jumpY(q),q.z]);if(!a)continue;
  let d=hypot(px*W/innerWidth-a[0],py*H/innerHeight-a[1]);if(d<max(25,a[2]*(q.kind===3?5:1.45))&&d<best){best=d;target=q.id}}
@@ -274,8 +277,9 @@ function updateText(node,text){
  if(node.textContent!==text)node.textContent=text
 }
 function hud(){
+ if(inTown()){townHud();return}
  let bar=q=>'<div class="bar"><i style="width:'+q.hp*100/(q.maxHP||classes[q.c][2])+'%"></i></div>';
- updateMarkup($('stats'),'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+w.players.filter(p=>!p.kind).length+' · 12 bot</small>':'')+trackWish());
+ updateMarkup($('stats'),'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+w.players.filter(p=>!p.kind).length+'</small>':'')+trackWish());
  let q=find(target);$('victim').hidden=!q;if(q)updateMarkup($('victim'),(q.id===pursuit.id?'◎ ':'')+esc(fighterName(q))+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>');
  updateText($('conditions'),statusText(me));
  if(duel)duelHud();huntHud();battleHud();
@@ -318,6 +322,7 @@ function frame(now){
  shaking=max(0,shaking-dt*.65);trauma=max(0,trauma-dt*1.9);push*=Math.exp(-14*dt);
  const turnKey=+!!keys.KeyQ-!!keys.KeyE;
  if(!panel&&turnKey){follow(0);yaw+=turnKey*2.45*dt}
+ if(w.mode==='city'&&touring)tourTick(dt);
  track(dt);
  const display=walkView&&sampleWalk(walkView,performance.now());
  if(display){
@@ -343,6 +348,7 @@ function fighterOrder(){
  return visibleOrder.sort((a,b)=>distanceKey.get(a)-distanceKey.get(b))
 }
 function drawBattle(dt){
+ if(inTown()){townFrame();return}
  let back=me.x*sin(yaw)+me.z*cos(yaw),edge=w.war?100:back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
  let opponent=find(target);
  let crowd=opponent&&!opponent.dead?min(1,max(0,(5.2-dist(me,opponent))/3)):0;

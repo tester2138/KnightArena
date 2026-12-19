@@ -1,0 +1,49 @@
+#hud.peace :is(#stats,#conditions,#victim,#chain,#dock,#hunt,#swapTarget,#shop,#ranking,#bag,#feed,#front),#hud:not(.peace) #town{display:none!important}
+#town{pointer-events:none;position:absolute;inset:0;--trim:#ebc580;--pane:#07131dea}
+#district{position:absolute;top:3.4%;left:2.4%;display:flex;align-items:center;gap:13px;padding:8px 40px 8px 14px;background:linear-gradient(90deg,#07121ee8,#0b1720b8,transparent);border-inline-start:2px solid var(--trim);text-shadow:0 2px 5px #000}
+#district svg{color:var(--trim);width:30px;height:30px}
+#district strong{font:24px var(--serif);letter-spacing:.6px;color:#ffebc3}
+#identity{font-size:12px;color:#f0d49e;margin-top:2px}
+.waymark{position:absolute;top:0;left:0;display:flex;align-items:center;gap:8px;padding:6px 12px;background:linear-gradient(100deg,#08121cf7,#0b131fcf);color:var(--ink);border-block:1px solid var(--ink);box-shadow:0 5px 14px #080a103d;white-space:nowrap;text-shadow:0 1px 2px black}
+.waymark:after{content:"";width:7px;height:7px;position:absolute;left:calc(50% - 4px);bottom:-5px;background:var(--ink);transform:rotate(45deg)}
+.waymark b{font:600 16px var(--serif);color:#fff5d9}
+.waymark svg{width:21px;height:21px}.waymark span{font:600 11px system-ui}
+#talk{pointer-events:auto;position:absolute;left:2.4%;bottom:4%;width:clamp(248px,23vw,360px);background:linear-gradient(105deg,#041019e8,#08121a8c);border:1px solid #ddba794d;border-top-color:#e8bd77a6;border-radius:3px;text-shadow:0 1px 2px #000;overflow:hidden}
+#talk:focus-within{background:var(--pane)}
+#fold{color:var(--trim);display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 12px;font:600 12px system-ui;letter-spacing:.5px}
+#fold span{font-size:16px}#talk.folded>:not(#fold){display:none}
+#talkLog{padding:4px 12px 6px;height:clamp(72px,12vh,146px);line-height:1.48;font-size:13px;overflow-y:auto;scrollbar-width:thin;overflow-wrap:anywhere;touch-action:pan-y;user-select:text}
+#talkLog bdi:first-child{color:#ffcd79;font-weight:bold;margin-inline-end:4px}
+.arrival{color:#ddd6c3;font-style:italic}
+#compose{display:flex;background:#050a117d;border-top:1px solid #dfc89f45}
+#compose input{padding:10px 12px;flex:1;min-width:0;user-select:text}
+#compose input::placeholder{color:#c0c1bc}
+#compose button{color:var(--trim);padding:0 12px}
+#townKeys{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#07101ac9 13%,#07101ac9 87%,transparent);text-shadow:0 1px 3px black;font-size:12px;padding:9px 24px;color:#fbe5bc;white-space:nowrap}
+#passage{padding:30px 34px 19px;background:radial-gradient(ellipse at 50% -35%,color-mix(in srgb,var(--ink) 34%,#0a131c),transparent 76%),#08121cf7;color:#fff4d5;border:1px solid var(--ink);box-shadow:inset 0 0 0 5px #071017,inset 0 0 0 6px #fddda435,0 20px 70px #0008;width:min(380px,92vw);max-height:95dvh;text-align:center;animation:unfurl .25s}
+#passage::backdrop{background:#0209138a;backdrop-filter:blur(3px)}
+#passage svg{display:block;margin:0 auto 14px;color:var(--ink);width:44px;height:44px}
+#passage small{color:var(--ink)}
+#passage h2{font-size:33px;margin:5px 0 16px}
+#passage select,#townTeams button{background:#050e18;color:#fff2cc;font:16px system-ui;border:1px solid #c59a6773;width:100%;padding:11px}
+#townTeams{display:flex;gap:10px;margin-top:16px}
+#townTeams button{color:var(--side);border-color:var(--side)}
+#townTeams [aria-pressed=true]{background:var(--side);color:#08121a}
+#joinGate,#stay{display:block;width:100%;padding:13px}
+#joinGate{margin-top:22px;background:linear-gradient(110deg,#bb8746,#ffdfa1,#c99151);font:bold 18px var(--serif);color:#231809}
+#stay{color:#d2c8b9}
+#travelling{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;background:#07131deb;color:#ffdf9f;font:24px var(--serif)}
+@media(max-width:1200px){#townKeys{display:none}}
+.phone #townKeys{display:none}
+.phone #talk{left:calc(var(--l) + 178 * var(--u));bottom:var(--b);width:min(34vw,280px)}
+.phone #talkLog{height:50px;font-size:11px;padding-block:0}
+.phone #fold{padding:3px 10px;font-size:11px}
+.phone #compose input{font-size:16px;padding:5px 8px}
+.phone #hud.peace #leap{left:auto;right:calc(var(--r) + 28px);width:58px}
+.phone #district{top:var(--t);left:var(--l);gap:6px;padding:3px 16px 3px 6px}
+.phone #district strong{font-size:16px}.phone #identity{font-size:10px}
+.phone #district svg{width:20px;height:20px}
+.phone .waymark{padding:4px 6px;gap:4px}.phone .waymark b{font-size:12px}.phone .waymark span{font-size:9px}.phone .waymark svg{width:14px;height:14px}
+@media(max-height:480px){#passage{padding:15px 22px 8px}#passage svg{display:none}#passage h2{margin:4px 0 8px;font-size:25px}#joinGate,#townTeams{margin-top:10px}}
+#tour{display:block;color:#efd499;padding:10px 5px;margin:5px auto 0;font:15px var(--serif)}
+.touring #talk,.touring #townKeys span{display:none}

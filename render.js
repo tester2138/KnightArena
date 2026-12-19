@@ -40,7 +40,7 @@ void main(){
 ${gradients?'#extension GL_OES_standard_derivatives : enable\n#extension GL_EXT_shader_texture_lod : enable\n#define GRADIENTS':''}
 precision highp float;
 varying vec3 surface,wp,N;varying float depth,mat;
-uniform float valleyPass,winter;
+uniform float valleyPass,winter,cityPass;
 uniform vec3 eye,lightPos,lightTint;
 uniform vec4 eclipse;
 uniform float reflection;
@@ -268,6 +268,12 @@ void main(){
  float grass=smoothstep(1.15,2.95,path+1.45*(patch-.5));
  float plaza=1.-smoothstep(8.9,10.4,r+land*.92);
  if(valleyPass>.5)plaza=max(plaza,smoothstep(103.,119.,abs(p.y)));
+ if(cityPass>.5){
+  float street=min(abs(p.x),abs(abs(p.x)-18.));
+  street=min(street,abs(abs(p.x)-max(0.,(13.-p.y)*.49)));
+  street=min(street,abs(p.y-8.));
+  plaza=max(plaza,1.-smoothstep(2.7,3.2,street));
+ }
  vec2 a=p*.231,b=p*.139+land*.018,d=p*.202;
  vec2 off=vec2(.5,0.),upoff=vec2(0.,.5);
  vec3 earth=tex(groundMap,a,vec2(0.))*vec3(1.16,1.09,1.);
@@ -338,6 +344,12 @@ void main(){
   c=mix(c,vec3(.16,.088,.066)*(.64+land),smoothstep(-1.45,-.05,bank));
   c=mix(c,molten,smoothstep(-.045,.045,bank));
  }
+ if(cityPass>.5&&r>9.32&&plaza>.4){
+  vec2 tile=p*vec2(.72,1.24);
+  tile.x+=.5*mod(floor(tile.y),2.);
+  vec2 seam=abs(fract(tile)-.5);
+  c*=1.23-.37*smoothstep(.456,.499,max(seam.x,seam.y))+.18*noise2D(floor(tile));
+ }
  c*=occlusion;
  }else if(mat< -1.5){
  vec2 uv=vec2(abs(n.z)>abs(n.x)?wp.x:wp.z,-wp.y);
@@ -347,7 +359,7 @@ void main(){
  vec2 t=uv*.216;
  vec3 b=tex(bumpMap,t,vec2(.5))*2.-1.;
  c*=tex(groundMap,t,vec2(.5))*2.45;
- if(valleyPass>.5&&abs(n.y)<.65){
+ if((valleyPass>.5||cityPass>.5)&&abs(n.y)<.65){
   vec2 course=uv*vec2(.76,1.57);
   course.x+=.5*mod(floor(course.y),2.);
   vec2 joint=abs(fract(course)-.5);

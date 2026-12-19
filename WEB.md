@@ -4,9 +4,13 @@
 
 Tek Render süreci tüm savaş alanlarını yönetir. Hesap başına tek bağlantı kabul edilir. Üç seçenek aynı NP bakiyesini ve envanteri kullanır. Birden fazla süreç ayrı dünyalar oluşturur. İkinci sunucuya geçmeden önce oyuncuları ortak bir savaş sunucusuna yönlendirmek gerekir.
 
+- Şehri keşfet düğmesi oturum açmadan yerel bir önizleme başlatır. Bu önizlemede sohbet kapalıdır ve kapılar giriş ekranına yönlendirir.
+- V28 Gündoğumu, girişten sonraki ortak şehirdir. WASD veya dokunmatik çubuk ile yürü, boşluk tuşu veya ok ile zıpla. Q ve E veya sürükleme ile kamerayı çevir. Şehirde hasar, yetenek, hedefleme ve satın alma kapalıdır. Enter ile sohbete yaz, tekrar Enter ile gönder. Mesajlar yalnızca aynı anda şehirde bulunanlara gider. Baloncuklar 5,6 saniye görünür. Son 60 satır şehirden çıkınca silinir. Sunucu iki mesaj arasında en az 900 ms ister.
+- Batıda mavi düello, kuzeyde altın arena, doğuda kızıl kale kapısı bulunur. Eşiğe yaklaş, seçim yap ve katıl. İptalden sonra yeniden açmak için eşikten geri çekil. Şehre dönüşte hesap, ekipman ve NP aynı bağlantıda korunur.
+- Şehrin 20 sakini sunucuda ortak hareket eder. Kalıcı isimler ve eşya dağılımı arena.js içinde citizens dizisindedir. Beş tam set ve 15 karışık takım toplam 36 parçayı kapsar. Bu karakterler sohbet yazmaz ve çevrimiçi hesap sayısına eklenmez.
 - 1v1 Arena ilk bekleyen rakiple eşleştirir. Beş muhafızdan biri de seçilebilir. Muhafız dövüşü sunucuda çalışır.
-- Arena, 12 bot ve en fazla 20 gerçek oyuncuyla mevcut ortak haritadır.
-- Kale Savaşları için tek ortak oda ve takım başına 10 bot vardır. Kodda oyuncu sınırı yoktur. Kapasiteyi sunucu, ağ ve istemciler belirler. Girişte mavi veya kırmızı seçilir. Avlularda hasar engellenir. Sadece karşı kapı hasar alır. Kapı başına 300.000 can vardır. Bir savaşta kapılar iyileşmez. Kapı düşünce o anda bağlı olan kazanan taraftaki gerçek oyuncular birer kez 500 NP alır. Savaş sona erer. Tüm oyuncuların kayıtları onaylandığında yedi saniyelik sonuç ekranı sonrasında aynı bağlantı üzerinden lobiye dönülür. Lobi bağlantısı 15 dakika açık kalabilir. Kapı hasarı iki saniyelik aralıklarla ve son oyuncu ayrıldığında kaydedilir. Tur geçişi ve zaferde kayıt hemen başlatılır. Ödüller hesap bazında yazılır. Ani sunucu kaybında tüm hesaplara ve kapıya aynı anda yazma garantisi yoktur.
+- Arena, 12 şehir sakini ve en fazla 20 oyuncuyla mevcut ortak haritadır.
+- Kale Savaşları için tek ortak oda ve takım başına 10 şehir sakini vardır. Kodda oyuncu sınırı yoktur. Kapasiteyi sunucu, ağ ve istemciler belirler. Girişte mavi veya kırmızı seçilir. Avlularda hasar engellenir. Sadece karşı kapı hasar alır. Kapı başına 300.000 can vardır. Bir savaşta kapılar iyileşmez. Kapı düşünce o anda bağlı olan kazanan taraftaki gerçek oyuncular birer kez 500 NP alır. Savaş sona erer. Tüm oyuncuların kayıtları onaylandığında yedi saniyelik sonuç ekranı sonrasında aynı bağlantı üzerinden şehre dönülür. Kapı hasarı iki saniyelik aralıklarla ve son oyuncu ayrıldığında kaydedilir. Tur geçişi ve zaferde kayıt hemen başlatılır. Ödüller hesap bazında yazılır. Ani sunucu kaybında tüm hesaplara ve kapıya aynı anda yazma garantisi yoktur.
 
 ## Yayın
 

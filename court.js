@@ -169,7 +169,7 @@ function makeMirror(){
  if(!ok)return;
  const basis=s=>{for(let [name,v] of Object.entries({eye,up,rt,fw}))gl.uniform3f(U(name),v[0],v[1]*s,v[2])};
  return ()=>{
-  const center=!inValley()&&(inCourt()||hypot(me.x,me.z)<20);
+  const center=!inTown()&&!inValley()&&(inCourt()||hypot(me.x,me.z)<20);
   const rect=center&&polishBounds(width,height);
   gl.uniform2f(U('screenSize'),rect?W:0,H);
   if(!rect)return;
