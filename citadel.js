@@ -211,6 +211,58 @@ function prepareValley(){
  drawValley=()=>{scene()};
  idx=0
 }
+// Keep all geometry needed by either pass. Project bounds in light space
+// independently: a standard behind the player may still cast a visible shadow.
+const detailRuns=[],millHubs=new Map();
+let detailCount=0,detailActive=false;
+function detailMask(x,y,z,dx,dy,dz){
+ if(!detailActive)return 3;
+ const a=x-eye[0],b=y-eye[1],c=z-eye[2];
+ let mask=1;
+ for(let i=0;i<4;i++){
+  const axis=i<2?rt:up,k=(i%2?-2:2)*F/(i<2?W:H);
+  const u=fw[0]+axis[0]*k,v=fw[1]+axis[1]*k,w=fw[2]+axis[2]*k;
+  if(a*u+b*v+c*w+dx*Math.abs(u)+dy*Math.abs(v)+dz*Math.abs(w)<-.05){mask=0;break}
+ }
+ // Without a moving light map, stencil projection still needs all casters.
+ if(!movingSun)return hasStencil?3:mask;
+ const playing=me&&!forgeOpen(),pad=(playing?9:2.325)+.1;
+ if(Math.abs(x+.88*y-(playing?me.x+.78:1))<=pad+dx+.88*dy&&
+    Math.abs(z+.64*y-(playing?me.z+.55:.7))<=pad+dz+.64*dy)mask|=2;
+ return mask
+}
+function recordDetail(start,mask,mesh){
+ if(!detailActive||!mask||(!mesh&&idx===start))return;
+ const last=detailRuns[detailCount-1];
+ if(!mesh&&last&&!last.mesh&&last.mask===mask&&last.end===start){last.end=idx;return}
+ const r=detailRuns[detailCount++]??={};
+ r.start=start;r.end=idx;r.mask=mask;r.mesh=mesh
+}
+function fixedDetail(entry,start,mask){
+ if(!detailActive){geometry.set(entry.data,start);idx=start+entry.data.length;return}
+ idx=start;
+ if(!mask)return;
+ if(!entry.buffer){
+  entry.buffer=gl.createBuffer();
+  if(!entry.buffer){geometry.set(entry.data,start);idx+=entry.data.length;recordDetail(start,mask);return}
+  gl.bindBuffer(gl.ARRAY_BUFFER,entry.buffer);
+  gl.bufferData(gl.ARRAY_BUFFER,entry.data,gl.STATIC_DRAW)
+ }
+ recordDetail(start,mask,entry)
+}
+function drawCasters(pass){
+ if(!detailActive)return draw(dynamic,shadowCount/10);
+ let first=0,end=0;
+ const flush=()=>{if(end>first)draw(dynamic,(end-first)/10,first/10);first=end};
+ for(let i=0;i<detailCount;i++){
+  const r=detailRuns[i];
+  if(!(r.mask&pass))continue;
+  if(r.mesh){flush();draw(r.mesh.buffer,r.mesh.data.length/10);continue}
+  if(end!==r.start){flush();first=r.start}
+  end=r.end
+ }
+ flush()
+}
 // Cache the exact vertex stream per gate. Screen-space light still follows the camera.
 const gateMeshes=new Map();
 function portcullis(t,ally,q){
@@ -219,13 +271,16 @@ function portcullis(t,ally,q){
  if(!ally&&damage<1)for(let j=-7;j<=7;j++)
   if(damage>Math.abs(sin(j*38.1))*.79+.015)pattern|=1<<(j+7);
  const id=ally?2*t:t;
+ const start=idx,mask=detailMask(0,6.5,t*(valley.gate-1.25),6.5,7,3.5);
  let entry=gateMeshes.get(id);
  if(!entry||entry.pattern!==pattern){
-  const start=idx,lights=[];
+  const lights=[];
+  if(entry?.buffer)gl.deleteBuffer(entry.buffer);
   gateShape(t,ally,q,lights);
   entry={pattern,lights,data:geometry.slice(start,idx)};
   gateMeshes.set(id,entry)
- }else{geometry.set(entry.data,idx);idx+=entry.data.length}
+ }
+ fixedDetail(entry,start,mask);
  for(const pos of entry.lights)halo(pos,1.28,'#f46226',.6);
  if(!ally&&damage<1&&q?.hit)halo([0,5.76,t*(valley.gate-1.25)-.32*t-t*.2-t],5.5,'#ffae50',q.hit*6)
 }
@@ -268,39 +323,65 @@ function gateShape(t,ally,q,lights){
 }
 const clothPoints=Array.from({length:9},()=>Array.from({length:4},()=>[0,0,0]));
 const hem=[0,.05,.95,1];
+let cinders;
+const clothProfiles=new WeakMap();
+function clothProfile(flag){
+ const [x,z,y,t,s]=flag,[tint,edge]=hues(t);
+ const columns=Array.from({length:9},(_,i)=>{
+  const u=i/8;
+  return {u,X:x+3.4*s*u,ys:hem.map(v=>y-s*(v*(2.23-.8*u)+u*.56)),color:(i-1)%3?edge:tint}
+ });
+ clothProfiles.set(flag,columns);return columns
+}
 function warDetails(team){
+ detailCount=0;detailActive=typeof eye!=='undefined'&&!!eye&&typeof movingSun!=='undefined';
+ recordDetail(0,3);
+ const sparks=idx;
  // Small jets of cinders along the channel, with no per-frame particle allocation pool.
- for(let j=0;j<132;j++){
-  const x=81*sin(j*18.31),z=5.5*cos(j*7.47);
-  if(typeof eye==="undefined"||onDeck(x,z)||Math.abs(x-eye[0])>44||Math.abs(z-eye[2])>42)continue;
-  const t=(time*(.37+.13*sin(j))+j*.391)%1,y=.05+2.48*t;
+ if(!cinders){
+  cinders=[];
+  for(let j=0;j<132;j++){
+   const x=81*sin(j*18.31),z=5.5*cos(j*7.47);
+   if(!onDeck(x,z))cinders.push({x,z,speed:.37+.13*sin(j),phase:j*.391})
+  }
+ }
+ for(const {x,z,speed,phase} of cinders){
+  if(typeof eye==="undefined"||Math.abs(x-eye[0])>44||Math.abs(z-eye[2])>42)continue;
+  const t=(time*speed+phase)%1,y=.05+2.48*t;
   rod([x+.36*t,y,z],[x+.36*t+.024,y+.1,z],.034*(1-t),0,'#ff7322',2.45,3)
  }
+ recordDetail(sparks,3);
  sails();
  for(const t of [1,-1]){
   const gate=team&&w.players.find(q=>q.kind===3&&q.team===t);
   portcullis(t,team===t,gate)
  }
- for(const [x,z,y,t,s] of standards){
-  const [tint,edge]=hues(t);
+ for(const flag of standards){
+  const [x,z,y,t,s]=flag,start=idx,mask=detailMask(x+1.7*s,y-1.2*s,z,1.8*s,1.4*s+.25,.8*s);
+  if(!mask)continue;
+  const columns=clothProfiles.get(flag)||clothProfile(flag);
   const P=(u,v)=>[x+3.4*s*u,y-s*(v*(2.23-.8*u)+u*.56)+u*.18*sin(u*4+time*3+x),z+u*s*.74*sin(time*3+x-u*6)];
   for(let i=0;i<=8;i++){
-   const u=i/8,row=clothPoints[i],wave=u*.18*sin(u*4+time*3+x),Z=z+u*s*.74*sin(time*3+x-u*6);
+   const {u,X,ys,color}=columns[i],row=clothPoints[i],wave=u*.18*sin(u*4+time*3+x),Z=z+u*s*.74*sin(time*3+x-u*6);
    for(let j=0;j<4;j++){
-    const pt=row[j];pt[0]=x+3.4*s*u;pt[1]=y-s*(hem[j]*(2.23-.8*u)+u*.56)+wave;pt[2]=Z
+    const pt=row[j];pt[0]=X;pt[1]=ys[j]+wave;pt[2]=Z
    }
    if(!i)continue;
    const a=clothPoints[i-1];
    quad(a[0],row[0],row[1],a[1],light,-3);
-   quad(a[1],row[1],row[2],a[2],(i-1)%3?edge:tint,-3);
+   quad(a[1],row[1],row[2],a[2],color,-3);
    quad(a[2],row[2],row[3],a[3],gold,-3)
   }
-  quad(P(.14,.5),P(.38,.12),P(.64,.5),P(.38,.88),light,1.32)
+  quad(P(.14,.5),P(.38,.12),P(.64,.5),P(.38,.88),light,1.32);
+  recordDetail(start,mask)
  }
  for(const [x,z,y] of beacons){
-  const a=sin(time*8+z+x);
+  const a=sin(time*8+z+x),start=idx,mask=detailMask(x,y+.6,z,.7,1.2,.7);
+  if(mask){
   rod([x,y,z],[x+a*.21,y+1.17+.32*a,z],.44,0,'#ff8425',1.9,7);
   rod([x,y,z],[x-.16,y+.65-.14*a,z],.33,0,'#ffda77',1.7,6);
+  recordDetail(start,mask)
+  }
   halo([x,y+.4,z],2.15,'#ff8423',.64+a*.1)
  }
 }
@@ -321,7 +402,7 @@ function wallDistance(d,a){
  return d
 }
 function distantFighter(p){
- if(p===me||dist(me,p)<62&&idx<11000000&&humanFloats<2100000&&humanCount<900000)return false;
+ if(p===me||dist(me,p)<62&&idx<11000000&&humanFloats<1260000&&humanCount<900000)return false;
  if(idx<11800000&&!p.dead){
   const [body,armor]=hues(p.team),{x,z}=p;
   const stride=p.run?.31*sin(time*14+p.id):0;
@@ -402,15 +483,24 @@ function riverCrossings(){
 }
 function sails(){
  for(const [x,y,z] of mills){
-  rod([x+5,y,z],[x-.5,y,z],.66,.47,'#663721',-3,12);
+  const start=idx,mask=detailMask(x+2,y,z,4,10,10);
+  if(!mask)continue;
+  let hub=millHubs.get(z);
+  if(!hub){
+   rod([x+5,y,z],[x-.5,y,z],.66,.47,'#663721',-3,12);
+   hub={data:geometry.slice(start,idx)};millHubs.set(z,hub)
+  }
+  fixedDetail(hub,start,mask);
+  const blades=idx;
   for(let i=0;i<4;i++){
-   const a=i*TAU/4+time*.41;
-   const P=(d,s)=>[x,y+cos(a)*d-sin(a)*s,z+sin(a)*d+cos(a)*s];
+   const a=i*TAU/4+time*.41,C=cos(a),S=sin(a);
+   const P=(d,s)=>[x,y+C*d-S*s,z+S*d+C*s];
    rod(P(.23,0),P(8.7,0),.19,.1,'#542f1d',-3,6);
    for(let j=2;j<9;j++){
     quad(P(j,0),P(j+1,0),P(j+1,1.74),P(j,1.74),j===8?hues(Math.sign(z))[1]:'#f4dbae',.12);
     rod(P(j,0),P(j,1.79),.045,.045,'#724529',-3,4)
    }
   }
+  recordDetail(blades,mask)
  }
 }

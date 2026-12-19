@@ -104,6 +104,7 @@ function battleHud(){
  el.statusLine.style.color=burning?'#ff9855':'';
  updateText(el.statusLine,war.winner?result:burning?'🔥  −20% / s':status)
 }
+let radarLanes,radarScale;
 function warRadar(x,y,r){
  ctx.save();ctx.translate(x,y);
  const scale=r/146;
@@ -112,11 +113,15 @@ function warRadar(x,y,r){
  ctx.fillStyle='#ef5119';ctx.fillRect(-82*scale,-7*scale,164*scale,14*scale);
  ctx.fillStyle='#e9c689';for(const x of [-32,0,32])ctx.fillRect((x-(x?4:7))*scale,-11*scale,(x?8:14)*scale,22*scale);
  ctx.strokeStyle='#bcb0a362';ctx.lineWidth=1.3;
- for(const lane of [-1,0,1]){
-  ctx.beginPath();
-  for(let z=-122;z<=122;z+=4)ctx.lineTo(lane*laneAt(z)*scale,z*scale);
-  ctx.stroke()
+ if(radarScale!==scale){
+  radarScale=scale;
+  radarLanes=[-1,0,1].map(lane=>{
+   const path=new Path2D();
+   for(let z=-122;z<=122;z+=4)path.lineTo(lane*laneAt(z)*scale,z*scale);
+   return path
+  })
  }
+ for(const path of radarLanes)ctx.stroke(path)
  for(const q of w.players){
   if(q.dead||q===me)continue;
   ctx.fillStyle=teamInk(q.team);

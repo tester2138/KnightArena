@@ -23,20 +23,26 @@ async function bootArena(files){
  const el=id=>document.getElementById(id);
  function progress(n,label){el('loadPct').textContent=n+'%';el('loadBar').style.width=n+'%';el('loadStage').textContent=label}
  try{
- let next=0,done=0,parts=[];
+ // Feed the same gzip stream in order while later chunks are in flight.
+ // Keep the five independent downloads and immutable cache keys.
+ let next=0,done=0,head=0,parts=[];
+ let sink;
+ const stream=new ReadableStream({start(controller){sink=controller}})
+  .pipeThrough(new DecompressionStream('gzip'));
  async function worker(){
  while(next<files.length){
  const index=next++;
  const res=await fetch('/'+files[index],{signal:AbortSignal.timeout(60000)});
  if(!res.ok)throw Error();
- parts[index]=await res.arrayBuffer();
+ parts[index]=new Uint8Array(await res.arrayBuffer());
+ while(parts[head]){sink.enqueue(parts[head]);parts[head++]=null}
  progress(Math.round(++done/files.length*86),'Harita ve karakterler yükleniyor')
  }}
- await Promise.all(Array.from({length:5},worker));
+ const download=Promise.all(Array.from({length:5},worker)).then(()=>sink.close(),err=>sink.error(err));
+ const input=new Response(stream).text();
+ let [data]=await Promise.all([input,download]);
  progress(90,'Zırhlar ve silahlar hazırlanıyor');
- const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
- parts.length=0;
- let data=await new Response(stream).text();
+
  const split=data.indexOf(');loadMaterials(');
  initActors(JSON.parse(data.slice(';initActors('.length,split)));
  progress(96,'Işık ve gölgeler hazırlanıyor');

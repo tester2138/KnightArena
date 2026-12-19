@@ -27,9 +27,10 @@ const gl={ARRAY_BUFFER:1,ELEMENT_ARRAY_BUFFER:2,createBuffer(){return {}},bindBu
  bufferData(target,data){if(target===2){uploads++;uploaded=data.slice()}}};
 `+render.slice(render.indexOf('const humanData='),render.indexOf('function drawHumans()'))+`
 const a=new Uint16Array([2,1,0]),b=new Uint16Array([1,2,0]);
+const surfaces=new Map();
 function test(groups,expected,count){
  humanFloats=humanCount=0;batches.length=0;
- for(const [size,ix] of groups)submitHuman(new Float32Array(size*10),ix);
+ for(const [size,ix] of groups){if(!surfaces.has(ix+":"+size))surfaces.set(ix+":"+size,new Float32Array(size*4));submitHuman(new Float32Array(size*6),ix,surfaces.get(ix+":"+size))}
  uploadHumans();
  assert.equal(uploads,count);
  assert.deepEqual(Array.from(uploaded.subarray(0,humanCount)),expected)

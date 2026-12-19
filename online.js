@@ -121,10 +121,10 @@ function enterWorld(url,ticket,choice){
    }
    resolve();return
   }
-  const prior=w;
+  const prior=w,wasDead=me.dead;
   w=applySiege(packet,prior);me=find(uid);
   if(w.trial)syncTrial();
-  if(w.war&&prior.players.find(q=>q.id===uid)?.dead&&!me.dead){yaw=me.yaw;follow(0);target=0}
+  if(w.war&&wasDead&&!me.dead){yaw=me.yaw;follow(0);target=0}
   if(w.war&&prior.war?.round!==w.war.round){yaw=me.yaw;target=0;follow(0);fx=[];attacks={};queue=[]}
   walkView=walkingSamples(prior,w,performance.now());
   // Release animation state for departed players even in long sessions.

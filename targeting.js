@@ -1,8 +1,18 @@
 // Keep the same cycle even when the closest fighters trade places mid-fight.
 let cycle=[],tabUntil=-1;
 function choose(next=false){
- const near=w.players.filter(q=>q.id!==uid&&!q.dead&&!q.peace&&q.kind!==2&&(!w.war||dist(me,q)<=38)&&(!me.team||q.team!==me.team)&&(!q.team||!protectedKeep(q))&&(q.kind!==3||q.hp>0&&dist(me,q)<34))
-  .sort((a,b)=>dist(me,a)-dist(me,b)||a.id-b.id).slice(0,3).map(q=>q.id);
+ // Track at most three candidates. Tie breaking is unchanged.
+ const near=[],ranges=[];
+ for(const q of w.players){
+  if(q.id===uid||q.dead||q.peace||q.kind===2||me.team&&q.team===me.team||q.team&&protectedKeep(q))continue;
+  const d=dist(me,q);
+  if(w.war&&d>38||q.kind===3&&(!q.hp||d>=34))continue;
+  let i=0;
+  while(i<near.length&&(ranges[i]<d||ranges[i]===d&&near[i]<q.id))i++;
+  if(i>=3)continue;
+  for(let j=Math.min(near.length,2);j>i;j--){near[j]=near[j-1];ranges[j]=ranges[j-1]}
+  near[i]=q.id;ranges[i]=d
+ }
  if(!next||!near.length){tabUntil=-1;target=near[0]||0;return}
  if(time>tabUntil||!cycle.includes(target)){
   const first=me.threatTime>0&&near.includes(me.threat)?me.threat:near[0];

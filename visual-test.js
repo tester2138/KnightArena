@@ -29,9 +29,9 @@ assert.equal(groundKind(0,24),'soil');
 assert.equal(groundKind(14,14),'grass');
 for(let rig of actors){
  const {data,indices}=portraitMesh(rig);
- assert(data.length>rig.cache.length && data.length/10<65536);
- assert(indices.length>rig.indices.length && indices.every(i=>i<data.length/10));
- assert(data.every(Number.isFinite))
+ assert(data.length>rig.cache.length && data.length/6<65536);
+ assert(indices.length>rig.indices.length && indices.every(i=>i<data.length/6));
+ assert(data.every(Number.isFinite));assert.equal(rig.portrait.surface.length,data.length/6*4);assert(rig.portrait.surface.every(Number.isFinite))
 }
 for(let [tx,tz] of [[0,0],[0,24],[14,14]])for(let t of [0,.25,.51,.95,1]){
  idx=0;groundBurst({tx,tz,rad:3,k:6,c:0},t);

@@ -6,11 +6,27 @@ try{
  if(frameRates.includes(saved?.rate))screenPrefs.rate=saved.rate;
  if(renderWidths.includes(saved?.width))screenPrefs.width=saved.width
 }catch{}
-let nextDraw=null;
+let nextDraw=null,previousRefresh=0,refreshInterval=0;
 function drawDue(now){
  const period=1000/screenPrefs.rate;
- if(nextDraw===null||now-nextDraw>=period)nextDraw=now;
- if(now+.85<nextDraw)return false;
+ // At 60 FPS the original fixed window had the most stable long frames.
+ if(screenPrefs.rate===60){
+  if(nextDraw===null||now-nextDraw>=period)nextDraw=now;
+  if(now+.85<nextDraw)return false;
+  nextDraw+=period;
+  return true
+ }
+ const elapsed=now-previousRefresh;
+ previousRefresh=now;
+ if(nextDraw===null||now-nextDraw>=period){
+  nextDraw=now;refreshInterval=0
+ }else if(elapsed>0&&elapsed<25){
+  refreshInterval=refreshInterval?refreshInterval+(elapsed-refreshInterval)*.25:elapsed
+ }
+ // A slightly early refresh must not defer a 30 Hz frame by a full screen
+ // refresh (50 ms followed by 16.7 ms on a 60 Hz panel). Keep the absolute
+ // deadline so the tolerance cannot accumulate or increase the frame cap.
+ if(now+Math.min(4,refreshInterval*.5)<nextDraw)return false;
  nextDraw+=period;
  return true
 }

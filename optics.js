@@ -177,7 +177,7 @@ function makeSunMap(){
   gl.useProgram(heightOnly);
   gl.uniform3f(uniformFor(heightOnly,'sunBox'),x,z,span)
  }else gl.uniform1f(uniformFor(prog,'castShadow'),3);
- draw(dynamic,shadowCount/10);drawHumans();
+ drawCasters(2);drawHumans();
  if(heightOnly)gl.useProgram(prog);
  else gl.uniform1f(uniformFor(prog,'castShadow'),0);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);

@@ -10,7 +10,20 @@ for(let event of ['pointerup','pointercancel'])$('menu').addEventListener(event,
 let impactHold=0,pressure=0,wingsVisible=true;
 $('showWings').onclick=()=>{wingsVisible=!wingsVisible;$('showWings').textContent=wingsVisible?'Kanatları gizle':'Kanatları göster'};
 let keys={},queue=[],target=0,yaw=Math.PI,pitch=.208,zoom=6.78,drag=false,fx=[],feed=[],attacks={},shaking=0,mute=false,audio,noticeEnd=0,panel="",pendingBuy=null,lastSave="",lastHud=0;
-const find=id=>w.players.find(p=>p.id===id),esc=s=>s.replace(/[&<>"']/g,"");
+// Network snapshots and interpolated views own separate player arrays.
+const playerIndex=new WeakMap();
+function find(id){
+ const rows=w.players;
+ if(rows.length<16||!online)return rows.find(p=>p.id===id);
+ let index=playerIndex.get(rows);
+ if(!index){
+  index=new Map();
+  for(const p of rows)index.set(p.id,p);
+  playerIndex.set(rows,index)
+ }
+ return index.get(id)
+}
+const esc=s=>s.replace(/[&<>"']/g,"");
 kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDisplay();
 
 function tone(f,d,vol=.05,type="sine",end=40){
@@ -35,9 +48,10 @@ function requestJump(){
  jumpQueued=true;notifyInput?.()
 }
 function control(){
- if(!find(target)||find(target).dead||find(target).peace||w.war&&dist(me,find(target))>42||protectedKeep(find(target))||find(target).kind===3&&(!find(target).hp||dist(me,find(target))>35)){
+ let t=find(target);
+ if(!t||t.dead||t.peace||w.war&&dist(me,t)>42||protectedKeep(t)||t.kind===3&&(!t.hp||dist(me,t)>35)){
   const resume=!!pursuit.id&&!me.dead;
-  choose();follow(resume?target:0)
+  choose();follow(resume?target:0);t=find(target)
  }
  let x=+!!keys.KeyD-!!keys.KeyA,z=+!!keys.KeyW-!!keys.KeyS,k=null;
  if(phone){x+=pad.x;z+=pad.z}
@@ -49,8 +63,7 @@ function control(){
  if(i>=0)k=queue.splice(i,1)[0].k;
  else for(let j=0;j<7;j++)if((keys['Digit'+(j+1)]||j===0&&pad.attack)&&!me.cd[j]){k=j;break}
  }}
- if(k!=null&&k!==5&&!pursuit.id){choose();follow(target)}
- let t=find(target);
+ if(k!=null&&k!==5&&!pursuit.id){choose();follow(target);t=find(target)}
  if(k!=null&&(k!==3||me.c>=2)&&k!==5&&(!size(me,k)||me.c>=2)&&(!t||dist(me,t)>range(me,k)))message("Menzil dışında",.48);
  const dodge=!!duel&&queuedDodge;queuedDodge=false;
  const jump=jumpQueued&&!panel&&!me.dead;jumpQueued=false;
@@ -205,17 +218,35 @@ function liftSpells(start){
 // frame forces pending HUD styles to be resolved before the next draw.
 let radarBounds=null;
 addEventListener('resize',()=>radarBounds=null);
+// Cache the translated label, not a raster. Subpixel positions, native
+// glyph hinting, language, outline, size and target colours stay live.
+const translatedNames=new Map(),labelX=[],labelY=[];
+function labelFor(q){
+ if(q.kind!==2)return q.name;
+ if(!translatedNames.has(q.name)){
+  if(translatedNames.size>=64)translatedNames.clear();
+  translatedNames.set(q.name,kaText(q.name))
+ }
+ return translatedNames.get(q.name)
+}
 function labels(){
  let h=phone?max(10,10*W/innerWidth):max(11,H*.015);
- let occupied=[];ctx.textAlign='center';ctx.font='600 '+h+'px system-ui';
+ let occupied=0;ctx.textAlign='center';ctx.font='600 '+h+'px system-ui';
  for(let q of w.players){
  if(q.kind===3||q.dead||q.id===uid||q.guardian)continue;
  let a=project([q.x,2.86+floorY(q)+jumpY(q),q.z]);if(!a||a[2]<H/34&&q.id!==target)continue;
  let [x,y,f]=a,b=q.id===target,c=q.kind===2?'#e7c98a':b?'#ffbf44':w.war?teamInk(q.team):'#ff6475';
- for(let j=0;j<4&&occupied.some(p=>Math.abs(x-p[0])<6.3*h&&Math.abs(y-p[1])<1.9*h);j++)y-=2*h;
- occupied.push([x,y]);ctx.fillStyle='#0c111c91';ctx.fillRect(x-3.1*h,y-.065*h,6.2*h,.41*h);
- ctx.shadowColor='#06070a';ctx.shadowBlur=4;ctx.strokeStyle='#15131bc9';ctx.lineWidth=2;ctx.strokeText((q.kind===2?kaText(q.name):q.name),x,y-h*.32,h*5.85);
- ctx.fillStyle=b||w.war?c:'white';ctx.fillText((q.kind===2?kaText(q.name):q.name),x,y-h*.32,h*5.85);ctx.shadowBlur=0;
+ for(let j=0;j<4;j++){
+  let i=0;
+  while(i<occupied&&(Math.abs(x-labelX[i])>=6.3*h||Math.abs(y-labelY[i])>=1.9*h))i++;
+  if(i===occupied)break;
+  y-=2*h
+ }
+ labelX[occupied]=x;labelY[occupied++]=y;
+ const name=labelFor(q);
+ ctx.fillStyle='#0c111c91';ctx.fillRect(x-3.1*h,y-.065*h,6.2*h,.41*h);
+ ctx.shadowColor='#06070a';ctx.shadowBlur=4;ctx.strokeStyle='#15131bc9';ctx.lineWidth=2;ctx.strokeText(name,x,y-h*.32,h*5.85);
+ ctx.fillStyle=b||w.war?c:'white';ctx.fillText(name,x,y-h*.32,h*5.85);ctx.shadowBlur=0;
  ctx.fillStyle=c;ctx.fillRect(x-3*h,y,h*6*q.hp/classes[q.c][2],h*.23)
  }
  let r=H*.069,x=W-r-29,y=H-r-30;
@@ -303,7 +334,7 @@ function frame(now){
 
 const visibleOrder=[],distanceKey=new WeakMap();
 function fighterOrder(){
- if(!w.war)return [me,...w.players.filter(p=>p!==me&&p.kind!==3).sort((a,b)=>dist(me,a)-dist(me,b))];
+
  visibleOrder.length=0;
  for(const p of w.players){
   if(p.kind===3)continue;
@@ -324,7 +355,7 @@ function drawBattle(dt){
  let distance=zoom+kick*.34+.6*pressure-push;
  if(w.war)distance=wallDistance(distance,angle);
  camera(me.x-cos(yaw)*shoulder,1.64+floorY(me)+jumpY(me)*.48+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
- let q=find(target);
+ const q=opponent;
  if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffb134',.055+floorY(q),32,.082);
  for(let p of fighterOrder())if(!p.dead||p.dead>(p.kind===2?1.26:2.26)){
  let a=project([p.x,1.3+floorY(p)+jumpY(p),p.z]);if(a&&(p===me||a[2]<F/2.6)&&a[1]>-2.3*a[2]&&a[1]<H+2.3*a[2]&&a[0]>-2*a[2]&&a[0]<W+2*a[2]){

@@ -15,13 +15,35 @@ function initActors(source){
  const compact=new Float32Array(count*17);
  for(let i=0;i<remap.length;i++)if(remap[i]>=0)compact.set(verts.subarray(i*17,i*17+17),remap[i]*17);
  const mesh=(verts,indices)=>{
-  const cache=new Float32Array(verts.length/17*10);
-  for(let i=0,d=0;i<verts.length;i+=17,d+=10){
-   cache[d+6]=verts[i+6];cache[d+7]=verts[i+7];cache[d+8]=variant;cache[d+9]=-8-verts[i+8];
+  // Arrange rigid vertices in consecutive runs by joint, then weighted ones.
+  // Remap the indices, never the order in which triangles reach the renderer.
+  const slots=verts.length/17,order=new Uint16Array(slots),runs=[];
+  const buckets=Array.from({length:joints.length+1},()=>[]);
+  for(let i=0;i<slots;i++){
+   const a=i*17,rigid=verts[a+10]===1&&verts[a+12]===0;
+   buckets[rigid?verts[a+9]:joints.length].push(i)
+  }
+  const sorted=new Float32Array(verts.length);
+  let at=0;
+  for(let j=0;j<buckets.length;j++){
+   const group=buckets[j];
+   if(!group.length)continue;
+   for(const id of group){
+    order[id]=at;
+    for(let k=0;k<17;k++)sorted[at*17+k]=verts[id*17+k];
+    at++
+   }
+   if(j<joints.length)runs.push(j*12,at*17)
+  }
+  for(let i=0;i<indices.length;i++)indices[i]=order[indices[i]];
+  verts=sorted;
+  const cache=new Float32Array(verts.length/17*6),surface=new Float32Array(verts.length/17*4);
+  for(let i=0,d=0;i<verts.length;i+=17,d+=4){
+   surface[d]=verts[i+6];surface[d+1]=verts[i+7];surface[d+2]=variant;surface[d+3]=-8-verts[i+8];
    // Precompute offsets into the contiguous array of 3x4 joint transforms.
    for(let j=i+9;j<i+17;j+=2)verts[j]*=12
   }
-  return {verts,indices,cache}
+  return {verts,indices,cache,surface,runs:new Uint32Array(runs)}
  };
  return {...mesh(verts,unpack(indices,Uint16Array)),joints,distant:mesh(compact,low)}
  })
@@ -74,21 +96,21 @@ function swing(axes,from,to){
 const jointTransforms=new Float64Array(12*128);
 function skinActor(rig,M,c,far,falling,portrait){
  const mesh=far&&!portrait?rig.distant:rig;
- const v=mesh.verts;let {cache,indices}=mesh;
- for(let i=0,d=0;i<v.length;i+=17,d+=10){
- let x=v[i],y=v[i+1],z=v[i+2],nx=v[i+3],ny=v[i+4],nz=v[i+5];
- // A rigid vertex needs just one affine transform. Preserve evaluation
- // order, including the accumulator's initial +0 for signed zero.
- if(v[i+10]===1&&v[i+12]===0){
-  const o=v[i+9]|0;
-  cache[d]=0+(M[o]*x+M[o+1]*y+M[o+2]*z+M[o+3]);
-  cache[d+1]=0+(M[o+4]*x+M[o+5]*y+M[o+6]*z+M[o+7]);
-  cache[d+2]=0+(M[o+8]*x+M[o+9]*y+M[o+10]*z+M[o+11]);
-  cache[d+3]=0+(M[o]*nx+M[o+1]*ny+M[o+2]*nz);
-  cache[d+4]=0+(M[o+4]*nx+M[o+5]*ny+M[o+6]*nz);
-  cache[d+5]=0+(M[o+8]*nx+M[o+9]*ny+M[o+10]*nz);
-  continue
+ const v=mesh.verts;let {cache,indices,surface}=mesh;
+ let i=0,d=0;
+ const runs=mesh.runs;
+ for(let h=0;h<runs.length;h+=2){
+  const o=runs[h],end=runs[h+1];
+  const a=M[o],b=M[o+1],c=M[o+2],tx=M[o+3],e=M[o+4],f=M[o+5],g=M[o+6],ty=M[o+7],
+        r=M[o+8],s=M[o+9],t=M[o+10],tz=M[o+11];
+  for(;i<end;i+=17,d+=6){
+   const x=v[i],y=v[i+1],z=v[i+2],nx=v[i+3],ny=v[i+4],nz=v[i+5];
+   cache[d]=0+(a*x+b*y+c*z+tx);cache[d+1]=0+(e*x+f*y+g*z+ty);cache[d+2]=0+(r*x+s*y+t*z+tz);
+   cache[d+3]=0+(a*nx+b*ny+c*nz);cache[d+4]=0+(e*nx+f*ny+g*nz);cache[d+5]=0+(r*nx+s*ny+t*nz)
+  }
  }
+ for(;i<v.length;i+=17,d+=6){
+ const x=v[i],y=v[i+1],z=v[i+2],nx=v[i+3],ny=v[i+4],nz=v[i+5];
  let X=0,Y=0,Z=0,A=0,B=0,C=0;
  for(let j=i+9;j<i+17;j+=2){
  let w=v[j+1];if(w===0)break;
@@ -103,10 +125,11 @@ function skinActor(rig,M,c,far,falling,portrait){
  cache[d]=X;cache[d+1]=Y;cache[d+2]=Z;cache[d+3]=A;cache[d+4]=B;cache[d+5]=C;
 
  }
- if(portrait){const high=portraitMesh(rig);cache=high.data;indices=high.indices}
- if(!falling&&typeof gl!=="undefined"){submitHuman(cache,indices);return}
+ if(portrait){const high=portraitMesh(rig);cache=high.data;indices=high.indices;surface=high.surface}
+ if(!falling&&typeof gl!=="undefined"){submitHuman(cache,indices,surface);return}
  for(let i=0;i<indices.length;i++){
- let j=indices[i]*10;for(let k=0;k<10;k++)geometry[idx++]=cache[j+k]
+ const j=indices[i];for(let k=0;k<6;k++)geometry[idx++]=cache[j*6+k];
+ for(let k=0;k<4;k++)geometry[idx++]=surface[j*4+k]
  }
 }
 function articulate(p,hero){
@@ -226,29 +249,35 @@ function portraitMesh(rig){
   function edge(a,b){
    const key=Math.min(a,b)*65536+Math.max(a,b);
    if(!edges.has(key)){
-    edges.set(key,src.length/10+pairs.length/2);
-    pairs.push(a*10,b*10)
+    edges.set(key,src.length/6+pairs.length/2);
+    pairs.push(a*6,b*6)
    }
    return edges.get(key)
   }
   for(let i=0;i<ix.length;i+=3){
    const a=ix[i],b=ix[i+1],c=ix[i+2];
-   if(src[a*10+9]!==-8||src[b*10+9]!==-8||src[c*10+9]!==-8){out.push(a,b,c);continue}
+   if(rig.surface[a*4+3]!==-8||rig.surface[b*4+3]!==-8||rig.surface[c*4+3]!==-8){out.push(a,b,c);continue}
    const u=edge(a,b),v=edge(b,c),w=edge(c,a);
    out.push(a,u,w,u,b,v,w,v,c,u,v,w)
   }
-  rig.portrait={pairs,indices:new Uint16Array(out),data:new Float32Array(src.length+pairs.length*5)}
+  const surface=new Float32Array(rig.surface.length+pairs.length*2);
+  surface.set(rig.surface);
+  for(let i=0,j=rig.surface.length;i<pairs.length;i+=2,j+=4){
+   const a=pairs[i]/6*4,b=pairs[i+1]/6*4;
+   for(let k=0;k<4;k++)surface[j+k]=(surface[a+k]+surface[b+k])*.5
+  }
+  rig.portrait={pairs:new Uint32Array(pairs),indices:new Uint16Array(out),surface,data:new Float32Array(src.length+pairs.length*3)}
  }
  const {pairs,data}=rig.portrait;
  data.set(src);
- for(let i=0,j=src.length;i<pairs.length;i+=2,j+=10){
+ for(let i=0,j=src.length;i<pairs.length;i+=2,j+=6){
   const a=pairs[i],b=pairs[i+1];
   let pa=0,pb=0;
   for(let k=0;k<3;k++){
    const delta=src[b+k]-src[a+k];
    pa+=delta*src[a+k+3];pb+=delta*src[b+k+3]
   }
-  for(let k=0;k<10;k++)data[j+k]=(src[a+k]+src[b+k])*.5;
+  for(let k=0;k<6;k++)data[j+k]=(src[a+k]+src[b+k])*.5;
   const len=hypot(data[j+3],data[j+4],data[j+5]);
   if(len<.001)continue;
   const curve=Math.max(-.002,Math.min(.002,(pb-pa)*.085));

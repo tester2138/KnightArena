@@ -511,7 +511,9 @@ let sceneryStart,sceneryEnd,drawArena;
 // buffer for the shadow bake and for WebGL implementations without uint indices.
 function meadowDraw(start,end,extent=51){
  if(start===end||(end-start)%12||!gl.getExtension?.('OES_element_index_uint'))return null;
+ const grouped=extent>51;
  const n=(end-start)/12,centers=new Float32Array(n*2),indices=new Uint32Array(n*12);
+ const groups=[];
  for(let i=0;i<n;i++){
   const k=10*(start+i*12);
   const x=centers[2*i]=(geometry[k]+geometry[k+10])*.5;
@@ -522,6 +524,18 @@ function meadowDraw(start,end,extent=51){
    if(Math.abs(geometry[k+j]-x)>.9||Math.abs(geometry[k+j+2]-z)>.9||
       Math.abs(geometry[k+j+1])>1||geometry[k+j+9]!==-6)return null;
   }
+ }
+ // A conservative parent per patch. Keep a single draw and original
+ // triangle order, including when the camera sweeps across a patch boundary.
+ const step=grouped?32:n;
+ for(let first=0;first<n;first+=step){
+  const last=min(n,first+step);
+  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
+  for(let i=first;i<last;i++){
+   const x=centers[i*2],z=centers[i*2+1];
+   l=min(l,x);r=max(r,x);b=min(b,z);t=max(t,z)
+  }
+  groups.push({first,last,x:(l+r)/2,z:(b+t)/2,w:(r-l)/2,h:(t-b)/2})
  }
  // The symmetric vertical bound includes both the main and reflected views.
  const view={buffer:gl.createBuffer(),planes:new Float64Array(16),count:-1};
@@ -543,15 +557,40 @@ function meadowDraw(start,end,extent=51){
    refresh=extent*(Math.abs(p[j]-next[j])+Math.abs(p[j+2]-next[j+2]))+Math.abs(p[j+3]-next[j+3])>.95;
   if(refresh){
    p.set(next);
-   let k=0;
-   for(let i=0,b=start;i<centers.length;i+=2,b+=12){
-    const x=centers[i],z=centers[i+1];
-    if(x*p[0]+z*p[2]+p[3]<-1||x*p[4]+z*p[6]+p[7]<-1||
-       x*p[8]+z*p[10]+p[11]<-1||x*p[12]+z*p[14]+p[15]<-1)continue;
-    for(let a=b;a<b+12;a++)indices[k++]=a
+   let k=0,firstChange=indices.length,endChange=0;
+   for(const group of groups){
+    let complete=grouped,outside=false;
+    if(grouped)for(let j=0;j<16;j+=4){
+     const d=group.x*p[j]+group.z*p[j+2]+p[j+3];
+     const margin=group.w*Math.abs(p[j])+group.h*Math.abs(p[j+2])+1e-6;
+     if(d+margin< -1){outside=true;break}
+     if(d-margin< -1)complete=false
+    }
+    if(outside)continue;
+    for(let i=group.first;i<group.last;i++){
+     if(!complete){
+      const x=centers[i*2],z=centers[i*2+1];
+      if(x*p[0]+z*p[2]+p[3]<-1||x*p[4]+z*p[6]+p[7]<-1||
+         x*p[8]+z*p[10]+p[11]<-1||x*p[12]+z*p[14]+p[15]<-1)continue
+     }
+     const b=start+i*12;
+     if(indices[k]===b&&k<view.count){k+=12;continue}
+     if(k<firstChange)firstChange=k;
+     for(let a=b;a<b+12;a++)indices[k++]=a;
+     endChange=k
+    }
    }
-   view.count=k;
-   if(k)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices.subarray(0,k),gl.DYNAMIC_DRAW)
+   if(k){
+    if(!grouped||!gl.bufferSubData)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices.subarray(0,k),gl.DYNAMIC_DRAW);
+    else if(!view.capacity||view.capacity<k){
+     view.capacity=Math.min(indices.length,Math.ceil(k*1.25));
+     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,view.capacity*4,gl.DYNAMIC_DRAW);
+     gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,indices.subarray(0,k))
+    }else if(endChange>firstChange){
+     gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,firstChange*4,indices.subarray(firstChange,endChange))
+    }
+   }
+   view.count=k
   }
   if(view.count)gl.drawElements(gl.TRIANGLES,view.count,gl.UNSIGNED_INT,0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faceBuffer)
@@ -579,6 +618,18 @@ function staticRanges(buffer,count,limit=count,extent=51){
  if(valley){
   const multi=gl.getExtension?.('WEBGL_multi_draw');
   const starts=new Int32Array(ranges.length+1),sizes=new Int32Array(ranges.length+1);
+  // Conservative parent boxes never include the camera-following sky.
+  for(let i=1;i<ranges.length;i+=12){
+   const end=min(i+12,ranges.length);
+   let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+   for(let j=i;j<end;j++){
+    const r=ranges[j];
+    x0=min(x0,r.x-r.dx);x1=max(x1,r.x+r.dx);
+    y0=min(y0,r.y-r.dy);y1=max(y1,r.y+r.dy);
+    z0=min(z0,r.z-r.dz);z1=max(z1,r.z+r.dz)
+   }
+   ranges[i].parent={x:(x0+x1)/2,y:(y0+y1)/2,z:(z0+z1)/2,dx:(x1-x0)/2+.001,dy:(y1-y0)/2+.001,dz:(z1-z0)/2+.001,end}
+  }
   let size=0,ex,ey,ez,fx,fy,fz,rx,rz,aspect,vertical;
   return function valleyView(){
    const f=2*F/W,h=2*F/H;
@@ -587,12 +638,19 @@ function staticRanges(buffer,count,limit=count,extent=51){
     ex=eye[0];ey=eye[1];ez=eye[2];fx=fw[0];fy=fw[1];fz=fw[2];rx=rt[0];rz=rt[2];aspect=f;vertical=h;
     size=0;
     const outside=(x,y,z,r,a,b,c,pad)=>x*a+y*b+z*c+r.dx*Math.abs(a)+r.dy*Math.abs(b)+r.dz*Math.abs(c)+pad<0;
+    const culled=r=>{
+     const x=r.x-ex,y=r.y-ey,z=r.z-ez;
+     return outside(x,y,z,r,fx+rx*f,fy,fz+rz*f,0)||outside(x,y,z,r,fx-rx*f,fy,fz-rz*f,0)||
+        outside(x,y,z,r,fx+up[0]*h,fy+up[1]*h,fz+up[2]*h,0)||
+        outside(x,y,z,r,fx-up[0]*h,fy-up[1]*h,fz-up[2]*h,.56*h)
+    };
     let first=0;
     for(let i=1;i<ranges.length;i++){
-     const r=ranges[i],x=r.x-ex,y=r.y-ey,z=r.z-ez;
-     if(outside(x,y,z,r,fx+rx*f,fy,fz+rz*f,0)||outside(x,y,z,r,fx-rx*f,fy,fz-rz*f,0)||
-        outside(x,y,z,r,fx+up[0]*h,fy+up[1]*h,fz+up[2]*h,0)||
-        outside(x,y,z,r,fx-up[0]*h,fy-up[1]*h,fz-up[2]*h,.56*h)){
+     const r=ranges[i];
+     if(r.parent&&culled(r.parent)){
+      if(r.start>first){starts[size]=first;sizes[size++]=r.start-first}
+      i=r.parent.end-1;first=ranges[i].end
+     }else if(culled(r)){
       if(r.start>first){starts[size]=first;sizes[size++]=r.start-first}
       first=r.end
      }
@@ -670,7 +728,7 @@ function draw(buffer,count,start=0){
  bindGeometry(buffer);
  gl.drawArrays(gl.TRIANGLES,start,count)}
 function camera(x,y,z,yaw,pitch,distance){
- setValley(inValley());
+ detailActive=false;setValley(inValley());
  F=H*1.02;fw=[sin(yaw)*cos(pitch),-sin(pitch),cos(yaw)*cos(pitch)];rt=[-cos(yaw),0,sin(yaw)];up=cross(rt,fw);
  eye=[x-fw[0]*distance,y-fw[1]*distance,z-fw[2]*distance];
  gl.uniform3fv(uniformFor(prog,'eye'),eye);gl.uniform3fv(uniformFor(prog,'fw'),fw);
@@ -704,40 +762,51 @@ function ring(x,z,r,c,h=.035,n=40,width=.035){
 const tint=p=>p.skin?houses[p.skin][1]:classes[p.c][4];
 // Share each skinned vertex across indexed triangles. Split batches at the
 // 16-bit boundary so the offline build can run on WebGL 1 without extensions.
-const humanData=new Float32Array(2400000),humanIndices=new Uint16Array(1060000);
-const vertexBuffer=gl.createBuffer(),faceBuffer=gl.createBuffer(),batches=[];
-let humanFloats=0,humanCount=0,lastIndices;
+const humanData=new Float32Array(1440000),humanSurface=new Float32Array(960000),humanIndices=new Uint16Array(1060000);
+const vertexBuffer=gl.createBuffer(),surfaceBuffer=gl.createBuffer(),faceBuffer=gl.createBuffer(),batches=[];
+let humanFloats=0,humanCount=0,lastIndices,lastSurface;
 // The poses change every frame, but their triangle order usually stays constant.
 // Cache by slot, index identity and both offsets (including 16-bit batch boundaries).
 const indexLayout=[];
 let layoutSize=0,layoutDirty=false;
-function submitHuman(data,indices){
+function submitHuman(data,indices,surface){
  let batch=batches.at(-1);
- if(!batch||(humanFloats-batch.offset+data.length)/10>65535){
+ if(!batch||(humanFloats-batch.offset+data.length)/6>65535){
  batch={offset:humanFloats,start:humanCount,count:0};batches.push(batch)
  }
- let base=(humanFloats-batch.offset)/10;
+ let base=(humanFloats-batch.offset)/6;
  humanData.set(data,humanFloats);humanFloats+=data.length;
- const slot=indexLayout[layoutSize];
- if(!slot||slot.indices!==indices||slot.base!==base||slot.start!==humanCount){
-  indexLayout[layoutSize]={indices,base,start:humanCount};layoutDirty=true;
+ const slot=indexLayout[layoutSize],offset=(humanFloats-data.length)/6*4;
+ if(!slot||slot.surface!==surface||slot.offset!==offset||slot.indices!==indices||slot.base!==base||slot.start!==humanCount){
+  humanSurface.set(surface,offset);
+  indexLayout[layoutSize]={indices,base,start:humanCount,surface,offset};layoutDirty=true;
   if(base===0)humanIndices.set(indices,humanCount);
   else for(let i=0;i<indices.length;i++)humanIndices[humanCount+i]=base+indices[i]
  }
  layoutSize++;humanCount+=indices.length;
- batch.count+=indices.length;lastIndices=indices
+ batch.count+=indices.length;lastIndices=indices;lastSurface=surface
 }
 function uploadHumans(){
  gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
  gl.bufferData(gl.ARRAY_BUFFER,humanData.subarray(0,humanFloats),gl.STREAM_DRAW);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faceBuffer);
- if(layoutDirty)gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,humanIndices.subarray(0,humanCount),gl.STREAM_DRAW);
+ if(layoutDirty){
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,humanIndices.subarray(0,humanCount),gl.STREAM_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,surfaceBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER,humanSurface.subarray(0,humanFloats/6*4),gl.DYNAMIC_DRAW)
+ }
  indexLayout.length=layoutSize;layoutSize=0;layoutDirty=false
 }
 function drawHumans(){
- gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
+ // UV, variant and material share the index layout. Only xyz + normals move.
  for(let batch of batches){
- attrs.forEach((a,i)=>gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,batch.offset*4+i*12));
+ const base=batch.offset/6;
+ gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
+ gl.vertexAttribPointer(attrs[0],3,gl.FLOAT,false,24,base*24);
+ gl.vertexAttribPointer(attrs[1],3,gl.FLOAT,false,24,base*24+12);
+ gl.bindBuffer(gl.ARRAY_BUFFER,surfaceBuffer);
+ gl.vertexAttribPointer(attrs[2],3,gl.FLOAT,false,16,base*16);
+ gl.vertexAttribPointer(attrs[3],1,gl.FLOAT,false,16,base*16+12);
  gl.drawElements(gl.TRIANGLES,batch.count,gl.UNSIGNED_SHORT,batch.start*2)
  }
 }

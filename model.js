@@ -336,17 +336,17 @@ function finish(){
  if(!movingSun&&hasStencil){
  let shadow=uniformFor(prog,'castShadow');
  gl.uniform1f(shadow,1);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);
- gl.depthMask(false);draw(dynamic,shadowCount/10);drawHumans();gl.depthMask(true);
+ gl.depthMask(false);drawCasters(1);drawHumans();gl.depthMask(true);
  gl.disable(gl.STENCIL_TEST);gl.uniform1f(shadow,0)
  }
- drawHumans();humanFloats=humanCount=0;batches.length=0;draw(dynamic,shadowCount/10);gl.depthMask(false);draw(dynamic,(idx-shadowCount)/10,shadowCount/10);gl.depthMask(true);lensPass?.present()}
+ drawHumans();humanFloats=humanCount=0;batches.length=0;drawCasters(1);gl.depthMask(false);draw(dynamic,(idx-shadowCount)/10,shadowCount/10);gl.depthMask(true);lensPass?.present()}
 function animateCharacter(p){
  let before=idx;
  if(p.kind===2){
  let key=p.id+':'+!!p.hit+':'+(hypot(p.x-eye[0],p.z-eye[2])>10.7),cached=mannequins.get(key);
  if(!cached||p.dead){let start=humanFloats;knight(p);
- if(!p.dead)mannequins.set(key,{gear:geometry.slice(before,idx),body:humanData.slice(start,humanFloats),indices:lastIndices})}
- else{geometry.set(cached.gear,idx);idx+=cached.gear.length;submitHuman(cached.body,cached.indices)}
+ if(!p.dead)mannequins.set(key,{gear:geometry.slice(before,idx),body:humanData.slice(start,humanFloats),indices:lastIndices,surface:lastSurface})}
+ else{geometry.set(cached.gear,idx);idx+=cached.gear.length;submitHuman(cached.body,cached.indices,cached.surface)}
  }else knight(p);
  let duration=p.kind===2?2:3;
  if(p.dead){
