@@ -62,6 +62,11 @@ async function enterWideScreen(){
  }
  if(phone)try{await screen.orientation?.lock?.('landscape')}catch{}
 }
+function screenHint(platform,touch){
+ if(touch)return '';
+ if(/Mac/i.test(platform))return ' · ⌃ Control + ⌘ Command + F';
+ return /Win|Linux|X11/i.test(platform)?' · F11':''
+}
 function setupDisplay(){
  const [title,rate,pixels,auto,enter,leave,done,unsupported]=displayLabels;
  const dialog=displayDialog=document.createElement('dialog');
@@ -91,9 +96,9 @@ function setupDisplay(){
     const exit=document.exitFullscreen||document.webkitExitFullscreen||document.webkitCancelFullScreen;
     await exit.call(document)
    }else await enterWideScreen()
-  }catch{unavailable()}
+  }catch(err){console.warn('Fullscreen',err?.name,err?.message);unavailable()}
  }
- function unavailable(){open();status.textContent=unsupported;status.hidden=false}
+ function unavailable(){open();status.textContent=unsupported+screenHint(navigator.platform,phone);status.hidden=false}
  for(const host of [$('tools'),$('nav')]){
   const pair=document.createElement('div');pair.className='displayTools';
   pair.innerHTML='<button type="button" class="wide gear">'+icon(icons.gear)+'</button><button type="button" class="wide expand"></button>';

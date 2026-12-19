@@ -45,6 +45,9 @@ for(const rate of [20,30,60])for(const hz of [60,90,120,144,165,240]){
 }
 (async()=>{
  const env=test(null),doc=env.document;
+ assert.match(env.screenHint('MacIntel',false),/Command/);
+ assert.match(env.screenHint('Win32',false),/F11/);
+ assert.equal(env.screenHint('MacIntel',true),'');
  await assert.rejects(env.enterWideScreen());
  for(const name of ['requestFullscreen','webkitRequestFullscreen']){
   doc.documentElement={[name](){doc.fullscreenElement=this}};
