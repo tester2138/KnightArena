@@ -266,10 +266,15 @@ function townFrame(dt){
  for(const [i,g] of destinations.entries()){
   const mark=$('way'+i),a=project([g.x,i===3?3.05:7.8,g.z]),distance=dist(g,me);
   if(mark.classList.contains('walking')!==(walkRoute?.gate===g))mark.classList.toggle('walking',walkRoute?.gate===g);
-  mark.hidden=!a||a[0]<0||a[0]>W||(i!==3&&(me.z<g.z||distance<2.1));
-  if(mark.hidden)continue;
+  const hidden=!a||a[0]<0||a[0]>W||(i!==3&&(me.z<g.z||distance<2.1));
+  if(mark.hidden!==hidden)mark.hidden=hidden;
+  if(hidden)continue;
   const x=max(78,min(innerWidth-78,a[0]*innerWidth/W)),y=max(phone?56:86,min(innerHeight*.7,a[1]*innerHeight/H));
-  mark.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
+  const px=Math.round(x),py=Math.round(y);
+  if(px!==mark.lastX||py!==mark.lastY){
+   mark.lastX=px;mark.lastY=py;
+   mark.style.transform='translate(-50%,-100%) translate('+px+'px,'+py+'px)'
+  }
   updateText(mark.lastChild,Math.ceil(distance)+' m')
  }
 }

@@ -318,7 +318,7 @@ function hud(){
 
 }
 // Optional live diagnostics. Aggregate counters only, no network or storage.
-const steadyWalk=location.hash==='#steady';
+const steadyWalk=location.hash!=='#sample';
 const frameProbe=['#sample','#steady'].includes(location.hash)?makeFrameProbe():null;
 function makeFrameProbe(){
  let mode,prev,arrival,x,z,running,n,slow,stall,peak,steps,holds,gaps,total,packetMax;
@@ -338,7 +338,7 @@ function makeFrameProbe(){
    if(prev){
     const d=now-prev;hist[Math.min(500,Math.round(d))]++;n++;
     if(d>50)slow++;if(d>100)stall++;peak=Math.max(peak,d);
-    if(running&&p.run){steps++;if(x===p.x&&z===p.z)holds++}
+    if(running&&p.run){steps++;if(Math.hypot(x-p.x,z-p.z)<.01)holds++}
    }
    prev=now;x=p.x;z=p.z;running=p.run
   },

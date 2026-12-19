@@ -64,7 +64,10 @@ function accountMenu(){
    for(let attempt=0;;attempt++){
     try{await enterWorld(window.arenaSocket,data.ticket,choice);break}
     catch(e){
-     if(e.code!==4002||attempt>=2)throw e;
+     // Retry one transient connection failure with a fresh ticket.
+     // Do not repeat registration, retry a full room or replay a purchase.
+     const transient=[1001,1005,1006,1011,1012,4001].includes(e.code);
+     if(e.code===4002?attempt>=2:!transient||attempt>0)throw e;
      await new Promise(done=>setTimeout(done,750*(attempt+1)));
      data=await accountRequest({action:'resume'});
      if(!data.ticket)throw e

@@ -29,7 +29,7 @@ function walkingSamples(previous,current,received,continuation=null){
   // Only continue an unfinished straight walk along the same confirmed segment.
   // Never carry a correction through a turn, teleport, stop or control effect.
   let dx=x,dz=z;
-  if(continuation&&walking&&!lift&&before===previous.players[i]){
+  if(continuation&&walking&&!lift&&!p.air&&before===previous.players[i]){
    const drawn=continuation.players[i];
    if(drawn?.id===p.id){
     const a=before.x-drawn.x,b=before.z-drawn.z;
@@ -46,11 +46,17 @@ function walkingSamples(previous,current,received,continuation=null){
  return {state:{...current,players},moves,received,duration:Math.min(70,span*1000)}
 }
 function sampleWalk(view,now){
- const remaining=Math.min(1,1-(now-view.received)/view.duration);
- if(remaining<=0)return null;
+ const age=Math.max(0,now-view.received);
+ const linear=Math.max(0,1-age/view.duration);
+ // Finish the final third gently when a snapshot is late. Value and
+ // derivative agree at the join. Never go past the confirmed endpoint.
+ const tail=view.ease&&age>view.duration*2/3;
+ if(age>=view.duration+(view.ease?70:0))return null;
+ const remaining=tail?Math.exp(2-3*age/view.duration)/3:linear;
  for(const {display,p,x,z,lift} of view.moves){
-  if(lift)display.air=p.air+lift*remaining;
-  display.x=p.x-x*remaining;display.z=p.z-z*remaining
+  const fraction=lift||p.air?Math.max(0,1-age/70):remaining;
+  if(lift)display.air=p.air+lift*fraction;
+  display.x=p.x-x*fraction;display.z=p.z-z*fraction
  }
  return view.state
 }
@@ -167,7 +173,10 @@ function enterWorld(url,ticket,choice){
   const smooth=steadyWalk&&(w.mode==='city'||w.mode==='siege');
   const ongoing=smooth&&walkView&&sampleWalk(walkView,received);
   walkView=walkingSamples(prior,w,received,ongoing);
-  if(smooth&&walkView)walkView.duration=Math.min(90,Math.round((w.time-prior.time)*1000)+10);
+  if(smooth&&walkView){
+   walkView.duration=Math.min(85,Math.round((w.time-prior.time)*1000)+7);
+   walkView.ease=true
+  }
   // Release animation state for departed players even in long sessions.
   for(const p of prior.players)if(!p.kind&&!find(p.id)){
    poses.delete(p.id);delete attacks[p.id];
