@@ -1,8 +1,9 @@
 // Surface of revolution with elliptical cross sections and interpolated normals.
 function vertex(p,n,c,g){
- geometry[idx++]=p[0];geometry[idx++]=p[1];geometry[idx++]=p[2];
- geometry[idx++]=n[0];geometry[idx++]=n[1];geometry[idx++]=n[2];
- geometry[idx++]=c[0];geometry[idx++]=c[1];geometry[idx++]=c[2];geometry[idx++]=g
+ const j=idx;idx+=10;
+ geometry[j]=p[0];geometry[j+1]=p[1];geometry[j+2]=p[2];
+ geometry[j+3]=n[0];geometry[j+4]=n[1];geometry[j+5]=n[2];
+ geometry[j+6]=c[0];geometry[j+7]=c[1];geometry[j+8]=c[2];geometry[j+9]=g
 }
 const plus=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t],mix3=(a,b,t)=>plus(a,plus(b,a,-1),t);
 // Only two adjacent rings are needed to generate an entire surface.
@@ -22,7 +23,8 @@ function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1]){
     p[k]=center[k]+u[k]*rx+v[k]*wy;
     normal[k]=0+u[k]*X+v[k]*ny+d[k]*slope
    }
-   const length=hypot(normal[0],normal[1],normal[2])||1;
+   // Bounded profile normals do not need scaled arbitrary-range hypot.
+   const length=Math.sqrt(normal[0]*normal[0]+normal[1]*normal[1]+normal[2]*normal[2])||1;
    normal[0]/=length;normal[1]/=length;normal[2]/=length;
    if(i&&j){
     const l=last[i-1],m=last[i],q=row[i-1];

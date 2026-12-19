@@ -13,13 +13,22 @@ async function measurePass(){
   gl.viewport(0,0,W,H);
   const rgba=new Uint8Array(W*H*4),results=[];
   const hash=bytes=>{let v=0;for(let j=0;j<bytes.length;j++)v=Math.imul(31,v)+bytes[j]|0;return v};
-  for(const [x,z,angle] of [[0,128,Math.PI],[32,27,Math.PI],[0,6,Math.PI],[1,-111,Math.PI]]){
+  for(const [x,z,angle] of [[0,128,Math.PI],[32,27,Math.PI],[0,6,Math.PI],[1,-111,Math.PI],[0,13,Math.PI]]){
    for(let i=0;i<270;i++)game.tick(.025,{});
    me.x=x;me.z=z;me.dead=0;yaw=angle;skyMode=1;w.events=[];lastEvent=w.seq;
    const cpu=[],wall=[];
-   for(let j=0;j<32;j++){
+   if(z===13)w.players.filter(p=>p.kind===1).forEach((p,k)=>Object.assign(p,{dead:0,run:true,x:k%5*3-6,z:8-4*Math.floor(k/5)}));
+   let submitted=0,calls=0;
+   const multi=gl.getExtension('WEBGL_multi_draw'),batch=multi?.multiDrawArraysWEBGL;
+   if(batch)multi.multiDrawArraysWEBGL=function(m,s,a,n,b,k){
+    for(let i=0;i<k;i++)submitted+=n[b+i];
+    calls++;batch.call(multi,m,s,a,n,b,k)
+   };
+   const original=gl.drawArrays;
+   gl.drawArrays=function(m,b,n){submitted+=n;calls++;original.call(gl,m,b,n)};
+   for(let j=0;j<72;j++){
     await tick();
-    time=w.time+j/60;
+    if(z===13)yaw=angle+.42*Math.sin(j*.09);time=w.time+j/60;
     let start=performance.now();drawBattle(1/60);
     if(j===4){
      gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
@@ -29,9 +38,9 @@ async function measurePass(){
     }
     if(j>=8){cpu.push(performance.now()-start);wall.push(start)}
    }
-   const rec=results.at(-1);
+   if(batch)multi.multiDrawArraysWEBGL=batch;gl.drawArrays=original;const rec=results.at(-1);
    cpu.sort((a,b)=>a-b);
-   Object.assign(rec,{cpu:cpu[12].toFixed(2),ms:((wall.at(-1)-wall[0])/23).toFixed(2)});
+   Object.assign(rec,{cpu:cpu[32].toFixed(2),p95:cpu[60].toFixed(2),verts:Math.round(submitted/72),calls:Math.round(calls/72),ms:((wall.at(-1)-wall[0])/63).toFixed(2)});
    report.textContent=JSON.stringify(results)
   }
   report.textContent='DONE '+gl.getError()+' '+JSON.stringify(results)
@@ -40,7 +49,7 @@ async function measurePass(){
 const refs=new Map();
 require('http').createServer((req,res)=>{
  const url=req.url;
- if(/^\/pixels\/[0-3]$/.test(url)&&req.method==='POST'&&req.headers.origin==='http://127.0.0.1:4183'&&+req.headers['content-length']===1280*720*4){
+ if(/^\/pixels\/[0-4]$/.test(url)&&req.method==='POST'&&req.headers.origin==='http://127.0.0.1:4183'&&+req.headers['content-length']===1280*720*4){
   const chunks=[];req.on('data',d=>chunks.push(d));req.on('end',()=>{
    const b=Buffer.concat(chunks);if(!refs.has(url))refs.set(url,b);
    const a=refs.get(url);let changed=0,max=0;

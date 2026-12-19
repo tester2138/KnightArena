@@ -541,8 +541,9 @@ function staticRanges(buffer,count,limit=count,extent=51){
  const ranges=[];
  const meadow=meadowDraw(limit,count,extent),stop=meadow?limit:count;
  const partition=extent>51&&!meadow?count:limit;
- for(let start=0;start<partition;start+=768){
-  const end=min(start+768,partition);
+ const valley=extent>51,step=valley?192:768;
+ for(let start=0;start<partition;start+=step){
+  const end=min(start+step,partition);
   let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
   for(let i=start*10;i<end*10;i+=10){
    const x=geometry[i],y=geometry[i+1],z=geometry[i+2];
@@ -550,6 +551,37 @@ function staticRanges(buffer,count,limit=count,extent=51){
   }
   ranges.push({start,end,x:(x0+x1)/2,y:(y0+y1)/2,z:(z0+z1)/2,
    dx:(x1-x0)/2+.2,dy:(y1-y0)/2+.2,dz:(z1-z0)/2+.2})
+ }
+ // The valley sky follows the eye. Always submit its first block.
+ // Cache the ordered runs for an unchanged camera, including the viewport.
+ if(valley){
+  const multi=gl.getExtension?.('WEBGL_multi_draw');
+  const starts=new Int32Array(ranges.length+1),sizes=new Int32Array(ranges.length+1);
+  let size=0,ex,ey,ez,fx,fy,fz,rx,rz,aspect,vertical;
+  return function valleyView(){
+   const f=2*F/W,h=2*F/H;
+   if(ex!==eye[0]||ey!==eye[1]||ez!==eye[2]||fx!==fw[0]||fy!==fw[1]||fz!==fw[2]||
+      rx!==rt[0]||rz!==rt[2]||aspect!==f||vertical!==h){
+    ex=eye[0];ey=eye[1];ez=eye[2];fx=fw[0];fy=fw[1];fz=fw[2];rx=rt[0];rz=rt[2];aspect=f;vertical=h;
+    size=0;
+    const outside=(x,y,z,r,a,b,c,pad)=>x*a+y*b+z*c+r.dx*Math.abs(a)+r.dy*Math.abs(b)+r.dz*Math.abs(c)+pad<0;
+    let first=0;
+    for(let i=1;i<ranges.length;i++){
+     const r=ranges[i],x=r.x-ex,y=r.y-ey,z=r.z-ez;
+     if(outside(x,y,z,r,fx+rx*f,fy,fz+rz*f,0)||outside(x,y,z,r,fx-rx*f,fy,fz-rz*f,0)||
+        outside(x,y,z,r,fx+up[0]*h,fy+up[1]*h,fz+up[2]*h,0)||
+        outside(x,y,z,r,fx-up[0]*h,fy-up[1]*h,fz-up[2]*h,.56*h)){
+      if(r.start>first){starts[size]=first;sizes[size++]=r.start-first}
+      first=r.end
+     }
+    }
+    if(first<stop){starts[size]=first;sizes[size++]=stop-first}
+   }
+   bindGeometry(buffer);
+   if(multi&&size)multi.multiDrawArraysWEBGL(gl.TRIANGLES,starts,0,sizes,0,size);
+   else for(let j=0;j<size;j++)gl.drawArrays(gl.TRIANGLES,starts[j],sizes[j]);
+   if(meadow)meadow()
+  }
  }
  return function renderStatic(reflected=false){
   const f=2*F/W,ax=fw[0]+rt[0]*f,az=fw[2]+rt[2]*f,bx=fw[0]-rt[0]*f,bz=fw[2]-rt[2]*f;
