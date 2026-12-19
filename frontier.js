@@ -64,6 +64,25 @@ function siegeWorld(w,add,spawn,cast,restore,roster){
   const p=add(team===1?'Azure':'Crimson',0,3);
   return Object.assign(p,{team,maxHP:hp,hp:restore?.health?.[i]??hp,peace:0,x:0,z:team*gate})
  });
+ // Only the three holders persist. Capture attempts require a continuous presence.
+ const points=w.contest=crossings.map((x,i)=>({x,owner:[1,-1].includes(restore?.bridges?.[i])?restore.bridges[i]:0,meter:0,clash:false}));
+ const flags=[0,0,0];
+ function capture(dt){
+  flags.fill(0);
+  for(const p of w.players){
+   if(p.kind===3||p.dead||p.peace||p.air||!p.team||Math.abs(p.z)>5)continue;
+   const index=p.x< -16?0:p.x>16?2:1;
+   if(Math.abs(p.x-points[index].x)<(index===1?6.6:3.6))flags[index]|=p.team===1?1:2
+  }
+  for(let i=0;i<3;i++){
+   const b=points[i],side=flags[i]===1?1:flags[i]===2?-1:0;
+   b.clash=flags[i]===3;
+   if(b.clash)continue;
+   if(!side||b.owner===side){b.meter=0;continue}
+   b.meter=side*(Math.max(0,b.meter*side)+dt);
+   if(Math.abs(b.meter)>=6-1e-7){b.owner=side;b.meter=0}
+  }
+ }
  function deploy(p){
   p.x=(Math.random()-.5)*6;p.z=p.team*(127+Math.random()*6);p.yaw=p.team===1?Math.PI:0;
   p.advanced=false;p.run=false;p.hit=0
@@ -75,15 +94,19 @@ function siegeWorld(w,add,spawn,cast,restore,roster){
  }
  function strike(p,q,d){
   if(war.winner||q.team===p.team||q.hp<=0)return;
-  q.hp=Math.max(0,q.hp-d);q.hit=.14;
+  const held=points.filter(b=>b.owner===p.team).length;
+  const dealt=Math.round(d*(1+held*.12));
+  q.hp=Math.max(0,q.hp-dealt);q.hit=.14;
   if(!q.hp){
    war.winner=p.team;war.remaining=intermission;
    for(const ally of w.players)if(!ally.kind&&ally.team===p.team){
     ally.np+=bonus;ally.wonRound=war.round
    }
   }
+  return dealt
  }
  function reset(){
+  for(const b of points){b.owner=b.meter=0;b.clash=false}
   w.events.length=0;
   war.winner=0;war.round++;war.remaining=0;
   for(const p of w.players){
@@ -132,6 +155,6 @@ function siegeWorld(w,add,spawn,cast,restore,roster){
   }
   return [vx,vz]
  }
- return {deploy,strike,orders,reset,gates,snapshot:()=>({health:gates.map(g=>g.hp),round:war.round,winner:war.winner})}
+ return {deploy,strike,orders,reset,gates,capture,snapshot:()=>({bridges:points.map(b=>b.owner),health:gates.map(g=>g.hp),round:war.round,winner:war.winner})}
 }
 if(typeof module!=='undefined')module.exports={valley,inLava,onDeck,deckHeight,solid,siegeWorld,siegePosition,protectedKeep};

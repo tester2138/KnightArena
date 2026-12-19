@@ -37,10 +37,10 @@ function rooms(store){
   const {g,step,evade,...state}=r.test;
   r.w.trial={...state,id:g.id}
  }
- let champion;
+ let champion,frontline;
  function queueSignal(){
   const open=[...all].find(r=>r.w.mode==='duel'&&r.size===1&&!r.w.contest?.champion);
-  city.w.contest={waiting:open?.w.players[0].name,champion:champion?.name}
+  city.w.contest={frontline,waiting:open?.w.players[0].name,champion:champion?.name}
  }
  function resetRound(r,round){
   const w=r.w;
@@ -118,6 +118,11 @@ function rooms(store){
    }else{
     const winner=r.w.war?.winner;
     r.game.tick(dt,r.inputs);
+    if(r.save&&send&&r.w.time>=(r.newsAt||0)){
+     r.newsAt=r.w.time+1;
+     frontline={bridges:r.w.contest.map(b=>b.owner),health:r.game.front.gates.map(g=>Math.ceil(100*g.hp/g.maxHP))};
+     queueSignal()
+    }
     if(r.save&&(winner!==r.w.war.winner||r.w.time>=(r.checkpoint||0))){
      r.save();r.checkpoint=r.w.time+2
     }

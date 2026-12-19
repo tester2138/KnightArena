@@ -124,10 +124,14 @@ function enterWorld(url,ticket,choice){
    if(w.trial)syncTrial(true);
    if(w.war)$('hud').classList.add('warring');
    stop=inputSender(socket);
-   exitWorld=()=>{
+   exitWorld=async()=>{
     if(leaving||destination)return;
     if(!inTown())return travelTo({mode:'city'});
-    leaving=true;stop();
+    leaving=true;townBusy(true);
+    try{await accountRequest({action:'logout'})}
+    catch{leaving=false;townBusy(false);message(kaText('Yeniden dene.'),4);return}
+    stop();
+    if(socket.readyState!==1){location.reload();return}
     $('exit').textContent='…';
     socket.send(JSON.stringify({leave:true}));
     setTimeout(()=>{if(socket.readyState===1)$('error').textContent='Kayıt bekleniyor…'},5000)
@@ -167,7 +171,7 @@ function enterWorld(url,ticket,choice){
   if($('travelling'))townBusy(false);sendTown=travelTo=null;
   if(returning||result){$('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.';return}
   if(leaving&&e.code===1000&&e.reason==='saved'){location.reload();return}
-  if(!joined)reject(Error(e.code===4002?'Bu hesap zaten arenada. Önce diğer oturumu kapat.':e.code===4001?'Giriş süren doldu. Tekrar giriş yap.':e.code===1013?'Arena dolu. Biraz sonra tekrar dene.':'Arenaya ulaşılamadı. Sunucu uyanıyor olabilir. Tekrar dene.'));
+  if(!joined)reject(Object.assign(Error(e.code===4002?'Bu hesap zaten arenada. Önce diğer oturumu kapat.':e.code===4001?'Giriş süren doldu. Tekrar giriş yap.':e.code===1013?'Arena dolu. Biraz sonra tekrar dene.':'Arenaya ulaşılamadı. Sunucu uyanıyor olabilir. Tekrar dene.'),{code:e.code}));
   else $('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.'
  }
  })

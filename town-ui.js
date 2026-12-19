@@ -145,7 +145,7 @@ function townKey(e){
  if(/^Key[WASDQE]$/.test(k)){keys[k]=true;notifyInput?.()}
 }
 function townControl(){
- const paused=forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
+ const paused=displayDialog?.open||forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
  const x=paused?0:+!!keys.KeyD-!!keys.KeyA+pad.x,z=paused?0:+!!keys.KeyW-!!keys.KeyS+pad.z;
  const jump=!paused&&jumpQueued;jumpQueued=false;
  if(paused||x||z||keys.KeyQ||keys.KeyE||drag)walkRoute=null;
@@ -170,6 +170,11 @@ function openGate(g){
  i===1?'<p>'+words[5]+'</p>':'<p>'+words[8]+'　·　+500 NP</p><div id="townTeams">'+[1,-1].map((t,j)=>'<button data-team="'+t+'" style="--side:'+teamInk(t)+'">'+words[6+j]+'</button>').join('')+'</div>';
  d.style.setProperty('--ink',g.color);
  d.innerHTML=townIcon(i)+'<small>'+townCopy[0]+'</small><h2 id="gateTitle">'+townNames[i]+'</h2>'+options+'<button id="joinGate">'+words[11]+'</button><button id="stay">'+townCopy[7]+'</button>';
+ if(i===1&&!touring)d.querySelector('p').textContent='♛　'+siegeCopy[1]+'　·　'+siegeCopy[2];
+ if(i===2&&!touring){
+  const status=document.createElement('div');status.id='warBrief';
+  d.querySelector('#townTeams').before(status);updateBrief()
+ }
  if(i===0&&!touring){
   const tip=document.createElement('p');
   tip.textContent='PvP　·　'+clashText[0]+'　·　'+clashText[1];
@@ -203,7 +208,14 @@ function openMerchant(){
  $('joinGate').onclick=()=>{d.close();if(touring)exitWorld();else toggle('shop')};
  $('say').blur();stopTown();d.showModal();tone(523,.4,.045,'sine',784)
 }
+function updateBrief(){
+ const f=w.contest?.frontline;
+ const points=(f?.bridges||[0,0,0]).map(owner=>({owner}));
+ const hp=f?'<div class="gateLife"><b>'+words[6]+'　'+f.health[0]+'%</b><b>'+words[7]+'　'+f.health[1]+'%</b></div>':'';
+ updateMarkup($('warBrief'),hp+bridgeStrip(points)+'<p>'+siegeCopy[0]+'</p>')
+}
 function townHud(){
+ if($('passage').open&&$('warBrief'))updateBrief();
  if(time>noticeEnd)updateText($('notice'),'');
  const call=w.contest?.waiting;
  $('challenge').hidden=!call;

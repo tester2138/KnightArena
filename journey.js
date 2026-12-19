@@ -128,12 +128,23 @@ function huntVictory(id){
  markRival()
 }
 function huntHud(){
- const el=$('hunt');el.hidden=net||!!duel||!hunt;
+ const el=$('hunt');
+ if(net&&w.mode==='arena'){
+  const q=arenaLeader(w);el.hidden=!q;
+  if(q)updateMarkup(el,'<small>♛　'+siegeCopy[1]+'　·　'+q.streak+' ⚔</small><strong>'+esc(q.name)+'</strong><span>'+(q.id===uid?'':(phone?'':'H　')+Math.round(dist(q,me))+' m　·　')+'5 NP</span>');
+  return
+ }
+ el.hidden=net||!!duel||!hunt;
  if(el.hidden)return;
  const q=hunt.rival;
  updateMarkup(el,'<small>HİSAR AVI　 /　'+Math.ceil(hunt.until-w.time)+' sn</small><strong>'+esc(q.name)+'　·　'+(q.dead?'Doğuyor':Math.round(dist(q,me))+' m')+'</strong><span>'+(phone?'':'H　')+'Hedefle　 ·　✧ '+journal.hunts+'</span>');
 }
 function focusHunt(){
+ if(net&&w.mode==='arena'&&!panel&&!me.dead){
+  const rival=arenaLeader(w);
+  if(rival&&rival.id!==uid&&!rival.peace)follow(rival.id);
+  return
+ }
  if(!hunt||duel||net||panel)return;
  const q=hunt.rival;
  if(q.dead||q.peace){message('Av hedefi koruma altında');return}

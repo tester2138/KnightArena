@@ -8,11 +8,43 @@ function limited(key,limit){
  if(!row||row.end<now)limits.set(key,row={end:now+60000,count:0});
  return ++row.count>limit
 }
+const cookieName='__Host-knight',lifetime=365*86400;
+function cookie(res,token=''){
+ res.setHeader('Set-Cookie',cookieName+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+(token?lifetime:0))
+}
+const sessionPath=token=>'sessions/v1/'+crypto.createHash('sha256').update(token).digest('hex')+'.json';
+const options={access:'private',addRandomSuffix:false,contentType:'application/json'};
+function admit(res,{id,name,c},key){
+ const data=Buffer.from(JSON.stringify({id,name,c,exp:Date.now()+120000,nonce:crypto.randomUUID()})).toString('base64url');
+ const ticket=data+'.'+crypto.sign(null,Buffer.from(data),key).toString('base64url');
+ return res.status(200).json({ticket,name,c})
+}
+const signingKey=()=>crypto.createPrivateKey({key:Buffer.from(process.env.ARENA_SIGNING_KEY,'base64'),format:'der',type:'pkcs8'});
 module.exports=async function account(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const reply=(status,error)=>res.status(status).json({error});
  if(req.method!=='POST'||req.headers.origin!=='https://knightarena.vercel.app'||req.headers['content-type']!=='application/json')return reply(403,'Geçersiz istek.');
  const {name,password,action,c}=req.body||{};
+ const token=(req.headers.cookie||'').split(/;\s*/).find(p=>p.startsWith(cookieName+'='))?.slice(cookieName.length+1);
+ const pathForCookie=/^[a-f0-9]{64}$/.test(token||'')?sessionPath(token):null;
+ if(action==='logout'||action==='resume'){
+  const end=()=>{cookie(res);return res.status(200).json({active:false})};
+  if(!pathForCookie)return action==='logout'?end():res.status(200).json({active:false});
+  try{
+   const {get,del,put}=await import('@vercel/blob');
+   if(action==='logout'){await del(pathForCookie);return end()}
+   const row=await get(pathForCookie,{access:'private',useCache:false});
+   if(!row)return end();
+   const session=await new Response(row.stream).json();
+   if(!(session.until>Date.now())){await del(pathForCookie);return end()}
+   if(session.until-Date.now()<(lifetime-86400)*1000&&row.blob?.etag){
+    session.until=Date.now()+lifetime*1000;
+    await put(pathForCookie,JSON.stringify(session),{...options,allowOverwrite:true,ifMatch:row.blob.etag});
+    cookie(res,token)
+   }
+   return admit(res,session,signingKey())
+  }catch{return reply(503,'Hesap servisine ulaşılamadı. Lütfen yeniden dene.')}
+ }
  const display=typeof name==='string'?name.trim().normalize('NFC'):'';
  if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(display))return reply(400,'Nick için 1–16 harf, rakam, tire veya alt çizgi kullan.');
  if(typeof password!=='string'||!password||password.length>1024)return reply(400,'Şifreni kontrol et.');
@@ -22,7 +54,7 @@ module.exports=async function account(req,res){
  if(limited('ip:'+req.headers['x-forwarded-for'],35)||limited(id,8))return reply(429,'Çok fazla deneme. Bir dakika bekle.');
  const path='fighters/v1/'+id+'.json';
  try{
-  const key=crypto.createPrivateKey({key:Buffer.from(process.env.ARENA_SIGNING_KEY,'base64'),format:'der',type:'pkcs8'});
+  const key=signingKey();
   const {put,get}=await import('@vercel/blob');
   const existing=await get(path,{access:'private',useCache:false});
   if(signup&&existing)return reply(409,'Bu nick kullanılıyor. Başka bir nick seç veya giriş yap.');
@@ -32,9 +64,11 @@ module.exports=async function account(req,res){
    profile.hash=hash.toString('hex');
    await put(path,JSON.stringify(profile),{access:'private',allowOverwrite:false,addRandomSuffix:false,contentType:'application/json'})
   }else if(!existing||!crypto.timingSafeEqual(hash,Buffer.from(profile.hash,'hex')))return reply(401,'Nick veya şifre hatalı.');
-  const data=Buffer.from(JSON.stringify({id,name:profile.name,c:profile.c,exp:Date.now()+120000,nonce:crypto.randomUUID()})).toString('base64url');
-  const ticket=data+'.'+crypto.sign(null,Buffer.from(data),key).toString('base64url');
-  res.status(200).json({ticket,name:profile.name,c:profile.c})
+  const session={id,name:profile.name,c:profile.c,until:Date.now()+lifetime*1000};
+  const fresh=crypto.randomBytes(32).toString('hex');
+  await put(sessionPath(fresh),JSON.stringify(session),{...options,allowOverwrite:false});
+  cookie(res,fresh);
+  return admit(res,session,key)
  }catch(e){
   console.error('Account operation failed',e.name,e.code||'',!!process.env.BLOB_READ_WRITE_TOKEN);
   return reply(503,'Hesap servisine ulaşılamadı. Lütfen yeniden dene.')

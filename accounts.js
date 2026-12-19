@@ -1,3 +1,9 @@
+async function accountRequest(body){
+ const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
+ const data=await r.json();
+ if(!r.ok)throw Error((data.error&&kaText(data.error))||'Yeniden dene.');
+ return data
+}
 function accountMenu(){
  const menu=$('menu'),main=menu.querySelector('main'),start=$('start'),nick=$('nick');
  menu.classList.add('accountMenu');
@@ -42,19 +48,29 @@ function accountMenu(){
   $('mode').textContent='Bu seçim kalıcıdır. Her hesapta tek karakter açılır.'
  };
  mode(false);
- return async()=>{
-  if(busy||registering!==picking||!nick.value||!$('pass').value)throw Error('Hesap bilgilerini tamamla.');
-  busy=true;main.inert=true;
+ return async(resume=false)=>{
+  if(busy||!resume&&(registering!==picking||!nick.value||!$('pass').value))throw Error('Hesap bilgilerini tamamla.');
+  busy=true;main.inert=true;form.hidden=resume||picking;
   try{
    $('mode').textContent='Hesap kontrol ediliyor…';
-   const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nick.value,password:$('pass').value,action:registering?'register':'login',c:selected}),signal:AbortSignal.timeout(25000)});
-   const data=await r.json();
-   if(!r.ok){if(registering)mode(true);throw Error((data.error&&kaText(data.error))||'Yeniden dene.')}
+   let data;
+   try{
+    data=await accountRequest(resume?{action:'resume'}:{name:nick.value,password:$('pass').value,action:registering?'register':'login',c:selected})
+   }catch(e){if(registering)mode(true);throw e}
+   if(!data.ticket){$('mode').textContent='';return false}
    mode(false);chooseClass(data.c);nick.value=data.name;loadBook();
    const choice={mode:'city'};
    $('mode').textContent=townCopy[8];
-   await enterWorld(window.arenaSocket,data.ticket,choice);
-   $('pass').value=$('repeatPass').value='';
-  }finally{main.inert=false;busy=false}
+   for(let attempt=0;;attempt++){
+    try{await enterWorld(window.arenaSocket,data.ticket,choice);break}
+    catch(e){
+     if(e.code!==4002||attempt>=2)throw e;
+     await new Promise(done=>setTimeout(done,750*(attempt+1)));
+     data=await accountRequest({action:'resume'});
+     if(!data.ticket)throw e
+    }
+   }
+   $('pass').value=$('repeatPass').value='';return true;
+  }finally{form.hidden=picking;main.inert=false;busy=false}
  }
 }

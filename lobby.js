@@ -66,6 +66,28 @@ function duelScore(el){
  const score=n=>n===2?'◆ ◆':n===1?'◆ ◇':'◇ ◇';
  updateMarkup(el,'<div class="duelScore"><b>'+score(own)+'</b><strong>'+esc(title)+'</strong><b>'+score(away)+'</b></div>');
 }
+const siegeCopy=({
+ tr:'Köprüde 6 sn kal. Her köprü düşman kapısına +%12 hasar verir.|Taç Avı|Taçlı lideri yen ve 5 NP kazan.',
+ en:'Hold a bridge for 6s. Each adds 12% gate damage.|Crown Hunt|Defeat the crowned leader for 5 NP.',
+ fr:'Tiens le pont 6 s. +12 % de dégâts aux portes par pont.|Chasse royale|Bats le porteur de couronne pour 5 NP.',
+ es:'Domina el puente 6 s. +12 % de daño a puertas por puente.|Caza real|Derrota al líder por 5 NP.',
+ pt:'Domine a ponte por 6 s. +12% de dano ao portão por ponte.|Caçada real|Vença o líder por 5 NP.',
+ ru:'Удерживай мост 6 с. Каждый мост даёт +12% урона воротам.|Охота за короной|Победи лидера за 5 NP.',
+ zh:'占领桥梁6秒。每座桥对城门伤害增加12%。|王冠猎杀|击败戴王冠的首领获得5 NP。',
+ ar:'سيطر على الجسر 6 ثوان. يزيد كل جسر ضرر البوابة 12٪.|صيد التاج|اهزم حامل التاج لتحصل على 5 NP.',
+ id:'Kuasai jembatan 6 dtk. +12% kerusakan gerbang per jembatan.|Buru Mahkota|Kalahkan pemimpin untuk 5 NP.',
+ hi:'पुल को 6 सेकंड पकड़ें। प्रति पुल फाटक को 12% अधिक क्षति।|ताज का शिकार|नेता को हराकर 5 NP पाएँ।',
+ bn:'৬ সেকেন্ড সেতু দখল করুন। প্রতি সেতুতে ফটকে আরও ১২% ক্ষতি।|মুকুট শিকার|নেতাকে হারিয়ে ৫ NP পান।',
+ ur:'پل پر ۶ سیکنڈ رکیں۔ ہر پل سے دروازے کو ۱۲٪ زیادہ نقصان۔|تاج کا شکار|سردار کو ہرا کر 5 NP پائیں۔'
+})[kaLocale].split('|');
+const bridgeInk=t=>t?teamInk(t):'#ffe6ac';
+function bridgeStrip(points){
+ const percent=t=>12*points.filter(p=>p.owner===t).length;
+ return '<div class="bridgeStrip"><em>+'+percent(1)+'%</em>'+points.map((p,i)=>{
+  const filling=Math.sign(p.meter||0);
+  return '<span style="--ink:'+bridgeInk(p.owner)+';--fill:'+bridgeInk(filling)+';--pct:'+Math.floor(Math.abs(p.meter||0)*100/6)+'%">'+(p.clash?'⚔':['Ⅰ','Ⅱ','Ⅲ'][i])+'</span>'
+ }).join('')+'<em>+'+percent(-1)+'%</em></div>'
+}
 function battleHud(){
  const el=$('front');
  if(w.mode==='duel'){
@@ -76,11 +98,13 @@ function battleHud(){
  lastMarkup.delete(el);
  const war=w.war;
  if(!el.forts||!el.forts[0].isConnected){
-  el.innerHTML='<div class="forts"><span><i><b></b></i></span><span><i><b></b></i></span></div><strong></strong>';
+  el.innerHTML='<div class="forts"><span><i><b></b></i></span><span><i><b></b></i></span></div><div class="holds"></div><strong></strong>';
   el.forts=[...el.querySelectorAll('span')];
   for(const node of el.forts)node.prepend(document.createTextNode(''));
+  el.holds=el.querySelector('.holds');
   el.statusLine=el.querySelector('strong')
  }
+ if(w.contest)updateMarkup(el.holds,bridgeStrip(w.contest));
  const counts=[0,0];let gate;
  for(const q of w.players){
   if(q.kind!==3){counts[q.team===me.team?0:1]++;continue}
@@ -121,6 +145,10 @@ function warRadar(x,y,r){
   ctx.fillStyle=teamInk(q.team);
   if(q.kind===3){ctx.fillRect(-r*.23,q.z*scale-2,r*.46,4);continue}
   ctx.beginPath();ctx.arc(q.x*scale,q.z*scale,q.id===target?3:1.65,0,TAU);ctx.fill()
+ }
+ for(const p of w.contest||[]){
+  ctx.fillStyle=bridgeInk(p.owner);ctx.strokeStyle='#111';ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(p.x*scale,0,3.6,0,TAU);ctx.fill();ctx.stroke()
  }
  ctx.translate(me.x*scale,me.z*scale);ctx.rotate(-yaw);
  ctx.fillStyle='#fff';ctx.strokeStyle='#0c1219';ctx.beginPath();ctx.moveTo(0,7);ctx.lineTo(-4,-4);ctx.lineTo(4,-4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()

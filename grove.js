@@ -29,7 +29,7 @@ async function loadMaterials(src){
  }
  bindMap(3,'skyMap',maps.alps_field);
  gl.uniform1f(uniformFor(prog,'ready'),1);
- portraitMaps(maps);foliage(maps);arena();arenaShadow=bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode;requestAnimationFrame(frame)
+ portraitMaps(maps);foliage(maps);arena();arenaShadow=bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode;requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)
  }catch(e){$('error').textContent='Sahne yüklenemedi · '+e.message;throw e}
 }
 let arenaShadow;

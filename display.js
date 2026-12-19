@@ -80,7 +80,7 @@ function setupDisplay(){
   if(dialog.open)return;
   keys={};queue=[];queuedDodge=false;jumpQueued=false;stopOrbit();turning=false;
   if(phone)releasePad();
-  if(me)notifyInput?.();
+  if(me&&inTown())stopTown();else if(me)notifyInput?.();
   status.hidden=true;refresh();dialog.showModal();
   dialog.querySelector('[aria-pressed=true]').focus()
  }
@@ -94,7 +94,7 @@ function setupDisplay(){
   }catch{unavailable()}
  }
  function unavailable(){open();status.textContent=unsupported;status.hidden=false}
- for(const host of [$('tools')]){
+ for(const host of [$('tools'),$('nav')]){
   const pair=document.createElement('div');pair.className='displayTools';
   pair.innerHTML='<button type="button" class="wide gear">'+icon(icons.gear)+'</button><button type="button" class="wide expand"></button>';
   const [gear,wide]=pair.children;

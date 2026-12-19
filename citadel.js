@@ -506,3 +506,35 @@ function sails(){
   recordDetail(blades,mask)
  }
 }
+
+// Six seconds of uncontested ground control, marked by a rising ring.
+function bridgeArt(){
+ for(const p of w.contest){
+  const {x,owner,meter,clash}=p;
+  if(Math.abs(me.z)>96)continue;
+  const ink=bridgeInk(owner),accent=clash?'#ffb347':bridgeInk(Math.sign(meter));
+  const side=x?3.36:6.29;
+  for(const dir of [-1,1]){
+   const u=x+dir*side;
+   rod([u,1.54,0],[u,5.8,0],.102,.064,'#bd9250',-.45,6);
+   for(const z of [-5,5]){
+    const v=x+dir*(side-.05);
+    rod([x,deckHeight(z)+.08,z],[v,deckHeight(z)+.08,z],.043,.043,ink,1.4,5)
+   }
+   const y=6.56+.16*sin(time*2+x),angle=time*1.4+x;
+   shard([u,y-.63,0],[u,y+.66,0],.41,ink,1,angle);
+   ring(u,0,.56,accent,y-.14,24,.05);
+   halo([u,y,0],1.56,ink,.55);
+   for(let j=0;j<8;j++){
+    const vertex=(i,h)=>[u+dir*i*.34,5.75-h-.18*sin(i*.4),.34*sin(time*3-i*.87)*i/8];
+    const hem=i=>1.37+.6*(1-i/8);
+    quad(vertex(j,0),vertex(j+1,0),vertex(j+1,hem(j+1)),vertex(j,hem(j)),ink,-.25);
+    quad(vertex(j,.1),vertex(j+1,.1),vertex(j+1,.17),vertex(j,.17),'#ffe1a2',1.2)
+   }
+  }
+  if(meter||clash){
+   const h=clash?5.3:1.6+.62*Math.abs(meter);
+   for(const s of [-1,1])ring(x+s*side,0,.4,accent,h,20,.1)
+  }
+ }
+}

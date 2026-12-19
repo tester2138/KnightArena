@@ -72,6 +72,12 @@ const citizens=Object.freeze(['Sable','Eren','Selene','Khan','Asil','Lyn','Alp',
  const gear=slots.map((_,j)=>(set??roll())*6+j);
  return Object.freeze({name,c:i%10%4,gear:Object.freeze(gear)})
 }));
+function arenaLeader(w){
+ if(w.mode!=='arena')return;
+ let leader;
+ for(const p of w.players)if(!p.dead&&p.streak>=3&&(!leader||p.streak>leader.streak))leader=p;
+ return leader
+}
 function world(mode='arena',restore){
  const siege=mode==='siege',pair=mode==='duel';
  const rules=siege?(typeof module!=='undefined'?require('./frontier'):{siegeWorld,siegePosition,protectedKeep,inLava}):null;
@@ -106,12 +112,13 @@ function world(mode='arena',restore){
  if(!q.hp)defeat(q,p)
  }
  function defeat(q,p){
+ const bounty=p&&!p.kind&&arenaLeader(w)===q?2:0;
  q.air=0;
  q.venom=null;q.root=q.frozen=q.slow=0;q.dead=q.kind===2?2:3;q.deaths++;q.streak=0;q.chain=q.chainLeft=0;q.primed=false;
- let reward=!p||q.kind===2?0:3,loss=q.kind===2?0:min(q.np,1);
+ let reward=!p||q.kind===2?0:3+bounty,loss=q.kind===2?0:min(q.np,1);
  q.np-=loss;q.score=max(0,q.score-(q.kind===2?0:1));
  if(reward){p.np+=reward;p.score+=reward;p.kills++;p.streak++}
- event({kill:true,from:p?.id??q.id,to:q.id,reward,loss,streak:p?.streak||0,...(!p?{lava:true}:{})})
+ event({kill:true,from:p?.id??q.id,to:q.id,reward,loss,bounty,streak:p?.streak||0,...(!p?{lava:true}:{})})
  }
  const buy=wear;
  function cast(p,k,id){
@@ -154,7 +161,7 @@ function world(mode='arena',restore){
   const d=Math.round(raw*(crit?1.48:1)*(q.shield?.3:1)*(p.kind?.76:1));
   const blocked=q.shield>0;
   q.blow=atan2(q.x-p.x,q.z-p.z);q.force=(crit||k===6?1.55:1)*(blocked?.33:1);
-  hit(p,q,d,k);
+  const gateDamage=hit(p,q,d,k);
   if(q.kind!==3&&k===3&&p.c>=2&&!q.dead&&!blocked&&!q.resist){
    q.resist=10;
    if(p.c===2){
@@ -164,7 +171,7 @@ function world(mode='arena',restore){
     q.slow=2.6
    }
   }
-  hits.push([q.id,d,crit,blocked]);
+  hits.push([q.id,gateDamage??d,crit,blocked]);
  }
  if(hits.some(h=>!h[4])){
   if(k<=2&&!p.primed){
@@ -244,6 +251,7 @@ function world(mode='arena',restore){
  const ox=p.x,oz=p.z;p.run=!!(dx||dz);p.x+=dx*speed;p.z+=dz*speed;bound(p,ox,oz);
  if(!p.kind&&input.k!=null){cast(p,input.k,input.id);input.k=null}
  }
+ if(siege)front.capture(dt);
  const ready=pending.filter(a=>a.due<=w.time+1e-8);
  pending=pending.filter(a=>a.due>w.time+1e-8);
  for(let a of ready.sort((a,b)=>a.due-b.due))resolve(a)

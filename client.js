@@ -30,10 +30,22 @@ function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
 if(window.arenaSocket)fetch(window.arenaSocket.replace('wss:','https:'),{mode:'no-cors',cache:'no-store'}).catch(()=>{});
 const signIn=accountMenu();
-$('start').onclick=async()=>{
+$('start').onclick=()=>startSession(false);
+async function startSession(resume){
+ if(!resume){
  if(phone)enterWideScreen().catch(()=>{});cancelDemo();$('start').disabled=true;
  try{audio??=new AudioContext();audio.resume();tone(170,.45,.1,'sine',510)}catch{}
- try{await signIn()}
+ }else{
+  $('start').disabled=true;
+ }
+ try{
+  if(!await signIn(resume)){$('start').disabled=false;return}
+  if(resume){
+   const unlock=()=>{try{audio??=new AudioContext();audio.resume()}catch{}
+    removeEventListener('keydown',unlock);removeEventListener('pointerdown',unlock)};
+   addEventListener('keydown',unlock);addEventListener('pointerdown',unlock)
+  }
+ }
  catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
 
  $('menu').hidden=true;$('hud').hidden=false;
@@ -148,7 +160,7 @@ function events(){
  let b=find(e.to);if(!b)continue;
  if(e.to===uid)message(e.loss?"Yenildin  ·  −1 NP":"Yenildin  ·  0 NP");
  if(e.reward)feed.unshift({s:esc(a.name)+' ⚔ '+esc(b.name),t:time});
- if(e.from===uid&&!e.lava){message(e.reward?'+'+e.reward+' NP   ·   '+e.streak+' seri':'Talim tamamlandı');tone(390,.52,.11,'sine',980);huntVictory(e.to)}
+ if(e.from===uid&&!e.lava){message(e.reward?(e.bounty?'♛　':'')+'+'+e.reward+' NP   ·   '+e.streak+' seri':'Talim tamamlandı');tone(390,.52,.11,'sine',980);huntVictory(e.to)}
  continue}
  let mine=e.from===uid,hurt=e.hits.some(h=>h[0]===uid);
  if(e.windup){
@@ -363,8 +375,7 @@ function fighterOrder(){
 }
 function clashArt(){
  if(w.mode==='arena'){
-  let leader;
-  for(const p of w.players)if(!p.dead&&p.streak>=3&&(!leader||p.streak>leader.streak))leader=p;
+  const leader=arenaLeader(w);
   if(leader){
    const y=2.46+jumpY(leader)+sin(time*3)*.06;
    ring(leader.x,leader.z,.31,'#ffc050',y,24,.05);
@@ -420,7 +431,7 @@ function drawBattle(dt){
  }}
  if(w.war)warDetails(me.team);
  if(duel)shrineField(duel.index);
- shadowCount=idx;clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
+ shadowCount=idx;if(w.war&&w.contest)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}
  finish();labels();
 }

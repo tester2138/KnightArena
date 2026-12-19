@@ -64,3 +64,35 @@
 #hud:has(.duelScore) #victim{top:8%}
 .phone #challenge{font-size:10px;padding:4px 8px;top:1%;left:45%}
 .phone .duelScore{gap:4px;padding:0 3px}
+#hud:not(.peace) #nav .displayTools{display:none}
+#hud.peace #nav{align-items:center;gap:6px}
+#hud.peace #nav .displayTools{order:-1}
+#hud.peace #nav :is(#bag,#exit){min-height:36px;padding-inline:13px;border:1px solid #cfad7166;border-radius:3px;background:linear-gradient(#182734eb,#07111beb)}
+#hud.peace #nav button:hover{border-color:#f9d68e;filter:brightness(1.3)}
+#hud.peace #nav #exit{color:#f2c0ab}
+.bridgeStrip,.gateLife{display:flex;direction:ltr;align-items:center;justify-content:center;gap:5px;font:600 11px system-ui}
+.bridgeStrip{margin:3px auto}
+.bridgeStrip em,.gateLife b{font-style:normal;color:#85d5ff;background:#071220db;padding:3px 8px;border-radius:2px}
+.bridgeStrip em:last-child,.gateLife b:last-child{color:#ff978b}
+.bridgeStrip span{position:relative;min-width:38px;padding:2px 5px 4px;color:var(--ink);border-top:1px solid var(--ink);background:linear-gradient(#162332f2,#060c16ed);font-weight:bold}
+.bridgeStrip span:after{content:'';position:absolute;bottom:0;left:0;height:3px;background:var(--fill);width:var(--pct);box-shadow:0 0 6px var(--fill)}
+#hud.warring #victim{top:calc(2% + 92px)}
+#hud.warring #notice{top:calc(2% + 154px)}
+#warBrief{margin-block:10px}
+#warBrief p{font:13px system-ui;margin:8px 0;color:#f2d8ab}
+#warBrief .bridgeStrip{margin-block:8px}
+#warBrief .bridgeStrip span{padding:5px 14px}
+.phone #hud.peace #nav{gap:3px;max-width:40vw}
+.phone #hud.peace #nav :is(#bag,#exit){padding-inline:6px;min-height:30px}
+.phone #hud.peace #nav .displayTools{gap:3px}
+.phone #hud.peace #nav .displayTools button{height:30px;width:30px}
+@media(max-height:550px),(max-width:850px){
+ #front .bridgeStrip{font-size:9px;margin:1px 0;gap:2px}
+ #front .bridgeStrip span{min-width:23px;padding:1px 3px 3px}
+ #front .bridgeStrip em{padding:2px 4px}
+ #hud.warring #victim{top:calc(var(--t,2%) + 74px)}
+ #hud.warring #notice{top:calc(var(--t,2%) + 115px)}
+ #passage:has(#warBrief){padding:9px 18px}
+ #passage:has(#warBrief)>svg,#passage:has(#warBrief)>small{display:none}
+ #passage:has(#warBrief) :is(p,h2,#townTeams,#warBrief,#joinGate){margin-block:4px}
+}
