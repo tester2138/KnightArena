@@ -3,7 +3,8 @@ const trial=require('./trials');
 const {writer}=require('./progress');
 // Reserved server record, distinct from all nickname-derived account records.
 const campaignId='0'.repeat(64);
-function rooms(store){
+const league=require('./league');
+function rooms(store,award=()=>{}){
  const all=new Set();
  function make(mode,restore){
   const game=world(mode,restore);
@@ -20,6 +21,12 @@ function rooms(store){
   return room
  }
  async function select(mode){
+  if(mode==='ranked'){
+   let r=[...all].find(r=>r.w.mode==='ranked'&&r.size+(r.reserved||0)<6&&r.w.contest.start==null);
+   if(!r){r=make(mode);r.w.contest={blue:0,red:0}}
+   r.reserved=(r.reserved||0)+1;
+   return r
+  }
   if(mode==='siege'){
    if(!keep)keep=campaign().catch(e=>{keep=null;throw e});
    return keep
@@ -83,6 +90,10 @@ function rooms(store){
   if(mode==='arena'&&r.size>=20)return null;
   const p=r.game.add(profile.name,profile.c,0,saved);p.np=saved.np;
   r.size++;
+  Object.defineProperty(p,'profile',{value:{id:profile.id,name:profile.name,c:profile.c}});
+  if(mode==='ranked'){
+   r.reserved--;p.rating=profile.rating||1000;r.game.spawn(p);league.draft(r);r.cache.clear();return {r,p}
+  }
   if(mode==='siege')p.team=team;
   if(mode==='duel'){
    p.team=-(r.w.players.find(q=>q!==p)?.team||-1);
@@ -92,6 +103,7 @@ function rooms(store){
   r.cache.clear();return {r,p}
  }
  function leave(r,p){
+  if(r.w.mode==='ranked')league.conclude(r,-p.team,'leave',award);
   r.size--;delete r.inputs[p.id];r.w.players=r.w.players.filter(q=>q!==p);r.cache.clear();
   if(r.w.mode==='duel'){
    if(!r.w.contest?.champion){
@@ -101,13 +113,14 @@ function rooms(store){
    queueSignal()
   }
   if(!r.size&&r.save)r.save();
-  if(!r.size&&['trial','duel'].includes(r.w.mode))all.delete(r)
+  if(!r.size&&['trial','duel','ranked'].includes(r.w.mode))all.delete(r)
  }
  function tick(dt,send){
   if(champion&&city.w.time>=champion.until){champion=null;queueSignal()}
   for(const r of all){
    if(send)r.cache.clear();
    if(r.settling||!r.size&&!r.game.front)continue;
+   if(r.w.mode==='ranked'){league.advance(r,dt,award);continue}
    if(r.w.mode==='duel'){duelTick(r,dt);continue}
    if(r.test){
     const p=r.w.players[0],a=r.inputs[p.id]||{};

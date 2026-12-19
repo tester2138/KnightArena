@@ -5,12 +5,16 @@ const stateFrame=require('./wire');
 const {remoteStore,writer}=require('./progress');
 function createWorld(origin,key,store=remoteStore()){
  const verify=require('./tickets')(key),active=new Set();
- const lobby=require('./rooms')(store),sessions=new Map();
+ const sessions=new Map(),realm=require('./realm').createRealm(store,()=>{
+  for(const s of sessions.keys())s.syncRealm?.()
+ });
+ const award=e=>realm.award(e).catch(()=>console.warn('Could not settle reward'));
+ const lobby=require('./rooms')(store,award);
  const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:1,version:31,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:1,version:32,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege','ranked'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
@@ -18,9 +22,18 @@ function createWorld(origin,key,store=remoteStore()){
   let progressRecord,r,w,game,inputs,frameCache,stream,version;
   let p,profile,standby=false,account,seq=0,last=Date.now(),budget=60,until=last+1000;
   socket.on('error',()=>socket.terminate());
+  let modern=false,lastRealm=0,busy=false;
+  socket.syncRealm=()=>{
+   if(!p||leaving||socket.readyState!==1)return;
+   realm.badge(profile,p);
+   if(modern&&w.mode==='city'&&socket.bufferedAmount<128000){
+    const data=realm.view(profile);
+    if(data)socket.send(JSON.stringify({realm:data}))
+   }
+  };
   let loading=false,leaving=false,save,lastChat=0;
   function valid(b){
-   return ['city','arena','siege','duel','trial'].includes(b.mode)&&
+   return ['city','arena','siege','duel','trial','ranked'].includes(b.mode)&&
     (b.mode!=='siege'||[1,-1].includes(b.team))&&
     (b.mode!=='trial'||Number.isInteger(b.stage)&&b.stage>=0&&b.stage<5)
   }
@@ -28,16 +41,21 @@ function createWorld(origin,key,store=remoteStore()){
    ({r,p}=joined);({game,w,inputs,cache:frameCache}=r);
    stream=(w.mode==='siege'||w.mode==='city')&&delta===1?(r.stream??=stateFrame.siegeStream()):null;
    version=-1;loading=false;last=Date.now();seq=w.seq;
-   socket.send(JSON.stringify({progress:1,id:p.id,w:{...w,events:[]}}));sessions.set(socket,p)
+   realm.badge(profile,p);
+   socket.send(JSON.stringify({progress:1,id:p.id,w:{...w,events:[]}}));sessions.set(socket,p);socket.syncRealm()
   }
   async function travel(b){
    const city=w.mode==='city';
-   const destination=b.mode==='trial'?'duel':b.mode;
+   const destination=b.mode==='trial'?'duel':b.mode==='ranked'?'arena':b.mode;
    const decline=reason=>{
     loading=false;last=Date.now();
     if(socket.readyState===1)socket.send(JSON.stringify({declined:reason}))
    };
    if(!valid(b)||w.war?.winner||(city?townPlan.gateAt(p,.55)?.mode!==destination:b.mode!=='city'))return decline('gate');
+   if(b.mode==='ranked'){
+    if(!modern||!realm.view(profile))return decline('world');
+    profile.rating=realm.view(profile).self.points
+   }
    loading=true;delete inputs[p.id];
    // Keep one account writer and carry the authoritative loadout across every transfer.
    let next;
@@ -83,14 +101,14 @@ function createWorld(origin,key,store=remoteStore()){
    if(!p){
     const mode='city';
     if(!valid({...b,mode}))return socket.close(1008);
-    if(!standby)profile=verify(b.ticket);
+    if(!standby){profile=verify(b.ticket);modern=b.realmVersion===32}
     standby=false;
     if(!profile)return socket.close(4001,'Giriş gerekli');
     if(active.has(profile.id))return socket.close(4002,'Hesap açık');
     account=profile.id;active.add(account);
     loading=true;
     let saved;
-    try{saved=await store.load(account)}
+    try{[saved]=await Promise.all([store.load(account),realm.ready().catch(()=>{})])}
     catch{active.delete(account);return socket.close(4010,'Progress unavailable')}
     if(leaving||socket.readyState!==1){active.delete(account);return}
     let joined;
@@ -107,6 +125,17 @@ function createWorld(origin,key,store=remoteStore()){
    }
    if(b.leave===true)return w.mode==='city'?leave():travel({mode:'city',delta:b.delta});
    if(b.travel===true)return travel(b);
+   if(b.realm&&modern){
+    if(w.mode!=='city'||busy||Date.now()-lastRealm<300||b.realm.op==='temper'&&b.realm.tier!==p.skin){
+     socket.send(JSON.stringify({receipt:'retry'}));return
+    }
+    lastRealm=Date.now();busy=true;
+    let ok=false;
+    try{ok=await realm.act(profile,b.realm)}catch{}
+    busy=false;
+    if(socket.readyState===1)socket.send(JSON.stringify({receipt:ok?'ok':'retry'}));
+    return
+   }
    if(b.chat!==undefined)return chat(b.chat);
    if(b.trial)return; // New encounters always start at a city gate.
    const a=b.input;
@@ -115,11 +144,18 @@ function createWorld(origin,key,store=remoteStore()){
    inputs[p.id]={jump:a.jump===true||inputs[p.id]?.jump,dodge:a.dodge===true||inputs[p.id]?.dodge,x:a.x,z:a.z,yaw:a.yaw,k:Number.isInteger(a.k)?a.k:inputs[p.id]?.k,id:Number.isInteger(a.id)?a.id:0};
    if(b.buy!=null){
     const ok=w.mode==='city'&&Number.isInteger(b.buy)&&b.buy>=0&&b.buy<36&&game.buy(p,b.buy);
-    if(ok)save();
+    if(ok){realm.badge(profile,p);save()}
     socket.send(JSON.stringify({trade:{ok,id:b.buy}}))
    }
   });
   // Detach every participant before a new round can accept players.
+  socket.settle=()=>{
+   if(!p||leaving||loading)return;
+   if(p.kills>(p.recorded||0)){
+    if(['arena','duel','siege'].includes(w.mode))for(let i=p.recorded||0;i<p.kills;i++)award({type:'kill',user:p.profile});
+   }
+   p.recorded=p.kills
+  };
   socket.finishWar=()=>{
    if(!p||leaving||loading||!w.war?.winner)return;
    const result={winner:w.war.winner,round:w.war.round,team:p.team,np:p.np,
@@ -156,6 +192,13 @@ function createWorld(origin,key,store=remoteStore()){
   const send=++count%3===0;
   for(const s of hub.clients)s.step?.(send);
   lobby.tick(.025,send);
+  if(count%2400===0&&sessions.size)realm.ready().catch(()=>{});
+  for(const s of sessions.keys())s.settle?.();
+  for(const room of lobby.all)if(room.w.war?.winner&&room.scored!==room.w.war.round){
+   room.scored=room.w.war.round;
+   const users=room.w.players.filter(p=>p.profile&&p.team===room.w.war.winner).map(p=>p.profile);
+   if(users.length)award({type:'keep',round:room.scored,users})
+  }
   const ended=[];
   for(const s of hub.clients){
    const entry=s.finishWar?.();if(entry)ended.push(entry)
@@ -174,7 +217,7 @@ function createWorld(origin,key,store=remoteStore()){
   server.close();
   for(const s of hub.clients)s.close(1001);
   await Promise.all([...lobby.all].map(r=>r.save?.()));
-  while(active.size)await new Promise(resolve=>setTimeout(resolve,50))
+  while(active.size)await new Promise(resolve=>setTimeout(resolve,50));await realm.drain()
  };
  return server
 }

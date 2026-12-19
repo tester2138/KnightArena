@@ -5,7 +5,7 @@ module.exports=async function progress(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const fail=status=>res.status(status).json({error:'Progress unavailable'});
  const {data,sig}=req.body||{};
- if(req.method!=='POST'||req.headers.origin||typeof data!=='string'||data.length>4096||typeof sig!=='string'||sig.length!==88)return fail(403);
+ if(req.method!=='POST'||req.headers.origin||typeof data!=='string'||data.length>1900000||typeof sig!=='string'||sig.length!==88)return fail(403);
  try{
   const r=await fetch('https://knightarena-kul-hisari.onrender.com/progress-key',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)});
   if(!r.ok)return fail(503);
