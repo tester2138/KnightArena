@@ -90,6 +90,7 @@ function bridgeStrip(points){
 }
 function battleHud(){
  const el=$('front');
+ if(w.mode==='ranked')return board32(el);
  if(w.mode==='duel'){
   el.forts=null;
   duelScore(el);return

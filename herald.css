@@ -1,0 +1,23 @@
+#crest32,#book32 button{pointer-events:auto;color:#ffe3a2;background:#162634;border:1px solid #ab884c99;border-radius:4px;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
+#crest32{background:#101a25dc;white-space:nowrap}
+#book32{margin:auto;width:min(540px,94vw);max-height:90dvh;overflow:auto;padding:0;color:#f6ebcd;background:radial-gradient(ellipse at 20% 0%,#243e50,transparent 66%),#09131d;border:1px solid #c59d5c;border-radius:9px;box-shadow:0 16px 70px #000b;font:14px/1.5 system-ui;touch-action:pan-y}
+#book32::backdrop{background:#02091399}
+#book32 header,#book32 nav,#book32 .line32{display:flex;align-items:center;gap:9px;justify-content:space-between}
+#book32 header{padding:14px 18px;color:#ffdc95}
+#book32 strong,#book32 h3{font:22px var(--serif);color:#ffe1a9;margin:4px 0}
+#book32 nav{gap:0;background:#04111b}
+#book32 nav button{flex:1;border:0;border-radius:0;background:transparent;padding:12px 2px;color:#bdcbd2}
+#book32 button:is(:hover,[aria-pressed=true]),#crest32:hover{color:white;background:#765429;border-color:#f9d897}
+#book32 button:disabled{opacity:.4}
+#book32 section{padding:14px 20px}
+#book32 p{color:#bdd0de;margin:10px 0 15px}
+#book32 .line32{padding:10px 0;border-top:1px solid #b2ccd622;flex-wrap:wrap}
+#book32 input,#book32 select{color:#fff2ce;border:1px solid #7593a6;background:#07121e;border-radius:4px;padding:8px;user-select:text;min-width:0}
+#book32 input{flex:1;width:80px}
+#book32 output{display:block;text-align:center;color:#82e7cc;min-height:28px}
+.phone #crest32{font-size:10px;padding:4px}
+.phone #book32 header{padding:4px 12px;font-size:11px}
+.phone #book32 nav button{padding:6px 2px}
+.phone #book32 section{padding:6px 12px}
+#leagueGate{display:block;width:100%;background:#122e43;color:#a5e7ff;border:1px solid #5588a2;padding:11px 4px;margin:8px auto 3px;font-weight:bold}
+#leagueGate:hover{background:#1f4561}
