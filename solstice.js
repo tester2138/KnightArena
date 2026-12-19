@@ -7,6 +7,10 @@ function setSeason(next){
 $('winter').onclick=()=>setSeason(skyMode===3?0:3);
 function skyStage(){
  if(frostActive())return [.14,.79,.98,1];
+ if(me&&w?.mode==='duel'&&skyMode===0){
+  const round=w.contest?.round||1;
+  return round===1?[.19,.65,.98,.61]:round===2?[1,.38,.14,.87]:[.73,.21,1,1]
+ }
  if(me&&!duel&&!forgeOpen()){
   const night=skyMode===0?.94*(.5-.5*cos(w.time*TAU/180)):skyMode===1?0:.94;
   return [.67,.42,.91,night]

@@ -42,13 +42,38 @@ function syncTrial(first=false){
  }
 }
 const gateNumbers=new Intl.NumberFormat(kaLocale);
+const clashText=({
+ tr:'2 raund kazan|6 ile darbeyi savuştur|Kusursuz savunma|Çember daralıyor',
+ en:'First to 2 wins|Parry with 6|Perfect guard|Circle closing',
+ es:'Gana dos rondas|Bloquea con 6|Defensa perfecta|El círculo se cierra',
+ fr:'Deux manches gagnantes|Parade avec 6|Parade parfaite|Le cercle rétrécit',
+ pt:'Vença duas rodadas|Defenda com 6|Defesa perfeita|Círculo fechando',
+ ru:'До двух побед|Блок на 6|Идеальный блок|Круг сужается',
+ zh:'三局两胜|按6格挡|完美格挡|战圈缩小',
+ ar:'الفوز بجولتين|صد بالزر 6|صد مثالي|الدائرة تضيق',
+ hi:'दो दौर जीतें|6 से रोकें|सटीक बचाव|घेरा सिमट रहा है',
+ bn:'দুই রাউন্ড জিতুন|৬ দিয়ে ঠেকান|নিখুঁত রক্ষা|বৃত্ত ছোট হচ্ছে',
+ ur:'دو راؤنڈ جیتیں|۶ سے روکیں|بہترین دفاع|دائرہ سکڑ رہا ہے',
+ id:'Menangkan dua ronde|Tangkis dengan 6|Tangkisan sempurna|Lingkaran mengecil'
+})[kaLocale].split('|');
+function duelScore(el){
+ const m=w.contest,other=w.players.find(q=>q!==me);
+ el.hidden=false;
+ if(!m||!other&&!m.champion){lastMarkup.delete(el);updateText(el,'⚔　'+words[12]+'　·　'+clashText[0]);return}
+ const left=Math.ceil(m.start-w.time);
+ const own=me.kills,away=other?.kills??m.score?.find(([id])=>id!==uid)?.[1]??0;
+ const title=m.champion?'♛　'+words[16]+'　·　'+m.champion:m.point?'⚔　'+find(m.point)?.name:left>0?String(left):m.radius<17?clashText[3]:words[20]+' '+m.round;
+ const score=n=>n===2?'◆ ◆':n===1?'◆ ◇':'◇ ◇';
+ updateMarkup(el,'<div class="duelScore"><b>'+score(own)+'</b><strong>'+esc(title)+'</strong><b>'+score(away)+'</b></div>');
+}
 function battleHud(){
  const el=$('front');
  if(w.mode==='duel'){
   el.forts=null;
-  el.hidden=w.players.length===2;updateText(el,words[12]);return
+  duelScore(el);return
  }
  if(!w.war)return;
+ lastMarkup.delete(el);
  const war=w.war;
  if(!el.forts||!el.forts[0].isConnected){
   el.innerHTML='<div class="forts"><span><i><b></b></i></span><span><i><b></b></i></span></div><strong></strong>';

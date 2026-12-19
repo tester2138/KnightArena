@@ -56,3 +56,11 @@
 #townMap:hover,#townMap:focus-visible{box-shadow:0 0 12px #ecc88688}
 .phone #hud #nav{display:flex;top:var(--t);bottom:auto;left:auto;right:calc(var(--r) + min(22dvh,92px) + 8px);gap:3px;max-width:37vw}
 .phone #hud #nav button{font-size:11px;padding:5px 8px;min-height:32px}
+#challenge{pointer-events:auto;position:absolute;top:3%;left:50%;transform:translateX(-50%);padding:9px 22px;color:#c0f7ff;white-space:nowrap;background:linear-gradient(90deg,transparent,#071d2afa 13% 87%,transparent);font:600 15px var(--serif);border-block:1px solid #7fc8dc85}
+#challenge:hover{color:#fff0bc}
+.duelScore{display:inline-flex;align-items:center;gap:12px;padding:0 15px;background:linear-gradient(90deg,transparent,#102339e0 14%,#21141deb 86%,transparent);color:#ffe4b8;direction:ltr}
+.duelScore b{white-space:nowrap;color:#80efff;text-shadow:0 0 8px #008cee}
+.duelScore b:last-child{color:#ff9791;text-shadow:0 0 8px #ff442e}
+#hud:has(.duelScore) #victim{top:8%}
+.phone #challenge{font-size:10px;padding:4px 8px;top:1%;left:45%}
+.phone .duelScore{gap:4px;padding:0 3px}

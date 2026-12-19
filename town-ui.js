@@ -60,7 +60,9 @@ function townSetup(){
  '<form id="talk"><button type="button" id="fold">'+townCopy[4]+'　<span>−</span></button><div id="talkLog" role="log" aria-live="polite"></div><div id="compose"><input id="say" dir="auto" maxlength="160" autocomplete="off" aria-label="'+townCopy[4]+'" placeholder="'+townCopy[5]+'"><button aria-label="'+townCopy[6]+'">➤</button></div></form>'+
  '<div id="townKeys">WASD　'+townCopy[11]+'　 ·　 Space　'+townCopy[12]+'<span>　 ·　 Enter　'+townCopy[13]+'</span>'+'　 ·　 Q / E　'+townCopy[14]+'</div>';
  layer.insertAdjacentHTML('beforeend','<button type="button" id="townMap" aria-label="'+cityLabels[6]+'" title="'+cityLabels[6]+'"></button>');
+ layer.insertAdjacentHTML('beforeend','<button id="challenge" hidden></button>');
  $('hud').append(layer);
+ $('challenge').onclick=()=>{if(townPlan.gateAt(me)===townPlan.gates[0])openGate(townPlan.gates[0]);else $('way0').click()};
  $('townMap').onclick=walkMap;
  document.body.insertAdjacentHTML('beforeend','<dialog id="passage" aria-labelledby="gateTitle"></dialog><div id="travelling" hidden>'+townCopy[8]+'</div>');
  for(const [i,g] of destinations.entries()){
@@ -168,6 +170,12 @@ function openGate(g){
  i===1?'<p>'+words[5]+'</p>':'<p>'+words[8]+'　·　+500 NP</p><div id="townTeams">'+[1,-1].map((t,j)=>'<button data-team="'+t+'" style="--side:'+teamInk(t)+'">'+words[6+j]+'</button>').join('')+'</div>';
  d.style.setProperty('--ink',g.color);
  d.innerHTML=townIcon(i)+'<small>'+townCopy[0]+'</small><h2 id="gateTitle">'+townNames[i]+'</h2>'+options+'<button id="joinGate">'+words[11]+'</button><button id="stay">'+townCopy[7]+'</button>';
+ if(i===0&&!touring){
+  const tip=document.createElement('p');
+  tip.textContent='PvP　·　'+clashText[0]+'　·　'+clashText[1];
+  d.querySelector('select').after(tip);
+  d.querySelector('select').onchange=e=>tip.hidden=e.target.value!=='-1'
+ }
  let team=0;const submit=$('joinGate');submit.disabled=i===2&&!touring;
  if(touring){
   d.querySelector('select')?.remove();d.querySelector('#townTeams')?.remove();
@@ -197,9 +205,12 @@ function openMerchant(){
 }
 function townHud(){
  if(time>noticeEnd)updateText($('notice'),'');
+ const call=w.contest?.waiting;
+ $('challenge').hidden=!call;
+ if(call)updateText($('challenge'),'⚔　'+call+'　·　'+words[12]+'　›');
  const zone=me.z>51?5:me.z>38?4:me.x>32?3:me.x< -32?2:0;
  updateText($('districtName'),zone?cityLabels[zone]:townCopy[0]);
- if(!touring)updateText($('identity'),me.name+'　·　'+me.np+' NP');
+ if(!touring)updateText($('identity'),(isLaureate(me)?'♛ ':'')+me.name+'　·　'+me.np+' NP');
  if(atGate===townPlan.vendor?!townPlan.nearVendor(me,.65):!townPlan.gateAt(me,.65))atGate=null;
  if(crossingGate||forgeOpen()||$('passage').open||displayDialog?.open)return;
  const g=townPlan.gateAt(me);
@@ -207,6 +218,7 @@ function townHud(){
   atGate=g;openGate(g)
  }else if(townPlan.nearVendor(me)&&atGate!==townPlan.vendor&&(!walkRoute||walkRoute.gate===townPlan.vendor))openMerchant()
 }
+const isLaureate=p=>!p.kind&&w.contest?.champion===p.name;
 function townFrame(dt){
  if(walkRoute?.heading!=null){
   const gap=walkRoute.heading-yaw;
@@ -231,7 +243,13 @@ function townFrame(dt){
   if(!a||p!==me&&a[2]>F/1.8||a[0]<-2*a[2]||a[0]>W+2*a[2]||a[1]<-3*a[2]||a[1]>H+3*a[2])continue;
   if(!distantFighter(p))animateCharacter(p)
  }
- shadowCount=idx;townMotion();atmosphere(false);finish();
+ shadowCount=idx;festival();
+ const winner=w.contest?.champion&&w.players.find(isLaureate);
+ if(winner&&dist(winner,me)<30){
+  const a=time*1.4;
+  firebird(winner.x+1.4*cos(a),2.56+.18*sin(a*2),winner.z+1.4*sin(a),1,5,-a)
+ }
+ townMotion();atmosphere(false);finish();
  townLabels();townRadar();
  for(const [i,g] of destinations.entries()){
   const mark=$('way'+i),a=project([g.x,i===3?3.05:7.8,g.z]),distance=dist(g,me);
@@ -257,7 +275,7 @@ function townLabels(){
   if(!b){
    if(occupied.some(q=>Math.abs(q.x-x)<h*6&&Math.abs(q.y-y)<h*1.55))continue;
    occupied.push({x,y});
-   ctx.strokeStyle='#080d16c9';ctx.strokeText(p.name,x,y);ctx.fillStyle='#fff4db';ctx.fillText(p.name,x,y);
+   const name=isLaureate(p)?'♛ '+p.name:p.name;ctx.strokeStyle='#080d16c9';ctx.strokeText(name,x,y);ctx.fillStyle=isLaureate(p)?'#ffd36e':'#fff4db';ctx.fillText(name,x,y);
    continue
   }
   if(b.h!==h){

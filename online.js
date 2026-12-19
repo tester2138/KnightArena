@@ -139,6 +139,10 @@ function enterWorld(url,ticket,choice){
   }
   const prior=w,wasDead=me.dead;
   w=applySiege(packet,prior);me=find(uid);
+  if(w.mode==='duel'&&w.contest&&!w.contest.champion&&w.players.length===2&&
+     (prior.players.length!==2||prior.contest?.round!==w.contest.round)){
+   clearFight();yaw=me.yaw;target=w.players.find(q=>q!==me).id;follow(target)
+  }
   if(w.trial)syncTrial();
   if(w.war&&wasDead&&!me.dead){yaw=me.yaw;follow(0);target=0}
   if(w.war&&prior.war?.round!==w.war.round){yaw=me.yaw;target=0;follow(0);fx=[];attacks={};queue=[]}

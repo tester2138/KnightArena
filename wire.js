@@ -16,17 +16,17 @@ function wireString(data){
  return JSON.stringify(data,(_,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v)
 }
 function stateFrame(w,seq){
- return wireString([w.seq,Math.round(w.time*1000),wireRows(w),w.events.filter(e=>e.n>seq),w.mode,w.war,w.trial])
+ return wireString([w.seq,Math.round(w.time*1000),wireRows(w),w.events.filter(e=>e.n>seq),w.mode,w.war,w.trial,w.contest])
 }
 function unpackFrame(packet){
  if(!Array.isArray(packet))return packet;
- const [seq,ms,rows,events,mode,war,trial]=packet;
+ const [seq,ms,rows,events,mode,war,trial,contest]=packet;
  const players=rows.map(row=>{
   const p={};wireKeys.forEach((k,i)=>p[k]=row[i]);
   p.x/=100;p.z/=100;p.yaw/=1000;p.cd=p.cd.map(t=>t/100);
   return p
  });
- return {seq,time:ms/1000,players,events,mode,war,trial}
+ return {seq,time:ms/1000,players,events,mode,war,trial,contest}
 }
 if(typeof module!=='undefined'){module.exports=stateFrame;module.exports.unpack=unpackFrame}
 
@@ -53,11 +53,11 @@ function siegeStream(){
     if(mask)changes.push([i,mask,...fields])
    }
    previous=rows;full=null;
-   patch=reset?null:wireString([w.seq,Math.round(stamp*1000),changes,w.events.filter(e=>e.n>baselineSeq),base])
+   patch=reset?null:wireString([w.seq,Math.round(stamp*1000),changes,w.events.filter(e=>e.n>baselineSeq),base,w.contest])
   }
   if(version===base-1&&seq===baselineSeq&&patch)return patch;
   if(seq!==baselineSeq)return stateFrame(w,seq);
-  return full??=wireString([w.seq,Math.round(stamp*1000),previous,w.events.filter(e=>e.n>seq),w.mode,w.war,w.trial])
+  return full??=wireString([w.seq,Math.round(stamp*1000),previous,w.events.filter(e=>e.n>seq),w.mode,w.war,w.trial,w.contest])
  }
  return {encode,get version(){return base}}
 }
@@ -73,6 +73,6 @@ function applySiege(packet,prior){
    p[key]=k<=2?v/100:k===3?v/1000:key==='cd'?v.map(n=>n/100):v
   }
  }
- return {...prior,seq,time:ms/1000,players,events}
+ return {...prior,seq,time:ms/1000,players,events,contest:packet[5]}
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{siegeStream,applySiege});

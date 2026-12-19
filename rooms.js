@@ -37,9 +37,48 @@ function rooms(store){
   const {g,step,evade,...state}=r.test;
   r.w.trial={...state,id:g.id}
  }
+ let champion;
+ function queueSignal(){
+  const open=[...all].find(r=>r.w.mode==='duel'&&r.size===1&&!r.w.contest?.champion);
+  city.w.contest={waiting:open?.w.players[0].name,champion:champion?.name}
+ }
+ function resetRound(r,round){
+  const w=r.w;
+  r.game.clearPending();
+  for(const q of w.players){
+   delete r.inputs[q.id];r.game.spawn(q);q.peace=0;q.hit=0
+  }
+  w.contest={round,start:w.time+3,radius:17}
+ }
+ function duelTick(r,dt){
+  const w=r.w,m=w.contest;
+  if(w.players.length<2||m.champion)return;
+  if(m.point){
+   w.time+=dt;
+   if(w.time>=m.next)resetRound(r,m.round+1);
+   return
+  }
+  if(w.time<m.start){
+   w.time+=dt;
+   for(const p of w.players)delete r.inputs[p.id];
+   return
+  }
+  m.radius=Math.max(4,17-Math.max(0,w.time-m.start-35)*.4);
+  r.game.tick(dt,r.inputs);
+  const fallen=w.players.find(p=>p.dead);
+  if(!fallen)return;
+  const victor=w.players.find(p=>p!==fallen);
+  m.point=victor.id;m.next=w.time+2;
+  if(victor.kills>=2){
+   m.champion=victor.name;m.score=w.players.map(p=>[p.id,p.kills]);
+   champion={name:victor.name,until:city.w.time+300};queueSignal()
+  }
+  r.game.clearPending();
+  for(const p of w.players)p.run=false
+ }
  async function join(mode,profile,saved,team,index){
   // Pair and insert synchronously, including simultaneous arrivals.
-  const r=mode==='duel'?([...all].find(o=>o.w.mode==='duel'&&o.size===1)||make(mode)):await select(mode);
+  const r=mode==='duel'?([...all].find(o=>o.w.mode==='duel'&&o.size===1&&!o.w.contest?.champion)||make(mode)):await select(mode);
   if(r.settling)await r.settling;
   if(mode==='arena'&&r.size>=20)return null;
   const p=r.game.add(profile.name,profile.c,0,saved);p.np=saved.np;
@@ -47,21 +86,29 @@ function rooms(store){
   if(mode==='siege')p.team=team;
   if(mode==='duel'){
    p.team=-(r.w.players.find(q=>q!==p)?.team||-1);
-   for(const q of r.w.players)r.game.spawn(q)
+   resetRound(r,1);queueSignal()
   }else if(mode==='trial')guardian(r,p,index);
   else r.game.spawn(p);
   r.cache.clear();return {r,p}
  }
  function leave(r,p){
   r.size--;delete r.inputs[p.id];r.w.players=r.w.players.filter(q=>q!==p);r.cache.clear();
-  if(r.w.mode==='duel')for(const q of r.w.players){delete r.inputs[q.id];r.game.spawn(q)}
+  if(r.w.mode==='duel'){
+   if(!r.w.contest?.champion){
+    for(const q of r.w.players){q.kills=q.deaths=q.streak=0}
+    resetRound(r,1)
+   }
+   queueSignal()
+  }
   if(!r.size&&r.save)r.save();
   if(!r.size&&['trial','duel'].includes(r.w.mode))all.delete(r)
  }
  function tick(dt,send){
+  if(champion&&city.w.time>=champion.until){champion=null;queueSignal()}
   for(const r of all){
    if(send)r.cache.clear();
    if(r.settling||!r.size&&!r.game.front)continue;
+   if(r.w.mode==='duel'){duelTick(r,dt);continue}
    if(r.test){
     const p=r.w.players[0],a=r.inputs[p.id]||{};
     if(!r.paused){

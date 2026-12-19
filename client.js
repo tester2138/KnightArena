@@ -163,17 +163,21 @@ function events(){
   const victim=e.hits.map(h=>find(h[0])).filter(q=>q&&!q.dead).sort((a,b)=>dist(me,a)-dist(me,b))[0];
   if(victim)follow(victim.id)
  }
+ if(e.hits.some(h=>h[4]&&h[0]===uid)){
+  message(clashText[2]+'　◆　5 / 7',1.4);tone(740,.34,.075,'sine',1480)
+ }
  let act=fx.find(v=>v.castId===e.castId);
  if(e.cancelled){if(act)act.cancelled=true;continue}
  if(!act){
   if(!mine&&!hurt&&hypot(me.x-e.tx,me.z-e.tz)>35)continue;
   act={};fx.push(act)
  }
- const spots=e.hits.map(([id,d,crit,blocked])=>{let q=find(id);return q&&{x:aimX(a,q),z:q.z,d,crit,id,blocked}}).filter(Boolean);
+ const spots=e.hits.map(([id,d,crit,blocked,parry])=>{let q=find(id);return q&&{x:aimX(a,q),z:q.z,d,crit,id,blocked,parry}}).filter(Boolean);
  Object.assign(act,e,{windup:false,t:time-contactDelay(e.c,e.k),mine,hurt,spots});
  if(mine&&spots.length&&e.boost)message(awakened[e.c]+'  ·  '+classes[e.c][5][e.k],1.1);
  if(mine&&!spots.length&&damage[e.c][e.k])message('Iskaladın',.55)
  }}
+function aHostile(e){return !w.war||find(e.from)?.team!==me.team}
 function effects(){
  drawTrails();
  const firstSpell=idx;
@@ -187,6 +191,10 @@ function effects(){
   if(important){
    const u=min(.999,age/delay);
    if(!e.rad&&e.k<3&&e.aim){const q=find(e.aim);if(q){e.tx=q.x;e.tz=q.z}}
+   if(!e.show&&!e.mine&&e.rad&&e.k!==5&&aHostile(e)){
+    ring(x,z,e.rad,'#ff4843',.055,40,.055);
+    ring(x,z,max(.1,e.rad*u),'#ffb769',.06,40,.045)
+   }
    incoming(e,u,c);gather(e,u,c)
   }
   continue
@@ -198,6 +206,17 @@ function effects(){
  impact(e,x,z,f,c,U);
  signature(e,f,c);
  for(let b of e.spots){
+ if(b.parry){
+  const t=min(1,f*2.5);
+  if(t<1){
+   for(let j=0;j<12;j++){
+    const a=j*TAU/12+t*.35,r=.79+t*.86;
+    shard([b.x+r*cos(a),.72+t,b.z+r*sin(a)],[b.x+(r+.22)*cos(a),1.47+t,b.z+(r+.22)*sin(a)],.13,'#82faff',1-t,a)
+   }
+   ring(b.x,b.z,.8+t*2,'#affaff',.08,40,.1*(1-t))
+  }
+  continue
+ }
  if(!e.show&&(e.mine||b.id===uid)){
 
  let p=project([b.x,3.27+floorY({team:1,x:b.x,z:b.z})+f*1.51+(b.id%3)*.26,b.z]);if(!p)continue;
@@ -278,7 +297,7 @@ function hud(){
  let q=find(target);$('victim').hidden=!q;if(q)updateMarkup($('victim'),(q.id===pursuit.id?'◎ ':'')+esc(fighterName(q))+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>');
  updateText($('conditions'),statusText(me));
  if(duel)duelHud();huntHud();battleHud();
- updateText($('death'),me.dead&&!duel?'Yeniden doğuş · '+Math.ceil(me.dead):'');
+ updateText($('death'),me.dead&&!duel&&w.mode!=='duel'?'Yeniden doğuş · '+Math.ceil(me.dead):'');
  if(time>noticeEnd)updateText($('notice'),'');
  updateText($('hint'),'WASD Hareket　·　Q/E ↶ ↷　·　Space ↑　·　🖱 ↔　·　Z En yakın　·　Tab Yakın 3　·　C Kilit　·　1–7 Yetenek　·　V Kanatlar　·　N Işık'+(!net&&journal.hunts?'　·　J Yıldız izi':''));
  feed=feed.filter(a=>time-a.t<4).slice(0,4);updateMarkup($('feed'),feed.map(a=>a.s).join('<br>'));
@@ -342,6 +361,35 @@ function fighterOrder(){
  }
  return visibleOrder.sort((a,b)=>distanceKey.get(a)-distanceKey.get(b))
 }
+function clashArt(){
+ if(w.mode==='arena'){
+  let leader;
+  for(const p of w.players)if(!p.dead&&p.streak>=3&&(!leader||p.streak>leader.streak))leader=p;
+  if(leader){
+   const y=2.46+jumpY(leader)+sin(time*3)*.06;
+   ring(leader.x,leader.z,.31,'#ffc050',y,24,.05);
+   for(let j=0;j<8;j++){
+    const a=j*TAU/8+time,P=(r,h)=>[leader.x+cos(a)*r,y+h,leader.z+sin(a)*r];
+    shard(P(.33,0),P(.41,j%2?.19:.32),.08,'#ffd872',1,a)
+   }
+  }
+  return
+ }
+ if(w.mode!=='duel')return;
+ const m=w.contest,r=m?.radius??17,ink=m?.champion?'#ffcf56':r<17?'#ff6340':'#74dcff';
+ ring(0,0,r,ink,.057,144,.09);
+ ring(0,0,r+.31,ink,.06,144,.034);
+ for(let j=0;j<48;j++){
+  const a=j*TAU/48,x=r*cos(a),z=r*sin(a),pulse=.5+.5*sin(j*.78-time*3);
+  const h=.18+pulse*.26+(j%6?0:.73);
+  shard([x,.06,z],[x,h,z],.072,ink,.8,a);
+  if(!(j%6))halo([x,h,z],.68,ink,.52)
+ }
+ if(m?.champion){
+  const victor=find(m.point);
+  if(victor)firebird(victor.x+1.6*cos(time),2.6+.24*sin(time*2),victor.z+1.6*sin(time),1.25,5,-time)
+ }
+}
 function drawBattle(dt){
  if(inTown()){townFrame(dt);return}
  let back=me.x*sin(yaw)+me.z*cos(yaw),edge=w.war?100:back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
@@ -372,7 +420,7 @@ function drawBattle(dt){
  }}
  if(w.war)warDetails(me.team);
  if(duel)shrineField(duel.index);
- shadowCount=idx;effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
+ shadowCount=idx;clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}
  finish();labels();
 }

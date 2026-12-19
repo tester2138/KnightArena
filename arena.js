@@ -78,7 +78,7 @@ function world(mode='arena',restore){
  function bound(p,x,z){
   if(siege)return rules.siegePosition(p,x,z);
   if(!pair)return clamp(p);
-  const r=hypot(p.x,p.z);if(r>17){p.x*=17/r;p.z*=17/r}
+  const r=hypot(p.x,p.z);const radius=w.contest?.radius??17;if(r>radius){p.x*=radius/r;p.z*=radius/r}
  }
  function legal(p,q){
   return !siege||(!w.war.winner&&p.team!==q.team&&!rules.protectedKeep(p)&&!rules.protectedKeep(q))
@@ -96,7 +96,7 @@ function world(mode='arena',restore){
  pending=pending.filter(a=>a.p!==p);
  p.chain=p.chainLeft=0;p.primed=false;
  p.threatTime=p.threat=0;p.root=p.frozen=p.resist=p.chillGuard=0;p.venom=null;
- p.air=p.landDelay=0;p.peace=2.5;p.hp=classes[p.c][2];p.slow=p.shield=p.lock=p.idle=p.dead=0;p.cd.fill(0)}
+ p.air=p.landDelay=0;p.peace=2.5;p.hp=classes[p.c][2];p.slow=p.shield=p.lock=p.idle=p.dead=0;p.cd.fill(0);p.run=false;p.counterUntil=0}
  function hit(p,q,d,k){
  if(q.dead||p.dead||!legal(p,q))return;
  if(q.kind===3)return front.strike(p,q,d);
@@ -122,7 +122,7 @@ function world(mode='arena',restore){
  let x=p.x,z=p.z;
  if(t&&k!==5)p.yaw=atan2(aimX(p,t)-x,t.z-z);
  p.cd[k]=cooldownFor(p.c,k);p.lock=max(.245,contactDelay(p.c,k)+.047);p.peace=0;
- if(k===5){p.shield=1.65;p.hp=min(classes[p.c][2],p.hp+115)}
+ if(k===5){if(!p.kind&&mode!=='trial')p.counterUntil=w.time+.42;p.shield=1.65;p.hp=min(classes[p.c][2],p.hp+115)}
  if(k===3&&p.c<2){
  let d=t?max(0,dist(p,t)-1.4):7;
  p.x+=sin(p.yaw)*d;p.z+=cos(p.yaw)*d;bound(p,x,z)}
@@ -145,6 +145,11 @@ function world(mode='arena',restore){
   if(q===p||!legal(p,q)||q.dead||q.peace||q.evading)continue;
   if(rad?dist(q,{x:e.tx,z:e.tz})>rad:q!==t)continue;
   if(!rad&&p.c<2&&dist(p,q)>(k===3?3:range(p,k)+.55))continue;
+  // One precise guard per shield. Never negate gate damage or damage over time.
+  if(!q.kind&&q.shield&&q.counterUntil>w.time){
+   q.counterUntil=0;q.primed=true;q.chainLeft=chainWindow;
+   hits.push([q.id,0,false,true,true]);continue
+  }
   const crit=random()<.13,raw=damage[p.c][k]+(boost?chargedBonus(p,q):0);
   const d=Math.round(raw*(crit?1.48:1)*(q.shield?.3:1)*(p.kind?.76:1));
   const blocked=q.shield>0;
@@ -161,7 +166,7 @@ function world(mode='arena',restore){
   }
   hits.push([q.id,d,crit,blocked]);
  }
- if(hits.length){
+ if(hits.some(h=>!h[4])){
   if(k<=2&&!p.primed){
    const bit=1<<k;
    if(!(p.chain&bit)){

@@ -48,7 +48,7 @@ for(let c=0;c<4;c++){
 }
 {
  const {g,p,q,step}=duel(1);
- g.cast(p,0,q.id);g.cast(q,5);step(.098);
+ g.cast(q,5);step(.45);g.cast(p,0,q.id);step(.098);
  const [,d,crit,blocked]=g.w.events.at(-1).hits[0];
  assert(blocked);assert.equal(d,Math.round(53*(crit?1.48:1)*.3))
 }

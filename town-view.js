@@ -264,3 +264,35 @@ function townMotion(){
   for(const s of [-1,1])triangle(p,plus(p,[s*.68*sin(a),b,s*.68*cos(a)]),plus(p,[-.32*cos(a),-.08,.32*sin(a)]),'#473935',-.23)
  }
 }
+
+// A shared orbit, independent of frame rate. Motion between snapshots is cosmetic.
+function festival(){
+ const t=w.time,a=t*.135,x=19*sin(a),z=-7+10*sin(2*a);
+ if(hypot(me.x-x,me.z-z)<58){
+  const h=9.4+2.55*cos(a*3);
+  firebird(x,h,z,3.25,5,atan2(19*cos(a),20*cos(2*a)));
+  for(let j=1;j<=24;j++){
+   const u=a-.011*j;
+   gleam([19*sin(u)+.26*sin(j*43),9.4+2.55*cos(3*u)-j*.053,-7+10*sin(2*u)],.09*(1-j/26),'#ffd485',1.8)
+  }
+ }
+ const night=skyStage()[3];
+ if(night>.38)for(let j=0;j<36;j++){
+  const f=(t/48+j*.618)%1,s=(min(1,(night-.38)*3)*sin(f*Math.PI))**.5;
+  if(s<.1)continue;
+  const u=sin(j*73)*50+sin(t*.4+j)*1.7,v=16+cos(j*11)*43+f*7,y=5+f*17;
+  if(hypot(me.x-u,me.z-v)>55)continue;
+  rod([u,y,v],[u,y+s*.62,v],s*.21,s*.29,j%2?'#ff9655':'#ffcb78',1.5,6);
+  rod([u,y,v],[u,y+s*.08,v],s*.23,s*.24,'#653831',-.2,6);
+  halo([u,y+s*.28,v],1.14*s,'#ff9c42',.55)
+ }
+ for(const [u,v] of townPlan.trees){
+  if(hypot(me.x-u,me.z-v)>19)continue;
+  for(let j=0;j<13;j++){
+   const f=(t*.153+j*.618+.1*sin(v))%1,b=j*21+f*6;
+   const X=u+2*sin(j*27)+f*3+sin(b),Z=v+1.8*cos(j*41)+.54*sin(b*2),Y=5.6*(1-f);
+   const d=.064*sin(f*Math.PI);
+   triangle([X-d,Y,Z],[X,Y+d*cos(b*4),Z+d],[X+d,Y+.052,Z-d],'#ffc4c6',.37)
+  }
+ }
+}
