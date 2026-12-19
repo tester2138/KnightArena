@@ -1,7 +1,7 @@
 // Only interpolate consecutive walking samples. Never predict an unconfirmed
 // position or queue up old packets. Simulation, targeting and hits use server data.
 let walkView=null;
-function walkingSamples(previous,current,received){
+function walkingSamples(previous,current,received,continuation=null){
  const span=current.time-previous.time;
  if(!(span>0&&span<=.13))return null;
  const moves=[];
@@ -26,8 +26,20 @@ function walkingSamples(previous,current,received){
    }
    if(dashes.has(p.id))return p
   }
+  // Only continue an unfinished straight walk along the same confirmed segment.
+  // Never carry a correction through a turn, teleport, stop or control effect.
+  let dx=x,dz=z;
+  if(continuation&&walking&&!lift&&before===previous.players[i]){
+   const drawn=continuation.players[i];
+   if(drawn?.id===p.id){
+    const a=before.x-drawn.x,b=before.z-drawn.z;
+    if(a*x+b*z>0&&Math.abs(a*z-b*x)<.012&&a*a+b*b<.16){
+     dx+=a;dz+=b
+    }
+   }
+  }
   const display={...p};
-  moves.push({display,p,x,z,lift:lift<0?.72-p.air:lift});
+  moves.push({display,p,x:dx,z:dz,lift:lift<0?.72-p.air:lift});
   return display
  });
  if(!moves.length)return null;
@@ -150,7 +162,12 @@ function enterWorld(url,ticket,choice){
   if(w.trial)syncTrial();
   if(w.war&&wasDead&&!me.dead){yaw=me.yaw;follow(0);target=0}
   if(w.war&&prior.war?.round!==w.war.round){yaw=me.yaw;target=0;follow(0);fx=[];attacks={};queue=[]}
-  walkView=walkingSamples(prior,w,performance.now());
+  const received=performance.now();
+  if(frameProbe)frameProbe.packet(received);
+  const smooth=steadyWalk&&(w.mode==='city'||w.mode==='siege');
+  const ongoing=smooth&&walkView&&sampleWalk(walkView,received);
+  walkView=walkingSamples(prior,w,received,ongoing);
+  if(smooth&&walkView)walkView.duration=Math.min(90,Math.round((w.time-prior.time)*1000)+10);
   // Release animation state for departed players even in long sessions.
   for(const p of prior.players)if(!p.kind&&!find(p.id)){
    poses.delete(p.id);delete attacks[p.id];

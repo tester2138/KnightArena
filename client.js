@@ -317,6 +317,37 @@ function hud(){
  chainMeter();counter();
 
 }
+// Optional live diagnostics. Aggregate counters only, no network or storage.
+const steadyWalk=location.hash==='#steady';
+const frameProbe=['#sample','#steady'].includes(location.hash)?makeFrameProbe():null;
+function makeFrameProbe(){
+ let mode,prev,arrival,x,z,running,n,slow,stall,peak,steps,holds,gaps,total,packetMax;
+ const hist=new Uint32Array(501);
+ function reset(){
+  prev=arrival=running=n=slow=stall=peak=steps=holds=gaps=total=packetMax=0;
+  hist.fill(0)
+ }
+ reset();document.addEventListener('visibilitychange',reset);
+ return {
+  packet(now){
+   if(arrival){const d=now-arrival;total++;if(d>110)gaps++;packetMax=Math.max(packetMax,d)}
+   arrival=now
+  },
+  frame(now,p){
+   if(mode!==w.mode){reset();mode=w.mode}
+   if(prev){
+    const d=now-prev;hist[Math.min(500,Math.round(d))]++;n++;
+    if(d>50)slow++;if(d>100)stall++;peak=Math.max(peak,d);
+    if(running&&p.run){steps++;if(x===p.x&&z===p.z)holds++}
+   }
+   prev=now;x=p.x;z=p.z;running=p.run
+  },
+  report(){
+   let i=0,sum=0;while(i<500&&(sum+=hist[i])<n*.95)i++;
+   return ' | '+[mode,W,H,n,i,slow,stall,Math.round(peak),steps,holds,total,gaps,Math.round(packetMax)].join(' ')
+  }
+ }
+}
 let previous=performance.now(),sampleStart=previous,frames=0,fps=0;
 function profile(now){
  frames++;
@@ -326,7 +357,7 @@ function profile(now){
   qualityScale=max(.72,qualityScale-.14);resize()
  }
  if(displayDialog?.open)displayDialog.querySelector('output').textContent=W+' × '+H;
- if(me)updateText($('meter'),fps+' FPS');
+ if(me)updateText($('meter'),fps+' FPS'+(frameProbe?frameProbe.report():''));
 }
 function frame(now){
  if(!drawDue(now)){requestAnimationFrame(frame);return}
@@ -354,9 +385,9 @@ function frame(now){
  if(display){
   const server=w,player=me;
   // The view exists only during this synchronous draw, never across an input event.
-  try{w=display;me=find(uid);drawBattle(dt)}
+  try{w=display;me=find(uid);frameProbe?.frame(now,me);drawBattle(dt)}
   finally{w=server;me=player}
- }else{walkView=null;drawBattle(dt)}
+ }else{walkView=null;frameProbe?.frame(now,me);drawBattle(dt)}
  if(time-lastHud>.065){hud();lastHud=time}
  }
  requestAnimationFrame(frame)
