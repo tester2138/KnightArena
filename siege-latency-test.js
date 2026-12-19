@@ -4,7 +4,7 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
  const records=new Map([['A',{revision:1,np:60}]]);
  const store={load:async id=>records.get(id)||{np:0,revision:0},write:async(id,data)=>{records.set(id,data)}};
  let war;const arena=require('./arena'),create=arena.world;
- arena.world=(...args)=>{const g=create(...args);if(g.front)war=g;return g};
+ arena.world=(...args)=>{const g=create(...args);if(g.front)war=g;if(g.w.mode==='city'){const spawn=g.spawn;g.spawn=p=>{spawn(p);p.x=18;p.z=-23}}return g};
  const origin='http://localhost',s=createWorld(origin,pair.publicKey,store);s.listen(0,'127.0.0.1');await once(s,'listening');
  const connect=async name=>{
   let socket=new WebSocket('ws://127.0.0.1:'+s.address().port,{origin});
@@ -13,6 +13,11 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
   const c={socket,w:null,id:0,delta:0,deadline:0,delivery:Promise.resolve()};
   socket.on('message',m=>{
    const packet=JSON.parse(m);
+   if(packet.w?.mode==='city'){
+    c.crossing=true;socket.send(JSON.stringify({travel:true,mode:'siege',team:name==='A'?1:-1,delta:1}));return
+   }
+   if(packet.w?.mode==='siege')c.crossing=false;
+   if(c.crossing)return;
    // Ordered delivery with a delayed downlink, including a burst after a stall.
    const now=Date.now();
    c.deadline=Math.max(c.deadline,now+delay+(c.freeze?650:0));c.freeze=false;

@@ -2,9 +2,9 @@
 // The client still sends ordinary walking input. No positions are sent.
 let townGrid,walkRoute=null;
 function townRoute(start,gate){
- const size=71,mid=35,at=(x,z)=>x+mid+(z+mid)*size;
+ const mid=Math.ceil(Math.max(townPlan.bounds.x,townPlan.bounds.south,-townPlan.bounds.north))+2,size=mid*2+1,at=(x,z)=>x+mid+(z+mid)*size;
  const point=i=>({x:i%size-mid,z:Math.floor(i/size)-mid});
- const end={x:gate.x,z:gate.z+1};
+ const end={x:gate.x,z:gate.z+(gate.mode==='merchant'?2:gate.mode==='point'?0:1)};
  function visible(a,b,pad){
   const n=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)*6);
   for(let i=1;i<=n;i++){
@@ -40,7 +40,7 @@ function townRoute(start,gate){
 }
 function walkToGate(gate){
  const points=townRoute(me,gate);
- walkRoute=points.length?{points,gate,until:time+35}:null;
+ walkRoute=points.length?{points,gate,until:time+65}:null;
  if(!walkRoute)message(townCopy[10])
 }
 function autoWalk(){
@@ -49,7 +49,7 @@ function autoWalk(){
  while(points.length){
   const next=points[0],x=next.x-me.x,z=next.z-me.z,d=hypot(x,z);
   if(d<.56&&points.length>1){points.shift();continue}
-  if(townPlan.gateAt(me)===gate){walkRoute=null;return}
+  if(gate.mode==='merchant'?townPlan.nearVendor(me):gate.mode==='point'?d<.42:townPlan.gateAt(me)===gate){walkRoute=null;return}
   const angle=atan2(x,z);
   walkRoute.heading=angle;
   return {x:x/max(d,.85),z:z/max(d,.85),yaw:angle}

@@ -31,21 +31,39 @@ function tourTick(dt){
  const steps=Math.max(1,Math.ceil(dt/.025)),input={[uid]:townControl()};
  for(let i=0;i<steps;i++)game.tick(dt/steps,input)
 }
-const townNames=[words[4],words[2],words[3]],bubbles=new Map();
+const cityLabels=({
+ tr:'Hesaptan çık|Satıcı|Gül Bahçesi|İpek Pazarı|Üç Köprü|Yel Değirmenleri|Haritada bir yer seç ve oraya yürü.',
+ en:'Sign out|Merchant|Rose Gardens|Silk Market|Three Bridges|Windmills|Pick a spot on the map to walk there.',
+ es:'Cerrar sesión|Mercader|Rosaleda|Mercado de seda|Tres puentes|Molinos|Elige un destino en el mapa.',
+ fr:'Déconnexion|Marchand|Roseraie|Marché de la soie|Trois ponts|Moulins|Choisis une destination sur la carte.',
+ pt:'Sair da conta|Mercador|Roseiral|Mercado da seda|Três pontes|Moinhos|Escolha um destino no mapa.',
+ ru:'Выйти из аккаунта|Купец|Розарий|Шёлковый рынок|Три моста|Мельницы|Выбери место на карте.',
+ zh:'退出登录|商人|玫瑰园|丝绸市场|三桥|风车|点击地图前往目的地。',
+ ar:'تسجيل الخروج|تاجر|حديقة الورد|سوق الحرير|الجسور الثلاثة|الطواحين|اختر وجهة على الخريطة.',
+ hi:'लॉग आउट|व्यापारी|गुलाब बाग|रेशम बाज़ार|तीन पुल|पवनचक्की|नक्शे पर जगह चुनें।',
+ bn:'লগ আউট|বণিক|গোলাপ বাগান|রেশম বাজার|তিন সেতু|বায়ুকল|মানচিত্রে গন্তব্য বাছুন।',
+ ur:'لاگ آؤٹ|تاجر|گلستان|ریشم بازار|تین پل|پن چکیاں|نقشے پر منزل چنیں۔',
+ id:'Keluar akun|Pedagang|Taman Mawar|Pasar Sutra|Tiga Jembatan|Kincir Angin|Pilih tujuan di peta.'
+})[kaLocale].split('|');
+const destinations=[...townPlan.gates,townPlan.vendor];
+const trader={...townPlan.vendor,id:-29,kind:0,c:3,yaw:-.66,...wardrobe({gear:[30,31,2,33,34,5],owned:[30,31,33,34]})};
+const townNames=[words[4],words[2],words[3],trader.name+' · '+cityLabels[1]],bubbles=new Map();
 let travelTo,sendTown,atGate,crossingGate=false;
 function townIcon(i){
- const paths=['M5 3L25 23M27 3L7 23M5 3L6 8 22 24M27 3L26 8 10 24M18 26L26 18M6 18L14 26M23 22L29 28M9 22L3 28','M16 2L20 10 30 16 20 21 16 30 12 21 2 16 12 10ZM16 10L21 16 16 22 11 16Z','M3 28V8H7V12H11V5H15V9H18V5H22V12H26V8H29V28H20V22A4 4 0 0 0 12 22V28Z'];
+ const paths=['M5 3L25 23M27 3L7 23M5 3L6 8 22 24M27 3L26 8 10 24M18 26L26 18M6 18L14 26M23 22L29 28M9 22L3 28','M16 2L20 10 30 16 20 21 16 30 12 21 2 16 12 10ZM16 10L21 16 16 22 11 16Z','M3 28V8H7V12H11V5H15V9H18V5H22V12H26V8H29V28H20V22A4 4 0 0 0 12 22V28Z','M6 11H26L28 28H4ZM11 14V8A5 5 0 0 1 21 8V14M12 20L16 24L20 20L16 16Z'];
  return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+paths[i]+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
 }
 function townSetup(){
  const layer=document.createElement('div');layer.id='town';
- layer.innerHTML='<div id="district">'+townIcon(2)+'<div><strong>'+townCopy[0]+'</strong><div id="identity"></div></div></div>'+
- townPlan.gates.map((g,i)=>'<button type="button" class="waymark" id="way'+i+'" style="--ink:'+g.color+'">'+townIcon(i)+'<b>'+townNames[i]+'</b><span></span></button>').join('')+
+ layer.innerHTML='<div id="district">'+townIcon(2)+'<div><strong id="districtName">'+townCopy[0]+'</strong><div id="identity"></div></div></div>'+
+ destinations.map((g,i)=>'<button type="button" class="waymark" id="way'+i+'" style="--ink:'+g.color+'">'+townIcon(i)+'<b>'+townNames[i]+'</b><span></span></button>').join('')+
  '<form id="talk"><button type="button" id="fold">'+townCopy[4]+'　<span>−</span></button><div id="talkLog" role="log" aria-live="polite"></div><div id="compose"><input id="say" dir="auto" maxlength="160" autocomplete="off" aria-label="'+townCopy[4]+'" placeholder="'+townCopy[5]+'"><button aria-label="'+townCopy[6]+'">➤</button></div></form>'+
  '<div id="townKeys">WASD　'+townCopy[11]+'　 ·　 Space　'+townCopy[12]+'<span>　 ·　 Enter　'+townCopy[13]+'</span>'+'　 ·　 Q / E　'+townCopy[14]+'</div>';
+ layer.insertAdjacentHTML('beforeend','<button type="button" id="townMap" aria-label="'+cityLabels[6]+'" title="'+cityLabels[6]+'"></button>');
  $('hud').append(layer);
+ $('townMap').onclick=walkMap;
  document.body.insertAdjacentHTML('beforeend','<dialog id="passage" aria-labelledby="gateTitle"></dialog><div id="travelling" hidden>'+townCopy[8]+'</div>');
- for(const [i,g] of townPlan.gates.entries()){
+ for(const [i,g] of destinations.entries()){
   const marker=$('way'+i);
   marker.title=townCopy[11]+' · '+townNames[i];
   marker.onclick=()=>{
@@ -53,6 +71,7 @@ function townSetup(){
    if(!inTown()||crossingGate)return;
    const cancel=walkRoute?.gate===g;
    stopTown();atGate=null;
+   if(g===townPlan.vendor&&townPlan.nearVendor(me)){openMerchant();return}
    if(!cancel){walkToGate(g);notifyInput?.()}
   }
  }
@@ -95,17 +114,23 @@ function resetRoom(){
  for(const id of ['front','panel','forge','duelUI','victim','hunt'])$(id).hidden=true;
  $('hud').classList.remove('warring','duelling','open');
  $('hud').classList.toggle('peace',inTown());
- $('exit').textContent=inTown()?words[19]:townCopy[3];
+ $('exit').textContent=inTown()?cityLabels[0]:townCopy[3];
  $('passage').close();$('say').blur();$('say').value='';bubbles.clear();$('talkLog').replaceChildren();
  if(inTown()){
   $('identity').textContent=me.name+'　·　'+me.np+' NP';
-  const tip=document.createElement('div');tip.className='arrival';tip.textContent=townCopy[2];$('talkLog').append(tip);
-  for(let i=0;i<3;i++)$('way'+i).hidden=true
+  const tip=document.createElement('div');tip.className='arrival';tip.textContent=townCopy[2]+' '+cityLabels[6];$('talkLog').append(tip);
+  for(let i=0;i<destinations.length;i++)$('way'+i).hidden=true
  }
 }
 function townKey(e){
  if(crossingGate||$('passage').open||e.target===$('say'))return;
  const k=e.code;
+ if(forgeOpen()){
+  if(!e.repeat&&(k==='Escape'||k==='KeyI'))toggle(panel);
+  return
+ }
+ if(!e.repeat&&k==='KeyI'&&!touring){toggle('bag');return}
+ if(!e.repeat&&k==='KeyR'&&townPlan.nearVendor(me)){openMerchant();return}
  if(walkRoute&&k==='Escape'){stopTown();return}
  if(touring&&k==='Escape'){exitWorld();return}
  if(!touring&&k==='Enter'&&e.target.tagName!=='BUTTON'){
@@ -114,11 +139,11 @@ function townKey(e){
  if(k==='Space'){e.preventDefault();if(!e.repeat)requestJump();return}
  if(e.repeat)return;
  if(k==='KeyF')$('meter').hidden=!$('meter').hidden;
- if(k==='KeyM')$('sound').click();
+ if(k==='KeyM')mute=!mute;
  if(/^Key[WASDQE]$/.test(k)){keys[k]=true;notifyInput?.()}
 }
 function townControl(){
- const paused=crossingGate||$('passage').open||document.activeElement===$('say');
+ const paused=forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
  const x=paused?0:+!!keys.KeyD-!!keys.KeyA+pad.x,z=paused?0:+!!keys.KeyW-!!keys.KeyS+pad.z;
  const jump=!paused&&jumpQueued;jumpQueued=false;
  if(paused||x||z||keys.KeyQ||keys.KeyE||drag)walkRoute=null;
@@ -161,13 +186,26 @@ function openGate(g){
  };
  $('say').blur();stopTown();d.showModal();tone(392,.53,.045,'sine',784)
 }
+function openMerchant(){
+ const d=$('passage');
+ atGate=townPlan.vendor;
+ d.style.setProperty('--ink',trader.color);
+ d.innerHTML=townIcon(3)+'<small>'+cityLabels[1]+'</small><h2 id="gateTitle">'+trader.name+'</h2><p>'+kaText('Hisar Çarşısı')+'　·　'+me.np+' NP</p><button id="joinGate">'+(touring?kaText('Giriş yap'):kaText('Mağaza'))+'</button><button id="stay">'+townCopy[7]+'</button>';
+ $('stay').onclick=()=>d.close();
+ $('joinGate').onclick=()=>{d.close();if(touring)exitWorld();else toggle('shop')};
+ $('say').blur();stopTown();d.showModal();tone(523,.4,.045,'sine',784)
+}
 function townHud(){
  if(time>noticeEnd)updateText($('notice'),'');
+ const zone=me.z>51?5:me.z>38?4:me.x>32?3:me.x< -32?2:0;
+ updateText($('districtName'),zone?cityLabels[zone]:townCopy[0]);
+ if(!touring)updateText($('identity'),me.name+'　·　'+me.np+' NP');
+ if(atGate===townPlan.vendor?!townPlan.nearVendor(me,.65):!townPlan.gateAt(me,.65))atGate=null;
+ if(crossingGate||forgeOpen()||$('passage').open||displayDialog?.open)return;
  const g=townPlan.gateAt(me);
- if(!townPlan.gateAt(me,.65))atGate=null;
- if(g&&atGate!==g&&!crossingGate&&!$('passage').open&&!displayDialog?.open){
+ if(g&&atGate!==g&&(!walkRoute||walkRoute.gate===g)){
   atGate=g;openGate(g)
- }
+ }else if(townPlan.nearVendor(me)&&atGate!==townPlan.vendor&&(!walkRoute||walkRoute.gate===townPlan.vendor))openMerchant()
 }
 function townFrame(dt){
  if(walkRoute?.heading!=null){
@@ -183,6 +221,10 @@ function townFrame(dt){
  }
  const close=max(0,1-boom/3);
  camera(me.x,1.68+jumpY(me)*.5+.48*close,me.z,yaw,pitch+.12*close,boom);
+ if(dist(trader,me)<48){
+  animateCharacter(trader);
+  ring(trader.x,trader.z,.94,trader.color,.045,32,.027)
+ }
  for(const p of fighterOrder()){
   if(p===me&&boom<1.68)continue;
   const a=project([p.x,1.32+jumpY(p),p.z]);
@@ -191,10 +233,10 @@ function townFrame(dt){
  }
  shadowCount=idx;townMotion();atmosphere(false);finish();
  townLabels();townRadar();
- for(const [i,g] of townPlan.gates.entries()){
-  const mark=$('way'+i),a=project([g.x,7.8,g.z]),distance=dist(g,me);
+ for(const [i,g] of destinations.entries()){
+  const mark=$('way'+i),a=project([g.x,i===3?3.05:7.8,g.z]),distance=dist(g,me);
   if(mark.classList.contains('walking')!==(walkRoute?.gate===g))mark.classList.toggle('walking',walkRoute?.gate===g);
-  mark.hidden=!a||a[0]<0||a[0]>W||me.z<g.z||distance<2.1;
+  mark.hidden=!a||a[0]<0||a[0]>W||(i!==3&&(me.z<g.z||distance<2.1));
   if(mark.hidden)continue;
   const x=max(78,min(innerWidth-78,a[0]*innerWidth/W)),y=max(phone?56:86,min(innerHeight*.7,a[1]*innerHeight/H));
   mark.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
@@ -237,18 +279,46 @@ function townLabels(){
  }
  ctx.restore()
 }
+let radarHit;
+function walkMap(e){
+ if(!radarHit||!inTown()||crossingGate)return;
+ const {x,y,k}=radarHit;
+ const u=e.clientX*W/innerWidth-x,v=e.clientY*H/innerHeight-y;
+ const a=Math.round(u/k),b=Math.round(v/k+22);
+ let goal=destinations.find(g=>hypot(g.x-a,g.z-b)<8);
+ if(!goal){
+  // Snap clicks on roofs and water to a nearby street.
+  let best=8;
+  for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){
+   const d=hypot(i,j);
+   if(d<best&&!townPlan.blocked(a+i,b+j,.78)){goal={mode:'point',x:a+i,z:b+j};best=d}
+  }
+ }
+ e.currentTarget.blur();stopTown();
+ if(goal){walkToGate(goal);notifyInput?.()}
+}
 function townRadar(){
- const r=phone?min(H*.098,42*W/innerWidth):min(W*.071,H*.104),k=r/43;
+ const r=phone?min(H*.098,42*W/innerWidth):min(W*.071,H*.104),k=r/86;
  const x=W-r-(phone?12:30)*W/innerWidth,y=phone?r+13*W/innerWidth:H-r-28*W/innerWidth;
+ if(!radarHit||radarHit.x!==x||radarHit.y!==y||radarHit.k!==k||radarHit.width!==innerWidth){
+  radarHit={x,y,k,width:innerWidth};
+  Object.assign($('townMap').style,{left:(x-r)*innerWidth/W+'px',top:(y-r)*innerHeight/H+'px',width:2*r*innerWidth/W+'px',height:2*r*innerHeight/H+'px'})
+ }
  ctx.save();ctx.translate(x,y);
  ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#09151cdd';ctx.fill();ctx.strokeStyle='#edc68a';ctx.lineWidth=1.5;ctx.stroke();ctx.clip();
- ctx.scale(k,k);
+ ctx.scale(k,k);ctx.translate(0,-22);
  ctx.strokeStyle='#e7bd803a';ctx.lineWidth=2.1;
  for(const g of townPlan.gates){ctx.beginPath();ctx.moveTo(0,13);ctx.lineTo(g.x,g.z);ctx.stroke()}
- ctx.strokeStyle='#dec39888';ctx.lineWidth=.8;ctx.strokeRect(-34,-31,68,62);
+ ctx.strokeStyle='#dec39888';ctx.lineWidth=.8;ctx.strokeRect(-65,-30.5,130,105.5);
  ctx.fillStyle='#e3c58744';
  for(const [u,v,a,b] of townPlan.walls)ctx.fillRect(u-a,v-b,a*2,b*2);
- for(const g of townPlan.gates){
+ ctx.fillStyle='#60bcda';
+ for(const [u,v,a,b] of townPlan.pools)ctx.fillRect(u-a,v-b,a*2,b*2);
+ if(walkRoute){
+  ctx.beginPath();ctx.moveTo(me.x,me.z);for(const p of walkRoute.points)ctx.lineTo(p.x,p.z);
+  ctx.strokeStyle='#fff4bc';ctx.lineWidth=1.8;ctx.stroke()
+ }
+ for(const g of destinations){
   ctx.save();ctx.translate(g.x,g.z);ctx.rotate(Math.PI*.25);ctx.fillStyle=g.color;ctx.fillRect(-2.65,-2.65,5.3,5.3);ctx.restore()
  }
  for(const p of w.players)if(p.id!==uid){

@@ -38,7 +38,6 @@ $('start').onclick=async()=>{
 
  $('menu').hidden=true;$('hud').hidden=false;
  startWish();skillBelt();
- if(!phone&&w.mode==='arena')message(wish===6?"Kül Hisarı  ·  İlk zaferinle Köz silahını al  ·  B":"Kül Hisarı  ·  B Mağaza  ·  I Envanter",4)
 };
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
 function enqueue(k){if(inTown()||!me||me.dead||panel)return;if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
@@ -71,17 +70,15 @@ function control(){
  return {jump,dodge,x:z*sin(yaw)-x*cos(yaw),z:z*cos(yaw)+x*sin(yaw),yaw:pursuit.id&&t?atan2(t.x-me.x,t.z-me.z):yaw,k,id:target}
 }
 function toggle(s){
- if(inTown()||duel?.result)return;
- if(phone)releasePad();panel=panel===s?'':s;keys={};queue=[];jumpQueued=false;stopOrbit();
- $('panel').hidden=panel!=='rank';$('forge').hidden=!forgeOpen();$('hud').hidden=forgeOpen();
- notifyInput?.();if(forgeOpen())openForge();else{radarBounds=null;hud();if(panel)showPanel()}
+ if(!online||!inTown()||touring||crossingGate)return;
+ if(s!=='bag'&&!(s==='shop'&&(panel===s||townPlan.nearVendor(me))))return;
+ stopTown();panel=panel===s?'':s;
+ $('forge').hidden=!forgeOpen();$('hud').hidden=forgeOpen();
+ if(forgeOpen()){
+  $('leaveForge').textContent=townCopy[3]+'　×';openForge()
+ }else{radarBounds=null;hud()}
 }
-function showPanel(){
- let rows=[...w.players].filter(q=>q.kind!==2&&q.kind!==3).sort((a,b)=>b.score-a.score).map((q,i)=>'<div class="row" style="color:'+(q.id===uid?'#ffd081':'#d8e2ef')+'"><span>'+(i+1)+'. '+esc(fighterName(q))+'</span>'+q.score+' NP</div>').join('');
- let html='<button id="close" aria-label="Kapat">✕</button><small>KÜL HİSARI</small><h2>Sıralama</h2><p>Şöhret · Zafer +3, ölüm −1. Harcamalar sıranı etkilemez.</p>'+rows;
- if($('panel').dataset.view!==html){$('panel').dataset.view=html;$('panel').innerHTML=html;$('close').onclick=()=>toggle(panel);
- }}
-$('shop').onclick=()=>toggle('shop');$('ranking').onclick=()=>toggle('rank');$('sound').onclick=()=>{$('sound').textContent=(mute=!mute)?'M · Sessiz':'M · Ses'};$('exit').onclick=()=>{if(exitWorld)exitWorld();else location.reload()};
+$('exit').onclick=()=>exitWorld?.();
 addEventListener('keydown',e=>{
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
@@ -92,16 +89,14 @@ addEventListener('keydown',e=>{
  let k=e.code;if(['Space','Tab'].includes(k))e.preventDefault();if(e.repeat)return;
  if(duel&&!panel){
   if(k==='ShiftLeft'||k==='ShiftRight'){queuedDodge=true;return}
-  if(k==='Escape'){showReport(true);return}
-  if(k==='KeyL')return
  }
- if(forgeOpen()&&!['KeyI','KeyB','Escape','KeyM'].includes(k))return;keys[k]=true;if(k==='KeyZ'||k==='Tab'){choose(k==='Tab');follow(target)}
+ keys[k]=true;if(k==='KeyZ'||k==='Tab'){choose(k==='Tab');follow(target)}
  if(k==='KeyC'&&!panel){follow(pursuit.id?0:target);message(pursuit.id?'Hedef kilitli':'Serbest kamera',1)}
  if(k==='KeyH')focusHunt();
  if(k==='KeyN'&&!duel&&!panel){setSeason((skyMode+1)%4);message(['Gökyüzü · Döngü','Gökyüzü · Gündüz','Gökyüzü · Tutulma','Gökyüzü · Kuzey ışıkları'][skyMode])}
  if(k==='KeyJ'&&!duel&&!net&&!panel&&journal.hunts){journal.stars=!journal.stars;storeBook();message(journal.stars?'Yıldız izi açık':'Yıldız izi kapalı')}
  if(k==='KeyV'){wingsVisible=!wingsVisible;message(wingsVisible?'Kanatlar açık':'Kanatlar gizlendi',1)}
- if(k==='KeyF')$('meter').hidden=!$('meter').hidden;if(k==='KeyB')toggle('shop');if(k==='KeyI')toggle('bag');if(k==='KeyL')toggle('rank');if(k==='Escape'&&panel)toggle(panel);if(k==='KeyM')$('sound').click();
+ if(k==='KeyF')$('meter').hidden=!$('meter').hidden;if(k==='KeyM')mute=!mute;
  if(/^Digit[1-7]$/.test(k))enqueue(+k[5]-1);if(k==='Space')requestJump();if(/^Key[WASD]$/.test(k))notifyInput?.()
 });
 addEventListener('keyup',e=>{delete keys[e.code];if(/^Key[WASD]$/.test(e.code))notifyInput?.()});addEventListener('blur',()=>{keys={};queue=[];jumpQueued=false;stopOrbit();notifyInput?.()});
@@ -279,7 +274,7 @@ function updateText(node,text){
 function hud(){
  if(inTown()){townHud();return}
  let bar=q=>'<div class="bar"><i style="width:'+q.hp*100/(q.maxHP||classes[q.c][2])+'%"></i></div>';
- updateMarkup($('stats'),'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+w.players.filter(p=>!p.kind).length+'</small>':'')+trackWish());
+ updateMarkup($('stats'),'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+w.players.filter(p=>!p.kind).length+'</small>':''));
  let q=find(target);$('victim').hidden=!q;if(q)updateMarkup($('victim'),(q.id===pursuit.id?'◎ ':'')+esc(fighterName(q))+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>');
  updateText($('conditions'),statusText(me));
  if(duel)duelHud();huntHud();battleHud();
@@ -288,7 +283,7 @@ function hud(){
  updateText($('hint'),'WASD Hareket　·　Q/E ↶ ↷　·　Space ↑　·　🖱 ↔　·　Z En yakın　·　Tab Yakın 3　·　C Kilit　·　1–7 Yetenek　·　V Kanatlar　·　N Işık'+(!net&&journal.hunts?'　·　J Yıldız izi':''));
  feed=feed.filter(a=>time-a.t<4).slice(0,4);updateMarkup($('feed'),feed.map(a=>a.s).join('<br>'));
  Array.from($('skills').children).forEach((b,i)=>{let d=me.cd[i];if(b.lastCooldown===d)return;b.lastCooldown=d;let a=b.querySelector('i');a.style.setProperty('--cd',d*100/cooldownFor(me.c,i)+'%');updateText(a,d?(Math.ceil(d*10)/10).toFixed(1):'')});
- chainMeter();counter();if(panel)showPanel();
+ chainMeter();counter();
 
 }
 let previous=performance.now(),sampleStart=previous,frames=0,fps=0;

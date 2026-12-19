@@ -155,7 +155,7 @@ h1 em{font-style:normal;color:var(--gold)}.brand small{display:block;letter-spac
 #evade{top:59vh;right:calc(50% - 46vw);font-size:12px}
 #retreat{top:-6vh;right:calc(50% - 47vw)}
 .duelling #nav{top:auto;bottom:4%;left:2%;right:auto}
-.duelling #ranking,.duelling #exit,.duelling #feed,.duelling #hint{display:none}
+.duelling #feed,.duelling #hint{display:none}
 .duelling #notice{top:27%;font-size:16px}
 #outcome{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(0deg,#06080ede,#0c101977);backdrop-filter:blur(4px)}
 #outcome article{text-align:center;background:linear-gradient(110deg,#080c13f7,#18222bf5);border-block:1px solid var(--fire);padding:6vh 4vw;width:min(93vw,730px);box-shadow:0 24px 100px #0009}
@@ -257,11 +257,11 @@ html[dir=rtl] #handle:placeholder-shown{text-align:right}
 <div><button id="again">↻ Tekrar</button><button id="contact">Vuruş anı</button><button id="awaken">Zincirli</button></div>
 <input id="seek" aria-label="Yetenek zamanı" type="range" min="0" max="1000" value="0"></div></div></section>
 <section id="hud" hidden><small id="meter" hidden></small><div id="stats"></div><div id="front" hidden></div><div id="hunt" hidden></div><div id="conditions"></div><div id="victim"></div>
-<div id="duelUI" hidden><div id="gateName"></div><div id="gateWarning"></div><i id="countdown"></i><div id="gateClock"></div><button id="evade"></button><button id="retreat">Duraklat　·　Esc</button></div>
-<div id="nav"><button id="ranking">L · Sıralama</button><button id="shop">B · Mağaza</button><button id="bag">I · Envanter</button><button id="sound">M · Ses</button><button id="exit">Çık</button></div>
+<div id="duelUI" hidden><div id="gateName"></div><div id="gateWarning"></div><i id="countdown"></i><div id="gateClock"></div><button id="evade"></button></div>
+<div id="nav"><button id="bag">I · Envanter</button><button id="exit">Çık</button></div>
 <div id="feed"></div><div id="notice"></div><div id="death"></div><div id="chain"></div>
 <div id="dock"><div id="sequence"></div><div id="skills"></div><div id="hint"></div></div><div id="panel" hidden></div></section>
-<section id="outcome" hidden><article><small>KNIGHTARENA　 /　 TUTULMA SEFERİ</small><h2 id="verdict"></h2><p id="duelStats"></p><p id="reward"></p><small id="writeState"></small><div><button id="nextGate">Sonraki muhafız</button><button id="retry"></button><button id="returnArena">Serbest arenaya geç</button></div></article></section>
-<section id="forge" hidden><div id="ledger"></div><button id="leaveForge">Arenaya dön　×</button><div id="legendary"></div></section><div id="error"></div>
+<section id="outcome" hidden><article><small>KNIGHTARENA　 /　 TUTULMA SEFERİ</small><h2 id="verdict"></h2><p id="duelStats"></p><p id="reward"></p><small id="writeState"></small><div><button id="returnArena">Şehre dön</button></div></article></section>
+<section id="forge" hidden><div id="ledger"></div><button id="leaveForge">Şehre dön　×</button><div id="legendary"></div></section><div id="error"></div>
 <script>window.onerror=(m,s,l)=>document.getElementById('error').textContent=m+' · '+l;</script>
 <script>/*GAME*/</script></html>

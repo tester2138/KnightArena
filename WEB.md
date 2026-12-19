@@ -5,7 +5,8 @@
 Tek Render süreci tüm savaş alanlarını yönetir. Hesap başına tek bağlantı kabul edilir. Üç seçenek aynı NP bakiyesini ve envanteri kullanır. Birden fazla süreç ayrı dünyalar oluşturur. İkinci sunucuya geçmeden önce oyuncuları ortak bir savaş sunucusuna yönlendirmek gerekir.
 
 - Şehri keşfet düğmesi oturum açmadan yerel bir önizleme başlatır. Bu önizlemede sohbet kapalıdır ve kapılar giriş ekranına yönlendirir.
-- V28 Gündoğumu, girişten sonraki ortak şehirdir. WASD veya dokunmatik çubuk ile yürü, boşluk tuşu veya ok ile zıpla. Q ve E veya sürükleme ile kamerayı çevir. Şehirde hasar, yetenek, hedefleme ve satın alma kapalıdır. Enter ile sohbete yaz, tekrar Enter ile gönder. Mesajlar yalnızca aynı anda şehirde bulunanlara gider. Baloncuklar 5,6 saniye görünür. Son 60 satır şehirden çıkınca silinir. Sunucu iki mesaj arasında en az 900 ms ister.
+- V29 Gündoğumu, kayıt ve girişten sonra herkesin doğduğu tek ortak şehirdir. Sunucu ilk bağlantıda savaş seçimini kabul etmez. Şehrin 130 × 105,5 metrelik surları içinde Gül Bahçesi, İpek Pazarı, Üç Köprü ve Yel Değirmenleri bulunur. Mini haritaya tıklayarak bir noktaya yürüyebilirsin. WASD veya dokunmatik çubuk ile yürü, boşluk tuşu veya ok ile zıpla. Q ve E veya sürükleme ile kamerayı çevir. Şehirde hasar, yetenek, hedefleme kapalıdır. Enter ile sohbete yaz, tekrar Enter ile gönder. Mesajlar yalnızca aynı anda şehirde bulunanlara gider. Baloncuklar 5,6 saniye görünür. Son 60 satır şehirden çıkınca silinir. Sunucu iki mesaj arasında en az 900 ms ister.
+- Arven meydanın doğusundaki tezgâhta durur. Yeşil tabelayı seçerek ona yürü. Yeni eşyalar için en fazla 2,65 metre uzakta olmalısın. Konuşmayı kapatırsan Arven’e tekrar tıkla veya yanında R tuşuna bas. Envanter düğmesi ya da I tuşuyla şehirde sana ait eşyaları kuşanabilirsin. Savaşta yalnızca Şehre dön, şehirde Hesaptan çık kullanılabilir. Kale sonucu kaydedilince şehre otomatik dönersin.
 - Batıda mavi düello, kuzeyde altın arena, doğuda kızıl kale kapısı bulunur. Tabelaya tıklarsan karakterin kapıya yürür. Yön tuşları veya dokunmatik çubuk yürüyüşü keser. Eşiğe yaklaş, seçim yap ve katıl. İptalden sonra yeniden açmak için eşikten geri çekil. Şehre dönüşte hesap, ekipman ve NP aynı bağlantıda korunur.
 - Şehrin 20 sakini sunucuda ortak hareket eder. Kalıcı isimler ve eşya dağılımı arena.js içinde citizens dizisindedir. Beş tam set ve 15 karışık takım toplam 36 parçayı kapsar. Bu karakterler sohbet yazmaz ve çevrimiçi hesap sayısına eklenmez.
 - 1v1 Arena ilk bekleyen rakiple eşleştirir. Beş muhafızdan biri de seçilebilir. Muhafız dövüşü sunucuda çalışır.
@@ -16,12 +17,12 @@ Tek Render süreci tüm savaş alanlarını yönetir. Hesap başına tek bağlan
 
 Node.js 24 ile npm install, npm test ve node web-build.js çalıştır. Vercel kök dizinindeki api/account.js ve api/progress.js işlevlerini, dist içindeki sayfayı ve varlıkları yayımla. Vercel'de özel Blob deposu, BLOB_READ_WRITE_TOKEN ve ARENA_SIGNING_KEY gerekir. Render GAME_ORIGIN değeri https://knightarena.vercel.app olmalı. Arena adresi değişirse web-build.js ve api/progress.js birlikte güncellenmeli. Giriş belgesi anahtarının herkese açık karşılığı tickets.js içindedir.
 
-Önce kayıt işlevini, sonra Render üzerinde world-server.js sürecini, ardından tarayıcı sürümünü yayımla. Sunucu adresinde progress alanının 1 olduğunu doğrula. Otomatik Render yayınına güvenme.
+Önce kayıt işlevini, sonra Render üzerinde world-server.js sürecini, ardından tarayıcı sürümünü yayımla. Sunucu adresinde progress alanının 1, version alanının 29 olduğunu doğrula. Otomatik Render yayınına güvenme.
 
 ## Kayıt ve doğrulama
 
 Bakiye, sahiplik ve takılı ekipman sunucudan imzalı olarak ayrı bir özel hesap kaydına gider. Sunucu anahtarı her başlangıçta yenilenir. Kayıt değişiklikleri sırayla yazılır. Normal çıkışta sunucu kaydı onaylayana kadar beklenir. Ani sunucu kaybında henüz yazılmamış değişiklikler kaybolabilir. Eski oturumların kayıtları yoktur.
 
-node world-test.js yerel testi çalıştırır. node live-world-test.cjs --live iki kalıcı test hesabı oluşturur ve gerçek arenada iki yönlü görünürlük, yetenek, NP kazanımı, alışveriş ve yeniden girişi sınar.
+node world-test.js yerel testi çalıştırır. node live-world-test.cjs --live iki kalıcı test hesabı oluşturur ve şehirde karşılıklı görünürlük, arenada yetenek ve NP kazanımı, Arven’in yanında alışveriş ve yeniden girişi sınar.
 
 Kale testleri için node siege-test.js ve node citadel-test.js çalıştır. node siege-live-test.cjs --live iki yeni test hesabı oluşturur, kale çıkışlarını, karşılıklı görünürlüğü, düelloyu, muhafızı, ortak arenayı ve geri dönüşte taraf değiştirmeyi kontrol eder. Canlıda kapıları yıkmaz.

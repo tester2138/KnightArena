@@ -14,12 +14,6 @@ function startWish(){
   if(Number.isInteger(value)&&catalog[value]&&!me.owned.includes(value))wish=value
  }catch{}
 }
-function trackWish(){
- if(me.owned.includes(wish))wish=nextWish();
- if(!wish)return '<div class="goal">◆ Beş ocak tamamlandı · 30/30</div>';
- let item=catalog[wish],left=max(0,item.price-me.np);
- return '<div class="goal" style="--goal:'+houses[item.tier][1]+'">◆ '+skinTitle(item)+'　'+(left?me.np+' / '+item.price+' NP':'B · Satın alabilirsin')+'<i style="width:'+min(100,me.np/item.price*100)+'%"></i></div>'
-}
 function saveCollection(){
  if(net)return;
  try{localStorage.setItem(profileKey(me.name),JSON.stringify({owned:me.owned,gear:me.gear,wish}));return true}
@@ -69,7 +63,7 @@ function forgePanel(){
    '<span>'+skinTitle(i)+'<small>'+houses[i.tier][0]+'</small></span><b>'+(active?'Kuşanıldı':got?'Sende':i.price+' NP')+'</b></button>'
  }).join('');
  $('ledger').innerHTML='<header><div><small>KÜL HİSARI　/　BEŞ OCAK</small><h2>'+ (bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>◆ '+me.np+' NP</strong></header>'+
- '<div class="switch"><button data-tab="shop" aria-pressed="'+(!bag)+'">Mağaza</button><button data-tab="bag" aria-pressed="'+bag+'">Envanter　'+count+'/30</button></div>'+
+ '<div class="account">'+(bag?'◆ '+count+'/30':'Arven　·　'+kaText('Mağaza'))+'</div>'+
  '<div class="categories">'+tabs+'</div><div class="shelf">'+list+'</div>'+
  '<div class="account">'+(bag&&items.length===1?'Henüz bu türde bir parça almadın. Mağazada dene.':'Rakip +3 NP　·　Ölüm −1 NP　·　Talim 0 NP')+'</div>'+
  '<button id="acquire" '+(on||waiting!==null||(!owned&&missing)?'disabled':'')+'>'+(waiting!==null?'Bekleniyor…':text)+'</button>';
@@ -90,17 +84,15 @@ function forgeAction(e){
  if(b.id==='leaveForge'){toggle(panel);return}
  if(b.id==='track'){
   wish=pick;if(!net)writeFailed=!saveCollection()
- }else if(a.tab){
-  panel=a.tab;whole=false;
-  pick=panel==='bag'?me.gear[section]:section+6
  }else if(a.slot!==undefined){
   section=+a.slot;pick=panel==='bag'?me.gear[section]:6*catalog[pick].tier+section;
   angle=section===3?Math.PI+.18:.23;whole=false
  }else if(a.id!==undefined){pick=+a.id;if(pick<6)whole=false}
  else if(a.all)whole=!whole;
  else if(b.id==='acquire'&&waiting===null){
+  if(!inTown()||(!me.owned.includes(pick)&&(panel!=='shop'||!townPlan.nearVendor(me))))return;
   whole=false;
-  if(net){pendingBuy=waiting=pick}
+  if(net){pendingBuy=waiting=pick;notifyInput?.()}
   else if(game.buy(me,pick)){
    if(wish===pick)wish=nextWish();writeFailed=!saveCollection();tone(410,.35,.07,'sine',820);
    if(section===2&&pick>=6)wingsVisible=true

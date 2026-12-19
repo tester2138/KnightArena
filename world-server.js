@@ -10,7 +10,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:1,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:1,version:29,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
@@ -39,8 +39,7 @@ function createWorld(origin,key,store=remoteStore()){
    };
    if(!valid(b)||w.war?.winner||(city?townPlan.gateAt(p,.55)?.mode!==destination:b.mode!=='city'))return decline('gate');
    loading=true;delete inputs[p.id];
-   // A city never changes the inventory. Returning from battle joins a synchronous
-   // peaceful room first. The same account writer then flushes the new snapshot.
+   // Keep one account writer and carry the authoritative loadout across every transfer.
    let next;
    try{next=await lobby.join(b.mode,profile,p,b.team,b.stage)}
    catch{return decline('world')}
@@ -82,7 +81,7 @@ function createWorld(origin,key,store=remoteStore()){
    if(!b)return socket.close(1007);
    if(standby&&!b.mode)return;
    if(!p){
-    const mode=b.mode??'arena';
+    const mode='city';
     if(!valid({...b,mode}))return socket.close(1008);
     if(!standby)profile=verify(b.ticket);
     standby=false;
@@ -95,7 +94,7 @@ function createWorld(origin,key,store=remoteStore()){
     catch{active.delete(account);return socket.close(4010,'Progress unavailable')}
     if(leaving||socket.readyState!==1){active.delete(account);return}
     let joined;
-    try{joined=await lobby.join(mode,profile,saved,b.team,b.stage)}
+    try{joined=await lobby.join(mode,profile,saved)}
     catch{active.delete(account);return socket.close(4010,'World unavailable')}
     if(!joined){active.delete(account);return socket.close(1013,'Dolu')}
     if(leaving||socket.readyState!==1){lobby.leave(joined.r,joined.p);active.delete(account);return}
@@ -106,20 +105,19 @@ function createWorld(origin,key,store=remoteStore()){
     save=writer(store,account,record,saved.revision);
     return
    }
-   if(b.leave===true)return leave();
+   if(b.leave===true)return w.mode==='city'?leave():travel({mode:'city',delta:b.delta});
    if(b.travel===true)return travel(b);
    if(b.chat!==undefined)return chat(b.chat);
-   if(r.test&&b.trial){
-    if(b.trial==='pause'||b.trial==='resume')r.paused=b.trial==='pause';
-    if(b.trial==='retry'&&r.test.result)lobby.guardian(r,p,r.test.index);
-    if(b.trial==='next'&&r.test.result==='won'&&r.test.index<4)lobby.guardian(r,p,r.test.index+1);
-    return
-   }
+   if(b.trial)return; // New encounters always start at a city gate.
    const a=b.input;
    if(!a||![a.x,a.z,a.yaw].every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return socket.close(1008);
    last=Date.now();
    inputs[p.id]={jump:a.jump===true||inputs[p.id]?.jump,dodge:a.dodge===true||inputs[p.id]?.dodge,x:a.x,z:a.z,yaw:a.yaw,k:Number.isInteger(a.k)?a.k:inputs[p.id]?.k,id:Number.isInteger(a.id)?a.id:0};
-   if(Number.isInteger(b.buy)&&b.buy>=0&&b.buy<36)game.buy(p,b.buy)
+   if(b.buy!=null){
+    const ok=w.mode==='city'&&Number.isInteger(b.buy)&&b.buy>=0&&b.buy<36&&game.buy(p,b.buy);
+    if(ok)save();
+    socket.send(JSON.stringify({trade:{ok,id:b.buy}}))
+   }
   });
   // Detach every participant before a new round can accept players.
   socket.finishWar=()=>{

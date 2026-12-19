@@ -3,7 +3,7 @@
 let drawValley,passShadow,shadingPass=false,standards=[],beacons=[];
 const inValley=()=>scouting||typeof w!=='undefined'&&!!w?.war&&!forgeOpen();
 function setValley(on){
- const city=inTown(),pass=city?'city':on;
+ const city=showTown(),pass=city?'city':on;
  if(shadingPass===pass)return;
  shadingPass=pass;
  gl.uniform1f(uniformFor(prog,'cityPass'),city?1:0);

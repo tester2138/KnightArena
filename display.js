@@ -94,7 +94,7 @@ function setupDisplay(){
   }catch{unavailable()}
  }
  function unavailable(){open();status.textContent=unsupported;status.hidden=false}
- for(const host of [$('tools'),$(phone?'hud':'nav')]){
+ for(const host of [$('tools')]){
   const pair=document.createElement('div');pair.className='displayTools';
   pair.innerHTML='<button type="button" class="wide gear">'+icon(icons.gear)+'</button><button type="button" class="wide expand"></button>';
   const [gear,wide]=pair.children;

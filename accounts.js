@@ -52,7 +52,7 @@ function accountMenu(){
    if(!r.ok){if(registering)mode(true);throw Error((data.error&&kaText(data.error))||'Yeniden dene.')}
    mode(false);chooseClass(data.c);nick.value=data.name;loadBook();
    const choice={mode:'city'};
-   $('mode').textContent='Arenaya bağlanılıyor… İlk bağlantı bir dakika sürebilir.';
+   $('mode').textContent=townCopy[8];
    await enterWorld(window.arenaSocket,data.ticket,choice);
    $('pass').value=$('repeatPass').value='';
   }finally{main.inert=false;busy=false}

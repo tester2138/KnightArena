@@ -9,9 +9,11 @@ async function connect(user,action='register',mode='siege',team=1,stage=0){
  const {ticket}=await r.json();
  const s=new WS(url,{origin}),client={s};
  s.on('error',e=>console.error(e.message));
- s.on('open',()=>s.send(JSON.stringify({ticket,mode,team,stage,delta:1})));
+ s.on('open',()=>s.send(JSON.stringify({ticket,mode:'city',delta:1})));
  s.on('message',raw=>{
   const msg=JSON.parse(raw);
+  if(msg.trade||msg.chat)return;
+  if(msg.declined)throw Error(msg.declined);
   if(msg.saved){client.ack=msg;return}
   if(msg.w){client.id=msg.id;client.w=msg.w;client.version=msg.progress}
   else {if(typeof msg[4]==='number')client.delta=true;client.w=require('./wire').applySiege(msg,client.w)}
@@ -21,10 +23,12 @@ async function connect(user,action='register',mode='siege',team=1,stage=0){
  client.send=(input={},extra={})=>s.send(JSON.stringify({input:{x:0,z:0,yaw:0,...input},...extra}));
  for(let i=0;i<250&&!client.w&&!client.closed;i++)await wait(100);
  if(!client.w)throw Error('Join failed '+client.closed);
- assert.equal(client.version,1);
- return client
+ assert.equal(client.version,1);assert.equal(client.w.mode,'city');
+ await travel(client,mode,{team,stage});return client
 }
+const {travel,walk}=require('./city-live-helpers.cjs');
 async function leave(c){
+ if(c.w.mode!=='city')await travel(c,'city');
  c.s.send(JSON.stringify({leave:true}));
  for(let i=0;i<300&&!c.closed&&!c.ack;i++)await wait(100);
  assert(c.ack?.saved,'No save acknowledgement');

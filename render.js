@@ -16,19 +16,19 @@ const mirrorCapable=!phone&&gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=10;
 let prog=gl.createProgram();
 for(let [type,src] of [[gl.VERTEX_SHADER,`
 attribute vec3 pos,norm,col;attribute float glow;
-uniform float valleyPass,castShadow;uniform vec3 eye,rt,fw,up;uniform vec2 focal;
+uniform float valleyPass,castShadow,cityPass;uniform vec3 eye,rt,fw,up;uniform vec2 focal;
 uniform float clock;uniform vec3 sunBox;
 varying vec3 surface,wp,N;varying float depth,mat;
 void main(){
  wp=pos;
- if(valleyPass>.5&&glow== -5.)wp+=eye;
+ if((valleyPass>.5||cityPass>.5)&&glow== -5.)wp+=eye;
  if(glow< -5.5 && glow> -7.5 && castShadow<.5)wp.x+=sin(clock*1.85+pos.x+pos.z*.4)*(glow< -6.5?.093:.064)*(1.-norm.y);
  if(castShadow>2.5){
  gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y-sunBox.xy)/sunBox.z*2.,.99-pos.y*.22,1.);
  N=norm;surface=col;depth=0.;mat=glow;return;
  }
  if(castShadow>1.5){
- gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y)/(valleyPass>.5?190.:72.),.99-pos.y/(valleyPass>.5?40.:21.),1.);
+ gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y)/(valleyPass>.5?190.:cityPass>.5?98.:72.),.99-pos.y/(valleyPass>.5?40.:21.),1.);
  N=norm;surface=col;depth=0.;mat=glow;return;
  }
  if(castShadow>.5){wp.xz+=vec2(.88,.64)*wp.y;wp.y=.006;}
@@ -85,7 +85,7 @@ vec3 tex(sampler2D m,vec2 p,vec2 offset){
  #endif
 }
 float cover(vec3 p){
- vec2 q=(p.xz+vec2(.88,.64)*p.y)/(valleyPass>.5?380.:144.)+.5;
+ vec2 q=(p.xz+vec2(.88,.64)*p.y)/(valleyPass>.5?380.:cityPass>.5?196.:144.)+.5;
  vec2 x=vec2(.00039,0.);
  vec4 heights=vec4(texture2D(shade,q+x).r,texture2D(shade,q-x).r,texture2D(shade,q+x.yx).r,texture2D(shade,q-x.yx).r);
  vec4 s=step(vec4((p.y+.24)/40.),heights);
@@ -272,6 +272,10 @@ void main(){
   float street=min(abs(p.x),abs(abs(p.x)-18.));
   street=min(street,abs(abs(p.x)-max(0.,(13.-p.y)*.49)));
   street=min(street,abs(p.y-8.));
+  street=min(street,min(abs(abs(p.x)-26.),abs(abs(p.x)-36.)));
+  street=min(street,min(abs(p.y-33.),abs(p.y-62.)));
+  if(p.x>32.)street=min(street,abs(p.x-45.));
+  if(p.y>40.)street=min(street,abs(abs(p.x)-37.));
   plaza=max(plaza,1.-smoothstep(2.7,3.2,street));
  }
  vec2 a=p*.231,b=p*.139+land*.018,d=p*.202;

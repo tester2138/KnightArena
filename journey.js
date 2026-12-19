@@ -28,11 +28,8 @@ function bindJourney(){
  $('spirit').onclick=chooseBird;
  $('launch').onclick=()=>{$('start').click()};
  $('mapList').onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled)return;chapter=+b.dataset.stage;renderMap()};
- $('retry').onclick=()=>beginFight(duel.index);
- $('nextGate').onclick=()=>trialCommand('next');
  $('returnArena').onclick=()=>exitWorld();
  $('evade').onpointerdown=()=>queuedDodge=true;
- $('retreat').onclick=()=>{if(!summary&&!panel)showReport(true)}
 }
 function closeMap(){
  poses.delete(0);mapOpen=false;$('map').hidden=true;$('menu').classList.remove('chart');$('heroLabel').hidden=false
@@ -65,36 +62,15 @@ function clearFight(){
  $('outcome').hidden=true;$('notice').textContent='';updateText($('death'),'');$('hurt').style.opacity=0;
  $('hud').hidden=false;lastHud=-1
 }
-function beginFight(i){
- clearFight();closeMap();chapter=i;
- duel=trial(game,me,i);follow(duel.g.id);yaw=Math.PI;pitch=.34;zoom=7.58;
- $('hud').classList.add('duelling');$('duelUI').hidden=false;
- $('duelUI').style.setProperty('--fire',houses[i+1][1]);
- $('gateName').textContent=(i+1)+' / 5　·　'+houses[i+1][0];
- message(phone?kaText('Kaçış')+' · '+classes[me.c][5][5]:'W ile yaklaş　·　Shift ile kaç　·　6 ile korun',2.65);
- tone(128,.87,.12,'triangle',52)
-}
-function returnArena(){
- clearFight();duel=null;
- const keep={np:me.np,score:me.score,kills:me.kills,deaths:me.deaths,streak:me.streak};
- game=world();w=game.w;lastEvent=0;me=game.add(me.name,selected,0,me);uid=me.id;
- Object.assign(me,keep);game.spawn(me,true);yaw=Math.PI;pitch=.208;zoom=6.78;
- $('hud').classList.remove('duelling');$('duelUI').hidden=true;message('Serbest arena　·　'+me.np+' NP　·　B Mağaza',3)
-}
-function showReport(retreat=false){
+function showReport(){
  const t=duel,win=t.result==='won',i=t.index;
- if(t.result&&retreat)return;
- if(retreat)trialCommand('pause');
  summary=true;keys={};queue=[];drag=false;
  if(phone)releasePad();$('outcome').hidden=false;$('hud').hidden=true;
  $('outcome').style.setProperty('--fire',houses[i+1][1]);
- $('verdict').textContent=retreat?'Sefer duraklatıldı':win?(i===4?'Tutulma sona erdi':'Mühür kırıldı'):'Muhafız galip geldi';
- $('reward').textContent=retreat?'Düelloya dönebilir veya serbest arenaya geçebilirsin.':win?houses[i+1][0]+' Ankası sana eşlik ediyor. Menüde Anka düğmesiyle değiştir.':guardians[t.lastType??i][3]+(phone?'':' Sarı işarette Shift kullan.');
+ $('verdict').textContent=win?(i===4?'Tutulma sona erdi':'Mühür kırıldı'):'Muhafız galip geldi';
  $('duelStats').textContent=(t.elapsed.toFixed(1))+' sn　·　'+t.perfect+' kusursuz kaçış　·　'+(win?'+3 NP　·　':'')+me.np+' NP bakiye';
- if(net)$('reward').textContent=retreat?words[4]:win?'+3 NP':guardians[t.lastType??i][3];
+ $('reward').textContent=win?'+3 NP':guardians[t.lastType??i][3];
  $('writeState').textContent=saveWarning?'Tarayıcı kaydedemedi. Bu ilerleme oturumla sınırlı.':'';
- $('nextGate').hidden=!win||i===4;$('retry').textContent=retreat?'Düelloya dön':'Tekrar savaş';
- $('retry').onclick=()=>{if(retreat){trialCommand('resume');summary=false;$('outcome').hidden=true;$('hud').hidden=false}else trialCommand('retry')}
 }
 function duelStep(dt){
  const t=duel;

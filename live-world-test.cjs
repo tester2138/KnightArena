@@ -12,6 +12,8 @@ async function connect(user,action='register'){
  s.on('open',()=>s.send(JSON.stringify({ticket})));
  s.on('message',raw=>{
   const msg=JSON.parse(raw);
+  if(msg.trade||msg.chat)return;
+  if(msg.declined)throw Error(msg.declined);
   if(msg.saved){client.ack=msg;return}
   if(msg.w){client.id=msg.id;client.w=msg.w;client.version=msg.progress}
   else client.w=require('./wire').unpack(msg)
@@ -21,10 +23,12 @@ async function connect(user,action='register'){
  client.send=(input={},extra={})=>s.send(JSON.stringify({input:{x:0,z:0,yaw:0,...input},...extra}));
  for(let i=0;i<250&&!client.w&&!client.closed;i++)await wait(100);
  if(!client.w)throw Error('Join failed '+client.closed);
- assert.equal(client.version,1);
+ assert.equal(client.version,1);assert.equal(client.w.mode,'city');
  return client
 }
+const {travel,walk}=require('./city-live-helpers.cjs');
 async function leave(c){
+ if(c.w.mode!=='city')await travel(c,'city');
  c.s.send(JSON.stringify({leave:true}));
  for(let i=0;i<300&&!c.closed&&!c.ack;i++)await wait(100);
  assert(c.ack?.saved,'No save acknowledgement');
@@ -37,8 +41,9 @@ async function run(){
  assert.notEqual(a.id,b.id);
  const seen=(c,d)=>c.w.players.find(p=>p.id===d.id&&p.name===d.self().name);
  await wait(400);assert(seen(a,b)&&seen(b,a));
- assert.equal(a.w.players.filter(p=>p.kind===1).length,12);
- console.log('Mutual visibility, 12 bots',a.id,b.id);
+ assert.equal(a.w.players.filter(p=>p.kind===1).length,20);
+ await Promise.all([a,b].map(c=>travel(c,'arena')));await wait(400);assert(seen(a,b)&&seen(b,a));
+ console.log('Mutual visibility, 12 residents',a.id,b.id);
  const timer=setInterval(()=>{if(!b.closed)b.send()},150);
  a.send({k:5});await wait(450);assert(seen(b,a).shield>0);
  b.send({k:5});await wait(450);assert(seen(a,b).shield>0);
@@ -54,6 +59,8 @@ async function run(){
  }
  assert(a.self().np>=3);
  console.log('Earned NP',a.self().np);
+ clearInterval(timer);await Promise.all([a,b].map(c=>travel(c,'city')));
+ await walk(a,require('./town').townPlan.vendor);
  a.send({},{buy:6});
  for(let i=0;i<25&&!a.self().owned.includes(6);i++)await wait(100);
  assert(a.self().owned.includes(6));
@@ -67,6 +74,6 @@ async function run(){
  const d=await connect(user,'login');
  assert.equal(d.self().np,balance);assert.equal(d.self().gear[0],6);
  assert(seen(d,b));console.log('Abrupt disconnect and second login OK');
- clearInterval(timer);await leave(d);await leave(b)
+ await leave(d);await leave(b)
 }
 run().then(()=>process.exit(0)).catch(e=>{console.error(e.stack);process.exit(1)})

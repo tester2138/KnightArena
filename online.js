@@ -79,6 +79,7 @@ function enterWorld(url,ticket,choice){
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,delta:1}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
+  if(packet.trade){if(!packet.trade.ok&&waiting===packet.trade.id)waiting=null;return}
   if(packet.chat){if(inTown())townMessage(packet.chat);return}
   if(packet.slowChat){message(townCopy[9]);return}
   if(packet.declined){
@@ -120,7 +121,6 @@ function enterWorld(url,ticket,choice){
     socket.send(JSON.stringify({...next,travel:true,delta:1}))
    };
    sendTown=text=>{if(!destination&&socket.readyState===1)socket.send(JSON.stringify({chat:text}))};
-   trialCommand=trial=>socket.send(JSON.stringify({trial}));
    if(w.trial)syncTrial(true);
    if(w.war)$('hud').classList.add('warring');
    stop=inputSender(socket);
@@ -149,11 +149,11 @@ function enterWorld(url,ticket,choice){
    ribbons.delete(p.id*2);ribbons.delete(p.id*2+1)
   }
   if(waiting!=null&&pendingBuy==null){
-   if(me.owned.includes(waiting)){
+   if(me.gear[catalog[waiting].slot]===waiting){
     if(me.owned.includes(wish))wish=nextWish();
     if(catalog[waiting].slot===2)wingsVisible=true;
     waiting=null
-   }else if(me.np<catalog[waiting].price)waiting=null
+   }
   }
   events()
  };

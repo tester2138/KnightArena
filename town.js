@@ -5,14 +5,21 @@ const townPlan=(()=>{
   {mode:'arena',x:0,z:-27,color:'#ffcc66',cloth:'#9e421c'},
   {mode:'siege',x:18,z:-24,color:'#ff7773',cloth:'#942340'}
  ];
+ const bounds={x:65,north:-30.5,south:75};
+ const vendor={mode:'merchant',name:'Arven',x:9,z:4,color:'#8effcb'};
+ const nearVendor=(p,extra=0)=>Math.hypot(p.x-vendor.x,p.z-vendor.z)<=2.65+extra;
  const houses=[],markets=[],trees=[],lamps=[],walls=[];
  const add=(x,z,a,b)=>walls.push([x,z,a,b]);
+ const mills=[],pools=[],gazebos=[];
+ // The old plaza opens onto a western garden, an eastern bazaar and a canal district.
+ markets.push([vendor.x,1.5]);add(vendor.x,1.5,2.53,1.36);
+ add(vendor.x,vendor.z,.28,.28);
  for(const g of gates){
   add(g.x,g.z-3,3.1,3);
   for(const s of [-1,1])add(g.x+4.35*s,g.z-2,1.75,3.4)
  }
  for(const s of [-1,1]){
-  for(const [x,z,h] of [[31,-16,8],[31,-7,6],[31,3,9],[31,12,7],[31,21,8],[21,28,6],[11,28,8],[4,28,7],[9,-27,7]]){
+  for(const [x,z,h] of [[31,-16,8],[31,-7,6],[31,3,9],[31,12,7],[31,21,8],[21,28,6],[11,28,8],[9,-27,7]]){
    houses.push([s*x,z,h]);add(s*x,z,3.25,3.55)
   }
   for(const [x,z] of [[22,2],[22,12],[12,19]]){
@@ -25,21 +32,53 @@ const townPlan=(()=>{
    lamps.push([s*x,z]);add(s*x,z,.29,.29)
   }
  }
+ for(const s of [-1,1]){
+  for(const [x,z,h] of [[34,-26,7],[46,-26,9],[60,-24,7],[60,-10,8],[61,4,6],[60,17,9],[60,31,8],[61,50,7],[60,63,8],[50,70,6],[39,70,7],[15,70,9],[6,70,6],[34,37,7],[43,37,6],[27,58,8]]){
+   houses.push([s*x,z,h]);add(s*x,z,3.25,3.55)
+  }
+  for(const [x,z] of [[39,-15],[52,-15],[54,22],[36,29],[53,34],[54,54],[19,52],[8,58],[43,61],[18,36],[8,35]]){
+   trees.push([s*x,z]);add(s*x,z,1.25,1.25)
+  }
+  for(const [x,z] of [[26,32],[40,25],[53,-5],[35,-4],[49,40],[13,41],[13,49],[33,51],[5,26],[5,61]]){
+   lamps.push([s*x,z]);add(s*x,z,.29,.29)
+  }
+  mills.push([s*43,54]);add(s*43,54,3.28,3.28);
+  gazebos.push([s*45,-8]);
+  for(const u of [-1,1])for(const v of [-1,1])add(s*45+u*3,-8+v*3,.32,.32);
+ }
+ for(const x of [40,50])for(const z of [3,13,21]){
+  markets.push([x,z]);add(x,z,2.53,1.36)
+ }
+ for(const x of [-53,-37])for(const z of [4,15]){
+  trees.push([x,z]);add(x,z,1.25,1.25)
+ }
+ for(const [x,z,a,b] of [[-45,10,4.9,5.7],[-53,45,12,2.7],[-23,45,18,2.7],[23,45,18,2.7],[53,45,12,2.7]]){
+  pools.push([x,z,a,b]);add(x,z,a,b)
+ }
  add(-7,3,2.23,2.23);
+ // Depth buckets keep collision queries local as the district grows.
+ const rows=new Map();
+ for(const rect of walls){
+  const [,z,,d]=rect;
+  for(let i=Math.floor((z-d-2)/6);i<=Math.floor((z+d+2)/6);i++){
+   if(!rows.has(i))rows.set(i,[]);
+   rows.get(i).push(rect)
+  }
+ }
  function blocked(x,z,r=.35){
-  if(Math.abs(x)>33.6-r||z< -30.5+r||z>31-r)return true;
-  for(const b of walls)if(Math.abs(x-b[0])<b[2]+r&&Math.abs(z-b[1])<b[3]+r)return true;
+  if(Math.abs(x)>bounds.x-r||z<bounds.north+r||z>bounds.south-r)return true;
+  for(const b of rows.get(Math.floor(z/6))||[])if(Math.abs(x-b[0])<b[2]+r&&Math.abs(z-b[1])<b[3]+r)return true;
   return false
  }
  function gateAt(p,margin=0){
   return gates.find(g=>Math.abs(p.x-g.x)<2.58+margin&&p.z>=g.z&&p.z<g.z+1.38+margin)
  }
- return {gates,houses,markets,trees,lamps,walls,blocked,gateAt}
+ return {bounds,vendor,nearVendor,gates,houses,markets,trees,lamps,walls,blocked,gateAt,mills,pools,gazebos}
 })();
-function townLife(w,add,roster){
+function townLife(w,add,roster,wear){
  const walks=new Map();
  const homes=[[-3,9],[5,6],[-10,8],[10,9],[-2,-4],[4,-7],[-14,-8],[17,-6],[-19,6],[20,9],
- [-4,16],[8,15],[-12,14],[15,15],[-17,-16],[20,-15],[-5,-11],[3,-15],[-9,-3],[8,1]];
+ [-42,21],[45,8],[-6,38],[5,53],[-17,-16],[20,-15],[-5,-11],[3,-15],[-9,-3],[12,1]];
  for(const [i,{name,c,gear}] of roster.entries()){
   const p=add(name,c,1,{owned:gear,gear}),[x,z]=homes[i];
   Object.assign(p,{x,z,yaw:Math.atan2(-x,3-z),peace:0});
@@ -89,7 +128,11 @@ function townLife(w,add,roster){
    p.run=ox!==p.x||oz!==p.z
   }
  }
+ function buy(p,id){
+  if(p.kind||(!p.owned.includes(id)&&!townPlan.nearVendor(p)))return false;
+  return wear(p,id)
+ }
  const disabled=()=>false;
- return {w,add,spawn,tick,cast:disabled,buy:disabled,hit:disabled}
+ return {w,add,spawn,tick,cast:disabled,buy,hit:disabled}
 }
 if(typeof module!=='undefined')module.exports={townPlan,townLife};

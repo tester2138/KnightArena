@@ -1,6 +1,7 @@
 // Gündoğumu district. The buildings and their sun map are uploaded once.
 let drawTown,townShadow;
 const inTown=()=>typeof w!=='undefined'&&w?.mode==='city';
+const showTown=()=>inTown()&&!forgeOpen();
 function prepareTown(){
  if(drawTown)return;
  const buffer=gl.createBuffer(),lime='#d0bfa1',rock='#87858a',base='#4c5161',oak='#593527',brass='#d6a051',slate='#284362',glass='#ffc476';
@@ -143,25 +144,69 @@ function prepareTown(){
  }
  idx=0;
  for(let i=0;i<4;i++){
-  const P=(k,y)=>[110*sin(k*Math.PI/2+.785),y,110*cos(k*Math.PI/2+.785)];
+  const P=(k,y)=>[160*sin(k*Math.PI/2+.785),y,160*cos(k*Math.PI/2+.785)];
   quad(P(i,-50),P(i+1,-50),P(i+1,90),P(i,90),dark,-5);
   triangle(P(i,90),P(i+1,90),[0,90,0],dark,-5)
  }
- for(let x=-40;x<40;x+=8)for(let z=-40;z<40;z+=8)quad([x,0,z],[x+8,0,z],[x+8,0,z+8],[x,0,z+8],dark,-1);
+ for(let x=-72;x<72;x+=8)for(let z=-40;z<80;z+=8)quad([x,0,z],[x+8,0,z],[x+8,0,z+8],[x,0,z+8],dark,-1);
  const first=idx/10;
  for(const s of [-1,1]){
   for(const y of [0,7.5,8.4]){
    const a=y?1.46:1,h=y?.41:8.45;
-   block(35*s,y,0,a,h,33,y?lime:rock);block(0,y,32*s,36,h,a,y?lime:rock)
+   block(66.5*s,y,22,a,h,55,y?lime:rock);block(0,y,22+54*s,67,h,a,y?lime:rock)
   }
-  for(let j=-17;j<=17;j++){
-   block(35*s,8.75,j*1.89,.98,1.1,.58,lime);block(j*2,8.75,s*32,.61,1.1,1,lime)
+  for(let j=-33;j<=33;j++){
+   if(Math.abs(j)<=27)block(66.5*s,8.75,22+j*2,.98,1.1,.58,lime);
+   block(j*2,8.75,22+s*54,.61,1.1,1,lime)
   }
-  for(let j=-2;j<=2;j++){
-   tower(37*s,j*16,13+2*(j%2),3.4);
-   tower(j*15,s*35,14+2*(j%2),3.3,j?slate:null)
+  for(let j=-3;j<=3;j++){
+   tower(69*s,22+j*17,13+2*(j%2),3.4);
+   tower(j*20,22+s*57,14+2*(j%2),3.3,j?slate:null)
   }
   tower(7*s,-42,20,3.72)
+ }
+ // Lantern walks, a lotus pond, canals and three level stone crossings.
+ for(const [x,z,a,b] of townPlan.pools){
+  block(x,.012,z,a,.036,b,'#287e95',.94);
+  for(const side of [-1,1]){
+   block(x,.02,z+side*b,a,.46,.15,rock);
+   block(x,.46,z+side*b,a,.13,.19,lime);
+   block(x+side*a,.02,z,.16,.57,b,lime);
+   for(let u=-a;u<=a;u+=4){
+    post(x+u,z+side*b,.54,.24,.18,.16,brass,0,6);
+    post(x+u,z+side*b,.78,.24,.12,.08,glass,1.52,6)
+   }
+  }
+  for(let j=0;j<Math.floor(a*3);j++){
+   const u=x+sin(j*7.56)*(a-.8),v=z+cos(j*3.27)*(b-.6);
+   post(u,v,.053,.012,.37,.36,'#539365',-.21,9);
+   if(j%3===0)post(u,v,.067,.17,.057,.16,'#ffabb9',1.1,7)
+  }
+ }
+ for(const x of [-37,0,37])for(const side of [-1,1]){
+  const u=x+side*(x?3.87:4.87);
+  block(u,0,45,.14,1,3.1,rock);block(u,1,45,.19,.16,3.14,lime);
+  for(const z of [42,45,48])post(u,z,1.14,.35,.21,.04,brass,0,7)
+ }
+ for(const [x,z] of townPlan.gazebos){
+  for(const u of [-3,3])for(const v of [-3,3]){
+   post(x+u,z+v,0,4.35,.33,.19,lime);post(x+u,z+v,3.8,.45,.26,.43,brass,0);
+   post(x+u,z+v,0,.47,.46,.45,rock)
+  }
+  block(x,4.25,z,3.86,.32,3.86,oak,-3);
+  post(x,z,4.53,3.28,5.64,0,x>0?'#ae5637':'#137067',-3,4);
+  post(x,z,7.62,1.14,.18,0,brass,1,7);
+  for(const side of [-1,1])for(let j=-2;j<=2;j++){
+   const u=x+j*1.23,v=z+side*3.09;
+   bar([u,4.3,v],[u,3.81,v],.032);
+   post(u,v,3.35,.48,.19,.19,glass,1.42,7)
+  }
+ }
+ for(const [x,z] of townPlan.mills){
+  post(x,z,0,10,3.31,2.04,lime);post(x,z,9.72,.43,2.55,2.5,oak,-3);
+  post(x,z,10.15,3.8,2.62,0,'#964332',-3);
+  for(let j=1;j<5;j++)post(x,z,j*1.9,.14,3.44-j*.25,3.44-j*.25,oak,-3);
+  bar([x,7.6,z],[x,7.6,z-3.51],.26)
  }
  tower(0,-46,25,5.2,'#226077');
  townPlan.houses.forEach((v,i)=>house(...v,i));
@@ -178,10 +223,25 @@ function prepareTown(){
  if(idx>geometry.length)throw Error('City geometry overflow');
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
  drawTown=staticRanges(buffer,idx/10,idx/10,64);
+ gl.uniform1f(uniformFor(prog,'cityPass'),1);
  townShadow=bakeShadows(buffer,first,idx/10);
+ gl.uniform1f(uniformFor(prog,'cityPass'),0);
  idx=0
 }
 function townMotion(){
+ for(const [x,z] of townPlan.mills)for(let i=0;i<4;i++){
+  const a=i*TAU/4+time*.52,blade=(r,u)=>[x+r*cos(a)+u*sin(a),7.6+r*sin(a)-u*cos(a),z-3.46];
+  rod(blade(0,0),blade(5.91,0),.131,.065,'#553724',-3,6);
+  quad(blade(1.3,0),blade(5.84,0),blade(5.84,1.08),blade(1.3,.37),'#f6dfac',-.21);
+  quad(blade(5.1,0),blade(5.52,0),blade(5.52,1),blade(5.1,.95),'#b23726',-.2)
+ }
+ for(const [x,z,a,b] of townPlan.pools){
+  if(typeof me!=='undefined'&&me&&hypot(me.x-x,me.z-z)>a+34)continue;
+  for(let i=0;i<46;i++){
+   const u=x+(a-1)*sin(i*7.348),v=z+(b-.36)*cos(i*1.62+time*.28),d=.25+.22*sin(time*1.83+i);
+   triangle([u-d,.05,v],[u+d,.05,v],[u,.05,v+.069],'#99eeff',1.15)
+  }
+ }
  for(const [x,z] of townPlan.lamps)halo([x,3.4,z],1.24,'#ffb345',.65);
  for(const {x,z,color} of townPlan.gates){
   for(const s of [-1,1])halo([x+4.35*s,2.34,z+1.82],1.68,color,.56);

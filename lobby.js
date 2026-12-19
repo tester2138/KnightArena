@@ -13,7 +13,7 @@ const battleWords={
  id:'Pilih medan perang|Arena 1v1|Arena|Perang Benteng|Duel|Semua melawan semua|Biru|Merah|Pilih tim|Hancurkan gerbang lawan|Hadiah tim|Bertempur|Menunggu lawan|Gerbang biru|Gerbang merah|Pertempuran baru|Pemenang|Pemain|Penjaga|Keluar|Laga|Bentengmu'
 };
 const words=(battleWords[kaLocale]||battleWords.en).split('|');
-let battlefield='arena',allegiance=0,scouting=false,trialCommand;
+let battlefield='arena',allegiance=0,scouting=false;
 const teamInk=t=>t===1?'#73ccff':'#ff8276';
 const fighterName=q=>q.kind===3?words[q.team===1?13:14]:q.kind===2?kaText(q.name):q.name;
 function syncTrial(first=false){
@@ -128,7 +128,7 @@ function showSiegeResult(r){
      const left=Math.ceil((end-Date.now())/1000);
      if(!pane.isConnected)return;
      if(left<=0){pane.remove();resolve();return}
-     pane.querySelector('footer').textContent=copy[4]+'　·　'+left;
+     pane.querySelector('footer').textContent=townCopy[3]+'　·　'+left;
      setTimeout(tick,250)
     };tick()
    })

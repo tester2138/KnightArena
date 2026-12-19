@@ -50,11 +50,11 @@ async function test(){
   hub.clients.add(s);hub.emit('connection',s);
   const d=Buffer.from(JSON.stringify({name,id:name,c:1,nonce:crypto.randomUUID(),exp:Date.now()+60000})).toString('base64url');
   s.post({mode,delta:1,ticket:d+'.'+crypto.sign(null,Buffer.from(d),pair.privateKey).toString('base64url')});
-  await flush();assert.equal(s.w.mode,mode);return s
+  await flush();assert.equal(s.w.mode,'city');return s
  }
  const a=await join('Ada'),b=await join('Efe'),c=await join('Tuna','arena');
  const step=n=>{for(let i=0;i<n;i++)tick()};
- step(6);assert.equal(a.w.players.length,22);
+ c.close();step(6);assert.equal(a.w.players.length,22);
  a.post({chat:'  Selam\nşehir!  ',name:'Efe'});a.post({chat:'flood'});
  assert.deepEqual(b.log,[{chat:{id:a.id,name:'Ada',text:'Selam şehir!'}}]);assert(!c.log.length);
  assert(a.log.at(-1).slowChat);
@@ -63,7 +63,18 @@ async function test(){
  assert.equal(b.me().hp,classes[1][2]);
  a.post({travel:true,mode:'arena'});assert.equal(a.log.at(-1).declined,'gate');
  const go=async(mode,extra={})=>{a.post({travel:true,mode,delta:1,...extra});await flush();assert.equal(a.w.mode,mode)};
- b.close();c.close();
+ b.close();
+ a.input(1,0);step(72);a.input(0,-1);step(57);a.input();step(6);
+ assert(townPlan.nearVendor(a.me()),JSON.stringify([a.me().x,a.me().z]));
+ const trade=(id,ok)=>{
+  a.post({buy:id,input:{x:0,z:0,yaw:0}});step(6);
+  assert.deepEqual(a.log.at(-1).trade,{id,ok})
+ };
+ trade(6,true);assert.equal(a.me().np,62);
+ a.input(0,1);step(57);a.input(-1,0);step(72);a.input();step(6);
+ assert(!townPlan.nearVendor(a.me()));trade(7,false);
+ trade(0,true);assert.equal(a.me().gear[0],0);trade(6,true);
+
  for(const [mode,i] of [['arena',1],['duel',0],['trial',0],['siege',2]]){
   const g=townPlan.gates[i];
   a.input(0,-1);step(Math.round((a.me().z-10)/.3825)*3);
@@ -72,10 +83,11 @@ async function test(){
   a.input(0,-1);step(420);a.input();step(6);
   assert.equal(townPlan.gateAt(a.me())?.mode,g.mode,JSON.stringify([a.me().x,a.me().z]));
   await go(mode,{team:1,stage:2});step(6);
-  if(mode==='arena'){a.post({buy:6,input:{x:0,z:0,yaw:0}});step(3)}
+  trade(7,false);trade(0,false);assert.equal(a.me().gear[0],6);
   if(mode==='trial')assert.equal(a.w.trial.index,2);
   if(mode==='siege')assert.equal(a.me().team,1);
-  await go('city');step(6);assert.equal(a.me().gear[0],6);assert.equal(a.me().np,62)
+  if(mode==='arena'){a.post({leave:true});await flush();assert.equal(a.w.mode,'city')}
+  else await go('city');step(6);assert.equal(a.me().gear[0],6);assert.equal(a.me().np,62)
  }
  a.close();await flush();assert.equal(db.get('Ada').np,62);
  server.emit('close');

@@ -57,7 +57,7 @@ function setupPhone(){
  const rotate={tr:'Telefonunu yatay çevir',en:'Rotate your phone to landscape',ar:'أدِر هاتفك أفقيًا',zh:'请横屏游玩',hi:'फ़ोन को क्षैतिज घुमाएँ',es:'Gira tu teléfono en horizontal',fr:'Tournez le téléphone à l’horizontale',bn:'ফোনটি আড়াআড়ি করুন',pt:'Gire o celular na horizontal',ru:'Поверните телефон горизонтально',ur:'فون کو افقی کریں',id:'Putar ponsel ke posisi mendatar'};
  document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>KnightArena<small>'+rotate[kaLocale]+'</small></button>');
  $('portrait').onclick=()=>enterWideScreen().catch(()=>{});
- $('hud').insertAdjacentHTML('beforeend','<div id="radarSpot"></div><button id="leap" aria-label="Jump"><svg viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2.4"><path d="M7 17 18 6l11 11M18 7v18M8 29h20"/></svg></button><div id="stick"><i></i></div><button id="swapTarget" aria-label="Target"><svg viewBox="0 0 40 40" stroke="currentColor" fill="none" stroke-width="2"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 1v11m0 16v11M1 20h11m16 0h11"/></svg></button><button id="quickMenu" aria-label="Menu">☰</button>');
+ $('hud').insertAdjacentHTML('beforeend','<div id="radarSpot"></div><button id="leap" aria-label="Jump"><svg viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2.4"><path d="M7 17 18 6l11 11M18 7v18M8 29h20"/></svg></button><div id="stick"><i></i></div><button id="swapTarget" aria-label="Target"><svg viewBox="0 0 40 40" stroke="currentColor" fill="none" stroke-width="2"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 1v11m0 16v11M1 20h11m16 0h11"/></svg></button>');
  const more=document.createElement('button');
  more.textContent='•••';more.className='moreTools';more.ariaLabel='Menu';
  $('tools').append(more);
@@ -65,12 +65,7 @@ function setupPhone(){
   if(e.target===more)$('tools').classList.toggle('expanded');
   else if(e.target.closest('button'))$('tools').classList.remove('expanded')
  });
- $('retreat').textContent=$('retreat').textContent.split('·')[0].trim();
  for(const button of $('nav').children)button.textContent=button.textContent.replace(/^[LBIM] · /,'');
- $('quickMenu').onclick=()=>{
-  const open=!$('hud').classList.contains('open');releasePad();$('hud').classList.toggle('open',open)
- };
- $('nav').addEventListener('click',()=>$('hud').classList.remove('open'));
  $('swapTarget').onpointerdown=()=>{if(!panel&&!me.dead&&!duel){choose(true);follow(target)}};
  $('victim').onpointerdown=()=>{if(!panel&&!me.dead)follow(pursuit.id?0:target)};
  $('hunt').onpointerdown=focusHunt;

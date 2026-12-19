@@ -173,7 +173,7 @@ function world(mode='arena',restore){
  }
  event({...e,hits})
  }
- if(mode==='city')return (typeof module!=='undefined'?require('./town').townLife:townLife)(w,add,citizens);
+ if(mode==='city')return (typeof module!=='undefined'?require('./town').townLife:townLife)(w,add,citizens,wear);
  if(siege)front=rules.siegeWorld(w,add,spawn,cast,restore,citizens);
  else if(mode==='arena'){
  citizens.slice(0,12).forEach(({name,c,gear},i)=>{

@@ -1,4 +1,4 @@
-#hud.peace :is(#stats,#conditions,#victim,#chain,#dock,#hunt,#swapTarget,#shop,#ranking,#bag,#feed,#front),#hud:not(.peace) #town{display:none!important}
+#hud.peace :is(#stats,#conditions,#victim,#chain,#dock,#hunt,#swapTarget,#feed,#front),#hud:not(.peace) #town{display:none!important}
 #town{pointer-events:none;position:absolute;inset:0;--trim:#ebc580;--pane:#07131dea}
 #district{position:absolute;top:3.4%;left:2.4%;display:flex;align-items:center;gap:13px;padding:8px 40px 8px 14px;background:linear-gradient(90deg,#07121ee8,#0b1720b8,transparent);border-inline-start:2px solid var(--trim);text-shadow:0 2px 5px #000}
 #district svg{color:var(--trim);width:30px;height:30px}
@@ -49,3 +49,10 @@
 .touring #talk,.touring #townKeys span{display:none}
 #town .waymark{pointer-events:auto;transition:filter .15s}
 #town .waymark:hover,#town .waymark.walking{box-shadow:0 0 16px color-mix(in srgb,var(--ink) 45%,transparent);filter:brightness(1.3)}
+#hud:not(.peace) #bag,#hud.touring #bag{display:none!important}
+#hud #nav{z-index:4}
+#hud.duelling #nav{top:3.5%;bottom:auto;right:3%;left:auto}
+#townMap{position:absolute;border-radius:50%;pointer-events:auto;background:transparent;cursor:crosshair;touch-action:none}
+#townMap:hover,#townMap:focus-visible{box-shadow:0 0 12px #ecc88688}
+.phone #hud #nav{display:flex;top:var(--t);bottom:auto;left:auto;right:calc(var(--r) + min(22dvh,92px) + 8px);gap:3px;max-width:37vw}
+.phone #hud #nav button{font-size:11px;padding:5px 8px;min-height:32px}
