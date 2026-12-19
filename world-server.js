@@ -14,7 +14,7 @@ function createWorld(origin,key,store=remoteStore()){
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
  hub.on('connection',socket=>{
-  let r,w,game,inputs,frameCache;
+  let r,w,game,inputs,frameCache,stream,version;
   let p,profile,standby=false,account,seq=0,last=Date.now(),budget=60,until=last+1000;
   socket.on('error',()=>socket.terminate());
   let loading=false,leaving=false,save;
@@ -59,7 +59,8 @@ function createWorld(origin,key,store=remoteStore()){
     if(!joined){active.delete(account);return socket.close(1013,'Dolu')}
     ({r,p}=joined);({game,w,inputs,cache:frameCache}=r);
     if(leaving||socket.readyState!==1){lobby.leave(r,p);active.delete(account);return}
-    loading=false;last=Date.now();
+    stream=mode==='siege'&&b.delta===1?(r.stream??=stateFrame.siegeStream()):null;
+    version=-1;loading=false;last=Date.now();
     save=writer(store,account,p,saved.revision);
     seq=w.seq;
     socket.send(JSON.stringify({progress:1,id:p.id,w:{...w,events:[]}}));sessions.set(socket,p);return
@@ -102,6 +103,9 @@ function createWorld(origin,key,store=remoteStore()){
    if(send)save();
    if(idle>350)delete inputs[p.id];
    if(!send||socket.bufferedAmount>Math.max(24000,w.players.length*512)||socket.readyState!==1)return;
+   if(stream){
+    socket.send(stream.encode(w,seq,version));version=stream.version;seq=w.seq;return
+   }
    if(!frameCache.has(seq))frameCache.set(seq,stateFrame(w,seq));
    socket.send(frameCache.get(seq));seq=w.seq
   }

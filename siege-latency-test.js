@@ -1,0 +1,65 @@
+const createWorld=require('./world-server'),WebSocket=require('ws'),assert=require('node:assert/strict'),{once}=require('node:events');
+(async()=>{
+ const crypto=require('node:crypto'),pair=crypto.generateKeyPairSync('ed25519');
+ const records=new Map([['A',{revision:1,np:60}]]);
+ const store={load:async id=>records.get(id)||{np:0,revision:0},write:async(id,data)=>{records.set(id,data)}};
+ let war;const arena=require('./arena'),create=arena.world;
+ arena.world=(...args)=>{const g=create(...args);if(g.front)war=g;return g};
+ const origin='http://localhost',s=createWorld(origin,pair.publicKey,store);s.listen(0,'127.0.0.1');await once(s,'listening');
+ const connect=async name=>{
+  let socket=new WebSocket('ws://127.0.0.1:'+s.address().port,{origin});
+  await once(socket,'open');const data=Buffer.from(JSON.stringify({id:name,name,c:1,nonce:crypto.randomUUID(),exp:Date.now()+60000})).toString('base64url');
+  const ticket=data+'.'+crypto.sign(null,Buffer.from(data),pair.privateKey).toString('base64url');
+  const c={socket,w:null,id:0,delta:0,deadline:0,delivery:Promise.resolve()};
+  socket.on('message',m=>{
+   const packet=JSON.parse(m);
+   // Ordered delivery with a delayed downlink, including a burst after a stall.
+   const now=Date.now();
+   c.deadline=Math.max(c.deadline,now+delay+(c.freeze?650:0));c.freeze=false;
+   const due=c.deadline;
+   c.delivery=c.delivery.then(async()=>{
+    if(due>Date.now())await new Promise(r=>setTimeout(r,due-Date.now()));
+    if(packet.w){c.w=packet.w;c.id=packet.id}
+    else if(packet.result)c.result=packet.result;
+    else if(packet.lobby)c.balance=packet.np;
+    else{
+     if(typeof packet[4]==='number')c.delta++;
+     const next=require('./wire').applySiege(packet,c.w);
+     assert(Math.round(next.time*1000)>=Math.round(c.w.time*1000),[next.time,c.w.time]);c.w=next
+    }
+   })
+  });
+  socket.send(JSON.stringify({ticket,mode:'siege',team:name==='A'?1:-1,delta:1}));
+  return c
+ };
+ let delay=20;
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const until=async fn=>{for(let i=0;i<200&&!fn();i++)await wait(50);assert(fn())};
+ const [a,b]=await Promise.all([connect('A'),connect('B')]);
+ for(const round of [1,2,3]){
+  delay=[20,90,175][round-1];
+  if(round>1)for(const c of [a,b]){
+   c.w=null;c.result=null;c.balance=null;c.delta=0;
+   c.socket.send(JSON.stringify({mode:'siege',team:c===a?1:-1,delta:1}))
+  }
+  await until(()=>a.w&&b.w);
+  assert.equal(a.w.war.round,round);
+  // Keep 20 bots. Shorten only the final assault in this test process.
+  const p=war.w.players.find(q=>q.id===a.id),gate=war.front.gates[1];
+  for(const bot of war.w.players)if(bot.kind===1)bot.z=bot.team*16;
+  Object.assign(p,{x:0,z:-116,peace:0});gate.hp=320;
+  for(let i=0;i<120&&!a.result;i++){
+   if(round===3&&i===2)a.freeze=true;
+   const input={x:0,z:0,yaw:Math.PI,id:gate.id,k:0};
+   setTimeout(()=>a.socket.send(JSON.stringify({input})),delay);
+   await wait(120)
+  }
+  assert(a.result,"Assault did not finish, remaining HP "+gate.hp+" player z "+p.z);
+  await until(()=>a.balance!=null&&b.balance!=null);
+  assert.equal(a.balance,60+500*round);assert.equal(b.balance,0);
+  assert(a.delta&&b.delta);assert.equal(a.result.bonus,500);
+  console.log('Round',round,'simulated RTT',delay*2,'ms, patches',a.delta,b.delta,'NP',a.balance,b.balance);
+  await wait(550)
+ }
+ a.socket.close();b.socket.close();await s.shutdown()
+})().catch(e=>{console.error(e);process.exit(1)})

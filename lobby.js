@@ -73,6 +73,7 @@ function syncTrial(first=false){
   showReport()
  }
 }
+const gateNumbers=new Intl.NumberFormat(kaLocale);
 function battleHud(){
  const el=$('front');
  if(w.mode==='duel'){
@@ -80,16 +81,26 @@ function battleHud(){
  }
  if(!w.war)return;
  const war=w.war;
- const bars=[1,-1].map(t=>{
-  const q=w.players.find(p=>p.kind===3&&p.team===t);
-  return '<span style="--ink:'+teamInk(t)+'">'+fighterName(q)+'　'+q.hp.toLocaleString(kaLocale)+'<i><b style="width:'+100*q.hp/q.maxHP+'%"></b></i></span>'
- }).join('');
- const counts=[me.team,-me.team].map(t=>w.players.filter(p=>p.team===t&&p.kind!==3).length);
- const gate=w.players.find(q=>q.kind===3&&q.team!==me.team);
+ if(!el.forts){
+  el.innerHTML='<div class="forts"><span><i><b></b></i></span><span><i><b></b></i></span></div><strong></strong>';
+  el.forts=[...el.querySelectorAll('span')];
+  for(const node of el.forts)node.prepend(document.createTextNode(''));
+  el.statusLine=el.querySelector('strong')
+ }
+ const counts=[0,0];let gate;
+ for(const q of w.players){
+  if(q.kind!==3){counts[q.team===me.team?0:1]++;continue}
+  if(q.team!==me.team)gate=q;
+  const node=el.forts[q.team===1?0:1];
+  if(node.health===q.hp)continue;
+  node.health=q.hp;node.style.setProperty('--ink',teamInk(q.team));
+  node.firstChild.data=fighterName(q)+'　'+gateNumbers.format(q.hp);
+  node.querySelector('b').style.width=100*q.hp/q.maxHP+'%'
+ }
  const result=words[16]+' · '+words[war.winner===1?6:7]+(me.wonRound===war.round?'　+500 NP':'')+'　·　'+words[15]+' '+Math.ceil(war.remaining);
  const status=words[me.team===1?6:7]+'　'+counts.join(' ⚔ ')+'　·　'+(protectedKeep(me)?words[21]:fighterName(gate)+' '+Math.round(dist(me,gate))+' m');
  el.hidden=false;
- updateMarkup(el,'<div class="forts">'+bars+'</div><strong>'+(war.winner?result:status)+'</strong>')
+ updateText(el.statusLine,war.winner?result:status)
 }
 function warRadar(x,y,r){
  ctx.save();ctx.translate(x,y);

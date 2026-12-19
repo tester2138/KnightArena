@@ -260,6 +260,16 @@ function frame(now){
 }
 
 
+const visibleOrder=[],distanceKey=new WeakMap();
+function fighterOrder(){
+ if(!w.war)return [me,...w.players.filter(p=>p!==me&&p.kind!==3).sort((a,b)=>dist(me,a)-dist(me,b))];
+ visibleOrder.length=0;
+ for(const p of w.players){
+  if(p.kind===3)continue;
+  distanceKey.set(p,p===me?-1:dist(me,p));visibleOrder.push(p)
+ }
+ return visibleOrder.sort((a,b)=>distanceKey.get(a)-distanceKey.get(b))
+}
 function drawBattle(dt){
  let back=me.x*sin(yaw)+me.z*cos(yaw),edge=w.war?100:back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
  let opponent=find(target);
@@ -275,7 +285,7 @@ function drawBattle(dt){
  camera(me.x-cos(yaw)*shoulder,1.64+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
  let q=find(target);
  if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffb134',.055,32,.082);
- for(let p of [me,...w.players.filter(p=>p!==me&&p.kind!==3).sort((a,b)=>dist(me,a)-dist(me,b))])if(!p.dead||p.dead>(p.kind===2?1.26:2.26)){
+ for(let p of fighterOrder())if(!p.dead||p.dead>(p.kind===2?1.26:2.26)){
  let a=project([p.x,1.3,p.z]);if(a&&(p===me||a[2]<F/2.6)&&a[1]>-2.3*a[2]&&a[1]<H+2.3*a[2]&&a[0]>-2*a[2]&&a[0]<W+2*a[2]){
   if(w.war){
    if(p!==me&&dist(me,p)<29&&!p.dead)ring(p.x,p.z,.51,teamInk(p.team),.042,18,.035);

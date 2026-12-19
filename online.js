@@ -5,13 +5,25 @@ function walkingSamples(previous,current,received){
  const span=current.time-previous.time;
  if(!(span>0&&span<=.13))return null;
  const moves=[];
- const players=current.players.map(p=>{
+ let previousById,dashes;
+ const players=current.players.map((p,i)=>{
   if(!p.run||p.dead||p.root||p.frozen||p.kind===2)return p;
-  const before=previous.players.find(q=>q.id===p.id);
+  // Rows keep their order until somebody leaves. Build the lookup only on churn.
+  let before=previous.players[i];
+  if(before?.id!==p.id){
+   previousById??=new Map(previous.players.map(q=>[q.id,q]));
+   before=previousById.get(p.id)
+  }
   if(!before?.run||before.dead||before.root||before.frozen||before.c!==p.c)return p;
   const x=p.x-before.x,z=p.z-before.z;
   if(!(x||z)||x*x+z*z>(classes[p.c][3]*span+.025)**2)return p;
-  if(current.events.some(e=>e.from===p.id&&e.windup&&e.k===3&&p.c<2))return p;
+  if(p.c<2&&current.events.length){
+   if(!dashes){
+    dashes=new Set();
+    for(const event of current.events)if(event.windup&&event.k===3)dashes.add(event.from)
+   }
+   if(dashes.has(p.id))return p
+  }
   const display={...p};
   moves.push({display,p,x,z});
   return display
@@ -61,7 +73,7 @@ function enterWorld(url,ticket,choice){
  const socket=new WebSocket(url);
  let stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
- socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice}));
+ socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,delta:1}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
   if(packet.result){
@@ -78,7 +90,7 @@ function enterWorld(url,ticket,choice){
     yaw=Math.PI;pitch=.208;zoom=6.78;radarBounds=null;
     choice=await chooseBattle(name);
     document.querySelector('#menu main').inert=false;
-    if(socket.readyState===1)socket.send(JSON.stringify(choice))
+    if(socket.readyState===1)socket.send(JSON.stringify({...choice,delta:1}))
    });
    return
   }
@@ -107,7 +119,7 @@ function enterWorld(url,ticket,choice){
    resolve();return
   }
   const prior=w;
-  w=unpackFrame(packet);me=find(uid);
+  w=applySiege(packet,prior);me=find(uid);
   if(w.trial)syncTrial();
   if(w.war&&prior.players.find(q=>q.id===uid)?.dead&&!me.dead){yaw=me.yaw;follow(0);target=0}
   if(w.war&&prior.war?.round!==w.war.round){yaw=me.yaw;target=0;follow(0);fx=[];attacks={};queue=[]}

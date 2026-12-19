@@ -169,6 +169,7 @@ function wilds(){
    for(let q=0;q<9;q++)spray(x+noise()*5-2.5,-.1,z+noise()*6,2.9,1+noise()*1.3,q,0,.47)
   }
  }
+ const grassStart=idx/10;
  // Emit contiguous patches to keep distant fields cullable.
  for(let a=-8;a<8;a++)for(let b=-11;b<11;b++){
   for(let j=0;j<76;j++){
@@ -178,6 +179,7 @@ function wilds(){
    for(let k=0;k<2;k++)spray(x,-.05,z,h*1.8,h,j*2.4+k*1.57,kind,.29+.5*noise())
   }
  }
+ return grassStart
 }
 function prepareValley(){
  if(drawValley)return;
@@ -192,10 +194,10 @@ function prepareValley(){
  for(let z=-168;z<168;z+=12)for(let x=-108;x<108;x+=12)
   quad([x,0,z],[x+12,0,z],[x+12,0,z+12],[x,0,z+12],dark,-1);
  const first=idx/10;
- masonry();riverCrossings();wilds();
+ masonry();riverCrossings();const grassStart=wilds();
  if(idx>geometry.length)throw Error('Valley mesh overflow');
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
- const scene=staticRanges(buffer,idx/10);
+ const scene=staticRanges(buffer,idx/10,grassStart,111);
  gl.uniform1f(uniformFor(prog,'valleyPass'),1);
  passShadow=bakeShadows(buffer,first,idx/10);
  gl.uniform1f(uniformFor(prog,'valleyPass'),0);
@@ -203,7 +205,25 @@ function prepareValley(){
  drawValley=()=>{scene()};
  idx=0
 }
+// Cache the exact vertex stream per gate. Screen-space light still follows the camera.
+const gateMeshes=new Map();
 function portcullis(t,ally,q){
+ const damage=q?1-q.hp/q.maxHP:0;
+ let pattern=damage===1?65536:0;
+ if(!ally&&damage<1)for(let j=-7;j<=7;j++)
+  if(damage>Math.abs(sin(j*38.1))*.79+.015)pattern|=1<<(j+7);
+ const id=ally?2*t:t;
+ let entry=gateMeshes.get(id);
+ if(!entry||entry.pattern!==pattern){
+  const start=idx,lights=[];
+  gateShape(t,ally,q,lights);
+  entry={pattern,lights,data:geometry.slice(start,idx)};
+  gateMeshes.set(id,entry)
+ }else{geometry.set(entry.data,idx);idx+=entry.data.length}
+ for(const pos of entry.lights)halo(pos,1.28,'#f46226',.6);
+ if(!ally&&damage<1&&q?.hit)halo([0,5.76,t*(valley.gate-1.25)-.32*t-t*.2-t],5.5,'#ffae50',q.hit*6)
+}
+function gateShape(t,ally,q,lights){
  const z=t*(valley.gate-1.25),face=z-.32*t;
  const [cloth,edge,ink]=hues(t),iron='#272b33',bronze='#b58144';
  const damage=q?1-q.hp/q.maxHP:0;
@@ -227,7 +247,7 @@ function portcullis(t,ally,q){
   if(damage>Math.abs(sin(j*38.1))*.79+.015){
    const y=1.1+Math.abs(sin(j*14))*5;
    for(let k=0;k<6;k++)rod([x+.21*sin(k*2),y+k*.47,face-.16*t],[x+.21*sin(k*2+2),y+(k+1)*.47,face-.16*t],.084,.04,'#f06b25',1.48,4);
-   halo([x,y,face-.34*t],1.28,'#f46226',.6)
+   lights.push([x,y,face-.34*t])
   }
  }
  if(ally||damage===1)return;
@@ -238,8 +258,10 @@ function portcullis(t,ally,q){
   const spike=k=>[sin(k*Math.PI/4)*(k%2?.74:1.98),cos(k*Math.PI/4)*(k%2?.74:1.98),-t*.5];
   triangle(plus(c,spike(i)),plus(c,spike(i+1)),plus(c,[0,0,-t*.97]),i%2?ink:edge,1.22)
  }
- if(q?.hit)halo(plus(c,[0,0,-t]),5.5,'#ffae50',q.hit*6)
+
 }
+const clothPoints=Array.from({length:9},()=>Array.from({length:4},()=>[0,0,0]));
+const hem=[0,.05,.95,1];
 function warDetails(team){
  sails();
  for(const t of [1,-1]){
@@ -249,10 +271,16 @@ function warDetails(team){
  for(const [x,z,y,t,s] of standards){
   const [tint,edge]=hues(t);
   const P=(u,v)=>[x+3.4*s*u,y-s*(v*(2.23-.8*u)+u*.56)+u*.18*sin(u*4+time*3+x),z+u*s*.74*sin(time*3+x-u*6)];
-  for(let i=0;i<8;i++){
-   const a=i/8,b=a+.125;
-   for(const [v,V,col] of [[0,.05,light],[.05,.95,i%3?edge:tint],[.95,1,gold]])
-    quad(P(a,v),P(b,v),P(b,V),P(a,V),col,-3)
+  for(let i=0;i<=8;i++){
+   const u=i/8,row=clothPoints[i],wave=u*.18*sin(u*4+time*3+x),Z=z+u*s*.74*sin(time*3+x-u*6);
+   for(let j=0;j<4;j++){
+    const pt=row[j];pt[0]=x+3.4*s*u;pt[1]=y-s*(hem[j]*(2.23-.8*u)+u*.56)+wave;pt[2]=Z
+   }
+   if(!i)continue;
+   const a=clothPoints[i-1];
+   quad(a[0],row[0],row[1],a[1],light,-3);
+   quad(a[1],row[1],row[2],a[2],(i-1)%3?edge:tint,-3);
+   quad(a[2],row[2],row[3],a[3],gold,-3)
   }
   quad(P(.14,.5),P(.38,.12),P(.64,.5),P(.38,.88),light,1.32)
  }

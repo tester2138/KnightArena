@@ -9,12 +9,12 @@ async function connect(user,action='register',mode='siege',team=1,stage=0){
  const {ticket}=await r.json();
  const s=new WS(url,{origin}),client={s};
  s.on('error',e=>console.error(e.message));
- s.on('open',()=>s.send(JSON.stringify({ticket,mode,team,stage})));
+ s.on('open',()=>s.send(JSON.stringify({ticket,mode,team,stage,delta:1})));
  s.on('message',raw=>{
   const msg=JSON.parse(raw);
   if(msg.saved){client.ack=msg;return}
   if(msg.w){client.id=msg.id;client.w=msg.w;client.version=msg.progress}
-  else client.w=require('./wire').unpack(msg)
+  else {if(typeof msg[4]==='number')client.delta=true;client.w=require('./wire').applySiege(msg,client.w)}
  });
  s.on('close',(code,reason)=>{client.closed=code;console.log('Closed',client.id,code,reason.toString().slice(0,50))});
  client.self=()=>client.w.players.find(p=>p.id===client.id);
@@ -60,7 +60,7 @@ async function run(){
  }
  await wait(500);
  for(const c of army){
-  assert(c.self().z*c.self().team<118);
+  assert(c.delta);assert(c.self().z*c.self().team<118);
   const other=army.find(o=>o!==c);
   assert(other.w.players.find(q=>q.id===c.id).z*c.self().team<118)
  }

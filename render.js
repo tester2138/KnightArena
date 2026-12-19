@@ -487,7 +487,7 @@ const quad=(a,b,c,d,col,g=0)=>{triangle(a,b,c,col,g);triangle(a,c,d,col,g)};
 let sceneryStart,sceneryEnd,drawArena;
 // Two crossed quads per tuft, in spray() order. Keep the original static
 // buffer for the shadow bake and for WebGL implementations without uint indices.
-function meadowDraw(start,end){
+function meadowDraw(start,end,extent=51){
  if(start===end||(end-start)%12||!gl.getExtension?.('OES_element_index_uint'))return null;
  const n=(end-start)/12,centers=new Float32Array(n*2),indices=new Uint32Array(n*12);
  for(let i=0;i<n;i++){
@@ -495,7 +495,7 @@ function meadowDraw(start,end){
   const x=centers[2*i]=(geometry[k]+geometry[k+10])*.5;
   const z=centers[2*i+1]=(geometry[k+2]+geometry[k+12])*.5;
   // Guard the bounds and material contract if the mesh ever changes.
-  if(Math.abs(x)>51||Math.abs(z)>51)return null;
+  if(Math.abs(x)>extent||Math.abs(z)>extent)return null;
   for(let j=0;j<120;j+=10){
    if(Math.abs(geometry[k+j]-x)>.9||Math.abs(geometry[k+j+2]-z)>.9||
       Math.abs(geometry[k+j+1])>1||geometry[k+j+9]!==-6)return null;
@@ -518,7 +518,7 @@ function meadowDraw(start,end){
   // smaller than the extra margin used when the list was built.
   let refresh=view.count<0;
   for(let j=0;j<16&&!refresh;j+=4)
-   refresh=51*(Math.abs(p[j]-next[j])+Math.abs(p[j+2]-next[j+2]))+Math.abs(p[j+3]-next[j+3])>.95;
+   refresh=extent*(Math.abs(p[j]-next[j])+Math.abs(p[j+2]-next[j+2]))+Math.abs(p[j+3]-next[j+3])>.95;
   if(refresh){
    p.set(next);
    let k=0;
@@ -537,11 +537,12 @@ function meadowDraw(start,end){
 }
 // Partition in original triangle order. Never reorder foliage or change the shadow bake.
 // Wind displaces x by < .1. Grass sink affects clip y only, so reject on x planes only.
-function staticRanges(buffer,count,limit=count){
+function staticRanges(buffer,count,limit=count,extent=51){
  const ranges=[];
- const meadow=meadowDraw(limit,count),stop=meadow?limit:count;
- for(let start=0;start<limit;start+=768){
-  const end=min(start+768,limit);
+ const meadow=meadowDraw(limit,count,extent),stop=meadow?limit:count;
+ const partition=extent>51&&!meadow?count:limit;
+ for(let start=0;start<partition;start+=768){
+  const end=min(start+768,partition);
   let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
   for(let i=start*10;i<end*10;i+=10){
    const x=geometry[i],y=geometry[i+1],z=geometry[i+2];
