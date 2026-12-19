@@ -4,6 +4,8 @@ const tr32=(tr,en)=>kaLocale==='tr'?tr:en;
 const inks32=['#ffc469','#65cfff','#eb757a','#8af1be','#c69aff','#efece0'];
 const ore32=[tr32('Kor','Ember'),tr32('Aytaşı','Moonstone'),tr32('Ejder özü','Drake heart')];
 const pages32=[tr32('Klan','Clan'),tr32('Pazar','Market'),tr32('Ocak','Forge'),tr32('Lig','League'),tr32('Şöhret','Fame')];
+// Calendar slot 13 (7 Dec 2026 – 4 Jan 2027) is the launch season.
+const season32=slot=>Math.max(1,slot-12);
 const rank32=n=>n>=1300?'IV　'+tr32('Elmas','Diamond'):n>=1150?'III　'+tr32('Altın','Gold'):n>=1050?'II　'+tr32('Gümüş','Silver'):'I　'+tr32('Bronz','Bronze');
 const title32=n=>n>=100?tr32('Efsane','Legend'):n>=40?tr32('Kale Lordu','Castellan'):n>=10?tr32('Akıncı','Raider'):n?tr32('Muhafız','Guard'):tr32('Yolcu','Wanderer');
 const name32=p=>(p.guild?'['+p.guild+'] ':'')+p.name+(p.fame?' · '+title32(p.fame):'');
@@ -58,10 +60,10 @@ function paintCharter(){
  if(leaf===0){
   body='<h3>'+tr32('Kale tahtı','Castle throne')+'　·　'+(s.king?flag(s.king):tr32('Taç boşta','Unclaimed'))+'</h3><p>'+tr32('Kazanan taraftaki her klan savaş başına 10 puan alır. Pazartesi 00.00 UTC lideri bir hafta surlara sancağını asar.','Each winning clan earns 10 per siege. The Monday 00.00 UTC leader flies its colours for a week.')+'　'+date(s.monday)+'</p>';
   body+=clan?row(flag(clan)+'　'+esc(clan.members.join(' · ')),btn('quit',tr32('Ayrıl','Leave'))):
-  '<div class="line32"><input id="clan32" aria-label="'+tr32('Klan adı','Clan name')+'" maxlength="14" placeholder="'+tr32('3–14 harf veya rakam','3–14 letters or digits')+'"><select id="ink32" aria-label="'+tr32('Sancak','Banner')+'">'+['🟡','🔵','🔴','🟢','🟣','⚪'].map((x,i)=>'<option value="'+i+'">'+x+' '+['☀','☾','✦','♠','♦','♜'][i]+'</option>').join('')+'</select>'+btn('found',tr32('Klan kur','Found clan'))+'</div>';
+  '<div class="line32"><input id="clan32" aria-label="'+tr32('Klan adı','Clan name')+'" maxlength="14" placeholder="'+tr32('3–14 harf veya rakam','3–14 letters or digits')+'"><select id="ink32" aria-label="'+tr32('Sancak','Banner')+'">'+['🟡','🔵','🔴','🟢','🟣','⚪'].map((x,i)=>'<option value="'+i+'">'+x+' '+['☀','★','✦','✶','✷','▲'][i]+'</option>').join('')+'</select>'+btn('found',tr32('Klan kur','Found clan'))+'</div>';
   body+=s.clans.map(c=>row(flag(c)+'　'+c.members.length+'/20　·　♛ '+esc(c.chief)+'　·　'+c.points+' P',clan?'':btn('join',tr32('Katıl','Join'),c.id,0,c.members.length>=20))).join('')||none
  }else if(leaf===1){
-  body='<h3>'+tr32('İpek Pazarı','Silk Market')+'</h3>'+balance+'<p>'+tr32('Bir ilan bir cevher satarsa altın doğrudan kesene geçer. Çevrimdışıyken de tezgâhın açık kalır. En fazla 3 ilan.','List one stone per slot. Your stall stays open offline. Three slots per seller.')+'</p>'+
+  body='<h3>'+tr32('İpek Pazarı','Silk Market')+'</h3>'+balance+'<p>'+tr32('Her ilanda bir cevher satarsın. Satıştan gelen altın doğrudan kesene geçer. Çevrimdışıyken de tezgâhın açık kalır. En fazla 3 ilan.','List one stone per slot. Your stall stays open offline. Three slots per seller.')+'</p>'+
   '<div class="line32"><select id="ore32" aria-label="'+tr32('Cevher','Ore')+'">'+ore32.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')+'</select><input id="price32" type="number" min="1" max="999" value="3" aria-label="'+coin+'"> '+coin+btn('list',tr32('Tezgâha koy','List'))+'</div>';
   body+=s.offers.map(o=>row(esc(o.name)+'　·　'+ore32[o.ore]+'　·　'+o.price+' '+coin,btn(o.mine?'cancel':'take',o.mine?tr32('Geri al','Reclaim'):tr32('Satın al','Buy'),o.id,o.price,!o.mine&&p.gold<o.price))).join('')||none
  }else if(leaf===2){
@@ -71,7 +73,7 @@ function paintCharter(){
   (n===6?'<h3>✦ MAX</h3>':row('◆ '+ore32[i]+' × 1　·　'+n*2+' '+coin,btn('temper',tr32('Geliştir','Temper')+' → +'+(n+1),t,n,!p.ore[i]||p.gold<n*2)))+
   '<p>'+tr32('Arena, düello ve kalede her skor 3 altın, 1 şöhret ve bir cevher kazandırır.','Each elimination in Arena, Duels or Siege grants 3 gold, 1 fame and a stone.')+'</p>'
  }else if(leaf===3){
-  body='<h3>3v3　·　'+rank32(p.points)+'　'+p.points+'</h3>'+row(tr32('Sezon ','Season ')+s.season+'　·　'+date(s.end)+' UTC　·　'+p.wins+' / '+p.games,btn('walk',tr32('Arena’ya yürü','Walk to Arena')))+
+  body='<h3>3v3　·　'+rank32(p.points)+'　'+p.points+'</h3>'+row(tr32('Sezon ','Season ')+season32(s.season)+'　·　'+date(s.end)+' UTC　·　'+p.wins+' / '+p.games,btn('walk',tr32('Arena’ya yürü','Walk to Arena')))+
   '<p>'+tr32('6 oyuncu, 3 dakika, ilk 9 skor. Zafer +24, yenilgi −20. Maç başladıktan sonra ayrılırsan takımın hükmen kaybeder. Lig her 4 haftada sıfırlanır.','Six players, three minutes, first to nine. Win +24, loss −20. Leaving after the start forfeits for your team. Resets every four weeks.')+'</p>'+
   (s.legend?'♛ '+esc(s.legend):'')+s.top.map((q,i)=>row(i+1+'　'+esc(q.name),rank32(q.points)+'　'+q.points)).join('')
  }else{
@@ -93,7 +95,12 @@ function flag32(x,z,h,c,scale=1){
   quad(P(a,0),P(b,0),P(b,-1),P(a,-1),k,-.2);
   quad(P(a,0),P(b,0),P(b,-.06),P(a,-.06),gold,.5)
  }
- for(const v of [-.16,.16])quad(P(.46,-.5),P(.75,-.82),P(1.04,-.5),P(.75,-.17),'#172337',v)
+ const M=(i,y)=>{const a=P(i,y);a[2]=z+.2*scale;return a};
+ const points=[8,5,4,6,7,3][c.ink];
+ for(let j=0;j<points*2;j++){
+  const mark=n=>{const a=n*Math.PI/points,r=n%2?.14:.36;return M(.75+r*sin(a),-.5+r*cos(a))};
+  triangle(M(.75,-.5),mark(j),mark(j+1),'#ffefba',.45)
+ }
 }
 function monuments32(){
  if(!charter||touring)return;
@@ -141,5 +148,6 @@ function board32(el){
  const text=m.done?(!m.side?tr32('Berabere','Draw'):(m.side===me.team?tr32('Zafer +24','Victory +24'):tr32('Yenilgi −20','Defeat −20'))+(m.reason==='leave'?tr32(' · Hükmen',' · Forfeit'):'')):
  m.start==null?tr32('Oyuncu bekleniyor ','Waiting ')+w.players.length+'/6':start>0?String(start):Math.max(0,180+start)+' s　·　9 ⚔';
  el.hidden=false;el.forts=null;
- updateMarkup(el,'<div class="duelScore"><b style="color:'+teamInk(1)+'">'+m.blue+'</b><strong>3v3　'+text+'</strong><b style="color:'+teamInk(-1)+'">'+m.red+'</b></div>')
+ const side=me.team?(me.team===1?words[6]:words[7])+' · ':'';
+ updateMarkup(el,'<div class="duelScore"><b style="color:'+teamInk(1)+'">'+m.blue+'</b><strong>'+side+'3v3　'+text+'</strong><b style="color:'+teamInk(-1)+'">'+m.red+'</b></div>')
 }
