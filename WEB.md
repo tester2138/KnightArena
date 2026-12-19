@@ -6,7 +6,7 @@ Tek Render süreci tüm savaş alanlarını yönetir. Hesap başına tek bağlan
 
 - Şehri keşfet düğmesi oturum açmadan yerel bir önizleme başlatır. Bu önizlemede sohbet kapalıdır ve kapılar giriş ekranına yönlendirir.
 - V28 Gündoğumu, girişten sonraki ortak şehirdir. WASD veya dokunmatik çubuk ile yürü, boşluk tuşu veya ok ile zıpla. Q ve E veya sürükleme ile kamerayı çevir. Şehirde hasar, yetenek, hedefleme ve satın alma kapalıdır. Enter ile sohbete yaz, tekrar Enter ile gönder. Mesajlar yalnızca aynı anda şehirde bulunanlara gider. Baloncuklar 5,6 saniye görünür. Son 60 satır şehirden çıkınca silinir. Sunucu iki mesaj arasında en az 900 ms ister.
-- Batıda mavi düello, kuzeyde altın arena, doğuda kızıl kale kapısı bulunur. Eşiğe yaklaş, seçim yap ve katıl. İptalden sonra yeniden açmak için eşikten geri çekil. Şehre dönüşte hesap, ekipman ve NP aynı bağlantıda korunur.
+- Batıda mavi düello, kuzeyde altın arena, doğuda kızıl kale kapısı bulunur. Tabelaya tıklarsan karakterin kapıya yürür. Yön tuşları veya dokunmatik çubuk yürüyüşü keser. Eşiğe yaklaş, seçim yap ve katıl. İptalden sonra yeniden açmak için eşikten geri çekil. Şehre dönüşte hesap, ekipman ve NP aynı bağlantıda korunur.
 - Şehrin 20 sakini sunucuda ortak hareket eder. Kalıcı isimler ve eşya dağılımı arena.js içinde citizens dizisindedir. Beş tam set ve 15 karışık takım toplam 36 parçayı kapsar. Bu karakterler sohbet yazmaz ve çevrimiçi hesap sayısına eklenmez.
 - 1v1 Arena ilk bekleyen rakiple eşleştirir. Beş muhafızdan biri de seçilebilir. Muhafız dövüşü sunucuda çalışır.
 - Arena, 12 şehir sakini ve en fazla 20 oyuncuyla mevcut ortak haritadır.

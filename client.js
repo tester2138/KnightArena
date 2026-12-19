@@ -348,7 +348,7 @@ function fighterOrder(){
  return visibleOrder.sort((a,b)=>distanceKey.get(a)-distanceKey.get(b))
 }
 function drawBattle(dt){
- if(inTown()){townFrame();return}
+ if(inTown()){townFrame(dt);return}
  let back=me.x*sin(yaw)+me.z*cos(yaw),edge=w.war?100:back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
  let opponent=find(target);
  let crowd=opponent&&!opponent.dead?min(1,max(0,(5.2-dist(me,opponent))/3)):0;

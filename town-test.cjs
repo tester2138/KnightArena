@@ -66,8 +66,11 @@ async function test(){
  b.close();c.close();
  for(const [mode,i] of [['arena',1],['duel',0],['trial',0],['siege',2]]){
   const g=townPlan.gates[i];
-  a.input(Math.sign(g.x),0);step(i===1?6:144);a.input(0,-1);step(360);a.input();step(6);
-  assert.equal(townPlan.gateAt(a.me())?.mode,g.mode);
+  a.input(0,-1);step(Math.round((a.me().z-10)/.3825)*3);
+  const dx=g.x-a.me().x;
+  a.input(Math.sign(dx),0);step(Math.round(Math.abs(dx)/.3825)*3);
+  a.input(0,-1);step(420);a.input();step(6);
+  assert.equal(townPlan.gateAt(a.me())?.mode,g.mode,JSON.stringify([a.me().x,a.me().z]));
   await go(mode,{team:1,stage:2});step(6);
   if(mode==='arena'){a.post({buy:6,input:{x:0,z:0,yaw:0}});step(3)}
   if(mode==='trial')assert.equal(a.w.trial.index,2);

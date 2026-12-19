@@ -40,11 +40,23 @@ function townIcon(i){
 function townSetup(){
  const layer=document.createElement('div');layer.id='town';
  layer.innerHTML='<div id="district">'+townIcon(2)+'<div><strong>'+townCopy[0]+'</strong><div id="identity"></div></div></div>'+
- townPlan.gates.map((g,i)=>'<div class="waymark" id="way'+i+'" style="--ink:'+g.color+'">'+townIcon(i)+'<b>'+townNames[i]+'</b><span></span></div>').join('')+
+ townPlan.gates.map((g,i)=>'<button type="button" class="waymark" id="way'+i+'" style="--ink:'+g.color+'">'+townIcon(i)+'<b>'+townNames[i]+'</b><span></span></button>').join('')+
  '<form id="talk"><button type="button" id="fold">'+townCopy[4]+'　<span>−</span></button><div id="talkLog" role="log" aria-live="polite"></div><div id="compose"><input id="say" dir="auto" maxlength="160" autocomplete="off" aria-label="'+townCopy[4]+'" placeholder="'+townCopy[5]+'"><button aria-label="'+townCopy[6]+'">➤</button></div></form>'+
  '<div id="townKeys">WASD　'+townCopy[11]+'　 ·　 Space　'+townCopy[12]+'<span>　 ·　 Enter　'+townCopy[13]+'</span>'+'　 ·　 Q / E　'+townCopy[14]+'</div>';
  $('hud').append(layer);
  document.body.insertAdjacentHTML('beforeend','<dialog id="passage" aria-labelledby="gateTitle"></dialog><div id="travelling" hidden>'+townCopy[8]+'</div>');
+ for(const [i,g] of townPlan.gates.entries()){
+  const marker=$('way'+i);
+  marker.title=townCopy[11]+' · '+townNames[i];
+  marker.onclick=()=>{
+   marker.blur();
+   if(!inTown()||crossingGate)return;
+   const cancel=walkRoute?.gate===g;
+   stopTown();atGate=null;
+   if(!cancel){walkToGate(g);notifyInput?.()}
+  }
+ }
+ addEventListener('blur',()=>{walkRoute=null});
  const input=$('say'),form=$('talk');
  $('fold').onclick=()=>{
   const folded=form.classList.toggle('folded');
@@ -66,6 +78,7 @@ function townSetup(){
  $('passage').onclose=stopTown
 }
 function stopTown(){
+ walkRoute=null;
  keys={};queue=[];jumpQueued=false;stopOrbit();
  if(phone)releasePad();
  notifyInput?.()
@@ -77,7 +90,7 @@ function townBusy(on){
 function resetRoom(){
  if(!$('town'))townSetup();
  clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
- duel=null;panel='';atGate=null;pendingBuy=waiting=walkView=radarBounds=null;
+ duel=null;panel='';atGate=walkRoute=null;pendingBuy=waiting=walkView=radarBounds=null;
  jumpQueued=false;pressure=pursuit.blend=pursuit.distance=0;pitch=inTown()?.153:.208;zoom=inTown()?7.45:6.78;
  for(const id of ['front','panel','forge','duelUI','victim','hunt'])$(id).hidden=true;
  $('hud').classList.remove('warring','duelling','open');
@@ -93,6 +106,7 @@ function resetRoom(){
 function townKey(e){
  if(crossingGate||$('passage').open||e.target===$('say'))return;
  const k=e.code;
+ if(walkRoute&&k==='Escape'){stopTown();return}
  if(touring&&k==='Escape'){exitWorld();return}
  if(!touring&&k==='Enter'&&e.target.tagName!=='BUTTON'){
   e.preventDefault();if($('talk').classList.contains('folded'))$('fold').click();$('say').focus();return
@@ -107,6 +121,11 @@ function townControl(){
  const paused=crossingGate||$('passage').open||document.activeElement===$('say');
  const x=paused?0:+!!keys.KeyD-!!keys.KeyA+pad.x,z=paused?0:+!!keys.KeyW-!!keys.KeyS+pad.z;
  const jump=!paused&&jumpQueued;jumpQueued=false;
+ if(paused||x||z||keys.KeyQ||keys.KeyE||drag)walkRoute=null;
+ if(walkRoute){
+  const step=autoWalk();
+  if(step)return {...step,jump}
+ }
  return {x:z*sin(yaw)-x*cos(yaw),z:z*cos(yaw)+x*sin(yaw),yaw,jump}
 }
 function townMessage({id,name,text}){
@@ -150,7 +169,11 @@ function townHud(){
   atGate=g;openGate(g)
  }
 }
-function townFrame(){
+function townFrame(dt){
+ if(walkRoute?.heading!=null){
+  const gap=walkRoute.heading-yaw;
+  yaw+=atan2(sin(gap),cos(gap))*(1-Math.exp(-dt*6))
+ }
  // Shorten the camera boom at solid walls, then raise it above the shoulder.
  let boom=zoom;
  for(let d=.12;d<zoom;d+=.16){
@@ -170,6 +193,7 @@ function townFrame(){
  townLabels();townRadar();
  for(const [i,g] of townPlan.gates.entries()){
   const mark=$('way'+i),a=project([g.x,7.8,g.z]),distance=dist(g,me);
+  if(mark.classList.contains('walking')!==(walkRoute?.gate===g))mark.classList.toggle('walking',walkRoute?.gate===g);
   mark.hidden=!a||a[0]<0||a[0]>W||me.z<g.z||distance<2.1;
   if(mark.hidden)continue;
   const x=max(78,min(innerWidth-78,a[0]*innerWidth/W)),y=max(phone?56:86,min(innerHeight*.7,a[1]*innerHeight/H));

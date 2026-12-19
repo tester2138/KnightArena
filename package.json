@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node world-server.js",
-    "test": "node targeting-test.js && node pursuit-test.js && node world-test.js && node siege-test.js && node citadel-test.js && node town-test.cjs && node town-geometry-test.cjs"
+    "test": "node targeting-test.js && node pursuit-test.js && node world-test.js && node siege-test.js && node citadel-test.js && node town-test.cjs && node town-geometry-test.cjs && node town-route-test.cjs"
   },
   "dependencies": {
     "ws": "8.23.4",

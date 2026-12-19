@@ -47,3 +47,5 @@
 @media(max-height:480px){#passage{padding:15px 22px 8px}#passage svg{display:none}#passage h2{margin:4px 0 8px;font-size:25px}#joinGate,#townTeams{margin-top:10px}}
 #tour{display:block;color:#efd499;padding:10px 5px;margin:5px auto 0;font:15px var(--serif)}
 .touring #talk,.touring #townKeys span{display:none}
+#town .waymark{pointer-events:auto;transition:filter .15s}
+#town .waymark:hover,#town .waymark.walking{box-shadow:0 0 16px color-mix(in srgb,var(--ink) 45%,transparent);filter:brightness(1.3)}
