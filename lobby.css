@@ -47,3 +47,11 @@
 #hud.warring #feed{top:16%}
 .phone #hud.warring #nav{max-width:44vw}
 .phone #hud.warring #notice{top:31%}
+#warEnd{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:radial-gradient(ellipse at center,#10192790,#030811fa);backdrop-filter:blur(4px);text-align:center;color:#fff0cf}
+#warEnd article{width:min(640px,94vw);border-block:1px solid var(--side);background:linear-gradient(90deg,transparent,#090e18de,transparent);padding:4vh 8px;animation:unfurl .55s ease-out}
+#warEnd small,#warEnd footer{font:600 13px system-ui;letter-spacing:1px;color:#d4c1a0}
+#warEnd h2{font-size:clamp(38px,10vh,86px);color:#fff2d7;text-shadow:0 0 30px var(--side)}
+#warEnd strong{font:24px var(--serif);color:var(--side)}
+#warEnd p{margin:3vh 0 1vh;font:20px var(--serif)}
+#warEnd b{color:#ffda86}#warEnd footer{margin-top:3vh}
+@keyframes unfurl{from{opacity:0;transform:translateY(15px)}}

@@ -59,11 +59,29 @@ function inputSender(socket){
 function enterWorld(url,ticket,choice){
  return new Promise((resolve,reject)=>{
  const socket=new WebSocket(url);
- let stop,joined=false,leaving=false;
+ let stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
+  if(packet.result){
+   stop?.();exitWorld=null;walkView=null;pendingBuy=waiting=null;
+   result=showSiegeResult(packet.result);return
+  }
+  if(packet.lobby&&result){
+   result.confirm(packet.np).then(async()=>{
+    if(socket.readyState!==1)return;
+    const name=me.name;
+    me=w=uid=null;online=false;joined=false;leaving=false;returning=true;result=null;
+    clearFight();$('hud').hidden=true;$('hud').classList.remove('warring','open');
+    $('front').hidden=true;$('menu').hidden=false;$('exit').textContent=words[19];
+    yaw=Math.PI;pitch=.208;zoom=6.78;radarBounds=null;
+    choice=await chooseBattle(name);
+    document.querySelector('#menu main').inert=false;
+    if(socket.readyState===1)socket.send(JSON.stringify(choice))
+   });
+   return
+  }
   if(leaving){
    if(packet.saved===true){socket.onclose=null;socket.close(1000);location.reload()}
    return
@@ -83,6 +101,9 @@ function enterWorld(url,ticket,choice){
     socket.send(JSON.stringify({leave:true}));
     setTimeout(()=>{if(socket.readyState===1)$('error').textContent='Kayıt bekleniyor…'},5000)
    };
+   if(returning){
+    returning=false;$('menu').hidden=true;$('hud').hidden=false;startWish();skillBelt()
+   }
    resolve();return
   }
   const prior=w;
@@ -107,6 +128,8 @@ function enterWorld(url,ticket,choice){
  };
  socket.onclose=e=>{
   clearTimeout(timer);stop?.();online=false;walkView=null;exitWorld=null;
+  if(result)result.cancel();
+  if(returning||result){$('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.';return}
   if(leaving&&e.code===1000&&e.reason==='saved'){location.reload();return}
   if(!joined)reject(Error(e.code===4002?'Bu hesap zaten arenada. Önce diğer oturumu kapat.':e.code===4001?'Giriş süren doldu. Tekrar giriş yap.':e.code===1013?'Arena dolu. Biraz sonra tekrar dene.':'Arenaya ulaşılamadı. Sunucu uyanıyor olabilir. Tekrar dene.'));
   else $('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.'

@@ -15,6 +15,7 @@ function rooms(store){
  async function campaign(){
   const record=await store.load(campaignId);
   const room=make('siege',record.campaign);
+  if(room.w.war.winner)room.game.front.reset();
   room.save=writer(store,campaignId,{np:0,gear:[],owned:[]},record.revision,()=>({campaign:room.game.front.snapshot()}));
   return room
  }
@@ -38,6 +39,7 @@ function rooms(store){
  async function join(mode,profile,saved,team,index){
   // Pair and insert synchronously, including simultaneous arrivals.
   const r=mode==='duel'?([...all].find(o=>o.w.mode==='duel'&&o.size===1)||make(mode)):await select(mode);
+  if(r.settling)await r.settling;
   if(mode==='arena'&&r.size>=20)return null;
   const p=r.game.add(profile.name,profile.c,0,saved);p.np=saved.np;
   r.size++;
@@ -58,7 +60,7 @@ function rooms(store){
  function tick(dt,send){
   for(const r of all){
    if(send)r.cache.clear();
-   if(!r.size&&!r.game.front)continue;
+   if(r.settling||!r.size&&!r.game.front)continue;
    if(r.test){
     const p=r.w.players[0],a=r.inputs[p.id]||{};
     if(!r.paused){

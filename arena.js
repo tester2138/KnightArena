@@ -168,6 +168,7 @@ function world(mode='arena',restore){
  names.forEach((name,i)=>{let p=add(name,i%4,1),a=i*TAU/12;p.x=sin(a)*(i%2?19:10);p.z=cos(a)*(i%2?19:10);p.peace=0;let tier=i%6;Object.assign(p,wardrobe({gear:slots.map((_,j)=>tier*6+j),owned:slots.map((_,j)=>tier*6+j)}))});
  for(let i=0;i<6;i++){let p=add("Talim "+(i+1),0,2);p.x=(i%3-1)*4;p.z=i<3?12:-33;p.peace=0}
  }
+ function clearPending(){pending=[]}
  function tick(dt,inputs){
  if(pair&&w.players.length<2)return;
  if(siege&&w.war.winner){
@@ -218,6 +219,6 @@ function world(mode='arena',restore){
  pending=pending.filter(a=>a.due>w.time+1e-8);
  for(let a of ready.sort((a,b)=>a.due-b.due))resolve(a)
  }
- return {w,add,spawn,buy,tick,cast,hit,front}
+ return {w,add,spawn,buy,tick,cast,hit,front,clearPending}
 }
 if(typeof module!=='undefined')module.exports={world,classes,catalog,wardrobe,wear,contactDelay,damage,chainWindow};

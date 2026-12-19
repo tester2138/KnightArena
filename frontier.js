@@ -48,6 +48,7 @@ function siegeWorld(w,add,spawn,cast,restore){
   }
  }
  function reset(){
+  w.events.length=0;
   war.winner=0;war.round++;war.remaining=0;
   for(const p of w.players){
    if(p.kind===3){p.hp=hp;p.hit=0}

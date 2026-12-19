@@ -164,7 +164,7 @@ function wilds(){
   const z=j*10;
   for(let k=0;k<4;k++){
    const x=s*(11+noise()*65);
-   if(Math.abs(Math.abs(x)-laneAt(z))<6||Math.abs(z)<12&&Math.abs(x)<18)continue;
+   if(Math.abs(z)<=13||hypot(Math.abs(x)-51,Math.abs(z)-49)<15||Math.abs(Math.abs(x)-laneAt(z))<6||Math.abs(z)<12&&Math.abs(x)<18)continue;
    oak(x,z+noise()*7,7+noise()*10);
    for(let q=0;q<9;q++)spray(x+noise()*5-2.5,-.1,z+noise()*6,2.9,1+noise()*1.3,q,0,.47)
   }
@@ -173,7 +173,7 @@ function wilds(){
  for(let a=-8;a<8;a++)for(let b=-11;b<11;b++){
   for(let j=0;j<76;j++){
    const x=10*(a+noise()),z=10*(b+noise());
-   if(Math.abs(x)<4||Math.abs(Math.abs(x)-laneAt(z))<3||hypot(x,z)<10)continue;
+   if(Math.abs(z)<8.9||Math.abs(x)<4||Math.abs(Math.abs(x)-laneAt(z))<3||hypot(x,z)<10)continue;
    const h=.29+.55*noise(),kind=noise()<.05?2:1;
    for(let k=0;k<2;k++)spray(x,-.05,z,h*1.8,h,j*2.4+k*1.57,kind,.29+.5*noise())
   }
@@ -192,7 +192,7 @@ function prepareValley(){
  for(let z=-168;z<168;z+=12)for(let x=-108;x<108;x+=12)
   quad([x,0,z],[x+12,0,z],[x+12,0,z+12],[x,0,z+12],dark,-1);
  const first=idx/10;
- masonry();wilds();
+ masonry();riverCrossings();wilds();
  if(idx>geometry.length)throw Error('Valley mesh overflow');
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
  const scene=staticRanges(buffer,idx/10);
@@ -224,7 +224,7 @@ function portcullis(t,ally,q){
    block(x,y,face,.37,.32,.11,iron,-3);
    block(x,y+.1,face-.13*t,.068,.13,.035,bronze,1.04)
   }
-  if(damage>Math.abs(sin(j*38.1))+.04){
+  if(damage>Math.abs(sin(j*38.1))*.79+.015){
    const y=1.1+Math.abs(sin(j*14))*5;
    for(let k=0;k<6;k++)rod([x+.21*sin(k*2),y+k*.47,face-.16*t],[x+.21*sin(k*2+2),y+(k+1)*.47,face-.16*t],.084,.04,'#f06b25',1.48,4);
    halo([x,y,face-.34*t],1.28,'#f46226',.6)
@@ -241,6 +241,7 @@ function portcullis(t,ally,q){
  if(q?.hit)halo(plus(c,[0,0,-t]),5.5,'#ffae50',q.hit*6)
 }
 function warDetails(team){
+ sails();
  for(const t of [1,-1]){
   const gate=team&&w.players.find(q=>q.kind===3&&q.team===t);
   portcullis(t,team===t,gate)
@@ -288,4 +289,74 @@ function distantFighter(p){
   rod([x,1.57,z],[x,1.85,z],.15,.105,'#a69681',0,6)
  }
  return true
+}
+
+// A shallow ford remains traversable across the full width of the valley.
+const mills=[];
+function riverCrossings(){
+ const wood='#835333',brass='#d59c4f',limestone='#ada290';
+ for(const lane of [-1,0,1]){
+  const x=lane*32,span=lane?4:7;
+  for(let j=-16;j<=16;j++){
+   const z=j*.53;
+   if(lane)block(x,-.18,z,span,.245+.009*sin(j*4),.255,j%3?wood:'#926340',-3);
+   else for(let i=-3;i<=3;i++)block(x+2*i,-.18,z,.987,.24,.256,i%2?limestone:'#908978');
+  }
+  for(const side of [-1,1]){
+   const u=x+span*side;
+   for(let j=-3;j<=3;j++){
+    const z=j*2.8;
+    block(u,-.2,z,.18,1.32,.18,lane?wood:limestone,lane?-3:-2);
+    block(u,1.07,z,.22,.09,.22,brass,.3);
+    if(j<3)for(const y of [.41,.94])rod([u,y,z],[u,y,z+2.8],.085,.085,lane?wood:limestone,-3,7)
+   }
+  }
+ }
+ for(let j=-40;j<=40;j++)for(const bank of [-1,1]){
+  const x=j*2+sin(j*87);
+  if(Math.abs(x)<9||Math.abs(Math.abs(x)-32)<6)continue;
+  const z=bank*(6.8+sin(x*.22)*1.15);
+  rod([x,-.3,z],[x+.31,.22+.36*cos(j*18),z+.25],.9,.37,'#746f64',-2,7)
+ }
+ for(const t of [-1,1]){
+  const x=51,z=49*t;
+  const tower=(y,h,r,R,c,m)=>rod([x,y,z],[x,y+h,z],r,R,c,m,22);
+  tower(0,13,4.7,3.02,'#dad0af',-2);
+  tower(10,.6,4.2,4.2,wood,-3);
+  tower(13,5,4.6,.19,hues(t)[0],-3);
+  for(let i=0;i<12;i++){
+   const a=i*TAU/12;
+   for(const y of [3,7,11]){
+    const r=4.74-y*.128;
+    block(x+r*cos(a),y,z+r*sin(a),.32,1.3,.32,i%3?'#251d1a':'#ffbc62',i%3?0:1.5)
+   }
+  }
+  mills.push([x-4.88,10,z]);
+  for(let j=0;j<11;j++){
+   const a=j*TAU/11,X=-50+cos(a)*10,Z=z+sin(a)*10,h=4+7*Math.abs(cos(3*a));
+   rod([X,0,Z],[X,h,Z],1.28,.94,limestone,-2,12);
+   for(const y of [0,1,h])block(X,y,Z,1.37,.46,1.37,'#917c63');
+   if(j%3===0)beacons.push([X,Z,h+.5])
+  }
+  for(let i=0;i<6;i++){
+   const r=3.6-i*.43;
+   block(-50,i*.39,z,r,.39,r,limestone)
+  }
+  rod([-50,2,z],[-50,13,z],1.54,.69,'#364351',-2,6);
+  rod([-50,13,z],[-50,16,z],.74,0,brass,1.4,6)
+ }
+}
+function sails(){
+ for(const [x,y,z] of mills){
+  rod([x+5,y,z],[x-.5,y,z],.66,.47,'#663721',-3,12);
+  for(let i=0;i<4;i++){
+   const a=i*TAU/4+time*.41;
+   const P=(d,s)=>[x,y+cos(a)*d-sin(a)*s,z+sin(a)*d+cos(a)*s];
+   rod(P(.23,0),P(8.7,0),.19,.1,'#542f1d',-3,6);
+   for(let j=2;j<9;j++){
+    quad(P(j,0),P(j+1,0),P(j+1,1.74),P(j,1.74),j===8?hues(Math.sign(z))[1]:'#f4dbae',.12);
+    rod(P(j,0),P(j,1.79),.045,.045,'#724529',-3,4)
+   }
+  }
+ }
 }

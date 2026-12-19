@@ -96,6 +96,8 @@ function warRadar(x,y,r){
  const scale=r/146;
  ctx.fillStyle='#091725e6';ctx.strokeStyle='#e3bd7d';
  ctx.fillRect(-r*.61,-r*1.04,r*1.22,r*2.08);ctx.strokeRect(-r*.61,-r*1.04,r*1.22,r*2.08);
+ ctx.fillStyle='#317487';ctx.fillRect(-82*scale,-7*scale,164*scale,14*scale);
+ ctx.fillStyle='#e9c689';for(const x of [-32,0,32])ctx.fillRect(x*scale-2,-8*scale,4,16*scale);
  ctx.strokeStyle='#bcb0a362';ctx.lineWidth=1.3;
  for(const lane of [-1,0,1]){
   ctx.beginPath();
@@ -110,4 +112,40 @@ function warRadar(x,y,r){
  }
  ctx.translate(me.x*scale,me.z*scale);ctx.rotate(-yaw);
  ctx.fillStyle='#fff';ctx.strokeStyle='#0c1219';ctx.beginPath();ctx.moveTo(0,7);ctx.lineTo(-4,-4);ctx.lineTo(4,-4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
+}
+
+function showSiegeResult(r){
+ const copy=({
+ tr:'Zafer|Yenilgi|NP kaydediliyor…|Kaydedildi|Lobi',en:'Victory|Defeat|Saving NP…|Saved|Lobby',
+ ar:'النصر|الهزيمة|جارٍ الحفظ…|تم الحفظ|الردهة',fr:'Victoire|Défaite|Sauvegarde…|Enregistré|Salon',
+ es:'Victoria|Derrota|Guardando…|Guardado|Sala',pt:'Vitória|Derrota|Salvando…|Salvo|Sala',
+ zh:'胜利|战败|保存中…|已保存|大厅',ru:'Победа|Поражение|Сохранение…|Сохранено|Лобби',
+ hi:'जीत|हार|सहेजा जा रहा है…|सहेजा गया|लॉबी',bn:'জয়|পরাজয়|সংরক্ষণ হচ্ছে…|সংরক্ষিত|লবি',
+ ur:'فتح|شکست|محفوظ ہو رہا ہے…|محفوظ ہوگیا|لابی',id:'Menang|Kalah|Menyimpan…|Tersimpan|Lobi'
+ })[kaLocale].split('|');
+ const pane=document.createElement('section');
+ pane.id='warEnd';pane.setAttribute('role','status');
+ pane.style.setProperty('--side',teamInk(r.winner));
+ pane.innerHTML='<article><small>'+words[3]+'　 /　 '+r.round+'</small><h2>'+copy[r.team===r.winner?0:1]+'</h2><strong>'+words[16]+' · '+words[r.winner===1?6:7]+'</strong><p>'+words[10]+'　<b>+'+r.bonus+' NP</b></p><div>'+copy[2]+'</div><footer></footer></article>';
+ document.body.append(pane);
+ summary=true;panel='';keys={};queue=[];drag=false;
+ for(const id of ['hud','panel','forge'])$(id).hidden=true;
+ if(phone)releasePad();
+ tone(r.bonus?330:165,1.6,.08,'triangle',r.bonus?660:82);
+ return {
+  confirm(np){
+   pane.querySelector('div').textContent=copy[3]+' · '+np+' NP';
+   return new Promise(resolve=>{
+    const end=Date.now()+7000;
+    const tick=()=>{
+     const left=Math.ceil((end-Date.now())/1000);
+     if(!pane.isConnected)return;
+     if(left<=0){pane.remove();resolve();return}
+     pane.querySelector('footer').textContent=copy[4]+'　·　'+left;
+     setTimeout(tick,250)
+    };tick()
+   })
+  },
+  cancel(){pane.remove()}
+ }
 }

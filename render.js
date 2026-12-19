@@ -317,6 +317,19 @@ void main(){
   c=mix(c*vec3(.78,.89,1.),vec3(.77,.88,1.02)*(.74+.37*n.y+.13*patch),bank);
   c+=vec3(.32,.59,.86)*bank*pow(noise2D(p*142.),21.);
  }
+ if(valleyPass>.5&&abs(p.y)<10.){
+  float bank=6.8+1.15*sin(.22*p.x)-abs(p.y)+.61*(land-.5);
+  vec2 flow=p*vec2(.55,2.7)-vec2(clock*.92,0.);
+  float ripple=fb(flow)+.38*noise2D(flow*3.1+clock*.42);
+  vec3 wn=normalize(vec3(.18*(ripple-.6),1.,.15*(fb(flow.yx)-.5)));
+  vec3 reflected=texture2D(skyMap,panorama(reflect(-V,wn)),2.).rgb;
+  vec3 river=mix(vec3(.12,.32,.29),vec3(.022,.128,.18),smoothstep(0.,3.,bank));
+  river=mix(river,reflected,.14+.51*pow(1.-abs(dot(V,wn)),3.));
+  river+=sun*pow(max(0.,dot(reflect(-L,wn),V)),84.)*.85;
+  river+=vec3(.66,.82,.79)*smoothstep(.69,1.,ripple)*(1.-smoothstep(.04,1.45,bank));
+  if(winter>.5)river=mix(river,vec3(.51,.75,.9),.58);
+  c=mix(c,river,smoothstep(-.19,.28,bank));
+ }
  c*=occlusion;
  }else if(mat< -1.5){
  vec2 uv=vec2(abs(n.z)>abs(n.x)?wp.x:wp.z,-wp.y);
@@ -324,6 +337,15 @@ void main(){
  vec2 t=uv*.216;
  vec3 b=tex(bumpMap,t,vec2(.5))*2.-1.;
  c*=tex(groundMap,t,vec2(.5))*2.45;
+ if(valleyPass>.5&&abs(n.y)<.65){
+  vec2 course=uv*vec2(.76,1.57);
+  course.x+=.5*mod(floor(course.y),2.);
+  vec2 joint=abs(fract(course)-.5);
+  float mortar=smoothstep(.435,.497,max(joint.x,joint.y))*(1.-smoothstep(23.,78.,depth));
+  c*=1.15-.48*mortar+.23*(noise2D(floor(course))-.5);
+  float moss=smoothstep(.37,.78,fb(uv*.72))*(1.-smoothstep(.0,4.2,wp.y));
+  c=mix(c,c*vec3(.5,.83,.32),moss);
+ }
  n=normalize(n+vec3(b.x*abs(n.z),b.y,b.x*abs(n.x))*.84);
  }else c*=.63+.67*fb(uv*vec2(6.,.7));
  if(winter>.5)c=mix(c,vec3(.75,.88,1.),smoothstep(.18,.84,n.y+.27*noise2D(uv*6.)));

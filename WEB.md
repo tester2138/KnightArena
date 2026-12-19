@@ -6,7 +6,7 @@ Tek Render süreci tüm savaş alanlarını yönetir. Hesap başına tek bağlan
 
 - 1v1 Arena ilk bekleyen rakiple eşleştirir. Beş muhafızdan biri de seçilebilir. Muhafız dövüşü sunucuda çalışır.
 - Arena, 12 bot ve en fazla 20 gerçek oyuncuyla mevcut ortak haritadır.
-- Kale Savaşları için tek ortak oda ve takım başına 10 bot vardır. Kodda oyuncu sınırı yoktur. Kapasiteyi sunucu, ağ ve istemciler belirler. Girişte mavi veya kırmızı seçilir. Avlularda hasar engellenir. Sadece karşı kapı hasar alır. Kapı başına 300.000 can vardır. Bir savaşta kapılar iyileşmez. Kapı düşünce o anda bağlı olan kazanan taraftaki gerçek oyuncular birer kez 500 NP alır. 45 saniye sonra yeni savaş başlar. Kapı hasarı iki saniyelik aralıklarla ve son oyuncu ayrıldığında kaydedilir. Tur geçişi ve zaferde kayıt hemen başlatılır. Ödüller hesap bazında yazılır. Ani sunucu kaybında tüm hesaplara ve kapıya aynı anda yazma garantisi yoktur.
+- Kale Savaşları için tek ortak oda ve takım başına 10 bot vardır. Kodda oyuncu sınırı yoktur. Kapasiteyi sunucu, ağ ve istemciler belirler. Girişte mavi veya kırmızı seçilir. Avlularda hasar engellenir. Sadece karşı kapı hasar alır. Kapı başına 300.000 can vardır. Bir savaşta kapılar iyileşmez. Kapı düşünce o anda bağlı olan kazanan taraftaki gerçek oyuncular birer kez 500 NP alır. Savaş sona erer. Tüm oyuncuların kayıtları onaylandığında yedi saniyelik sonuç ekranı sonrasında aynı bağlantı üzerinden lobiye dönülür. Lobi bağlantısı 15 dakika açık kalabilir. Kapı hasarı iki saniyelik aralıklarla ve son oyuncu ayrıldığında kaydedilir. Tur geçişi ve zaferde kayıt hemen başlatılır. Ödüller hesap bazında yazılır. Ani sunucu kaybında tüm hesaplara ve kapıya aynı anda yazma garantisi yoktur.
 
 ## Yayın
 
