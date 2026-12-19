@@ -37,7 +37,10 @@ async function run(){
  const seen=(a,b)=>a.w.players.some(q=>q.id===b.id&&q.name===b.self().name);
  async function two(mode,action='login'){
   const [a,b]=await Promise.all([connect(A,action,mode,1),connect(B,action,mode,-1)]);
-  for(let i=0;i<60&&!seen(a,b);i++)await wait(100);
+  for(let i=0;i<60&&(!seen(a,b)||!seen(b,a));i++){
+   a.send();b.send();await wait(100)
+  }
+  console.log(mode,'players',a.id,b.id,'peers',seen(a,b),seen(b,a));
   assert.equal(a.w.mode,mode);assert.equal(b.w.mode,mode);
   assert(seen(a,b)&&seen(b,a));console.log(mode,'reciprocal visibility');
   return [a,b]
@@ -55,6 +58,7 @@ async function run(){
   for(const c of army)c.send({x:Math.abs(c.self().x)>.6?-Math.sign(c.self().x)*.25:0,z:-c.self().team});
   await wait(130)
  }
+ await wait(500);
  for(const c of army){
   assert(c.self().z*c.self().team<118);
   const other=army.find(o=>o!==c);

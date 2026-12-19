@@ -58,7 +58,14 @@ async function shared(){
  p.z=-116;r.game.hit(p,r.game.front.gates[1],200,1);await r.save();
  const reboot=await join('siege',0,rooms(store));
  assert.equal(reboot.r.game.front.gates[1].hp,299800);
- r.game.hit(p,r.game.front.gates[1],300000,1);await r.save();
+ const saveReward=require('./progress').writer(store,'blue',p,0);
+ r.game.hit(p,r.game.front.gates[1],300000,1);
+ await Promise.all([r.save(),saveReward()]);
+ const postWin=rooms(store);
+ const comeback=await postWin.join('siege',{name:'test0',c:0},await store.load('blue'),-1);
+ assert.equal(comeback.p.np,512);assert.equal(comeback.r.w.war.winner,1);
+ assert.equal(comeback.r.game.front.gates[1].hp,0);
+ postWin.tick(.025,true);assert.equal(comeback.p.np,512);
  assert.equal(users.filter(u=>u.p.np===512).length,50);assert.equal(users.filter(u=>u.p.np===12).length,50);
  assert(r.w.players.filter(q=>q.kind===1).every(q=>q.np===0));
  const [a,b,c]=await Promise.all([join('duel'),join('duel',1),join('duel',2)]);
