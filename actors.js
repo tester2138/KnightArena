@@ -125,7 +125,8 @@ function articulate(p,hero){
  const evade=typeof duel!=='undefined'&&duel&&p===me&&duel.roll?sin(Math.PI*duel.roll/.32):0;
  const crouch=.19*evade+motion.load*.042+.012+(c===1?.043:0)+.048*Math.abs(gait)+drive*(vertical?.207:c===1?.161:.096)+brace*.05-rise;
  const recoil=p.blow==null?0:m.recoil*.62;
- const root=offset3([x+recoil*sin(p.blow||0),J[0][1]*scale-crouch,z+recoil*cos(p.blow||0)],pelvis,.041*step+.152*stance,0,.198*drive-.091*brace+.052*motion.load);
+ const air=p.air?jumpY(p):0,lift=air+(p.team&&typeof floorY==="function"?floorY(p):0);
+ const root=offset3([x+recoil*sin(p.blow||0),J[0][1]*scale-crouch+lift,z+recoil*cos(p.blow||0)],pelvis,.041*step+.152*stance,0,.198*drive-.091*brace+.052*motion.load);
  const move=(org,F,from,to)=>offset3(org,F,...sub(J[to],J[from]).map(v=>v*scale));
  const point=(i,pos,F)=>{
  let b=J[i];
@@ -151,7 +152,7 @@ function articulate(p,hero){
  for(let s of [-1,1]){
  const i=s>0?2:6,j=s>0?43:62;
  let hip=move(root,pelvis,0,i);
- let foot=offset3([x,J[i+2][1]*scale,z],pelvis,s*(.163+.073*power+.143*stance),max(0,step*s)*.29+rise*(s>0?1.31:.91)+(s>0?.095*sin(Math.PI*strike)*power:0),gait*s*.45+s*(.139+drive*.207+brace*.094)-.043);
+ let foot=offset3([x,J[i+2][1]*scale+lift+air*(s>0?.21:.11),z],pelvis,s*(.163+.073*power+.143*stance),max(0,step*s)*.29+rise*(s>0?1.31:.91)+(s>0?.095*sin(Math.PI*strike)*power:0),gait*s*.45+s*(.139+drive*.207+brace*.094)-.043);
  if(c===0&&power>0&&k!==4&&k!==3){
   let planted=offset3([x,foot[1],z],frameAxes(a+.184),s*.19,0,s*.139-.043+(s>0?.22*drive:0));
   foot=mix3(foot,planted,power*(1-m.run))

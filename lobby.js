@@ -100,15 +100,17 @@ function battleHud(){
  const result=words[16]+' · '+words[war.winner===1?6:7]+(me.wonRound===war.round?'　+500 NP':'')+'　·　'+words[15]+' '+Math.ceil(war.remaining);
  const status=words[me.team===1?6:7]+'　'+counts.join(' ⚔ ')+'　·　'+(protectedKeep(me)?words[21]:fighterName(gate)+' '+Math.round(dist(me,gate))+' m');
  el.hidden=false;
- updateText(el.statusLine,war.winner?result:status)
+ const burning=!me.dead&&!me.air&&inLava(me.x,me.z);
+ el.statusLine.style.color=burning?'#ff9855':'';
+ updateText(el.statusLine,war.winner?result:burning?'🔥  −20% / s':status)
 }
 function warRadar(x,y,r){
  ctx.save();ctx.translate(x,y);
  const scale=r/146;
  ctx.fillStyle='#091725e6';ctx.strokeStyle='#e3bd7d';
  ctx.fillRect(-r*.61,-r*1.04,r*1.22,r*2.08);ctx.strokeRect(-r*.61,-r*1.04,r*1.22,r*2.08);
- ctx.fillStyle='#317487';ctx.fillRect(-82*scale,-7*scale,164*scale,14*scale);
- ctx.fillStyle='#e9c689';for(const x of [-32,0,32])ctx.fillRect(x*scale-2,-8*scale,4,16*scale);
+ ctx.fillStyle='#ef5119';ctx.fillRect(-82*scale,-7*scale,164*scale,14*scale);
+ ctx.fillStyle='#e9c689';for(const x of [-32,0,32])ctx.fillRect((x-(x?4:7))*scale,-11*scale,(x?8:14)*scale,22*scale);
  ctx.strokeStyle='#bcb0a362';ctx.lineWidth=1.3;
  for(const lane of [-1,0,1]){
   ctx.beginPath();

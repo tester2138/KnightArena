@@ -83,6 +83,12 @@ function masonry(){
   const z=t*valley.gate,[cloth]=hues(t);
   for(const s of [-1,1]){
    block(s*45,-1,z,39.5,14,1.5,ash);
+   block(s*45,0,z,39.5,1.6,1.9,shade);
+   for(let j=0;j<16;j++){
+    const u=s*(8+j*4.9);
+    block(u,1.62,z,2.38,.32,1.93,cream);
+    block(u,10.3,z,2.38,.65,1.73,cloth,-3)
+   }
    for(const y of [1,9,12.6,13])block(s*45,y,z,39.5,.38,1.85,y===9?shade:cream);
    for(let i=0;i<32;i++)block(s*(6.6+i*2.45),13.2,z,.66,1.52,1.47,ash);
    for(let i=0;i<7;i++){
@@ -263,6 +269,13 @@ function gateShape(t,ally,q,lights){
 const clothPoints=Array.from({length:9},()=>Array.from({length:4},()=>[0,0,0]));
 const hem=[0,.05,.95,1];
 function warDetails(team){
+ // Small jets of cinders along the channel, with no per-frame particle allocation pool.
+ for(let j=0;j<132;j++){
+  const x=81*sin(j*18.31),z=5.5*cos(j*7.47);
+  if(typeof eye==="undefined"||onDeck(x,z)||Math.abs(x-eye[0])>44||Math.abs(z-eye[2])>42)continue;
+  const t=(time*(.37+.13*sin(j))+j*.391)%1,y=.05+2.48*t;
+  rod([x+.36*t,y,z],[x+.36*t+.024,y+.1,z],.034*(1-t),0,'#ff7322',2.45,3)
+ }
  sails();
  for(const t of [1,-1]){
   const gate=team&&w.players.find(q=>q.kind===3&&q.team===t);
@@ -319,25 +332,38 @@ function distantFighter(p){
  return true
 }
 
-// A shallow ford remains traversable across the full width of the valley.
+// Crowned decks share the server's walkable footprint and height function.
 const mills=[];
 function riverCrossings(){
- const wood='#835333',brass='#d59c4f',limestone='#ada290';
- for(const lane of [-1,0,1]){
-  const x=lane*32,span=lane?4:7;
-  for(let j=-16;j<=16;j++){
-   const z=j*.53;
-   if(lane)block(x,-.18,z,span,.245+.009*sin(j*4),.255,j%3?wood:'#926340',-3);
-   else for(let i=-3;i<=3;i++)block(x+2*i,-.18,z,.987,.24,.256,i%2?limestone:'#908978');
+ const wood='#78422a',brass='#d59c4f',limestone='#ada290';
+ for(const x of crossings){
+  const span=x?4:7,stone=x?wood:limestone,mat=x?-3:-2;
+  for(let j=-22;j<22;j++){
+   const z=j*.5,y=deckHeight(z),h=deckHeight(z+.5);
+   const v=(u,k,d=0)=>[x+u,(k?h:y)+d,z+k*.5];
+   const n=x?1:7;
+   for(let i=0;i<n;i++){
+    const a=span*(2*i/n-1),b=span*(2*(i+1)/n-1);
+    quad(v(a,0),v(a,1),v(b,1),v(b,0),x?(j%3?wood:'#aa6542'):limestone,mat)
+   }
+   for(const side of [-1,1]){
+    const u=span*side;
+    quad(v(u,0),v(u,1),v(u,1,-.67),v(u,0,-.67),'#514136',mat);
+    if(Math.abs(z+.25)>10)continue;
+    const a=u-.17*side,b=u+.17*side;
+    for(const w of [a,b])quad(v(w,0),v(w,1),v(w,1,.64),v(w,0,.64),stone,mat);
+    quad(v(a,0,.64),v(a,1,.64),v(b,1,.64),v(b,0,.64),'#cfaa79',mat);
+    rod(v(u,0,1),v(u,1,1),.095,.095,brass,-3,6);
+    if(j%4===0){
+     block(x+u,y-.14,z,.24,1.38,.24,stone,mat);
+     block(x+u,y+1.24,z,.28,.11,.28,brass,-3);
+     if(j%12===0||j===-20)block(x+u,y+1.35,z,.13,.32,.13,'#ffa339',1.85)
+    }
+   }
   }
   for(const side of [-1,1]){
-   const u=x+span*side;
-   for(let j=-3;j<=3;j++){
-    const z=j*2.8;
-    block(u,-.2,z,.18,1.32,.18,lane?wood:limestone,lane?-3:-2);
-    block(u,1.07,z,.22,.09,.22,brass,.3);
-    if(j<3)for(const y of [.41,.94])rod([u,y,z],[u,y,z+2.8],.085,.085,lane?wood:limestone,-3,7)
-   }
+   block(x+span*side,deckHeight(10)-.14,10,.24,1.38,.24,stone,mat);
+   block(x+span*side,deckHeight(10)+1.24,10,.28,.11,.28,brass,-3)
   }
  }
  for(let j=-40;j<=40;j++)for(const bank of [-1,1]){

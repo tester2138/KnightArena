@@ -54,6 +54,10 @@ async function run(){
   assert.equal(gate.maxHP,300000);assert(gate.hp>0);
   console.log('Team',t,'spawn',c.self().z,'gate',gate.hp,'round',c.w.war.round)
  }
+ army[0].send({jump:true});
+ for(let j=0;j<50&&!army[1].w.players.find(p=>p.id===army[0].id)?.air;j++)await wait(30);
+ assert(army[1].w.players.find(p=>p.id===army[0].id)?.air>0);
+ console.log('Remote jump visible');
  for(let i=0;i<26;i++){
   for(const c of army)c.send({x:Math.abs(c.self().x)>.6?-Math.sign(c.self().x)*.25:0,z:-c.self().team});
   await wait(130)

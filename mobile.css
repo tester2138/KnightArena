@@ -141,3 +141,7 @@
  .phone #menu #gate label{margin:3px 0}
  .phone #menu #gate nav{margin-bottom:2px}
 }
+
+.phone #leap{position:absolute;left:calc(var(--l) + 166 * var(--u));bottom:calc(var(--b) + 30 * var(--u));width:max(40px,50 * var(--u));aspect-ratio:1;border-radius:50%;padding:6px;pointer-events:auto;touch-action:none;background:radial-gradient(#514436ed,#0d111bf5);color:#ffe3a1;border:1px solid #edc887;box-shadow:0 0 0 3px #171822a6,inset 0 0 8px #ffe6b237}
+.phone #leap:active{filter:brightness(1.65)}
+.phone #leap svg{pointer-events:none;width:100%;display:block}

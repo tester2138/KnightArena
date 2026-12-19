@@ -50,7 +50,7 @@ function moveLook(e){
  if(a?.id!==e.pointerId)return;
  const dx=e.clientX-a.x,dy=e.clientY-a.y;
  if(!drag&&Math.hypot(dx,dy)<6)return;
- drag=true;yaw-=dx*.006;pitch=Math.max(.06,Math.min(1.12,pitch+dy*.005));
+ if(typeof follow==='function')follow(0);drag=true;yaw-=dx*.006;pitch=Math.max(.06,Math.min(1.12,pitch+dy*.005));
  a.x=e.clientX;a.y=e.clientY
 }
 function endTouch(e){
@@ -68,7 +68,7 @@ function setupPhone(){
  const rotate={tr:'Telefonunu yatay çevir',en:'Rotate your phone to landscape',ar:'أدِر هاتفك أفقيًا',zh:'请横屏游玩',hi:'फ़ोन को क्षैतिज घुमाएँ',es:'Gira tu teléfono en horizontal',fr:'Tournez le téléphone à l’horizontale',bn:'ফোনটি আড়াআড়ি করুন',pt:'Gire o celular na horizontal',ru:'Поверните телефон горизонтально',ur:'فون کو افقی کریں',id:'Putar ponsel ke posisi mendatar'};
  document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>KnightArena<small>'+rotate[kaLocale]+'</small></button>');
  $('portrait').onclick=enterWideScreen;
- $('hud').insertAdjacentHTML('beforeend','<div id="radarSpot"></div><div id="stick"><i></i></div><button id="swapTarget" aria-label="Target"><svg viewBox="0 0 40 40" stroke="currentColor" fill="none" stroke-width="2"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 1v11m0 16v11M1 20h11m16 0h11"/></svg></button><button id="quickMenu" aria-label="Menu">☰</button>');
+ $('hud').insertAdjacentHTML('beforeend','<div id="radarSpot"></div><button id="leap" aria-label="Jump"><svg viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2.4"><path d="M7 17 18 6l11 11M18 7v18M8 29h20"/></svg></button><div id="stick"><i></i></div><button id="swapTarget" aria-label="Target"><svg viewBox="0 0 40 40" stroke="currentColor" fill="none" stroke-width="2"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 1v11m0 16v11M1 20h11m16 0h11"/></svg></button><button id="quickMenu" aria-label="Menu">☰</button>');
  if(document.fullscreenEnabled||document.webkitFullscreenEnabled){
   for(const id of ['tools','nav']){
    let b=document.createElement('button');b.className='wide';b.textContent='⛶';b.ariaLabel='Fullscreen';b.onclick=enterWideScreen;$(id).append(b)
@@ -90,6 +90,8 @@ function setupPhone(){
  $('swapTarget').onpointerdown=()=>{if(!panel&&!me.dead&&!duel){choose(true);follow(target)}};
  $('victim').onpointerdown=()=>{if(!panel&&!me.dead)follow(pursuit.id?0:target)};
  $('hunt').onpointerdown=focusHunt;
+ $('leap').ariaLabel=({tr:'Zıpla',ar:'اقفز',fr:'Sauter',es:'Saltar',pt:'Pular',zh:'跳跃',ru:'Прыжок',hi:'कूदें',bn:'লাফ',ur:'چھلانگ',id:'Lompat'})[kaLocale]||'Jump';
+ $('leap').onpointerdown=requestJump;
  $('stick').onpointerdown=e=>{
   if(panel||me.dead||pad.stick!==null)return;
   $('stick').setPointerCapture(e.pointerId);pad.stick=e.pointerId;moveStick(e);notifyInput?.()

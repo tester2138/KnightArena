@@ -350,14 +350,15 @@ function animateCharacter(p){
  }else knight(p);
  let duration=p.kind===2?2:3;
  if(p.dead){
+ const ground=p.team&&typeof floorY==='function'?floorY(p):0;
  let t=min(1,(duration-p.dead)/.74),angle=t*t*1.51,S=sin(angle),C=cos(angle),a=p.yaw;
  for(let i=before;i<idx;i+=10){
- let h=geometry[i+1],v=(geometry[i]-p.x)*sin(a)+(geometry[i+2]-p.z)*cos(a),dv=v*(C-1)-h*S;
- geometry[i]+=dv*sin(a);geometry[i+1]=max(.025,h*C+v*S+.18*t)-max(0,t-.73)*2.3;
+ let h=geometry[i+1]-ground,v=(geometry[i]-p.x)*sin(a)+(geometry[i+2]-p.z)*cos(a),dv=v*(C-1)-h*S;
+ geometry[i]+=dv*sin(a);geometry[i+1]=ground+max(.025,h*C+v*S+.18*t)-max(0,t-.73)*2.3;
  geometry[i+2]+=dv*cos(a)
  }
  if(t<.94)for(let j=0;j<18;j++){
- let A=[p.x+sin(j*2.4)*t,1.9*t*(1+.28*sin(j)),p.z+cos(j*2.4)*t];
+ let A=[p.x+sin(j*2.4)*t,ground+1.9*t*(1+.28*sin(j)),p.z+cos(j*2.4)*t];
  rod(A,plus(A,[0,.124,0]),.025*(1-t),0,'#ffb055',1.67,3)}
  }
  if(p.peace>1.8&&!p.dead){

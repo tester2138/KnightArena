@@ -7,16 +7,18 @@ function walkingSamples(previous,current,received){
  const moves=[];
  let previousById,dashes;
  const players=current.players.map((p,i)=>{
-  if(!p.run||p.dead||p.root||p.frozen||p.kind===2)return p;
+  if(p.dead||p.kind===2)return p;
   // Rows keep their order until somebody leaves. Build the lookup only on churn.
   let before=previous.players[i];
   if(before?.id!==p.id){
    previousById??=new Map(previous.players.map(q=>[q.id,q]));
    before=previousById.get(p.id)
   }
-  if(!before?.run||before.dead||before.root||before.frozen||before.c!==p.c)return p;
+  if(!before||before.dead||before.c!==p.c)return p;
+  const lift=(before.air||0)-(p.air||0);
+  const walking=p.run&&before.run&&!p.root&&!p.frozen&&!before.root&&!before.frozen;
   const x=p.x-before.x,z=p.z-before.z;
-  if(!(x||z)||x*x+z*z>(classes[p.c][3]*span+.025)**2)return p;
+  if((!(x||z)||!walking)&&!lift||x*x+z*z>(classes[p.c][3]*span+.025)**2)return p;
   if(p.c<2&&current.events.length){
    if(!dashes){
     dashes=new Set();
@@ -25,7 +27,7 @@ function walkingSamples(previous,current,received){
    if(dashes.has(p.id))return p
   }
   const display={...p};
-  moves.push({display,p,x,z});
+  moves.push({display,p,x,z,lift:lift<0?.72-p.air:lift});
   return display
  });
  if(!moves.length)return null;
@@ -34,7 +36,8 @@ function walkingSamples(previous,current,received){
 function sampleWalk(view,now){
  const remaining=Math.min(1,1-(now-view.received)/view.duration);
  if(remaining<=0)return null;
- for(const {display,p,x,z} of view.moves){
+ for(const {display,p,x,z,lift} of view.moves){
+  if(lift)display.air=p.air+lift*remaining;
   display.x=p.x-x*remaining;display.z=p.z-z*remaining
  }
  return view.state
@@ -55,7 +58,7 @@ function inputSender(socket){
    return
   }
   const input=control();
-  if(last&&!input.dodge&&input.k==null&&pendingBuy==null&&now-lastSent<120&&
+  if(last&&!input.jump&&!input.dodge&&input.k==null&&pendingBuy==null&&now-lastSent<120&&
     input.x===last.x&&input.z===last.z&&input.yaw===last.yaw&&input.id===last.id)return;
   socket.send(JSON.stringify({input,buy:pendingBuy}));
   if(input.k!=null)lastSkill=now;

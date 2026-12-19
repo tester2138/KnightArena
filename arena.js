@@ -66,7 +66,7 @@ function chargedBonus(p,q){
 }
 function world(mode='arena',restore){
  const siege=mode==='siege',pair=mode==='duel';
- const rules=siege?(typeof module!=='undefined'?require('./frontier'):{siegeWorld,siegePosition,protectedKeep}):null;
+ const rules=siege?(typeof module!=='undefined'?require('./frontier'):{siegeWorld,siegePosition,protectedKeep,inLava}):null;
  function bound(p,x,z){
   if(siege)return rules.siegePosition(p,x,z);
   if(!pair)return clamp(p);
@@ -77,7 +77,7 @@ function world(mode='arena',restore){
  }
  const w={players:[],events:[],seq:0,time:0};let uid=0,pending=[];w.mode=mode;let front;
  function add(name,c,kind=0,save={}){
- let p={id:++uid,name,c,kind,x:0,z:0,yaw:0,hp:classes[c][2],cd:cooldown.map(()=>0),dead:0,shield:0,slow:0,root:0,frozen:0,resist:0,chillGuard:0,venom:null,peace:2,score:0,np:0,chain:0,chainLeft:0,primed:false,...wardrobe(save),kills:0,deaths:0,streak:0,lock:0,hit:0,idle:0,run:false};
+ let p={id:++uid,name,c,kind,x:0,z:0,yaw:0,hp:classes[c][2],cd:cooldown.map(()=>0),dead:0,shield:0,slow:0,root:0,frozen:0,resist:0,chillGuard:0,venom:null,peace:2,score:0,np:0,chain:0,chainLeft:0,primed:false,...wardrobe(save),kills:0,deaths:0,streak:0,lock:0,hit:0,idle:0,air:0,run:false};
  w.players.push(p);return p}
  function event(e){w.events.push({...e,n:++w.seq});if(w.events.length>100)w.events.shift()}
  function spawn(p,first=false){
@@ -88,19 +88,22 @@ function world(mode='arena',restore){
  pending=pending.filter(a=>a.p!==p);
  p.chain=p.chainLeft=0;p.primed=false;
  p.threatTime=p.threat=0;p.root=p.frozen=p.resist=p.chillGuard=0;p.venom=null;
- p.peace=2.5;p.hp=classes[p.c][2];p.slow=p.shield=p.lock=p.idle=p.dead=0;p.cd.fill(0)}
+ p.air=p.landDelay=0;p.peace=2.5;p.hp=classes[p.c][2];p.slow=p.shield=p.lock=p.idle=p.dead=0;p.cd.fill(0)}
  function hit(p,q,d,k){
  if(q.dead||p.dead||!legal(p,q))return;
  if(q.kind===3)return front.strike(p,q,d);
  if(d>0&&p!==q){q.threat=p.id;q.threatTime=4}
  q.hp=max(0,q.hp-d);q.hit=.14;q.idle=0;if(k===2&&!q.shield&&!q.chillGuard&&!q.resist){q.slow=.65;q.chillGuard=10}
 
- if(!q.hp){
+ if(!q.hp)defeat(q,p)
+ }
+ function defeat(q,p){
+ q.air=0;
  q.venom=null;q.root=q.frozen=q.slow=0;q.dead=q.kind===2?2:3;q.deaths++;q.streak=0;q.chain=q.chainLeft=0;q.primed=false;
- let reward=q.kind===2?0:3,loss=q.kind===2?0:min(q.np,1);
+ let reward=!p||q.kind===2?0:3,loss=q.kind===2?0:min(q.np,1);
  q.np-=loss;q.score=max(0,q.score-(q.kind===2?0:1));
  if(reward){p.np+=reward;p.score+=reward;p.kills++;p.streak++}
- event({kill:true,from:p.id,to:q.id,reward,loss,streak:p.streak})}
+ event({kill:true,from:p?.id??q.id,to:q.id,reward,loss,streak:p?.streak||0,...(!p?{lava:true}:{})})
  }
  const buy=wear;
  function cast(p,k,id){
@@ -194,6 +197,16 @@ function world(mode='arena',restore){
   }
   if(p.dead)continue
  }
+ const jump=inputs[p.id]?.jump;
+ if(jump)inputs[p.id].jump=false;
+ p.landDelay=max(0,(p.landDelay||0)-dt);
+ if(jump&&!p.landDelay&&!p.air&&!p.root&&!p.frozen&&!p.kind){p.air=.72;p.landDelay=1.04}
+ if(siege&&!p.air&&rules.inLava(p.x,p.z)){
+  const d=classes[p.c][2]*.2*dt;
+  p.idle=0;p.hit=.08;p.hp=max(0,p.hp-d);
+  if(p.hp<1e-6){p.hp=0;defeat(p,null);continue}
+ }
+ if(p.air)p.air=max(0,p.air-dt);
  if(p.frozen){p.run=false;continue}
  p.idle+=dt;if(p.guardian)continue;if(p.idle>5)p.hp=min(classes[p.c][2],p.hp+dt*75);
  if(p.kind===2)continue;

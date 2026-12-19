@@ -318,21 +318,24 @@ void main(){
   c+=vec3(.32,.59,.86)*bank*pow(noise2D(p*142.),21.);
  }
  if(valleyPass>.5&&abs(p.y)<10.){
-  float bank=6.8+1.15*sin(.22*p.x)-abs(p.y)+.61*(land-.5);
-  vec2 flow=p*vec2(.55,2.7)-vec2(clock*.92,0.);
-  float ripple=fb(flow)+.38*noise2D(flow*3.1+clock*.42);
-  vec3 wn=normalize(vec3(.18*(ripple-.6),1.,.15*(fb(flow.yx)-.5)));
-  vec3 reflected=texture2D(skyMap,panorama(reflect(-V,wn)),2.).rgb;
-  vec3 river=mix(vec3(.12,.32,.29),vec3(.022,.128,.18),smoothstep(0.,3.,bank));
-  river=mix(river,reflected,.14+.51*pow(1.-abs(dot(V,wn)),3.));
-  river+=sun*pow(max(0.,dot(reflect(-L,wn),V)),84.)*.85;
-  river+=vec3(.66,.82,.79)*smoothstep(.69,1.,ripple)*(1.-smoothstep(.04,1.45,bank));
-  if(winter>.5)river=mix(river,vec3(.51,.75,.9),.58);
-  c=mix(c,river,smoothstep(-.19,.28,bank));
+  float bank=6.8+1.15*sin(.22*p.x)-abs(p.y);
+  vec2 flow=p*vec2(.58,1.08)-vec2(clock*.36,0.);
+  float churn=fb(flow*.65+land*.38);
+  float fault=abs(fb(flow+churn*1.8)-.49);
+  float heat=1.-smoothstep(.022,.145,fault);
+  float core=1.-smoothstep(.0,.035,fault);
+  vec3 crust=vec3(.105,.038,.029)+vec3(.48,.079,.018)*churn*churn;
+  vec3 molten=mix(crust,vec3(1.56,.24,.012),heat);
+  molten+=vec3(.68,.79,.16)*core*(.75+.25*sin(clock*2.4+p.x));
+  molten+=vec3(.84,.16,.012)*(1.-smoothstep(.0,.34,abs(bank)));
+  c=mix(c,vec3(.16,.088,.066)*(.64+land),smoothstep(-1.45,-.05,bank));
+  c=mix(c,molten,smoothstep(-.045,.045,bank));
  }
  c*=occlusion;
  }else if(mat< -1.5){
  vec2 uv=vec2(abs(n.z)>abs(n.x)?wp.x:wp.z,-wp.y);
+ bool deck=valleyPass>.5&&abs(wp.z)<=11.01&&abs(n.y)>.9;
+ if(deck)uv=wp.xz;
  if(mat> -2.5){
  vec2 t=uv*.216;
  vec3 b=tex(bumpMap,t,vec2(.5))*2.-1.;
@@ -345,6 +348,14 @@ void main(){
   c*=1.15-.48*mortar+.23*(noise2D(floor(course))-.5);
   float moss=smoothstep(.37,.78,fb(uv*.72))*(1.-smoothstep(.0,4.2,wp.y));
   c=mix(c,c*vec3(.5,.83,.32),moss);
+ }
+ if(deck){
+  vec2 bond=uv*vec2(.69,1.22);
+  bond.x+=.5*mod(floor(bond.y),2.);
+  vec2 gap=abs(fract(bond)-.5);
+  float seam=smoothstep(.455,.5,max(gap.x,gap.y));
+  c*=(1.12+.19*noise2D(floor(bond))-.49*seam);
+  n=normalize(n+vec3(b.x,0.,b.y)*.27);
  }
  n=normalize(n+vec3(b.x*abs(n.z),b.y,b.x*abs(n.x))*.84);
  }else c*=.63+.67*fb(uv*vec2(6.,.7));
@@ -401,6 +412,10 @@ void main(){
  c*=mix(vec3(.94,1.,1.08),vec3(1.),sh)*sh;
  }
  #endif
+ if(valleyPass>.5&&abs(wp.z)<13.&&wp.y<5.){
+  float heat=(1.-smoothstep(5.,13.,abs(wp.z)))*(1.-smoothstep(.0,5.,wp.y));
+  c+=vec3(.29,.053,.006)*heat*(.86+.14*sin(clock*3.+wp.x))*(.56+.44*max(0.,-n.y));
+ }
  vec3 delta=lightPos-wp;
  c+=lightTint*.36/(1.+dot(delta,delta)*.76);
  if(mat<-.5&&mat> -1.5){

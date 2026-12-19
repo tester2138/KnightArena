@@ -30,8 +30,8 @@ function combat(t){
  b.x=9;b.z=t*121;b.yaw=t===1?Math.PI:0;g.cast(b,3,0);assert(protectedKeep(b));
  step(g,50,{[b.id]:{z:-t}});assert(protectedKeep(b));
  b.x=0;step(g,50,{[b.id]:{z:-t}});assert(!protectedKeep(b));
- b.x=0;b.z=-t*115;b.yaw=t===1?Math.PI:0;g.cast(b,3,0);assert.equal(b.z,-117*t);
- step(g,280,{[b.id]:{z:-t}});assert.equal(b.z,-117*t);
+ b.x=0;b.z=-t*115;b.yaw=t===1?Math.PI:0;g.cast(b,3,0);assert.equal(b.z,-115.65*t);
+ step(g,280,{[b.id]:{z:-t}});assert.equal(b.z,-115.65*t);
  b.x=4.95;const before=gate.hp;g.cast(b,0,gate.id);step(g,30);assert(gate.hp<before);
  const hp=gate.hp;
  step(g,450);assert.equal(gate.hp,hp);
