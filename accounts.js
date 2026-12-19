@@ -47,9 +47,15 @@ function accountMenu(){
    const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nick.value,password:$('pass').value,action:registering?'register':'login',c:selected}),signal:AbortSignal.timeout(25000)});
    const data=await r.json();
    if(!r.ok){if(registering)mode(true);throw Error((data.error&&kaText(data.error))||'Yeniden dene.')}
-   mode(false);chooseClass(data.c);nick.value=data.name;
+   mode(false);chooseClass(data.c);nick.value=data.name;loadBook();
+   const issued=Date.now(),choice=await chooseBattle(data.name);
+   if(Date.now()-issued>90000){
+    const fresh=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',name:data.name,password:$('pass').value}),signal:AbortSignal.timeout(25000)});
+    if(!fresh.ok)throw Error('Giriş süren doldu. Tekrar giriş yap.');
+    data.ticket=(await fresh.json()).ticket
+   }
    $('mode').textContent='Arenaya bağlanılıyor… İlk bağlantı bir dakika sürebilir.';
-   await enterWorld(window.arenaSocket,data.ticket);
+   await enterWorld(window.arenaSocket,data.ticket,choice);
    $('pass').value=$('repeatPass').value='';
   }finally{main.inert=false;busy=false}
  }

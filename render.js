@@ -9,18 +9,19 @@ const mirrorCapable=!phone&&gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=10;
 let prog=gl.createProgram();
 for(let [type,src] of [[gl.VERTEX_SHADER,`
 attribute vec3 pos,norm,col;attribute float glow;
-uniform float castShadow;uniform vec3 eye,rt,fw,up;uniform vec2 focal;
+uniform float valleyPass,castShadow;uniform vec3 eye,rt,fw,up;uniform vec2 focal;
 uniform float clock;uniform vec3 sunBox;
 varying vec3 surface,wp,N;varying float depth,mat;
 void main(){
  wp=pos;
+ if(valleyPass>.5&&glow== -5.)wp+=eye;
  if(glow< -5.5 && glow> -7.5 && castShadow<.5)wp.x+=sin(clock*1.85+pos.x+pos.z*.4)*(glow< -6.5?.093:.064)*(1.-norm.y);
  if(castShadow>2.5){
  gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y-sunBox.xy)/sunBox.z*2.,.99-pos.y*.22,1.);
  N=norm;surface=col;depth=0.;mat=glow;return;
  }
  if(castShadow>1.5){
- gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y)/72.,.99-pos.y/21.,1.);
+ gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y)/(valleyPass>.5?190.:72.),.99-pos.y/(valleyPass>.5?40.:21.),1.);
  N=norm;surface=col;depth=0.;mat=glow;return;
  }
  if(castShadow>.5){wp.xz+=vec2(.88,.64)*wp.y;wp.y=.006;}
@@ -32,7 +33,7 @@ void main(){
 ${gradients?'#extension GL_OES_standard_derivatives : enable\n#extension GL_EXT_shader_texture_lod : enable\n#define GRADIENTS':''}
 precision highp float;
 varying vec3 surface,wp,N;varying float depth,mat;
-uniform float winter;
+uniform float valleyPass,winter;
 uniform vec3 eye,lightPos,lightTint;
 uniform vec4 eclipse;
 uniform float reflection;
@@ -77,7 +78,7 @@ vec3 tex(sampler2D m,vec2 p,vec2 offset){
  #endif
 }
 float cover(vec3 p){
- vec2 q=(p.xz+vec2(.88,.64)*p.y)/144.+.5;
+ vec2 q=(p.xz+vec2(.88,.64)*p.y)/(valleyPass>.5?380.:144.)+.5;
  vec2 x=vec2(.00039,0.);
  vec4 heights=vec4(texture2D(shade,q+x).r,texture2D(shade,q-x).r,texture2D(shade,q+x.yx).r,texture2D(shade,q-x.yx).r);
  vec4 s=step(vec4((p.y+.24)/40.),heights);
@@ -256,8 +257,10 @@ void main(){
  vec2 p=wp.xz;float r=length(p);
  float land=fb(p*.54),patch=fb(p*.148);
  float path=min(abs(p.x),abs(p.y))+.48*sin(r*.68)+2.7*(land-.5);
+ if(valleyPass>.5){float lane=32.*clamp((111.-abs(p.y))/52.,0.,1.);path=min(abs(p.x)-1.,abs(abs(p.x)-lane))+.48*sin(r*.68)+2.7*(land-.5);}
  float grass=smoothstep(1.15,2.95,path+1.45*(patch-.5));
  float plaza=1.-smoothstep(8.9,10.4,r+land*.92);
+ if(valleyPass>.5)plaza=max(plaza,smoothstep(103.,119.,abs(p.y)));
  vec2 a=p*.231,b=p*.139+land*.018,d=p*.202;
  vec2 off=vec2(.5,0.),upoff=vec2(0.,.5);
  vec3 earth=tex(groundMap,a,vec2(0.))*vec3(1.16,1.09,1.);
@@ -384,7 +387,7 @@ void main(){
   c+=lightTint*flare*(.45+.62*noise2D(wp.xz*21.))/(1.+dot(delta,delta)*.1);
  }
  float veil=exp(-abs(wp.y-1.8)*.28)*(.42+.58*noise2D(wp.xz*.089+clock*.026));
- float fog=1.-exp(-max(0.,depth-6.)*(.0064+.014*veil));
+ float fog=1.-exp(-max(0.,depth-6.)*(.0064+.014*veil)*(valleyPass>.5?.64:1.));
  if(mat<=0.){
  c*=vec3(1.03,.99,.953);if(mat<-.5&&mat> -7.5)c=mix(vec3(dot(c,vec3(.27,.6,.13))),c,.78);
  c+=vec3(.003,.019,.036)*(1.-smoothstep(.03,.42,c.g));
@@ -590,6 +593,7 @@ function draw(buffer,count,start=0){
  bindGeometry(buffer);
  gl.drawArrays(gl.TRIANGLES,start,count)}
 function camera(x,y,z,yaw,pitch,distance){
+ setValley(inValley());
  F=H*1.02;fw=[sin(yaw)*cos(pitch),-sin(pitch),cos(yaw)*cos(pitch)];rt=[-cos(yaw),0,sin(yaw)];up=cross(rt,fw);
  eye=[x-fw[0]*distance,y-fw[1]*distance,z-fw[2]*distance];
  gl.uniform3fv(uniformFor(prog,'eye'),eye);gl.uniform3fv(uniformFor(prog,'fw'),fw);

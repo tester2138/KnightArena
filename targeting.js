@@ -1,7 +1,7 @@
 // Keep the same cycle even when the closest fighters trade places mid-fight.
 let cycle=[],tabUntil=-1;
 function choose(next=false){
- const near=w.players.filter(q=>q.id!==uid&&!q.dead&&!q.peace&&q.kind!==2)
+ const near=w.players.filter(q=>q.id!==uid&&!q.dead&&!q.peace&&q.kind!==2&&(!w.war||dist(me,q)<=38)&&(!me.team||q.team!==me.team)&&(!q.team||!protectedKeep(q))&&(q.kind!==3||q.hp>0&&dist(me,q)<34))
   .sort((a,b)=>dist(me,a)-dist(me,b)||a.id-b.id).slice(0,3).map(q=>q.id);
  if(!next||!near.length){tabUntil=-1;target=near[0]||0;return}
  if(time>tabUntil||!cycle.includes(target)){

@@ -1,5 +1,9 @@
 # KnightArena · Kül Hisarı
 
+**V21 · Kale Savaşları**
+
+[Canlı oyunda](https://knightarena.vercel.app) giriş yaptıktan sonra 1v1 Arena, Arena veya Kale Savaşları seç. Kaleni korumak için kırmızı ya da mavi safta yer al. Üç yolun ortasında takımınla birleş, karşı kapıyı yık. Kazanan taraftaki her bağlı oyuncu 500 NP alır. [Yayın ve test notları](WEB.md).
+
 **V19 · Görünürlük ve çizim performansı**
 
 Çayırın görünür bölümü rüzgâr, uzaklık ve yansıma paylarıyla hesaplanır. Kamera çok az hareket ettiğinde aynı liste tekrar kullanılır. 32 bit indeks desteği olmayan tarayıcılar eski çizim yolunu kullanır. Mermer zeminin yansıması yalnızca okunabilecek bölgede çizilir. Hareketli gölgeler için konuma özel bir program kullanılır. Tek ekleme bağlı karakter noktalarında gereksiz ağırlık hesabı atlanır. Çözünürlük, ışık örnekleri, görüş uzaklığı ve oyun kuralları korunur.

@@ -6,10 +6,10 @@ function follow(id){
 }
 function track(dt){
  let q=find(pursuit.id);
- if(pursuit.id&&!me.dead&&(!q||q.dead||q.peace)){
+ if(pursuit.id&&!me.dead&&(!q||q.dead||q.peace||q.team&&protectedKeep(q))){
   choose();follow(target);q=find(target)
  }
- if(!q||q.dead||q.peace||me.dead)follow(0);
+ if(!q||q.dead||q.peace||q.team&&protectedKeep(q)||me.dead)follow(0);
  const d=pursuit.id?dist(me,q):0;
  const gain=1-Math.exp(-dt*12);
  pursuit.blend+=((pursuit.id?1:0)-pursuit.blend)*gain;

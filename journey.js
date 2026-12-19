@@ -29,8 +29,8 @@ function bindJourney(){
  $('launch').onclick=()=>{$('start').click()};
  $('mapList').onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled)return;chapter=+b.dataset.stage;renderMap()};
  $('retry').onclick=()=>beginFight(duel.index);
- $('nextGate').onclick=()=>beginFight(duel.index+1);
- $('returnArena').onclick=returnArena;
+ $('nextGate').onclick=()=>trialCommand('next');
+ $('returnArena').onclick=()=>exitWorld();
  $('evade').onpointerdown=()=>queuedDodge=true;
  $('retreat').onclick=()=>{if(!summary&&!panel)showReport(true)}
 }
@@ -84,15 +84,17 @@ function returnArena(){
 function showReport(retreat=false){
  const t=duel,win=t.result==='won',i=t.index;
  if(t.result&&retreat)return;
+ if(retreat)trialCommand('pause');
  summary=true;keys={};queue=[];drag=false;
  if(phone)releasePad();$('outcome').hidden=false;$('hud').hidden=true;
  $('outcome').style.setProperty('--fire',houses[i+1][1]);
  $('verdict').textContent=retreat?'Sefer duraklatıldı':win?(i===4?'Tutulma sona erdi':'Mühür kırıldı'):'Muhafız galip geldi';
  $('reward').textContent=retreat?'Düelloya dönebilir veya serbest arenaya geçebilirsin.':win?houses[i+1][0]+' Ankası sana eşlik ediyor. Menüde Anka düğmesiyle değiştir.':guardians[t.lastType??i][3]+(phone?'':' Sarı işarette Shift kullan.');
  $('duelStats').textContent=(t.elapsed.toFixed(1))+' sn　·　'+t.perfect+' kusursuz kaçış　·　'+(win?'+3 NP　·　':'')+me.np+' NP bakiye';
+ if(net)$('reward').textContent=retreat?words[4]:win?'+3 NP':guardians[t.lastType??i][3];
  $('writeState').textContent=saveWarning?'Tarayıcı kaydedemedi. Bu ilerleme oturumla sınırlı.':'';
  $('nextGate').hidden=!win||i===4;$('retry').textContent=retreat?'Düelloya dön':'Tekrar savaş';
- $('retry').onclick=()=>{if(retreat){summary=false;$('outcome').hidden=true;$('hud').hidden=false}else beginFight(i)}
+ $('retry').onclick=()=>{if(retreat){trialCommand('resume');summary=false;$('outcome').hidden=true;$('hud').hidden=false}else trialCommand('retry')}
 }
 function duelStep(dt){
  const t=duel;

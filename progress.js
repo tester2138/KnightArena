@@ -15,8 +15,8 @@ function remoteStore(){
 }
 // A single writer per account. Coalesce changes while a write is outstanding.
 // Keep the same operation ID on retries, including lost acknowledgements.
-function writer(store,id,p,revision){
- const snapshot=()=>JSON.stringify({np:p.np,owned:p.owned,gear:p.gear});
+function writer(store,id,p,revision,extra){
+ const snapshot=()=>JSON.stringify({np:p.np,owned:p.owned,gear:p.gear,...(extra?extra():{})});
  let saved=snapshot(),running;
  async function flush(){
   let next;

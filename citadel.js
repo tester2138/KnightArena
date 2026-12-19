@@ -1,0 +1,291 @@
+// The pass has its own immutable geometry and shadow map. Only moving
+// standards, gate leaves, fire and damage are rebuilt during combat.
+let drawValley,passShadow,shadingPass=false,standards=[],beacons=[];
+const inValley=()=>scouting||typeof w!=='undefined'&&!!w?.war&&!forgeOpen();
+function setValley(on){
+ if(shadingPass===on)return;
+ shadingPass=on;
+ gl.uniform1f(uniformFor(prog,'valleyPass'),on?1:0);
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,on?passShadow:arenaShadow)
+}
+const hues=t=>t===1?['#124493','#338bd0','#a5ebff']:['#84172a','#c43a31','#ffbc7d'];
+function block(x,y,z,a,b,d,col,m=-2){
+ const p=[x-a,y,z-d],q=[x+a,y,z-d],r=[x+a,y,z+d],s=[x-a,y,z+d];
+ const P=[x-a,y+b,z-d],Q=[x+a,y+b,z-d],R=[x+a,y+b,z+d],S=[x-a,y+b,z+d];
+ quad(p,q,Q,P,col,m);quad(r,s,S,R,col,m);quad(q,r,R,Q,col,m);quad(s,p,P,S,col,m);
+ quad(P,Q,R,S,col,m);quad(s,r,q,p,col,m)
+}
+function masonry(){
+ const ash='#8b8981',cream='#c7b895',shade='#545660',brass='#bb8641',pitch='#33292b';
+ function post(x,z,y,h,r,R,c,g=-2,n=14){rod([x,y,z],[x,y+h,z],r,R,c,g,n)}
+ function standard(x,z,y,t,s=1){
+  post(x,z,y,6*s,.086*s,.07*s,brass,-.2,6);
+  post(x,z,y+6*s,.48*s,.22*s,0,cream,1,6);
+  standards.push([x,z,y+5.7*s,t,s])
+ }
+ function brazier(x,z,y){
+  post(x,z,y,1.4,.42,.24,shade);post(x,z,y+1.4,.45,.23,.64,brass,-.3);
+  post(x,z,y+1.85,.08,.63,.62,'#ff9030',1.8);
+  beacons.push([x,z,y+1.89])
+ }
+ function turret(x,z,h,r,t,roof=true){
+  const [blue,edge]=hues(t);
+  post(x,z,-.6,h+.6,r*1.12,r,ash);
+  for(const [y,w,k,c] of [[0,1.23,1.2,shade],[1.15,1.16,.28,cream],[h*.45,1.09,.32,cream],[h-2,1.065,.42,shade],[h-.6,1.16,.7,cream],[h,1.17,1.05,ash],[h+1,1.2,.26,cream]])
+   post(x,z,y,k,r*w,r*w,c);
+  const ring=(a,d,y)=>[x+sin(a)*d,y,z+cos(a)*d];
+  for(let i=0;i<14;i++){
+   const a=i*TAU/14;
+   const [u,,v]=ring(a,r*1.06,h+1);
+   block(u,h+1,v,.36,1.2,.36,cream);
+   const lo=ring(a,1.014*r,h-2),hi=ring(a,r*1.099,h-.22);
+   rod(lo,hi,.25,.49,cream,-2,5);
+   for(let j=0;j<2;j++){
+    const y=h*(.26+j*.38),d=r*(1.12-.12*y/h)+.04;
+    const v1=ring(a-.064,d,y),v2=ring(a+.064,d,y),v3=ring(a+.064,d,y+1.7),v4=ring(a-.064,d,y+1.7);
+    const c=(i+j)%4?'#181925':'#ffb248',m=(i+j)%4?-.25:1.35;
+    quad(v1,v2,v3,v4,c,m);triangle(v3,v4,ring(a,d,y+2.2),c,m)
+   }
+  }
+  if(roof){
+   post(x,z,h+1.22,r*2.75,r*1.04,.08,'#273449',-3);
+   for(let i=0;i<4;i++)post(x,z,h+1.24+i*r*.53,.19,r*(1.1-.186*i),r*(1.07-.186*i),i?blue:brass,-.14);
+   for(let i=0;i<7;i++)rod(ring(i*TAU/7,1.05*r,h+1.22),[x,h+1.22+r*2.75,z],.069,.028,brass,-.1,4)
+  }
+  standard(x,z,h+1.3+(roof?r*2.75:0),t,r*.34);
+  const face=z-t*(r*1.1+.15);
+  block(x,h*.26,face,r*.29,h*.55,.08,blue,-3);
+  for(const s of [-1,1])block(x+s*r*.28,h*.26,face-t*.095,.055,h*.55,.046,brass,1);
+  const center=[x,h*.54,face-t*.17];
+  for(let i=0;i<4;i++){
+   const at=k=>plus(center,[sin(k*TAU/4)*r*.22,cos(k*TAU/4)*r*.44,0]);
+   rod(at(i),at(i+1),.075,.075,cream,1.1,4)
+  }
+  post(x,z,h-2.1,.16,r*1.09,r*1.09,edge,1.12)
+ }
+ function arch(x,z,b,r,thickness,team){
+  const P=(a,w,d)=>[x+cos(a)*w,b+sin(a)*w,z+d];
+  for(let i=0;i<22;i++){
+   const a=i*Math.PI/22,A=a+Math.PI/22,H=r+thickness;
+   for(let s of [-1,1]){
+    const d=s*(1.25+(i%2)*.08);
+    quad(P(a,r,d),P(A,r,d),P(A,H,d),P(a,H,d),i%2?cream:'#a09279');
+    rod(P(a,r+.14,d),P(A,r+.14,d),.13,.13,brass,1,5)
+   }
+   quad(P(a,r,-1.35),P(A,r,-1.35),P(A,r,1.35),P(a,r,1.35),shade);
+   if(team){
+    const B=v=>[x+cos(v)*H,b+H,z];
+    for(let s of [-1,1])quad(P(a,H,s),P(A,H,s),plus(B(A),[0,0,s]),plus(B(a),[0,0,s]),ash)
+   }
+  }
+ }
+ for(const t of [1,-1]){
+  const z=t*valley.gate,[cloth]=hues(t);
+  for(const s of [-1,1]){
+   block(s*45,-1,z,39.5,14,1.5,ash);
+   for(const y of [1,9,12.6,13])block(s*45,y,z,39.5,.38,1.85,y===9?shade:cream);
+   for(let i=0;i<32;i++)block(s*(6.6+i*2.45),13.2,z,.66,1.52,1.47,ash);
+   for(let i=0;i<7;i++){
+    const x=s*(16+10*i);
+    block(x,-.25,z,1,13,2.1,shade);
+    block(x,0,z,1.24,3,2.45,ash);block(x,11,z,1.31,1.35,2.43,cream);
+    if(i%2===0)standard(x,z,13,t);
+    block(x,3,z-2.21*t,.83,7,.08,cloth,-3)
+   }
+   turret(10*s,z,20,4.1,t);
+   turret(31*s,z,16,5.6,t,false);
+   turret(62*s,z,19,5,t);
+   block(30*s,0,131*t,1.4,14,13,ash);
+   turret(29*s,144*t,24,5,t);
+   turret(15*s,149*t,29,5,t);
+   for(const face of [-1,1]){
+    brazier(s*5.72,z+face*3.5,0);
+    block(s*5.95,0,z+face*1.52,.51,8,.4,cream)
+   }
+   for(const u of [86,63,36]){
+    const x=s*(u===86?9:7);
+    block(x,0,t*u,.64,1.7,.64,shade);standard(x,t*u,1.7,t,.83)
+   }
+  }
+  block(0,0,t*144,30,18,2,ash);
+  block(0,17,t*147,12,12,4,shade);
+  turret(0,t*154,37,7,t);
+  arch(0,z,7,5.5,1.2,t);
+  block(0,13.67,z,10,3.6,1.45,ash);
+  for(const y of [14,17])block(0,y,z,10,.35,1.68,cream);
+  for(let i=-4;i<=4;i++)block(1.48*i,17.3,z,.42,1.1,1.37,cream);
+  for(const s of [-1,1]){
+   block(0,13.43,z+s*1.82,2,4,.18,cloth,-3);
+   for(const h of [-1,1])rod([h*1.54,16.8,z+s*2.06],[0,14,z+s*2.06],.15,.15,brass,1.18,5);
+   block(0,14.5,z+s*2.08,.11,2.52,.07,cream,1)
+  }
+  for(let i=-3;i<=3;i++){
+   block(i*3.2,.008,t*130,1.55,.018,10,'#99948b',-2)
+  }
+  for(let i=-1;i<=1;i++){
+   const center=32*i,zz=21*t;
+   arch(center,zz,6,5.8,1.06,0);
+   for(const s of [-1,1]){
+    const x=center+6.39*s;
+    post(x,zz,0,6,.98,.79,ash);
+    for(const y of [0,1.1,5.62])post(x,zz,y,.48,1.14,1.12,cream);
+    standard(x,zz,6,t,.77);brazier(x,zz-2*t,0)
+   }
+  }
+ }
+}
+function wilds(){
+ let n=19247;const noise=()=>((n=n*16807%2147483647)/2147483647);
+ function spray(x,y,z,width,height,a,tuft,tint){
+  const X=cos(a)*width/2,Z=sin(a)*width/2;
+  const put=(u,v)=>vertex([x+(2*u-1)*X,y+v*height,z+(2*u-1)*Z],
+   [.004+(tuft===2?.5:0)+u*.492,.004+(tuft?.5:0)+(1-v)*.492,tint],[1,1,1],tuft?-6:-7);
+  put(0,0);put(1,0);put(1,1);put(1,1);put(0,1);put(0,0)
+ }
+ function oak(x,z,h){
+  const top=[x+.6,h*.79,z];
+  rod([x,-.24,z],top,.045*h,.017*h,'#513a2d',-3,7);
+  for(let i=0;i<6;i++){
+   const a=i*2.4+x,b=h*(.12+.19*noise());
+   const tip=[x+cos(a)*b,h*(.6+.38*noise()),z+sin(a)*b];
+   rod([x,h*(.32+i*.049),z],tip,.23,.06,'#544233',-3,5);
+   for(let j=0;j<6;j++)spray(tip[0]+noise()-.5,tip[1]-h*.17+noise(),tip[2]+noise()-.5,h*.62,h*.53,a+j*1.24,0,.21+.56*noise())
+  }
+ }
+ for(let s of [-1,1])for(let j=-14;j<15;j++){
+  let z=j*11;
+  for(let i=0;i<4;i++){
+   const x=s*(89+noise()*17),h=5+noise()*23;
+   rod([x,-2,z],[x+s*3,h,z+4],11,3+noise()*4,'#777472',-2,8);
+   oak(s*(83+noise()*9),z+noise()*9,10+noise()*13)
+  }
+ }
+ for(let j=-11;j<=11;j++)for(const s of [-1,1]){
+  const z=j*10;
+  for(let k=0;k<4;k++){
+   const x=s*(11+noise()*65);
+   if(Math.abs(Math.abs(x)-laneAt(z))<6||Math.abs(z)<12&&Math.abs(x)<18)continue;
+   oak(x,z+noise()*7,7+noise()*10);
+   for(let q=0;q<9;q++)spray(x+noise()*5-2.5,-.1,z+noise()*6,2.9,1+noise()*1.3,q,0,.47)
+  }
+ }
+ // Emit contiguous patches to keep distant fields cullable.
+ for(let a=-8;a<8;a++)for(let b=-11;b<11;b++){
+  for(let j=0;j<76;j++){
+   const x=10*(a+noise()),z=10*(b+noise());
+   if(Math.abs(x)<4||Math.abs(Math.abs(x)-laneAt(z))<3||hypot(x,z)<10)continue;
+   const h=.29+.55*noise(),kind=noise()<.05?2:1;
+   for(let k=0;k<2;k++)spray(x,-.05,z,h*1.8,h,j*2.4+k*1.57,kind,.29+.5*noise())
+  }
+ }
+}
+function prepareValley(){
+ if(drawValley)return;
+ const buffer=gl.createBuffer();idx=0;
+ const d=152;
+ for(let i=0;i<4;i++){
+  const P=(k,y)=>[[d,y,d],[-d,y,d],[-d,y,-d],[d,y,-d]][k%4];
+  quad(P(i,-60),P(i+1,-60),P(i+1,d),P(i,d),dark,-5);
+  triangle(P(i,d),P(i+1,d),[0,d,0],dark,-5)
+ }
+ // Tessellate the ground so near-plane clipping stays stable at the two ends.
+ for(let z=-168;z<168;z+=12)for(let x=-108;x<108;x+=12)
+  quad([x,0,z],[x+12,0,z],[x+12,0,z+12],[x,0,z+12],dark,-1);
+ const first=idx/10;
+ masonry();wilds();
+ if(idx>geometry.length)throw Error('Valley mesh overflow');
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
+ const scene=staticRanges(buffer,idx/10);
+ gl.uniform1f(uniformFor(prog,'valleyPass'),1);
+ passShadow=bakeShadows(buffer,first,idx/10);
+ gl.uniform1f(uniformFor(prog,'valleyPass'),0);
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,arenaShadow);
+ drawValley=()=>{scene()};
+ idx=0
+}
+function portcullis(t,ally,q){
+ const z=t*(valley.gate-1.25),face=z-.32*t;
+ const [cloth,edge,ink]=hues(t),iron='#272b33',bronze='#b58144';
+ const damage=q?1-q.hp/q.maxHP:0;
+ for(let j=-7;j<=7;j++){
+  const x=.74*j,h=7+Math.sqrt(Math.max(0,30.25-x*x));
+  if(ally){
+   rod([x,h+.58,z],[x,h-.67,z],.14,.09,iron,-3,6);
+   rod([x,h-.67,z],[x,h-1.08,z],.15,0,bronze,.1,5);
+   continue
+  }
+  if(damage===1){
+   rod([x,.1,z],[x+.7*sin(j*34),.27,z+2.6*cos(j)*t],.37,.18,'#54301e',-3,6);
+   continue
+  }
+  block(x,0,z,.363,h,.26,j%3?'#583522':'#653b24',-3);
+  block(x-.32,0,face,.037,h,.035,iron,-3);
+  for(let y=1;y<h;y+=3.1){
+   block(x,y,face,.37,.32,.11,iron,-3);
+   block(x,y+.1,face-.13*t,.068,.13,.035,bronze,1.04)
+  }
+  if(damage>Math.abs(sin(j*38.1))+.04){
+   const y=1.1+Math.abs(sin(j*14))*5;
+   for(let k=0;k<6;k++)rod([x+.21*sin(k*2),y+k*.47,face-.16*t],[x+.21*sin(k*2+2),y+(k+1)*.47,face-.16*t],.084,.04,'#f06b25',1.48,4);
+   halo([x,y,face-.34*t],1.28,'#f46226',.6)
+  }
+ }
+ if(ally||damage===1)return;
+ const c=[0,5.76,face-t*.2];
+ rod(c,plus(c,[0,0,-t*.36]),2.58,2.28,bronze,.5,24);
+ rod(plus(c,[0,0,-t*.34]),plus(c,[0,0,-t*.44]),2.21,2.1,cloth,.18,24);
+ for(let i=0;i<8;i++){
+  const spike=k=>[sin(k*Math.PI/4)*(k%2?.74:1.98),cos(k*Math.PI/4)*(k%2?.74:1.98),-t*.5];
+  triangle(plus(c,spike(i)),plus(c,spike(i+1)),plus(c,[0,0,-t*.97]),i%2?ink:edge,1.22)
+ }
+ if(q?.hit)halo(plus(c,[0,0,-t]),5.5,'#ffae50',q.hit*6)
+}
+function warDetails(team){
+ for(const t of [1,-1]){
+  const gate=team&&w.players.find(q=>q.kind===3&&q.team===t);
+  portcullis(t,team===t,gate)
+ }
+ for(const [x,z,y,t,s] of standards){
+  const [tint,edge]=hues(t);
+  const P=(u,v)=>[x+3.4*s*u,y-s*(v*(2.23-.8*u)+u*.56)+u*.18*sin(u*4+time*3+x),z+u*s*.74*sin(time*3+x-u*6)];
+  for(let i=0;i<8;i++){
+   const a=i/8,b=a+.125;
+   for(const [v,V,col] of [[0,.05,light],[.05,.95,i%3?edge:tint],[.95,1,gold]])
+    quad(P(a,v),P(b,v),P(b,V),P(a,V),col,-3)
+  }
+  quad(P(.14,.5),P(.38,.12),P(.64,.5),P(.38,.88),light,1.32)
+ }
+ for(const [x,z,y] of beacons){
+  const a=sin(time*8+z+x);
+  rod([x,y,z],[x+a*.21,y+1.17+.32*a,z],.44,0,'#ff8425',1.9,7);
+  rod([x,y,z],[x-.16,y+.65-.14*a,z],.33,0,'#ffda77',1.7,6);
+  halo([x,y+.4,z],2.15,'#ff8423',.64+a*.1)
+ }
+}
+function scoutValley(){
+ const t=allegiance||1;
+ camera(15*t,12,t*118,(t===1?0:Math.PI)+.18+.065*sin(time*.22),.06,59);
+ warDetails(0);shadowCount=idx;finish()
+}
+function wallDistance(d,a){
+ const dz=-cos(yaw)*cos(a);
+ if(Math.abs(dz)<.001)return d;
+ for(const t of [1,-1]){
+  const hit=(t*valley.gate-me.z)/dz;
+  if(hit<0||hit>d+2)continue;
+  const x=me.x-hit*sin(yaw)*cos(a);
+  if(t!==me.team||Math.abs(x)>4.9)d=min(d,max(1.35,hit-2.15))
+ }
+ return d
+}
+function distantFighter(p){
+ if(p===me||dist(me,p)<62&&idx<11000000&&humanFloats<2100000&&humanCount<900000)return false;
+ if(idx<11800000&&!p.dead){
+  const [body,armor]=hues(p.team),{x,z}=p;
+  const stride=p.run?.31*sin(time*14+p.id):0;
+  for(const s of [-1,1])rod([x+s*.15,0,z+s*stride],[x,.93,z],.09,.134,body,-3,5);
+  rod([x,.74,z],[x,1.57,z],.17,.31,armor,-3,6);
+  rod([x,1.57,z],[x,1.85,z],.15,.105,'#a69681',0,6)
+ }
+ return true
+}

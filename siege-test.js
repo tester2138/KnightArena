@@ -1,0 +1,72 @@
+const assert=require('node:assert/strict'),rooms=require('./rooms'),{world}=require('./arena');
+const {protectedKeep,valley}=require('./frontier'),frame=require('./wire');
+const step=(g,n=1,input={})=>{for(let i=0;i<n;i++)g.tick(.025,input)};
+function player(g,team,c=0){
+ const p=g.add('P'+g.w.players.length,c);
+ p.team=team;g.spawn(p);assert(protectedKeep(p));p.peace=0;
+ return p
+}
+function bots(){
+ const game=world('siege'),army=game.w.players.filter(p=>p.kind===1);
+ for(const t of [1,-1])assert.equal(army.filter(p=>p.team===t&&protectedKeep(p)).length,10);
+ let detected=new Set();
+ for(let i=0;i<2400;i++){
+  step(game);
+  for(const p of army)if(Math.abs(p.z)<32)detected.add(p.team)
+ }
+ assert.equal(detected.size,2);assert(army.some(q=>q.deaths));assert.equal(army.length,20);
+ console.log('Both armies reached midfield. Kills in 60s',army.reduce((s,p)=>s+p.kills,0))
+}
+function combat(t){
+ const g=world('siege');
+ g.w.players=g.w.players.filter(p=>p.kind===3);
+ const a=player(g,t,2),b=player(g,t),c=player(g,-t),d=player(g,-t);
+ const home=g.front.gates.find(q=>q.team===t),gate=g.front.gates.find(q=>q.team!==t);
+ a.x=b.x=c.x=d.x=0;a.z=0;b.z=c.z=3;
+ g.cast(a,0,b.id);assert.equal(a.cd[0],0);
+ g.cast(a,3,c.id);step(g,22);assert(c.root&&c.venom);assert(!b.root&&!b.venom);assert.equal(b.hp,1550);
+ g.hit(a,b,2000,0);g.hit(a,d,2000,0);g.hit(a,home,9000,0);
+ assert.equal(b.hp,1550);assert.equal(d.hp,1550);assert.equal(home.hp,valley.hp);
+ b.x=9;b.z=t*121;b.yaw=t===1?Math.PI:0;g.cast(b,3,0);assert(protectedKeep(b));
+ step(g,50,{[b.id]:{z:-t}});assert(protectedKeep(b));
+ b.x=0;step(g,50,{[b.id]:{z:-t}});assert(!protectedKeep(b));
+ b.x=0;b.z=-t*115;b.yaw=t===1?Math.PI:0;g.cast(b,3,0);assert.equal(b.z,-117*t);
+ step(g,280,{[b.id]:{z:-t}});assert.equal(b.z,-117*t);
+ b.x=4.95;const before=gate.hp;g.cast(b,0,gate.id);step(g,30);assert(gate.hp<before);
+ const hp=gate.hp;
+ step(g,450);assert.equal(gate.hp,hp);
+ assert.equal(world('siege',g.front.snapshot()).front.gates.find(q=>q.team===-t).hp,hp);
+ step(g,1);b.np=37;b.dead=2;a.np=25;
+ g.hit(a,gate,valley.hp,2);g.hit(a,gate,100,0);g.hit(c,home,valley.hp,2);
+ const newcomer=player(g,t);step(g,2);
+ assert.equal(gate.hp,0);assert.equal(g.w.war.winner,t);
+ assert.deepEqual([a.np,b.np,c.np,d.np,newcomer.np],[525,537,0,0,0]);
+ const copy=frame.unpack(JSON.parse(frame(g.w,0)));
+ assert.equal(copy.war.winner,t);assert.equal(copy.players.find(q=>q.id===b.id).wonRound,1);
+ step(g,1810);assert.equal(g.w.war.round,2);assert.equal(gate.hp,valley.hp);
+ assert(g.w.players.every(q=>q.kind||protectedKeep(q)));assert.equal(a.np,525)
+}
+async function shared(){
+ const db=new Map();
+ const store={load:async id=>db.get(id)||{revision:0},write:async(id,v)=>db.set(id,v)};
+ const l=rooms(store);
+ const join=(mode,i=0,r=l)=>r.join(mode,{name:'test'+i,c:i%4},{np:12},i%2?-1:1,i%5);
+ const users=await Promise.all(Array.from({length:100},(_,i)=>join('siege',i)));
+ const {r,p}=users[0];
+ assert(users.every(a=>a.r===r));assert.equal(r.w.players.length,122);
+ for(let i=0;i<40;i++)l.tick(.025,i%3===0);
+ p.z=-116;r.game.hit(p,r.game.front.gates[1],200,1);await r.save();
+ const reboot=await join('siege',0,rooms(store));
+ assert.equal(reboot.r.game.front.gates[1].hp,299800);
+ r.game.hit(p,r.game.front.gates[1],300000,1);await r.save();
+ assert.equal(users.filter(u=>u.p.np===512).length,50);assert.equal(users.filter(u=>u.p.np===12).length,50);
+ assert(r.w.players.filter(q=>q.kind===1).every(q=>q.np===0));
+ const [a,b,c]=await Promise.all([join('duel'),join('duel',1),join('duel',2)]);
+ assert(a.r===b.r&&a.r!==c.r&&a.r.size===2&&c.r.size===1);
+ l.leave(a.r,a.p);assert.equal(b.r.size,1);
+ const match=await join('duel',3);assert(match.r===b.r);assert.equal(match.p.team,-b.p.team);
+ const v=await join('trial',4);l.tick(.025,true);assert.equal(v.r.w.trial.index,4);
+ const ordinary=await join('arena');assert.equal(ordinary.r.w.players.filter(q=>q.kind===1).length,12);
+ console.log('100 simulated players in one siege, 20 bots, 50 awards. Duel pairing, trial and shared arena isolated.')
+}
+bots();combat(1);combat(-1);shared().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,21 +1,20 @@
 'use strict';
-const {WebSocketServer}=require('ws'),{world}=require('./arena'),http=require('node:http');
+const {WebSocketServer}=require('ws'),http=require('node:http');
 const stateFrame=require('./wire');
 const {remoteStore,writer}=require('./progress');
 function createWorld(origin,key,store=remoteStore()){
  const verify=require('./tickets')(key),active=new Set();
- let frameCache=new Map();
- const game=world(),w=game.w,inputs={},sessions=new Map();
+ const lobby=require('./rooms')(store),sessions=new Map();
  const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:1,arena:'Kül Hisarı',players:sessions.size,limit:20}))
+  res.end(JSON.stringify({progress:1,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
  hub.on('connection',socket=>{
-  if(hub.clients.size>24)return socket.close(1013,'Dolu');
+  let r,w,game,inputs,frameCache;
   let p,account,seq=0,last=Date.now(),budget=60,until=last+1000;
   socket.on('error',()=>socket.terminate());
   let loading=false,leaving=false,save;
@@ -24,7 +23,7 @@ function createWorld(origin,key,store=remoteStore()){
    leaving=true;
    sessions.delete(socket);
    if(p){
-    delete inputs[p.id];w.players=w.players.filter(q=>q!==p);
+    lobby.leave(r,p);
     await save();active.delete(account);
     if(socket.readyState===1){
      socket.send(JSON.stringify({saved:true,np:p.np}));
@@ -40,7 +39,9 @@ function createWorld(origin,key,store=remoteStore()){
    let b;try{b=JSON.parse(raw)}catch{return socket.close(1007)}
    if(!b)return socket.close(1007);
    if(!p){
-    if(active.size>=20)return socket.close(1013,'Dolu');
+    const mode=b.mode??'arena';
+    if(!['arena','siege','duel','trial'].includes(mode)||mode==='siege'&&![1,-1].includes(b.team)||
+       mode==='trial'&&(!Number.isInteger(b.stage)||b.stage<0||b.stage>4))return socket.close(1008);
     const profile=verify(b.ticket);
     if(!profile)return socket.close(4001,'Giriş gerekli');
     if(active.has(profile.id))return socket.close(4002,'Hesap açık');
@@ -50,17 +51,28 @@ function createWorld(origin,key,store=remoteStore()){
     try{saved=await store.load(account)}
     catch{active.delete(account);return socket.close(4010,'Progress unavailable')}
     if(leaving||socket.readyState!==1){active.delete(account);return}
+    let joined;
+    try{joined=await lobby.join(mode,profile,saved,b.team,b.stage)}
+    catch{active.delete(account);return socket.close(4010,'World unavailable')}
+    if(!joined){active.delete(account);return socket.close(1013,'Dolu')}
+    ({r,p}=joined);({game,w,inputs,cache:frameCache}=r);
+    if(leaving||socket.readyState!==1){lobby.leave(r,p);active.delete(account);return}
     loading=false;last=Date.now();
-    p=game.add(profile.name,profile.c,0,saved);p.np=saved.np;
     save=writer(store,account,p,saved.revision);
-    game.spawn(p);seq=w.seq;
+    seq=w.seq;
     socket.send(JSON.stringify({progress:1,id:p.id,w:{...w,events:[]}}));sessions.set(socket,p);return
    }
    if(b.leave===true)return leave();
+   if(r.test&&b.trial){
+    if(b.trial==='pause'||b.trial==='resume')r.paused=b.trial==='pause';
+    if(b.trial==='retry'&&r.test.result)lobby.guardian(r,p,r.test.index);
+    if(b.trial==='next'&&r.test.result==='won'&&r.test.index<4)lobby.guardian(r,p,r.test.index+1);
+    return
+   }
    const a=b.input;
    if(!a||![a.x,a.z,a.yaw].every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return socket.close(1008);
    last=Date.now();
-   inputs[p.id]={x:a.x,z:a.z,yaw:a.yaw,k:Number.isInteger(a.k)?a.k:inputs[p.id]?.k,id:Number.isInteger(a.id)?a.id:0};
+   inputs[p.id]={dodge:a.dodge===true||inputs[p.id]?.dodge,x:a.x,z:a.z,yaw:a.yaw,k:Number.isInteger(a.k)?a.k:inputs[p.id]?.k,id:Number.isInteger(a.id)?a.id:0};
    if(Number.isInteger(b.buy)&&b.buy>=0&&b.buy<36)game.buy(p,b.buy)
   });
   socket.step=send=>{
@@ -70,21 +82,22 @@ function createWorld(origin,key,store=remoteStore()){
    if(!p)return;
    if(send)save();
    if(idle>350)delete inputs[p.id];
-   if(!send||socket.bufferedAmount>24000||socket.readyState!==1)return;
+   if(!send||socket.bufferedAmount>Math.max(24000,w.players.length*512)||socket.readyState!==1)return;
    if(!frameCache.has(seq))frameCache.set(seq,stateFrame(w,seq));
    socket.send(frameCache.get(seq));seq=w.seq
   }
  });
  let count=0;
  const clock=setInterval(()=>{
-  const send=++count%3===0;if(send)frameCache.clear();
+  const send=++count%3===0;
   for(const s of hub.clients)s.step?.(send);
-  if(sessions.size)game.tick(.025,inputs)
+  lobby.tick(.025,send)
  },25);
  server.on('close',()=>clearInterval(clock));
  server.shutdown=async()=>{
   server.close();
   for(const s of hub.clients)s.close(1001);
+  await Promise.all([...lobby.all].map(r=>r.save?.()));
   while(active.size)await new Promise(resolve=>setTimeout(resolve,50))
  };
  return server

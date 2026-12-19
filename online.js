@@ -43,7 +43,7 @@ function inputSender(socket){
    return
   }
   const input=control();
-  if(last&&input.k==null&&pendingBuy==null&&now-lastSent<120&&
+  if(last&&!input.dodge&&input.k==null&&pendingBuy==null&&now-lastSent<120&&
     input.x===last.x&&input.z===last.z&&input.yaw===last.yaw&&input.id===last.id)return;
   socket.send(JSON.stringify({input,buy:pendingBuy}));
   if(input.k!=null)lastSkill=now;
@@ -56,12 +56,12 @@ function inputSender(socket){
   if(notifyInput===send)notifyInput=null
  }
 }
-function enterWorld(url,ticket){
+function enterWorld(url,ticket,choice){
  return new Promise((resolve,reject)=>{
  const socket=new WebSocket(url);
  let stop,joined=false,leaving=false;
  const timer=setTimeout(()=>socket.close(),85000);
- socket.onopen=()=>socket.send(JSON.stringify({ticket}));
+ socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
   if(leaving){
@@ -69,8 +69,12 @@ function enterWorld(url,ticket){
    return
   }
   if(!joined){
-   if(packet.progress!==1){socket.close();return}
+   if(packet.progress!==1||packet.w?.mode!==choice.mode){socket.close();return}
    clearTimeout(timer);joined=true;uid=packet.id;w=packet.w;lastEvent=w.seq;me=find(uid);online=true;
+   if(w.mode!=='arena')yaw=me.yaw;
+   trialCommand=trial=>socket.send(JSON.stringify({trial}));
+   if(w.trial)syncTrial(true);
+   if(w.war)$('hud').classList.add('warring');
    stop=inputSender(socket);
    exitWorld=()=>{
     if(leaving)return;
@@ -83,6 +87,9 @@ function enterWorld(url,ticket){
   }
   const prior=w;
   w=unpackFrame(packet);me=find(uid);
+  if(w.trial)syncTrial();
+  if(w.war&&prior.players.find(q=>q.id===uid)?.dead&&!me.dead){yaw=me.yaw;follow(0);target=0}
+  if(w.war&&prior.war?.round!==w.war.round){yaw=me.yaw;target=0;follow(0);fx=[];attacks={};queue=[]}
   walkView=walkingSamples(prior,w,performance.now());
   // Release animation state for departed players even in long sessions.
   for(const p of prior.players)if(!p.kind&&!find(p.id)){

@@ -1,7 +1,7 @@
 // Two concentric settings: the duelling cloister and the distant rampart.
 // Both are outside the corresponding playable radius, including follow cameras.
 let cloister, rampart, mirrorPass;
-const inCourt=()=>!me||!!duel||forgeOpen();
+const inCourt=()=>!me||!!duel||typeof w!=='undefined'&&w?.mode==='duel'||forgeOpen();
 function courtGeometry(radius,n){
  const near=radius<40,block='#b2a68b',ivory='#ebd5af',darkAsh='#424653',gilt='#ca944e';
  const half=radius*sin(Math.PI/n),step=TAU/n;
@@ -169,7 +169,7 @@ function makeMirror(){
  if(!ok)return;
  const basis=s=>{for(let [name,v] of Object.entries({eye,up,rt,fw}))gl.uniform3f(U(name),v[0],v[1]*s,v[2])};
  return ()=>{
-  const center=inCourt()||hypot(me.x,me.z)<20;
+  const center=!inValley()&&(inCourt()||hypot(me.x,me.z)<20);
   const rect=center&&polishBounds(width,height);
   gl.uniform2f(U('screenSize'),rect?W:0,H);
   if(!rect)return;

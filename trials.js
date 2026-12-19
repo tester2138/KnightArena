@@ -7,6 +7,7 @@ const guardians=[
  ['Aren',0,'Güneş Kırılması','Altın işaretleri izle.','Son muhafız düşerse Anka, beş ocağın ateşini göğe taşıyacak.']
 ];
 function dangerZones(type,p,g){
+ const {sin,cos}=Math,TAU=Math.PI*2;
  let x=p.x,z=p.z,a=Math.atan2(p.x-g.x,p.z-g.z);
  const disc=(x,z,r,inner=0)=>({x,z,r,inner});
  const line=yaw=>({x,z,yaw,length:18,width:1.62});
@@ -17,12 +18,14 @@ function dangerZones(type,p,g){
  return [disc(x,z,2.46),...Array.from({length:6},(_,i)=>disc(x+4.9*sin(i*TAU/6),z+4.9*cos(i*TAU/6),1.8))]
 }
 function unsafe(zone,p){
+ const {sin,cos,hypot}=Math;
  const x=p.x-zone.x,z=p.z-zone.z;
  if(zone.r)return hypot(x,z)<=zone.r&&hypot(x,z)>=zone.inner;
  return Math.abs(x*cos(zone.yaw)-z*sin(zone.yaw))<=zone.width&&Math.abs(x*sin(zone.yaw)+z*cos(zone.yaw))<=zone.length
 }
 function trial(game,p,index){
- const [name,c]=guardians[index],gear=slots.map((_,i)=>(index+1)*6+i);
+ const {sin,cos,hypot,atan2,max,min}=Math,dist=(a,b)=>hypot(a.x-b.x,a.z-b.z);
+ const [name,c]=guardians[index],gear=Array.from({length:6},(_,i)=>(index+1)*6+i);
  const g=game.add(name,c,1,{gear,owned:gear});
  game.w.players=[p,g];game.spawn(p,true);
  p.z=3;p.peace=0;p.hit=0;p.run=false;
@@ -92,3 +95,5 @@ function earnSeal(record,i,seconds,perfect){
  return {...record,times,pet:i+1,perfect:record.perfect+perfect}
 }
 
+
+if(typeof module!=='undefined')module.exports=trial;

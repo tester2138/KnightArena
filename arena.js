@@ -43,7 +43,8 @@ function wear(p,id){
 }
 function tierOf(p,j){return catalog[p.gear?.[j]]?.tier||0}
 
-const cooldown=[.5,.72,.95,2.6,1,5,12], dist=(a,b)=>hypot(a.x-b.x,a.z-b.z);
+const cooldown=[.5,.72,.95,2.6,1,5,12], dist=(a,b)=>hypot(a.kind===3||b.kind===3?max(0,Math.abs(a.x-b.x)-5):a.x-b.x,a.z-b.z);
+const aimX=(p,t)=>t.kind===3?max(-5,min(5,p.x)):t.x;
 const cooldownFor=(c,k)=>k===3&&c>=2?(c===2?12:14):cooldown[k];
 const range=(p,k)=>k===5?0:k===3&&p.c<2?8:p.c>=2?(p.c===2?29:25):[3.6,4,4.5,8,5,0,8][k];
 const damage=[[55,68,92,48,62,0,320],[53,80,113,59,58,0,365],[44,59,76,38,50,0,245],[40,54,80,61,62,0,275]];
@@ -63,8 +64,18 @@ function chargedBonus(p,q){
  if(p.c===2)return Math.round(19+min(32,dist(p,q)*1.6));
  return 24
 }
-function world(){
- const w={players:[],events:[],seq:0,time:0};let uid=0,pending=[];
+function world(mode='arena',restore){
+ const siege=mode==='siege',pair=mode==='duel';
+ const rules=siege?(typeof module!=='undefined'?require('./frontier'):{siegeWorld,siegePosition,protectedKeep}):null;
+ function bound(p,x,z){
+  if(siege)return rules.siegePosition(p,x,z);
+  if(!pair)return clamp(p);
+  const r=hypot(p.x,p.z);if(r>17){p.x*=17/r;p.z*=17/r}
+ }
+ function legal(p,q){
+  return !siege||(!w.war.winner&&p.team!==q.team&&!rules.protectedKeep(p)&&!rules.protectedKeep(q))
+ }
+ const w={players:[],events:[],seq:0,time:0};let uid=0,pending=[];w.mode=mode;let front;
  function add(name,c,kind=0,save={}){
  let p={id:++uid,name,c,kind,x:0,z:0,yaw:0,hp:classes[c][2],cd:cooldown.map(()=>0),dead:0,shield:0,slow:0,root:0,frozen:0,resist:0,chillGuard:0,venom:null,peace:2,score:0,np:0,chain:0,chainLeft:0,primed:false,...wardrobe(save),kills:0,deaths:0,streak:0,lock:0,hit:0,idle:0,run:false};
  w.players.push(p);return p}
@@ -72,12 +83,15 @@ function world(){
  function spawn(p,first=false){
  let a=random()*TAU,r=first?15:12+random()*18;
  p.x=first?0:sin(a)*r;p.z=first?15:cos(a)*r;p.yaw=atan2(-p.x,-p.z);
+ if(siege)front.deploy(p);
+ if(pair){p.x=0;p.z=p.team*7;p.yaw=p.team===1?Math.PI:0}
  pending=pending.filter(a=>a.p!==p);
  p.chain=p.chainLeft=0;p.primed=false;
  p.threatTime=p.threat=0;p.root=p.frozen=p.resist=p.chillGuard=0;p.venom=null;
  p.peace=2.5;p.hp=classes[p.c][2];p.slow=p.shield=p.lock=p.idle=p.dead=0;p.cd.fill(0)}
  function hit(p,q,d,k){
- if(q.dead||p.dead)return;
+ if(q.dead||p.dead||!legal(p,q))return;
+ if(q.kind===3)return front.strike(p,q,d);
  if(d>0&&p!==q){q.threat=p.id;q.threatTime=4}
  q.hp=max(0,q.hp-d);q.hit=.14;q.idle=0;if(k===2&&!q.shield&&!q.chillGuard&&!q.resist){q.slow=.65;q.chillGuard=10}
 
@@ -90,19 +104,19 @@ function world(){
  }
  const buy=wear;
  function cast(p,k,id){
- if(p.dead||p.frozen||(p.root&&k===3&&p.c<2)||p.lock>0||p.cd[k]>0||!Number.isInteger(k)||k<0||k>6)return;
- let t=w.players.find(q=>q.id===id&&q!==p&&!q.dead&&!q.peace),r=range(p,k),rad=size(p,k);
+ if(siege&&(w.war.winner||rules.protectedKeep(p))||p.dead||p.frozen||(p.root&&k===3&&p.c<2)||p.lock>0||p.cd[k]>0||!Number.isInteger(k)||k<0||k>6)return;
+ let t=w.players.find(q=>q.id===id&&q!==p&&legal(p,q)&&!q.dead&&!q.peace),r=range(p,k),rad=size(p,k);
  if((k!==3||p.c>=2)&&k!==5&&(!rad||p.c>=2)&&(!t||dist(p,t)>r))return;
  if(t&&dist(p,t)>r)t=null;
  let x=p.x,z=p.z;
- if(t&&k!==5)p.yaw=atan2(t.x-x,t.z-z);
+ if(t&&k!==5)p.yaw=atan2(aimX(p,t)-x,t.z-z);
  p.cd[k]=cooldownFor(p.c,k);p.lock=max(.245,contactDelay(p.c,k)+.047);p.peace=0;
  if(k===5){p.shield=1.65;p.hp=min(classes[p.c][2],p.hp+115)}
  if(k===3&&p.c<2){
  let d=t?max(0,dist(p,t)-1.4):7;
- p.x+=sin(p.yaw)*d;p.z+=cos(p.yaw)*d;clamp(p)}
+ p.x+=sin(p.yaw)*d;p.z+=cos(p.yaw)*d;bound(p,x,z)}
  const u=rad&&p.c<2||!t?p:t,boost=p.primed&&(k===4||k===6);
- const e={from:p.id,k,x,z,tx:u.x,tz:u.z,rad,c:p.c,skin:p.skin,yaw:p.yaw,boost,
+ const e={from:p.id,k,x,z,tx:aimX(p,u),tz:u.z,rad,c:p.c,skin:p.skin,yaw:p.yaw,boost,
   aim:t?.id||0,castId:w.seq+1};
  if(k===3&&p.c<2){e.tx=p.x;e.tz=p.z}
  if(boost){p.primed=false;p.chain=p.chainLeft=0}
@@ -115,17 +129,17 @@ function world(){
   event({...e,cancelled:true,hits});return
  }
  // Ground fields are fixed. Single projectiles track their target, melee can be dodged.
- if(t&&!rad&&k!==3){e.tx=t.x;e.tz=t.z}
+ if(t&&!rad&&k!==3){e.tx=aimX(p,t);e.tz=t.z}
  if(damage[p.c][k])for(let q of w.players){
-  if(q===p||q.dead||q.peace||q.evading)continue;
-  if(rad?hypot(q.x-e.tx,q.z-e.tz)>rad:q!==t)continue;
+  if(q===p||!legal(p,q)||q.dead||q.peace||q.evading)continue;
+  if(rad?dist(q,{x:e.tx,z:e.tz})>rad:q!==t)continue;
   if(!rad&&p.c<2&&dist(p,q)>(k===3?3:range(p,k)+.55))continue;
   const crit=random()<.13,raw=damage[p.c][k]+(boost?chargedBonus(p,q):0);
   const d=Math.round(raw*(crit?1.48:1)*(q.shield?.3:1)*(p.kind?.76:1));
   const blocked=q.shield>0;
   q.blow=atan2(q.x-p.x,q.z-p.z);q.force=(crit||k===6?1.55:1)*(blocked?.33:1);
   hit(p,q,d,k);
-  if(k===3&&p.c>=2&&!q.dead&&!blocked&&!q.resist){
+  if(q.kind!==3&&k===3&&p.c>=2&&!q.dead&&!blocked&&!q.resist){
    q.resist=10;
    if(p.c===2){
     q.root=1.6;q.venom={from:p.id,left:3,next:1}
@@ -148,12 +162,22 @@ function world(){
  }
  event({...e,hits})
  }
+ if(siege)front=rules.siegeWorld(w,add,spawn,cast,restore);
+ else if(mode==='arena'){
  let names=["Riven","Kora","Fenris","Vega","Nyx","Talon","Drake","Astra","Kael","Mira","Valkyr","Onyx"];
  names.forEach((name,i)=>{let p=add(name,i%4,1),a=i*TAU/12;p.x=sin(a)*(i%2?19:10);p.z=cos(a)*(i%2?19:10);p.peace=0;let tier=i%6;Object.assign(p,wardrobe({gear:slots.map((_,j)=>tier*6+j),owned:slots.map((_,j)=>tier*6+j)}))});
  for(let i=0;i<6;i++){let p=add("Talim "+(i+1),0,2);p.x=(i%3-1)*4;p.z=i<3?12:-33;p.peace=0}
+ }
  function tick(dt,inputs){
+ if(pair&&w.players.length<2)return;
+ if(siege&&w.war.winner){
+  w.time+=dt;pending=[];
+  if((w.war.remaining-=dt)<=0)front.reset();
+  return
+ }
  w.time+=dt;
  for(let p of w.players){
+ if(p.kind===3){p.hit=max(0,p.hit-dt);continue}
  if(p.dead){p.dead-=dt;if(p.dead<=0){if(p.kind===2){p.dead=0;p.hp=1550}else spawn(p)}continue}
  for(let f of ['threatTime','shield','slow','root','frozen','resist','chillGuard','lock','hit','peace','chainLeft'])p[f]=max(0,p[f]-dt);
  if(!p.chainLeft){p.chain=0;p.primed=false}
@@ -161,7 +185,7 @@ function world(){
  if(p.venom){
   const v=p.venom,a=w.players.find(q=>q.id===v.from);
   v.next-=dt;
-  if(!a||a.dead)p.venom=null;
+  if(!a||a.dead||!legal(a,p))p.venom=null;
   else while(p.venom&&v.next<=1e-8){
    const d=Math.round((a.kind?11:15)*(p.shield?.3:1));
    hit(a,p,d,-1);event({poison:true,from:a.id,to:p.id,d});
@@ -173,7 +197,7 @@ function world(){
  p.idle+=dt;if(p.guardian)continue;if(p.idle>5)p.hp=min(classes[p.c][2],p.hp+dt*75);
  if(p.kind===2)continue;
  let input=inputs[p.id]||{},dx=input.x||0,dz=input.z||0;
- if(p.kind){
+ if(siege&&p.kind){[dx,dz]=front.orders(p,dt)}else if(p.kind){
  let q,near=Infinity;
  for(let b of w.players)if(b!==p&&b.kind!==2&&!b.dead&&!b.peace){let d=dist(p,b);if(d<near){q=b;near=d}}
  if(!q)continue;
@@ -187,13 +211,13 @@ function world(){
  }else if(Number.isFinite(input.yaw))p.yaw=input.yaw;
  let speed=classes[p.c][3]*dt*(p.slow?.52:1)/max(1,hypot(dx,dz));
  if(p.root)dx=dz=0;
- p.run=!!(dx||dz);p.x+=dx*speed;p.z+=dz*speed;clamp(p);
+ const ox=p.x,oz=p.z;p.run=!!(dx||dz);p.x+=dx*speed;p.z+=dz*speed;bound(p,ox,oz);
  if(!p.kind&&input.k!=null){cast(p,input.k,input.id);input.k=null}
  }
  const ready=pending.filter(a=>a.due<=w.time+1e-8);
  pending=pending.filter(a=>a.due>w.time+1e-8);
  for(let a of ready.sort((a,b)=>a.due-b.due))resolve(a)
  }
- return {w,add,spawn,buy,tick,cast,hit}
+ return {w,add,spawn,buy,tick,cast,hit,front}
 }
 if(typeof module!=='undefined')module.exports={world,classes,catalog,wardrobe,wear,contactDelay,damage,chainWindow};
