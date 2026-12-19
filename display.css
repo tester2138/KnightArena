@@ -1,0 +1,49 @@
+/* Keep custom gestures inside the playfield. Menus and forms can still scroll. */
+html,body,#menu,#forge,#displayOptions,button,select{touch-action:manipulation}
+#hud:not(:has(#panel:not([hidden]))),#view,#overlay,#skills button,#stick,#leap,#swapTarget,#evade{touch-action:none}
+#hud,#menu,#forge,#displayOptions{overscroll-behavior:contain}
+#panel,#ledger,#displayOptions{touch-action:pan-y}
+.displayTools{display:flex;gap:5px;direction:ltr;align-items:center}
+#tools .displayTools button,#hud .displayTools button,.phone #menu #tools .displayTools button.wide{
+ display:grid;place-items:center;padding:0;width:36px;height:36px;min-height:0;flex:none;border-radius:3px;
+ border:1px solid #b99c67a8;background:linear-gradient(155deg,#20303bec,#090f17eb);color:#ffe6b2;touch-action:manipulation
+}
+.displayTools svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#menu.campaign #tools{display:flex}
+#menu.campaign #tools>:not(.displayTools){display:none!important}
+#menu #tools{flex-wrap:wrap;max-width:60%}
+.phone #menu #tools{max-width:54vw}
+.phone #hud>.displayTools{position:absolute;top:var(--t);right:calc(var(--r) + min(22dvh,92px) + 51px);z-index:5}
+.phone #hud>.displayTools button{width:40px;height:40px;border-radius:50%}
+.phone #hud.duelling>.displayTools{right:calc(var(--r) + 85px)}
+@media(max-width:700px){
+ .phone #hud:not(.duelling)>.displayTools{flex-direction:column;gap:2px}
+ .phone #hud>.displayTools button{width:36px;height:36px}
+ .phone #menu #tools #language{max-width:calc(54vw - 131px)}
+}
+#displayOptions{color-scheme:dark;width:min(412px,92vw);max-height:92dvh;overflow:auto;padding:24px 26px 23px;
+ color:#fff0d3;border:1px solid #cca668;border-radius:6px;
+ background:radial-gradient(ellipse at top,#25323f,#0d161f 70%);box-shadow:inset 0 0 0 4px #0d141e,inset 0 0 0 5px #96764870,0 14px 75px #000a;font:14px system-ui}
+#displayOptions::backdrop{background:#030912aa}
+#displayOptions header,#displayOptions footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#displayOptions header{border-bottom:1px solid #ceb88752;padding-bottom:14px}
+#displayOptions h2{font:normal 27px var(--serif);margin:0}
+#displayOptions output{color:#dfc89e;font-variant-numeric:tabular-nums;white-space:nowrap}
+#displayOptions fieldset{border:0;padding:0;margin:18px 0;min-width:0}
+#displayOptions legend,#displayOptions label{display:block;width:100%;padding:0;color:#edcf9e;font-weight:500}
+#displayOptions fieldset div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#displayOptions button,#displayOptions select{font:inherit;border:1px solid #d4b77d66;border-radius:3px;background:#09121ce6;color:#f4e8cf;min-height:43px;cursor:pointer;padding:6px}
+#displayOptions select{display:block;width:100%;font-size:16px;padding-inline:12px;margin-top:8px}
+#displayOptions button[aria-pressed=true],#displayOptions #displayDone{background:linear-gradient(110deg,#cb995a,#ffe2a6,#d4a769);color:#241504;border-color:#ffdb8a;font-weight:650}
+#displayOptions footer{margin-top:22px}
+#displayOptions footer button{flex:1}
+#displayOptions p{margin:12px 0 0;color:#ffca96}
+@media(max-height:430px){
+ #displayOptions{padding:13px 18px;font-size:13px}
+ #displayOptions header{padding-bottom:6px}
+ #displayOptions h2{font-size:21px}
+ #displayOptions fieldset,#displayOptions footer{margin:9px 0}
+ #displayOptions footer{margin-bottom:0}
+ #displayOptions fieldset div,#displayOptions select{margin-top:4px}
+ #displayOptions button,#displayOptions select{min-height:38px}
+}

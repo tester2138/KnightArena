@@ -2,17 +2,6 @@
 const phone=!!(navigator.userAgentData?.mobile||/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)||
  (navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=600&&!/iPad|Macintosh|Android/i.test(navigator.userAgent)));
 const pad={x:0,z:0,attack:false,stick:null,fire:null,look:null};
-async function enterWideScreen(){
- if(!phone)return;
- const root=document.documentElement;
- try{
-  if(!document.fullscreenElement&&!document.webkitFullscreenElement){
-   if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});
-   else await root.webkitRequestFullscreen?.()
-  }
- }catch{}
- try{await screen.orientation?.lock?.('landscape')}catch{}
-}
 function releasePad(){
  Object.assign(pad,{x:0,z:0,attack:false,stick:null,fire:null,look:null});
  drag=false;
@@ -67,13 +56,8 @@ function setupPhone(){
  document.documentElement.classList.add('phone');
  const rotate={tr:'Telefonunu yatay çevir',en:'Rotate your phone to landscape',ar:'أدِر هاتفك أفقيًا',zh:'请横屏游玩',hi:'फ़ोन को क्षैतिज घुमाएँ',es:'Gira tu teléfono en horizontal',fr:'Tournez le téléphone à l’horizontale',bn:'ফোনটি আড়াআড়ি করুন',pt:'Gire o celular na horizontal',ru:'Поверните телефон горизонтально',ur:'فون کو افقی کریں',id:'Putar ponsel ke posisi mendatar'};
  document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>KnightArena<small>'+rotate[kaLocale]+'</small></button>');
- $('portrait').onclick=enterWideScreen;
+ $('portrait').onclick=()=>enterWideScreen().catch(()=>{});
  $('hud').insertAdjacentHTML('beforeend','<div id="radarSpot"></div><button id="leap" aria-label="Jump"><svg viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2.4"><path d="M7 17 18 6l11 11M18 7v18M8 29h20"/></svg></button><div id="stick"><i></i></div><button id="swapTarget" aria-label="Target"><svg viewBox="0 0 40 40" stroke="currentColor" fill="none" stroke-width="2"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 1v11m0 16v11M1 20h11m16 0h11"/></svg></button><button id="quickMenu" aria-label="Menu">☰</button>');
- if(document.fullscreenEnabled||document.webkitFullscreenEnabled){
-  for(const id of ['tools','nav']){
-   let b=document.createElement('button');b.className='wide';b.textContent='⛶';b.ariaLabel='Fullscreen';b.onclick=enterWideScreen;$(id).append(b)
-  }
- }
  const more=document.createElement('button');
  more.textContent='•••';more.className='moreTools';more.ariaLabel='Menu';
  $('tools').append(more);

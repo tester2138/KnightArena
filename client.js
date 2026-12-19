@@ -11,14 +11,14 @@ let impactHold=0,pressure=0,wingsVisible=true;
 $('showWings').onclick=()=>{wingsVisible=!wingsVisible;$('showWings').textContent=wingsVisible?'Kanatları gizle':'Kanatları göster'};
 let keys={},queue=[],target=0,yaw=Math.PI,pitch=.208,zoom=6.78,drag=false,fx=[],feed=[],attacks={},shaking=0,mute=false,audio,noticeEnd=0,panel="",pendingBuy=null,lastSave="",lastHud=0;
 const find=id=>w.players.find(p=>p.id===id),esc=s=>s.replace(/[&<>"']/g,"");
-kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();
+kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDisplay();
 
 function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
 if(window.arenaSocket)fetch(window.arenaSocket.replace('wss:','https:'),{mode:'no-cors',cache:'no-store'}).catch(()=>{});
 const signIn=accountMenu();
 $('start').onclick=async()=>{
- if(phone)enterWideScreen();cancelDemo();$('start').disabled=true;
+ if(phone)enterWideScreen().catch(()=>{});cancelDemo();$('start').disabled=true;
  try{audio??=new AudioContext();audio.resume();tone(170,.45,.1,'sine',510)}catch{}
  try{await signIn()}
  catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
@@ -261,10 +261,14 @@ function profile(now){
  frames++;
  if(now-sampleStart<1250)return;
  fps=Math.round(1000*frames/(now-sampleStart));frames=0;sampleStart=now;
- if(!document.hidden&&me&&!summary&&fps>2&&fps<44&&qualityScale>.72){qualityScale=max(.72,qualityScale-.14);resize()}
+ if(!document.hidden&&me&&!summary&&!screenPrefs.width&&fps>2&&fps<screenPrefs.rate*.73&&qualityScale>.72){
+  qualityScale=max(.72,qualityScale-.14);resize()
+ }
+ if(displayDialog?.open)displayDialog.querySelector('output').textContent=W+' × '+H;
  if(me)updateText($('meter'),fps+' FPS');
 }
 function frame(now){
+ if(!drawDue(now)){requestAnimationFrame(frame);return}
  profile(now);let dt=max(0,min(.09,(now-previous)/1000));previous=now;
  if(summary){requestAnimationFrame(frame);return}
  if(forgeOpen()){
