@@ -1,0 +1,206 @@
+// Gündoğumu district. The buildings and their sun map are uploaded once.
+let drawTown,townShadow;
+const inTown=()=>typeof w!=='undefined'&&w?.mode==='city';
+function prepareTown(){
+ if(drawTown)return;
+ const buffer=gl.createBuffer(),lime='#d0bfa1',rock='#87858a',base='#4c5161',oak='#593527',brass='#d6a051',slate='#284362',glass='#ffc476';
+ const post=(x,z,y,h,r,s,c,m=-2,n=12)=>rod([x,y,z],[x,y+h,z],r,s,c,m,n);
+ const bar=(a,b,d,c=oak,m=-3)=>rod(a,b,d,d,c,m,5);
+ function tower(x,z,h,r,roof=slate){
+  post(x,z,0,h,r,r*.92,rock);
+  for(const [y,k,b,c] of [[0,1.09,1,base],[1,1.08,.22,lime],[h*.51,1,.28,lime],[h-1,1.05,.76,base],[h-.24,1.12,.46,lime]])
+   post(x,z,y,b,r*k,r*k,c);
+  for(let j=0;j<12;j++){
+   const a=j*TAU/12,X=sin(a),Z=cos(a);
+   if(!roof)block(x+X*r,h,z+Z*r,.29,.9,.29,lime);
+   for(const y of [h*.27,h*.67]){
+    const P=(u,v)=>[x+X*r*.97+Z*u,y+v,z+Z*r*.97-X*u];
+    quad(P(-.17,0),P(.17,0),P(.17,1.3),P(-.17,1.3),j%3?base:glass,j%3?-.3:1.25)
+   }
+  }
+  if(!roof)return;
+  const H=h+r*2.7;
+  post(x,z,h+.22,r*2.7,r*1.16,.04,roof,-3);
+  for(let j=0;j<4;j++)post(x,z,h+.23+j*.56*r,.13,r*(1.19-.23*j),r*(1.15-.23*j),brass,-.1);
+  post(x,z,H,1.83,.08,.05,brass,1,6);
+  triangle([x,H+1.73,z],[x+1.9,H+1.38,z+.3],[x,H+.95,z],'#a02f37',-.2)
+ }
+ function gate({x,z,color,cloth,mode}){
+  const duel=mode==='duel',war=mode==='siege',h=duel?4.8:war?4.6:3.7;
+  const P=(u,v,d=0)=>[x+u,v,z+d];
+  const arc=(i,r,d)=>{
+   const a=Math.PI*i/32;
+   return P(r*cos(a),h+r*sin(a)*(duel?1.45:war?.52:1),d)
+  };
+  const stone=duel?'#d9e6e1':war?'#535569':'#c99860';
+  // Recessed entrance with a luminous vault and two carved archivolts.
+  quad(P(-2.8,0),P(2.8,0),P(2.8,h),P(-2.8,h),cloth,-3);
+  for(let i=0;i<32;i++){
+   triangle(P(0,h),arc(i,2.85,0),arc(i+1,2.85,0),cloth,-3);
+   quad(arc(i,2.72,.02),arc(i+1,2.72,.02),arc(i+1,2.72,.86),arc(i,2.72,.86),base,-2);
+   for(const [r,s,d,c,m] of [[2.68,2.78,.9,color,1.8],[2.79,3.47,.76,stone,-2],[3.48,3.6,.85,brass,1],[2.22,2.27,.04,color,1.3]]){
+    const depth=d+(m===-2&&i%2?.06:0);
+    quad(arc(i,r,depth),arc(i+1,r,depth),arc(i+1,s,depth),arc(i,s,depth),c,m)
+   }
+  }
+  for(const s of [-1,1]){
+   const u=x+s*4.35;
+   if(war){
+    block(u,0,z-1.5,1.6,9,2.7,stone);
+    for(let j=-1;j<=1;j++)block(u+j*1.22,9,z-1.5,.35,1,2.65,lime);
+    for(const y of [1,6.8,8.6])block(u,y,z-1.5,1.72,.32,2.86,rock)
+   }else tower(u,z-1,duel?10:7,1.55,duel?slate:null);
+   block(x+3.07*s,0,z+.4,.36,h,.43,stone);
+   for(const [r,d] of [[2.71,.91],[2.24,.04]])bar(P(r*s,0,d),P(r*s,h,d),.052,color,1.7);
+   const face=war?1.48:.92;
+   block(u,2.9,z+face,.69,3.85,.05,cloth,-3);
+   triangle(P(4.35*s-.7,2.94,face+.06),P(4.35*s+.7,2.94,face+.06),P(4.35*s,2.08,face+.06),cloth,-3);
+   for(const dir of [-1,1])for(const end of [-1,1])
+    bar(P(4.35*s+dir*.43,4.83,face+.12),P(4.35*s,4.83+end*1.14,face+.12),.055,color,1.4);
+   post(u,z+1.8,0,1.65,.37,.19,base);
+   post(u,z+1.8,1.65,.38,.21,.52,brass,-.2);
+   post(u,z+1.8,2.03,.72,.33,.01,color,2)
+  }
+  if(war){
+   for(let i=-4;i<=4;i++)post(x+i*.51,z+.45,6.05, -1.28+.026*i*i,.095,0,'#201829',-.2,6);
+   block(x,6.4,z,3.3,1.35,.52,stone);
+   for(let i=-3;i<=3;i++)block(x+i*.9,7.75,z,.26,.67,.55,lime);
+   for(const s of [-1,1])block(x+s*.74,2.4,z+.22,.22,1.55,.1,color,1.6);
+   block(x,2.43,z+.22,.68,.83,.1,color,1.6);
+   block(x,3,z+.22,.24,1.25,.1,color,1.6)
+  }else if(duel){
+   for(const s of [-1,1]){
+    bar(P(-s,2.3,.24),P(s*1.26,4.71,.24),.105,color,1.7);
+    bar(P(-s*1.17,3.34,.26),P(-s*.11,2.31,.26),.096,brass,1.4)
+   }
+  }else{
+   for(let j=0;j<16;j++){
+    const q=(k,r)=>P(r*sin(k*TAU/16),3.55+r*cos(k*TAU/16),.35);
+    bar(q(j,.8),q(j+1,.8),.06,color,1.65);
+    triangle(q(j-.42,.98),q(j+.42,.98),q(j,j%2?1.33:1.77),color,1.6)
+   }
+  }
+  for(const r of [1.6,2.1,2.2])ring(x,z+.4,r,color,.037,40,.056)
+ }
+ function house(x,z,h,i){
+  const tint=['#d6ae81','#dbcaac','#c09a75'][i%3],tile=['#5e3850','#8f3f2c',slate,'#256166'][i%4];
+  block(x,0,z,3.2,h,3.5,tint);block(x,0,z,3.26,1,3.56,rock);
+  for(const y of [1,3.35,h-.27])block(x,y,z,3.32,.23,3.61,oak,-3);
+  for(const s of [-1,1]){
+   const A=(u,y)=>[x+u,y,z+3.52*s];
+   triangle(A(-3.2,h),A(3.2,h),A(0,h+3.26),tint,-2);
+   bar(A(-3.2,h),A(0,h+3.26),.17);bar(A(3.2,h),A(0,h+3.26),.17);
+   bar(A(0,h),A(0,h+3.26),.12);
+   quad([x,h+3.37,z-3.94],[x+3.72*s,h-.19,z-3.94],[x+3.72*s,h-.19,z+3.94],[x,h+3.37,z+3.94],tile,-3);
+   for(let k=0;k<=9;k++)bar([x+s*k*.41,h+3.38-k*.394,z-3.95],[x+s*k*.41,h+3.38-k*.394,z+3.95],.065,tile);
+   for(const swap of [true,false]){
+    const P=(u,v,t=.05)=>swap?[x+s*(3.2+t),v,z+u]:[x+u,v,z+s*(3.5+t)];
+    for(const u of [-3.08,-1.02,1.02,3.08])bar(P(u,.3),P(u,h),.126);
+    for(const u of [-2.07,0,2.07]){
+     for(const y of [1.36,4.1]){
+      const door=u===0&&y<2,b=door?0:y,t=y+1.32;
+      quad(P(u-.54,b,.1),P(u+.54,b,.1),P(u+.54,t,.1),P(u-.54,t,.1),door?oak:glass,door?-3:1.14);
+      bar(P(u-.68,t,.16),P(u+.68,t,.16),.089);
+      bar(P(u,b,.16),P(u,t,.16),.06);
+      bar(P(u-.66,b,.16),P(u+.66,b,.16),.085);
+      if(!door)bar(P(u-.56,b+.68,.16),P(u+.56,b+.68,.16),.045)
+     }
+     if(h>6.5)bar(P(u-.98,5.64),P(u+.98,h-.25),.088)
+    }
+   }
+  }
+  block(x+1.72,h+.5,z+1,.4,2.47,.44,rock);block(x+1.72,h+2.86,z+1,.49,.27,.52,lime)
+ }
+ function stall(x,z,i){
+  const tint=['#b3383f','#187871','#c47923'][i%3];
+  block(x,0,z,2.4,.93,.96,oak,-3);
+  for(const s of [-1,1]){
+   for(const f of [-1,1])post(x+s*2.35,z+f,0,2.65,.082,.082,oak,-3,6);
+   for(let j=0;j<10;j++){
+    const a=x-2.6+j*.52,c=j%2?tint:'#fce1aa';
+    quad([a,3.5,z],[a+.52,3.5,z],[a+.52,2.65,z+1.51*s],[a,2.65,z+1.51*s],c,-.23);
+    triangle([a,2.65,z+1.51*s],[a+.52,2.65,z+1.51*s],[a+.26,2.29,z+1.51*s],c,-.23)
+   }
+   block(x,.87,z+s*.94,2.42,.18,.05,brass,-3)
+  }
+  for(let j=0;j<8;j++)for(let k=0;k<4;k++){
+   const u=x+j*.57-2,v=z+k*.4-.6;
+   post(u,v,.94,.26,.18,.21,['#ffb934','#b32333','#9ca832','#784d9d'][j>>1],-.21,6)
+  }
+ }
+ function tree(x,z,i){
+  post(x,z,0,.52,1.22,1.14,rock);post(x,z,.5,.15,1.25,1.25,lime);
+  post(x,z,.65,3.51,.33,.13,oak,-3);
+  for(let j=0;j<12;j++){
+   const a=j*2.4+i,d=1.8+.51*sin(j*17),p=[x+d*cos(a),4.2+sin(j*6.8)*1.14,z+d*sin(a)];
+   bar([x,2.1+j*.15,z],p,.108);
+   for(let k=0;k<8;k++){
+    const angle=a+k*2.38,D=plus(p,[sin(angle),cos(k*11)*.77,cos(angle)],.9);
+    const leaf=(u,v)=>vertex(plus(D,[u*1.61*cos(angle),v*1.35,u*1.61*sin(angle)]),[.25+u*.24,.25-v*.24,.52+.24*sin(j+k)],i%3===0?[1,.18,.24]:[1,1,1],-7);
+    leaf(-1,-1);leaf(1,-1);leaf(1,1);leaf(1,1);leaf(-1,1);leaf(-1,-1)
+   }
+  }
+ }
+ idx=0;
+ for(let i=0;i<4;i++){
+  const P=(k,y)=>[110*sin(k*Math.PI/2+.785),y,110*cos(k*Math.PI/2+.785)];
+  quad(P(i,-50),P(i+1,-50),P(i+1,90),P(i,90),dark,-5);
+  triangle(P(i,90),P(i+1,90),[0,90,0],dark,-5)
+ }
+ for(let x=-40;x<40;x+=8)for(let z=-40;z<40;z+=8)quad([x,0,z],[x+8,0,z],[x+8,0,z+8],[x,0,z+8],dark,-1);
+ const first=idx/10;
+ for(const s of [-1,1]){
+  for(const y of [0,7.5,8.4]){
+   const a=y?1.46:1,h=y?.41:8.45;
+   block(35*s,y,0,a,h,33,y?lime:rock);block(0,y,32*s,36,h,a,y?lime:rock)
+  }
+  for(let j=-17;j<=17;j++){
+   block(35*s,8.75,j*1.89,.98,1.1,.58,lime);block(j*2,8.75,s*32,.61,1.1,1,lime)
+  }
+  for(let j=-2;j<=2;j++){
+   tower(37*s,j*16,13+2*(j%2),3.4);
+   tower(j*15,s*35,14+2*(j%2),3.3,j?slate:null)
+  }
+  tower(7*s,-42,20,3.72)
+ }
+ tower(0,-46,25,5.2,'#226077');
+ townPlan.houses.forEach((v,i)=>house(...v,i));
+ townPlan.markets.forEach((v,i)=>stall(...v,i));
+ townPlan.trees.forEach((v,i)=>tree(...v,i));
+ townPlan.gates.forEach(gate);
+ for(const [x,z] of townPlan.lamps){
+  post(x,z,0,.46,.34,.29,base);post(x,z,.45,2.5,.123,.079,brass,0);
+  post(x,z,2.9,.21,.15,.36,oak);post(x,z,3.1,.58,.29,.33,glass,1.54,6);
+  post(x,z,3.68,.39,.47,0,slate,0,6)
+ }
+ for(const [y,h,r,s,c,m] of [[0,.32,2.28,2.2,rock,-2],[.32,.25,2.24,2.3,lime,-2],[.57,.025,2.07,2.07,'#338eae',1],[.6,1.05,.51,.27,lime,-2],[1.65,.36,.34,1.23,brass,-.2],[2,.06,1.23,1.23,'#7dd8e8',1],[2.06,1.36,.13,.065,brass,0]])
+  post(-7,3,y,h,r,s,c,m,24);
+ if(idx>geometry.length)throw Error('City geometry overflow');
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
+ drawTown=staticRanges(buffer,idx/10,idx/10,64);
+ townShadow=bakeShadows(buffer,first,idx/10);
+ idx=0
+}
+function townMotion(){
+ for(const [x,z] of townPlan.lamps)halo([x,3.4,z],1.24,'#ffb345',.65);
+ for(const {x,z,color} of townPlan.gates){
+  for(const s of [-1,1])halo([x+4.35*s,2.34,z+1.82],1.68,color,.56);
+  for(let i=0;i<33;i++){
+   const t=(time*.27+i*.618)%1,u=x+sin(i*31.3+t*.67)*2.45,v=t*4.89,d=z+.38+(i%4)*.22;
+   triangle([u-.034,v,d],[u+.034,v,d],[u,v+.17,d],color,1.9)
+  }
+ }
+ for(let j=0;j<12;j++){
+  const a=j*TAU/12;
+  for(let k=0;k<10;k++){
+   const t=(k+(time*1.8+j*.27)%1)/10;
+   const point=u=>[-7+cos(a)*(.16+1.79*u),3.36+.78*u-3.55*u*u,3+sin(a)*(.16+1.79*u)];
+   rod(point(t),point(t+.074),.025,.021,k%2?'#acffff':'#66caff',1.33,3)
+  }
+ }
+ for(let j=0;j<7;j++){
+  const a=time*.17+j*.34,b=sin(time*5+j*4)*.38;
+  const p=[24*sin(a),14+.51*j,17*cos(a)-6];
+  for(const s of [-1,1])triangle(p,plus(p,[s*.68*sin(a),b,s*.68*cos(a)]),plus(p,[-.32*cos(a),-.08,.32*sin(a)]),'#473935',-.23)
+ }
+}

@@ -1,0 +1,81 @@
+const assert=require('node:assert/strict'),{EventEmitter,once}=require('node:events');
+const {townPlan}=require('./town'),{citizens,world,classes}=require('./arena');
+const {applySiege}=require('./wire');
+const crypto=require('node:crypto');
+const city=world('city'),pop=city.w.players;
+assert.equal(pop.length,20);
+assert.deepEqual(pop.map(p=>p.name),'Sable Eren Selene Khan Asil Lyn Alp Altair Suna Atlas Talon Dara Bora Idris Ayla Fenris Mira Vega Ember Flint'.split(' '));
+assert.equal(new Set(pop.flatMap(p=>p.gear)).size,36);
+assert.equal(pop.filter(p=>p.gear.every(id=>Math.floor(id/6)===p.skin)).length,5);
+for(const mode of ['city','arena','siege']){
+ for(const p of world(mode).w.players.filter(q=>q.kind===1)){
+  const citizen=citizens.find(c=>c.name===p.name);
+  assert.deepEqual(p.gear,citizen.gear);assert.equal(p.c,citizen.c)
+ }
+}
+const start=pop.map(p=>[p.x,p.z]);
+let moving=false;
+for(let i=0;i<2400;i++){
+ city.tick(.025,{});
+ for(const p of pop)assert(!townPlan.blocked(p.x,p.z));
+ const count=pop.filter(p=>p.run).length;
+ if(count>0&&count<20)moving=true
+}
+assert(moving&&pop.every((p,i)=>p.x!==start[i][0]||p.z!==start[i][1]));
+// Drive the actual server handlers on an isolated transport with a manual clock.
+async function test(){
+ const ws=require('ws'),original=ws.WebSocketServer;
+ let hub,tick;
+ ws.WebSocketServer=class extends EventEmitter{constructor(){super();this.clients=new Set();hub=this}};
+ const create=require('./world-server');ws.WebSocketServer=original;
+ const pair=crypto.generateKeyPairSync('ed25519'),db=new Map();
+ const store={load:async id=>db.get(id)||{np:65,revision:0},write:async(id,row)=>db.set(id,row)};
+ const interval=global.setInterval;
+ global.setInterval=fn=>{tick=fn};
+ let server;
+ try{server=create('http://localhost',pair.publicKey,store)}finally{global.setInterval=interval}
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ async function join(name,mode='city'){
+  const s=new EventEmitter();s.readyState=1;s.bufferedAmount=0;s.log=[];
+  s.close=()=>{s.readyState=3;s.emit('close');hub.clients.delete(s)};
+  s.send=data=>{
+   const b=JSON.parse(data);
+   if(b.w){s.w=b.w;s.id=b.id}
+   else if(Array.isArray(b))s.w=applySiege(b,s.w);
+   else s.log.push(b)
+  };
+  s.post=data=>s.emit('message',JSON.stringify(data));
+  s.me=()=>s.w.players.find(p=>p.id===s.id);
+  s.input=(x=0,z=0,other={})=>s.post({input:{x,z,yaw:Math.PI,...other}});
+  hub.clients.add(s);hub.emit('connection',s);
+  const d=Buffer.from(JSON.stringify({name,id:name,c:1,nonce:crypto.randomUUID(),exp:Date.now()+60000})).toString('base64url');
+  s.post({mode,delta:1,ticket:d+'.'+crypto.sign(null,Buffer.from(d),pair.privateKey).toString('base64url')});
+  await flush();assert.equal(s.w.mode,mode);return s
+ }
+ const a=await join('Ada'),b=await join('Efe'),c=await join('Tuna','arena');
+ const step=n=>{for(let i=0;i<n;i++)tick()};
+ step(6);assert.equal(a.w.players.length,22);
+ a.post({chat:'  Selam\nşehir!  ',name:'Efe'});a.post({chat:'flood'});
+ assert.deepEqual(b.log,[{chat:{id:a.id,name:'Ada',text:'Selam şehir!'}}]);assert(!c.log.length);
+ assert(a.log.at(-1).slowChat);
+ a.post({buy:6,input:{x:0,z:0,yaw:0,k:5,jump:true,id:b.id}});step(6);
+ assert(a.me().air>0&&!a.me().shield&&!a.me().owned.includes(6)&&a.me().np===65);
+ assert.equal(b.me().hp,classes[1][2]);
+ a.post({travel:true,mode:'arena'});assert.equal(a.log.at(-1).declined,'gate');
+ const go=async(mode,extra={})=>{a.post({travel:true,mode,delta:1,...extra});await flush();assert.equal(a.w.mode,mode)};
+ b.close();c.close();
+ for(const [mode,i] of [['arena',1],['duel',0],['trial',0],['siege',2]]){
+  const g=townPlan.gates[i];
+  a.input(Math.sign(g.x),0);step(i===1?6:144);a.input(0,-1);step(360);a.input();step(6);
+  assert.equal(townPlan.gateAt(a.me())?.mode,g.mode);
+  await go(mode,{team:1,stage:2});step(6);
+  if(mode==='arena'){a.post({buy:6,input:{x:0,z:0,yaw:0}});step(3)}
+  if(mode==='trial')assert.equal(a.w.trial.index,2);
+  if(mode==='siege')assert.equal(a.me().team,1);
+  await go('city');step(6);assert.equal(a.me().gear[0],6);assert.equal(a.me().np,62)
+ }
+ a.close();await flush();assert.equal(db.get('Ada').np,62);
+ server.emit('close');
+ console.log('OK 20 citizens, 36 items, shared chat, movement, jump, gates, 4 destinations, return and NP')
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

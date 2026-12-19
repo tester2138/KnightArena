@@ -10,7 +10,7 @@ function rooms(store){
   const r={game,w:game.w,inputs:{},cache:new Map(),size:0};
   all.add(r);return r
  }
- const arena=make('arena');
+ const arena=make('arena'),city=make('city');
  let keep;
  async function campaign(){
   const record=await store.load(campaignId);
@@ -24,6 +24,7 @@ function rooms(store){
    if(!keep)keep=campaign().catch(e=>{keep=null;throw e});
    return keep
   }
+  if(mode==='city')return city;
   if(mode==='trial')return make(mode);
   return arena
  }

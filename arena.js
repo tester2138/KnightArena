@@ -64,6 +64,14 @@ function chargedBonus(p,q){
  if(p.c===2)return Math.round(19+min(32,dist(p,q)*1.6));
  return 24
 }
+// Permanent citizens. Stable seed per name keeps outfits identical across rooms and restarts.
+const citizens=Object.freeze(['Sable','Eren','Selene','Khan','Asil','Lyn','Alp','Altair','Suna','Atlas','Talon','Dara','Bora','Idris','Ayla','Fenris','Mira','Vega','Ember','Flint'].map((name,i)=>{
+ let seed=Array.from(name).reduce((s,c)=>Math.imul(s,31)+c.charCodeAt(0)>>>0,28);
+ const roll=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)>>>16)%6;
+ const set=[1,2,3,4,5][i/4];
+ const gear=slots.map((_,j)=>(set??roll())*6+j);
+ return Object.freeze({name,c:i%10%4,gear:Object.freeze(gear)})
+}));
 function world(mode='arena',restore){
  const siege=mode==='siege',pair=mode==='duel';
  const rules=siege?(typeof module!=='undefined'?require('./frontier'):{siegeWorld,siegePosition,protectedKeep,inLava}):null;
@@ -165,10 +173,13 @@ function world(mode='arena',restore){
  }
  event({...e,hits})
  }
- if(siege)front=rules.siegeWorld(w,add,spawn,cast,restore);
+ if(mode==='city')return (typeof module!=='undefined'?require('./town').townLife:townLife)(w,add,citizens);
+ if(siege)front=rules.siegeWorld(w,add,spawn,cast,restore,citizens);
  else if(mode==='arena'){
- let names=["Riven","Kora","Fenris","Vega","Nyx","Talon","Drake","Astra","Kael","Mira","Valkyr","Onyx"];
- names.forEach((name,i)=>{let p=add(name,i%4,1),a=i*TAU/12;p.x=sin(a)*(i%2?19:10);p.z=cos(a)*(i%2?19:10);p.peace=0;let tier=i%6;Object.assign(p,wardrobe({gear:slots.map((_,j)=>tier*6+j),owned:slots.map((_,j)=>tier*6+j)}))});
+ citizens.slice(0,12).forEach(({name,c,gear},i)=>{
+  const p=add(name,c,1,{gear,owned:gear}),a=i*TAU/12;
+  p.x=sin(a)*(i%2?19:10);p.z=cos(a)*(i%2?19:10);p.peace=0
+ });
  for(let i=0;i<6;i++){let p=add("Talim "+(i+1),0,2);p.x=(i%3-1)*4;p.z=i<3?12:-33;p.peace=0}
  }
  function clearPending(){pending=[]}
@@ -234,4 +245,4 @@ function world(mode='arena',restore){
  }
  return {w,add,spawn,buy,tick,cast,hit,front,clearPending}
 }
-if(typeof module!=='undefined')module.exports={world,classes,catalog,wardrobe,wear,contactDelay,damage,chainWindow};
+if(typeof module!=='undefined')module.exports={citizens,world,classes,catalog,wardrobe,wear,contactDelay,damage,chainWindow};

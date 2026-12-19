@@ -57,7 +57,7 @@ function siegePosition(p,oldX,oldZ){
   if(!solid(p.x,z,p.team))p.z=z
  }
 }
-function siegeWorld(w,add,spawn,cast,restore){
+function siegeWorld(w,add,spawn,cast,restore,roster){
  const {hp,gate,bonus,intermission}=valley;
  const war=w.war={round:restore?.round||1,winner:restore?.winner||0,remaining:restore?.winner?intermission:0};
  const gates=[1,-1].map((team,i)=>{
@@ -68,10 +68,8 @@ function siegeWorld(w,add,spawn,cast,restore){
   p.x=(Math.random()-.5)*6;p.z=p.team*(127+Math.random()*6);p.yaw=p.team===1?Math.PI:0;
   p.advanced=false;p.run=false;p.hit=0
  }
- const names=['Sable','Eren','Selene','Khan','Asil','Lyn','Alp','Altair','Suna','Atlas','Talon','Dara','Bora','Idris','Ayla','Fenris','Mira','Vega','Ember','Flint'];
- for(let i=0;i<20;i++){
-  const gear=Array.from({length:6},(_,j)=>(1+i%4)*6+j);
-  const p=add(names[i],i%10%4,1,{gear,owned:gear});
+ for(const [i,{name,c,gear}] of roster.entries()){
+  const p=add(name,c,1,{gear,owned:gear});
   Object.assign(p,{team:i<10?1:-1,lane:[0,-1,1,0,0,1,-1,0,0,0][i%10],raider:i%10===7||i%10===8});
   deploy(p)
  }
