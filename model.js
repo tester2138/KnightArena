@@ -264,9 +264,10 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  }
 }
 // Adjacent cloth panels share their corner positions. Preserve draw order and seams.
+const clothRows=[[],[]];
 function fabricGrid(columns,rows,sample,emit){
- let left=[],right=[];
- for(let j=0;j<=rows;j++)left.push(sample(0,j));
+ let left=clothRows[0],right=clothRows[1];
+ for(let j=0;j<=rows;j++)left[j]=sample(0,j);
  for(let i=0;i<columns;i++){
   for(let j=0;j<=rows;j++)right[j]=sample(i+1,j);
   for(let j=0;j<rows;j++)emit(i,j,left[j],right[j],right[j+1],left[j+1]);
@@ -307,12 +308,12 @@ function plumes(p,P,color,trim,plate,near,detail,hero,power){
  let sample=(u,d)=>{
  let l=u*r,w=width*Math.pow(max(0,1-u),.65)*d;
  return at(root+(endX-root)*l+.171*sin(l*Math.PI)+w*(.42+t*.48),rootY+(endY-rootY)*l-.146*sin(l*Math.PI)-w*(1.06-t*.5),-.37*l+.064*sin(t*7+l*4+time*2)+.064*layer-.04*Math.abs(d))};
- let A=sample(0,-1),B=sample(0,0),C=sample(0,1);
+ let A=sample(0,-1),B=sample(0,0),C=sample(0,1),lastEdge=near?sample(0,.9):null,lastVein;
  for(let j=1;j<=m;j++){
  let q=j/m,D=sample(q,-1),E=sample(q,0),F=sample(q,1);
  quad(A,B,E,D,layer?trim:plate);quad(B,C,F,E,color,.11+(.41+.14*tier)*q*q);
- if(near){let edge=sample(q,.9);quad(C,F,edge,sample((j-1)/m,.9),color,1.6)}
- if(tier>2&&detail&&j>m*.46)quad(B,E,sample(q,.12),sample((j-1)/m,.12),"#fff5da",1.36);
+ if(near){let edge=sample(q,.9);quad(C,F,edge,lastEdge,color,1.6);lastEdge=edge}
+ if(tier>2&&detail&&j>m*.46){const vein=sample(q,.12);quad(B,E,vein,lastVein||sample((j-1)/m,.12),"#fff5da",1.36);lastVein=vein}
  A=D;B=E;C=F}
  if(!layer&&i%4===0&&near)halo(sample(.82,0),.08+tier*.063,color,tier*.068);
  if(detail&&tier>=3&&!layer){

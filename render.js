@@ -774,7 +774,17 @@ function halo(p,r,c,alpha=.6){
  ctx.drawImage(sprite,x-R,y-R,2*R,2*R);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
 }
 function ring(x,z,r,c,h=.035,n=40,width=.035){
- for(let i=0;i<n;i++){let a=i*TAU/n,b=(i+1)*TAU/n,P=(t,d)=>[x+sin(t)*d,h,z+cos(t)*d];triangle(P(a,r),P(a,r+width),P(b,r),c,1.2);triangle(P(b,r),P(a,r+width),P(b,r+width),c,1.2)}}
+ // Reuse exact unit vectors and the shared edge of adjacent segments.
+ const circle=unitCircle(n),outer=r+width;
+ let a=rodPoints[0],b=rodPoints[1],u=rodPoints[2],v=rodPoints[3];
+ for(let i=0;i<=n;i++){
+  const dx=circle[2*i+1],dz=circle[2*i];
+  u[0]=x+dx*r;u[1]=h;u[2]=z+dz*r;
+  v[0]=x+dx*outer;v[1]=h;v[2]=z+dz*outer;
+  if(i){triangle(a,b,u,c,1.2);triangle(u,b,v,c,1.2)}
+  const oldA=a,oldB=b;a=u;b=v;u=oldA;v=oldB
+ }
+}
 const tint=p=>p.skin?houses[p.skin][1]:classes[p.c][4];
 // Share each skinned vertex across indexed triangles. Split batches at the
 // 16-bit boundary so the offline build can run on WebGL 1 without extensions.

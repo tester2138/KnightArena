@@ -164,6 +164,7 @@ function events(){
  continue}
  let mine=e.from===uid,hurt=e.hits.some(h=>h[0]===uid);
  if(e.windup){
+  if(mine&&frameProbe)frameProbe.skill(e.k);
   if(mine&&e.aim&&e.k!==5&&target===e.aim)follow(e.aim);
   const act=attacks[e.from]={...e,t:time,mine,hurt:false,spots:[]};
   if(hypot(me.x-e.tx,me.z-e.tz)<35||mine||e.aim===uid){
@@ -193,7 +194,9 @@ function aHostile(e){return !w.war||find(e.from)?.team!==me.team}
 function effects(){
  drawTrails();
  const firstSpell=idx;
- fx=fx.filter(e=>!e.cancelled&&time-e.t<(e.windup?2:spellLife(e)));
+ let active=0;
+ for(const e of fx)if(!e.cancelled&&time-e.t<(e.windup?2:spellLife(e)))fx[active++]=e;
+ fx.length=active;
  for(let e of fx){
 
  let U=e.k===6,x=e.tx,z=e.tz,age=time-e.t,delay=contactDelay(e.c,e.k);
@@ -305,7 +308,18 @@ function updateText(node,text){
 function hud(){
  if(inTown()){townHud();return}
  let bar=q=>'<div class="bar"><i style="width:'+q.hp*100/(q.maxHP||classes[q.c][2])+'%"></i></div>';
- updateMarkup($('stats'),'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+w.players.filter(p=>!p.kind).length+'</small>':''));
+ const stats=$('stats'),live=online&&w.mode==='arena'?w.players.filter(p=>!p.kind).length:0;
+ // Keep the SVG and text nodes mounted while the health bar moves.
+ if(stats.actor!==me.id||stats.heroClass!==me.c||stats.heroName!==me.name||
+    stats.np!==me.np||stats.kills!==me.kills||stats.deaths!==me.deaths||stats.live!==live||!stats.bar?.isConnected){
+ Object.assign(stats,{actor:me.id,heroClass:me.c,heroName:me.name,np:me.np,kills:me.kills,deaths:me.deaths,live});
+ lastMarkup.delete(stats);
+ updateMarkup(stats,'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+live+'</small>':''));
+ stats.bar=stats.querySelector('.bar i');stats.hpText=stats.querySelector('aside').lastChild;stats.hp=me.hp
+ }else if(stats.hp!==me.hp){
+  stats.hp=me.hp;stats.bar.style.width=me.hp*100/(me.maxHP||classes[me.c][2])+'%';
+  stats.hpText.data=Math.ceil(me.hp)+' / '+classes[me.c][2]
+ }
  let q=find(target);$('victim').hidden=!q;if(q)updateMarkup($('victim'),(q.id===pursuit.id?'◎ ':'')+esc(fighterName(q))+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>');
  updateText($('conditions'),statusText(me));
  if(duel)duelHud();huntHud();battleHud();
@@ -313,7 +327,7 @@ function hud(){
  if(time>noticeEnd)updateText($('notice'),'');
  updateText($('hint'),'WASD Hareket　·　Q/E ↶ ↷　·　Space ↑　·　🖱 ↔　·　Z En yakın　·　Tab Yakın 3　·　C Kilit　·　1–7 Yetenek　·　V Kanatlar　·　N Işık'+(!net&&journal.hunts?'　·　J Yıldız izi':''));
  feed=feed.filter(a=>time-a.t<4).slice(0,4);updateMarkup($('feed'),feed.map(a=>a.s).join('<br>'));
- Array.from($('skills').children).forEach((b,i)=>{let d=me.cd[i];if(b.lastCooldown===d)return;b.lastCooldown=d;let a=b.querySelector('i');a.style.setProperty('--cd',d*100/cooldownFor(me.c,i)+'%');updateText(a,d?(Math.ceil(d*10)/10).toFixed(1):'')});
+ Array.from($('skills').children).forEach((b,i)=>{let d=me.cd[i];if(b.lastCooldown===d)return;b.lastCooldown=d;let a=b.cooldownNode??=b.querySelector('i');a.style.setProperty('--cd',d*100/cooldownFor(me.c,i)+'%');updateText(a,d?(Math.ceil(d*10)/10).toFixed(1):'')});
  chainMeter();counter();
 
 }
@@ -321,14 +335,20 @@ function hud(){
 const steadyWalk=location.hash!=='#sample';
 const frameProbe=['#sample','#steady'].includes(location.hash)?makeFrameProbe():null;
 function makeFrameProbe(){
- let mode,prev,arrival,x,z,running,n,slow,stall,peak,steps,holds,gaps,total,packetMax;
+ let mode,prev,arrival,x,z,running,n,slow,stall,peak,steps,holds,gaps,total,packetMax,mask,casts,bridge,blocked,drawPeak,drawSlow;
+ const drawHist=new Uint32Array(501);
  const hist=new Uint32Array(501);
  function reset(){
   prev=arrival=running=n=slow=stall=peak=steps=holds=gaps=total=packetMax=0;
-  hist.fill(0)
+  hist.fill(0);drawHist.fill(0);mask=casts=bridge=blocked=drawPeak=drawSlow=0
  }
  reset();document.addEventListener('visibilitychange',reset);
  return {
+  skill(k){mask|=1<<k;casts++},
+  draw(cost){
+   drawHist[Math.min(500,Math.round(cost))]++;
+   drawPeak=Math.max(drawPeak,cost);if(cost>16.67)drawSlow++
+  },
   packet(now){
    if(arrival){const d=now-arrival;total++;if(d>110)gaps++;packetMax=Math.max(packetMax,d)}
    arrival=now
@@ -338,13 +358,16 @@ function makeFrameProbe(){
    if(prev){
     const d=now-prev;hist[Math.min(500,Math.round(d))]++;n++;
     if(d>50)slow++;if(d>100)stall++;peak=Math.max(peak,d);
-    if(running&&p.run){steps++;if(Math.hypot(x-p.x,z-p.z)<.01)holds++}
+    if(running&&p.run){steps++;if(Math.hypot(x-p.x,z-p.z)<.01){holds++;if(p.root||p.frozen)blocked++}}
    }
+   if(w.mode==='siege'&&!p.dead&&onDeck(p.x,p.z))bridge++;
    prev=now;x=p.x;z=p.z;running=p.run
   },
   report(){
    let i=0,sum=0;while(i<500&&(sum+=hist[i])<n*.95)i++;
-   return ' | '+[mode,W,H,n,i,slow,stall,Math.round(peak),steps,holds,total,gaps,Math.round(packetMax)].join(' ')
+   let j=0,d=0;while(j<500&&(d+=drawHist[j])<n*.95)j++;
+   return ' | '+[mode,W,H,n,i,slow,stall,Math.round(peak),steps,holds,total,gaps,Math.round(packetMax)].join(' ')+
+    ' | CPU '+[j,Math.round(drawPeak),drawSlow].join('/')+' K '+casts+'/'+mask+' B '+bridge+' CC '+blocked
   }
  }
 }
@@ -377,6 +400,7 @@ function frame(now){
  }else{
 
  shaking=max(0,shaking-dt*.65);trauma=max(0,trauma-dt*1.9);push*=Math.exp(-14*dt);
+ const started=frameProbe?performance.now():0;
  const turnKey=+!!keys.KeyQ-!!keys.KeyE;
  if(!panel&&turnKey){follow(0);yaw+=turnKey*2.45*dt}
  if(w.mode==='city'&&touring)tourTick(dt);
@@ -389,6 +413,7 @@ function frame(now){
   finally{w=server;me=player}
  }else{walkView=null;frameProbe?.frame(now,me);drawBattle(dt)}
  if(time-lastHud>.065){hud();lastHud=time}
+ if(frameProbe)frameProbe.draw(performance.now()-started)
  }
  requestAnimationFrame(frame)
 }

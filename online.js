@@ -33,7 +33,10 @@ function walkingSamples(previous,current,received,continuation=null){
    const drawn=continuation.players[i];
    if(drawn?.id===p.id){
     const a=before.x-drawn.x,b=before.z-drawn.z;
-    if(a*x+b*z>0&&Math.abs(a*z-b*x)<.012&&a*a+b*b<.16){
+    // Two bunched deliveries can leave more than 40 cm pending.
+    // Permit one extra partial stride only on the same straight line.
+    const limit=current.mode==='siege' ? .64 : .16;
+    if(a*x+b*z>0&&Math.abs(a*z-b*x)<.012&&a*a+b*b<limit){
      dx+=a;dz+=b
     }
    }
@@ -44,6 +47,13 @@ function walkingSamples(previous,current,received,continuation=null){
  });
  if(!moves.length)return null;
  return {state:{...current,players},moves,received,duration:Math.min(70,span*1000)}
+}
+// Fast attack, slow release. Add at most 21 ms of playback time during
+// irregular delivery. Never delay events, input, targeting or damage.
+function siegeJitter(prev,now,last,step){
+ if(last==null||now-last>350)return 0;
+ const late=Math.min(21,Math.max(0,now-last-step-3));
+ return Math.max(prev*.88,late)
 }
 function sampleWalk(view,now){
  const age=Math.max(0,now-view.received);
@@ -92,6 +102,7 @@ function inputSender(socket){
 function enterWorld(url,ticket,choice){
  return new Promise((resolve,reject)=>{
  const socket=new WebSocket(url);
+ let jitter=0,lastArrival;
  let destination,stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,delta:1}));
@@ -128,7 +139,7 @@ function enterWorld(url,ticket,choice){
   }
   if(!joined){
    if(packet.progress!==1||packet.w?.mode!==choice.mode){socket.close();return}
-   clearTimeout(timer);joined=true;uid=packet.id;w=packet.w;lastEvent=w.seq;me=find(uid);online=true;
+   clearTimeout(timer);jitter=0;lastArrival=undefined;joined=true;uid=packet.id;w=packet.w;lastEvent=w.seq;me=find(uid);online=true;
    resetRoom();
    if(w.war)prepareValley();
    if(inTown())prepareTown();
@@ -171,10 +182,16 @@ function enterWorld(url,ticket,choice){
   const received=performance.now();
   if(frameProbe)frameProbe.packet(received);
   const smooth=steadyWalk&&(w.mode==='city'||w.mode==='siege');
+  if(w.mode==='siege'){
+   jitter=siegeJitter(jitter,received,lastArrival,Math.round((w.time-prior.time)*1000));lastArrival=received
+  }
   const ongoing=smooth&&walkView&&sampleWalk(walkView,received);
   walkView=walkingSamples(prior,w,received,ongoing);
   if(smooth&&walkView){
-   walkView.duration=Math.min(85,Math.round((w.time-prior.time)*1000)+7);
+   const step=Math.round((w.time-prior.time)*1000);
+   if(w.mode==='siege'){
+    walkView.duration=Math.min(103,step+7+Math.round(jitter))
+   }else walkView.duration=Math.min(85,step+7);
    walkView.ease=true
   }
   // Release animation state for departed players even in long sessions.

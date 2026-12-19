@@ -9,13 +9,8 @@ try{
 let nextDraw=null,previousRefresh=0,refreshInterval=0;
 function drawDue(now){
  const period=1000/screenPrefs.rate;
- // At 60 FPS the original fixed window had the most stable long frames.
- if(screenPrefs.rate===60){
-  if(nextDraw===null||now-nextDraw>=period)nextDraw=now;
-  if(now+.85<nextDraw)return false;
-  nextDraw+=period;
-  return true
- }
+ // Use the same phase-locked clock at all caps. Some 60 Hz refreshes
+ // arrive 1–2 ms early. Skipping them creates a visible 33 ms gap.
  const elapsed=now-previousRefresh;
  previousRefresh=now;
  if(nextDraw===null||now-nextDraw>=period){
@@ -26,7 +21,7 @@ function drawDue(now){
  // A slightly early refresh must not defer a 30 Hz frame by a full screen
  // refresh (50 ms followed by 16.7 ms on a 60 Hz panel). Keep the absolute
  // deadline so the tolerance cannot accumulate or increase the frame cap.
- if(now+Math.min(4,refreshInterval*.5)<nextDraw)return false;
+ if(now+Math.min(screenPrefs.rate===60?2.25:4,refreshInterval*.5)<nextDraw)return false;
  nextDraw+=period;
  return true
 }

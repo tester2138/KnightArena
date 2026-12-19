@@ -43,7 +43,13 @@ function initActors(source){
    // Precompute offsets into the contiguous array of 3x4 joint transforms.
    for(let j=i+9;j<i+17;j+=2)verts[j]*=12
   }
-  return {verts,indices,cache,surface,runs:new Uint32Array(runs)}
+  // A rigid run uses only xyz and normal. Keep its inner loop contiguous.
+  const rigidEnd=runs.at(-1)||0,rigid=new Float32Array(rigidEnd/17*6);
+  for(let i=0,j=0;i<rigidEnd;i+=17,j+=6){
+   for(let k=0;k<6;k++)rigid[j+k]=verts[i+k]
+  }
+  for(let j=1;j<runs.length;j+=2)runs[j]=runs[j]/17*6;
+  return {verts:verts.slice(rigidEnd),rigid,indices,cache,surface,runs:new Uint32Array(runs)}
  };
  return {...mesh(verts,unpack(indices,Uint16Array)),joints,distant:mesh(compact,low)}
  })
@@ -98,13 +104,13 @@ function skinActor(rig,M,c,far,falling,portrait){
  const mesh=far&&!portrait?rig.distant:rig;
  const v=mesh.verts;let {cache,indices,surface}=mesh;
  let i=0,d=0;
- const runs=mesh.runs;
+ const runs=mesh.runs,R=mesh.rigid;
  for(let h=0;h<runs.length;h+=2){
   const o=runs[h],end=runs[h+1];
   const a=M[o],b=M[o+1],c=M[o+2],tx=M[o+3],e=M[o+4],f=M[o+5],g=M[o+6],ty=M[o+7],
         r=M[o+8],s=M[o+9],t=M[o+10],tz=M[o+11];
-  for(;i<end;i+=17,d+=6){
-   const x=v[i],y=v[i+1],z=v[i+2],nx=v[i+3],ny=v[i+4],nz=v[i+5];
+  for(;d<end;d+=6){
+   const x=R[d],y=R[d+1],z=R[d+2],nx=R[d+3],ny=R[d+4],nz=R[d+5];
    cache[d]=0+(a*x+b*y+c*z+tx);cache[d+1]=0+(e*x+f*y+g*z+ty);cache[d+2]=0+(r*x+s*y+t*z+tz);
    cache[d+3]=0+(a*nx+b*ny+c*nz);cache[d+4]=0+(e*nx+f*ny+g*nz);cache[d+5]=0+(r*nx+s*ny+t*nz)
   }
@@ -278,7 +284,8 @@ function portraitMesh(rig){
    pa+=delta*src[a+k+3];pb+=delta*src[b+k+3]
   }
   for(let k=0;k<6;k++)data[j+k]=(src[a+k]+src[b+k])*.5;
-  const len=hypot(data[j+3],data[j+4],data[j+5]);
+  // Interpolated unit normals are bounded. Avoid a scaled hypot per edge.
+  const x=data[j+3],y=data[j+4],z=data[j+5],len=Math.sqrt(x*x+y*y+z*z);
   if(len<.001)continue;
   const curve=Math.max(-.002,Math.min(.002,(pb-pa)*.085));
   for(let k=0;k<3;k++){
