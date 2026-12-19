@@ -61,7 +61,7 @@ function townSetup(){
  '<div id="townKeys">WASD　'+townCopy[11]+'　 ·　 Space　'+townCopy[12]+'<span>　 ·　 Enter　'+townCopy[13]+'</span>'+'　 ·　 Q / E　'+townCopy[14]+'</div>';
  layer.insertAdjacentHTML('beforeend','<button type="button" id="townMap" aria-label="'+cityLabels[6]+'" title="'+cityLabels[6]+'"></button>');
  layer.insertAdjacentHTML('beforeend','<button id="challenge" hidden></button>');
- $('hud').append(layer);setupCharter();
+ $('hud').append(layer);
  $('challenge').onclick=()=>{if(townPlan.gateAt(me)===townPlan.gates[0])openGate(townPlan.gates[0]);else $('way0').click()};
  $('townMap').onclick=walkMap;
  document.body.insertAdjacentHTML('beforeend','<dialog id="passage" aria-labelledby="gateTitle"></dialog><div id="travelling" hidden>'+townCopy[8]+'</div>');
@@ -110,7 +110,7 @@ function townBusy(on){
 }
 function resetRoom(){
  if(!$('town'))townSetup();
- $('book32').close();$('crest32').hidden=true;pendingSeal=false;clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
+ clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
  duel=null;panel='';atGate=walkRoute=null;pendingBuy=waiting=walkView=radarBounds=null;
  jumpQueued=false;pressure=pursuit.blend=pursuit.distance=0;pitch=inTown()?.153:.208;zoom=inTown()?7.45:6.78;
  for(const id of ['front','panel','forge','duelUI','victim','hunt'])$(id).hidden=true;
@@ -125,13 +125,12 @@ function resetRoom(){
  }
 }
 function townKey(e){
- if($('book32').open||crossingGate||$('passage').open||e.target===$('say'))return;
+ if(crossingGate||$('passage').open||e.target===$('say'))return;
  const k=e.code;
  if(forgeOpen()){
   if(!e.repeat&&(k==='Escape'||k==='KeyI'))toggle(panel);
   return
  }
- if(!e.repeat&&k==='KeyG'&&!touring){openCharter(0);return}
  if(!e.repeat&&k==='KeyI'&&!touring){toggle('bag');return}
  if(!e.repeat&&k==='KeyR'&&townPlan.nearVendor(me)){openMerchant();return}
  if(walkRoute&&k==='Escape'){stopTown();return}
@@ -146,7 +145,7 @@ function townKey(e){
  if(/^Key[WASDQE]$/.test(k)){keys[k]=true;notifyInput?.()}
 }
 function townControl(){
- const paused=$('book32').open||displayDialog?.open||forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
+ const paused=displayDialog?.open||forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
  const x=paused?0:+!!keys.KeyD-!!keys.KeyA+pad.x,z=paused?0:+!!keys.KeyW-!!keys.KeyS+pad.z;
  const jump=!paused&&jumpQueued;jumpQueued=false;
  if(paused||x||z||keys.KeyQ||keys.KeyE||drag)walkRoute=null;
@@ -171,13 +170,6 @@ function openGate(g){
  i===1?'<p>'+words[5]+'</p>':'<p>'+words[8]+'　·　+500 NP</p><div id="townTeams">'+[1,-1].map((t,j)=>'<button data-team="'+t+'" style="--side:'+teamInk(t)+'">'+words[6+j]+'</button>').join('')+'</div>';
  d.style.setProperty('--ink',g.color);
  d.innerHTML=townIcon(i)+'<small>'+townCopy[0]+'</small><h2 id="gateTitle">'+townNames[i]+'</h2>'+options+'<button id="joinGate">'+words[11]+'</button><button id="stay">'+townCopy[7]+'</button>';
- if(i===1&&!touring&&charter){
-  const ranked=document.createElement('button');ranked.id='leagueGate';
-  ranked.textContent=tr32('⚔ 3v3 Dereceli · İlk 9 skor','⚔ Ranked 3v3 · First to 9');
-  ranked.onclick=()=>{d.close();travelTo?.({mode:'ranked'})};
-  $('joinGate').after(ranked);
-  ranked.insertAdjacentHTML('afterend','<small>'+tr32('Maçta ayrılan takım kaybeder.','Leaving a live match forfeits for your team.')+'</small>')
- }
  if(i===1&&!touring)d.querySelector('p').textContent='♛　'+siegeCopy[1]+'　·　'+siegeCopy[2];
  if(i===2&&!touring){
   const status=document.createElement('div');status.id='warBrief';
@@ -230,14 +222,8 @@ function townHud(){
  if(call)updateText($('challenge'),'⚔　'+call+'　·　'+words[12]+'　›');
  const zone=me.z>51?5:me.z>38?4:me.x>32?3:me.x< -32?2:0;
  updateText($('districtName'),zone?cityLabels[zone]:townCopy[0]);
- if(!touring)updateText($('identity'),(isLaureate(me)?'♛ ':'')+me.name+'　·　'+me.np+' NP'+(me.enchant?'　✦ +'+me.enchant:''));
+ if(!touring)updateText($('identity'),(isLaureate(me)?'♛ ':'')+me.name+'　·　'+me.np+' NP');
  if(atGate===townPlan.vendor?!townPlan.nearVendor(me,.65):!townPlan.gateAt(me,.65))atGate=null;
- if($('book32').open)return;
- if(!touring&&charter&&!walkRoute&&!crossingGate&&!forgeOpen()&&!$('passage').open&&!displayDialog?.open){
-  const near=charter.offers.slice(0,6).some((o,i)=>{const [x,z]=townPlan.markets[i+1];return hypot(me.x-x,me.z-z)<3.1});
-  if(near&&!$('town').atStall)openCharter(1);
-  $('town').atStall=near;if(near)return
- }
  if(crossingGate||forgeOpen()||$('passage').open||displayDialog?.open)return;
  const g=townPlan.gateAt(me);
  if(g&&atGate!==g&&(!walkRoute||walkRoute.gate===g)){
@@ -269,14 +255,14 @@ function townFrame(dt){
   if(!a||p!==me&&a[2]>F/1.8||a[0]<-2*a[2]||a[0]>W+2*a[2]||a[1]<-3*a[2]||a[1]>H+3*a[2])continue;
   if(!distantFighter(p))animateCharacter(p)
  }
- monuments32();shadowCount=idx;festival();
+ shadowCount=idx;festival();
  const winner=w.contest?.champion&&w.players.find(isLaureate);
  if(winner&&dist(winner,me)<30){
   const a=time*1.4;
   firebird(winner.x+1.4*cos(a),2.56+.18*sin(a*2),winner.z+1.4*sin(a),1,5,-a)
  }
  townMotion();atmosphere(false);finish();
- townLabels();titles32();townRadar();
+ townLabels();townRadar();
  for(const [i,g] of destinations.entries()){
   const mark=$('way'+i),a=project([g.x,i===3?3.05:7.8,g.z]),distance=dist(g,me);
   if(mark.classList.contains('walking')!==(walkRoute?.gate===g))mark.classList.toggle('walking',walkRoute?.gate===g);
@@ -301,7 +287,7 @@ function townLabels(){
   if(!b){
    if(occupied.some(q=>Math.abs(q.x-x)<h*6&&Math.abs(q.y-y)<h*1.55))continue;
    occupied.push({x,y});
-   const name=(isLaureate(p)?'♛ ':'')+name32(p);ctx.strokeStyle='#080d16c9';ctx.strokeText(name,x,y);ctx.fillStyle=isLaureate(p)?'#ffd36e':'#fff4db';ctx.fillText(name,x,y);
+   const name=isLaureate(p)?'♛ '+p.name:p.name;ctx.strokeStyle='#080d16c9';ctx.strokeText(name,x,y);ctx.fillStyle=isLaureate(p)?'#ffd36e':'#fff4db';ctx.fillText(name,x,y);
    continue
   }
   if(b.h!==h){

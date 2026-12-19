@@ -76,10 +76,9 @@ function enterWorld(url,ticket,choice){
  const socket=new WebSocket(url);
  let destination,stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
- socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,delta:1,realmVersion:32}));
+ socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,delta:1}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
-  if(packet.realm||packet.receipt){receiveCharter(packet);return}
   if(packet.trade){if(!packet.trade.ok&&waiting===packet.trade.id)waiting=null;return}
   if(packet.chat){if(inTown())townMessage(packet.chat);return}
   if(packet.slowChat){message(townCopy[9]);return}
@@ -121,7 +120,6 @@ function enterWorld(url,ticket,choice){
     destination=next;townBusy(true);
     socket.send(JSON.stringify({...next,travel:true,delta:1}))
    };
-   sendCharter=realm=>{if(!destination&&socket.readyState===1)socket.send(JSON.stringify({realm}))};
    sendTown=text=>{if(!destination&&socket.readyState===1)socket.send(JSON.stringify({chat:text}))};
    if(w.trial)syncTrial(true);
    if(w.war)$('hud').classList.add('warring');
@@ -149,7 +147,6 @@ function enterWorld(url,ticket,choice){
      (prior.players.length!==2||prior.contest?.round!==w.contest.round)){
    clearFight();yaw=me.yaw;target=w.players.find(q=>q!==me).id;follow(target)
   }
-  if(w.mode==='ranked'&&prior.contest?.start==null&&w.contest?.start!=null){yaw=me.yaw;target=0;follow(0)}
   if(w.trial)syncTrial();
   if(w.war&&wasDead&&!me.dead){yaw=me.yaw;follow(0);target=0}
   if(w.war&&prior.war?.round!==w.war.round){yaw=me.yaw;target=0;follow(0);fx=[];attacks={};queue=[]}

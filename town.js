@@ -55,7 +55,7 @@ const townPlan=(()=>{
  for(const [x,z,a,b] of [[-45,10,4.9,5.7],[-53,45,12,2.7],[-23,45,18,2.7],[23,45,18,2.7],[53,45,12,2.7]]){
   pools.push([x,z,a,b]);add(x,z,a,b)
  }
- add(-7,3,2.23,2.23);for(const x of [-4,4,8])add(x,-7,.83,.83);
+ add(-7,3,2.23,2.23);
  // Depth buckets keep collision queries local as the district grows.
  const rows=new Map();
  for(const rect of walls){
@@ -77,7 +77,7 @@ const townPlan=(()=>{
 })();
 function townLife(w,add,roster,wear){
  const walks=new Map();
- const homes=[[-3,9],[5,6],[-10,8],[10,9],[-2,-4],[4,-4],[-14,-8],[17,-6],[-19,6],[20,9],
+ const homes=[[-3,9],[5,6],[-10,8],[10,9],[-2,-4],[4,-7],[-14,-8],[17,-6],[-19,6],[20,9],
  [-42,21],[45,8],[-6,38],[5,53],[-17,-16],[20,-15],[-5,-11],[3,-15],[-9,-3],[12,1]];
  for(const [i,{name,c,gear}] of roster.entries()){
   const p=add(name,c,1,{owned:gear,gear}),[x,z]=homes[i];

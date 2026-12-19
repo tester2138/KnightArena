@@ -189,7 +189,7 @@ function events(){
  if(mine&&spots.length&&e.boost)message(awakened[e.c]+'  ·  '+classes[e.c][5][e.k],1.1);
  if(mine&&!spots.length&&damage[e.c][e.k])message('Iskaladın',.55)
  }}
-function aHostile(e){return !w.war&&w.mode!=='ranked'||find(e.from)?.team!==me.team}
+function aHostile(e){return !w.war||find(e.from)?.team!==me.team}
 function effects(){
  drawTrails();
  const firstSpell=idx;
@@ -264,7 +264,7 @@ function labels(){
  for(let q of w.players){
  if(q.kind===3||q.dead||q.id===uid||q.guardian)continue;
  let a=project([q.x,2.86+floorY(q)+jumpY(q),q.z]);if(!a||a[2]<H/34&&q.id!==target)continue;
- let [x,y,f]=a,b=q.id===target,c=q.kind===2?'#e7c98a':b?'#ffbf44':w.war||w.mode==='ranked'?teamInk(q.team):'#ff6475';
+ let [x,y,f]=a,b=q.id===target,c=q.kind===2?'#e7c98a':b?'#ffbf44':w.war?teamInk(q.team):'#ff6475';
  for(let j=0;j<4;j++){
   let i=0;
   while(i<occupied&&(Math.abs(x-labelX[i])>=6.3*h||Math.abs(y-labelY[i])>=1.9*h))i++;
@@ -272,10 +272,10 @@ function labels(){
   y-=2*h
  }
  labelX[occupied]=x;labelY[occupied++]=y;
- const name=(q.guild?'['+q.guild+'] ':'')+labelFor(q);
+ const name=labelFor(q);
  ctx.fillStyle='#0c111c91';ctx.fillRect(x-3.1*h,y-.065*h,6.2*h,.41*h);
  ctx.shadowColor='#06070a';ctx.shadowBlur=4;ctx.strokeStyle='#15131bc9';ctx.lineWidth=2;ctx.strokeText(name,x,y-h*.32,h*5.85);
- ctx.fillStyle=b||w.war||w.mode==='ranked'?c:'white';ctx.fillText(name,x,y-h*.32,h*5.85);ctx.shadowBlur=0;
+ ctx.fillStyle=b||w.war?c:'white';ctx.fillText(name,x,y-h*.32,h*5.85);ctx.shadowBlur=0;
  ctx.fillStyle=c;ctx.fillRect(x-3*h,y,h*6*q.hp/classes[q.c][2],h*.23)
  }
  let r=H*.069,x=W-r-29,y=H-r-30;
@@ -289,7 +289,7 @@ function labels(){
  ctx.fillStyle='#0a1215d4';ctx.strokeStyle='#ecd19c';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.stroke();
  ctx.fillStyle='#d7be8960';ctx.fillRect(x-r,y-1,2*r,2);ctx.fillRect(x-1,y-r,2,2*r);
  ctx.beginPath();ctx.arc(x,y,r*.21,0,TAU);ctx.fill();ctx.fillStyle='#f1dba1';ctx.fillText(kaLocale==='tr'?'K':'N',x,y-r+(phone?11:-9));
- for(let q of w.players)if(!q.dead){ctx.fillStyle=q===hunt?.rival?'#ffdf57':q.id===uid?'white':q.kind===2?'#d1a96c':q.id===target?'#ffdc36':w.mode==='ranked'?teamInk(q.team):'#ff5465';
+ for(let q of w.players)if(!q.dead){ctx.fillStyle=q===hunt?.rival?'#ffdf57':q.id===uid?'white':q.kind===2?'#d1a96c':q.id===target?'#ffdc36':'#ff5465';
  ctx.beginPath();ctx.arc(x+q.x*r/50,y+q.z*r/50,q.id===uid?4:2.5,0,TAU);ctx.fill()}
  ctx.strokeStyle='white';ctx.beginPath();ctx.moveTo(x+me.x*r/50,y+me.z*r/50);ctx.lineTo(x+me.x*r/50+sin(yaw)*12,y+me.z*r/50+cos(yaw)*12);ctx.stroke()
 }
@@ -419,7 +419,7 @@ function drawBattle(dt){
  if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffb134',.055+floorY(q),32,.082);
  for(let p of fighterOrder())if(!p.dead||p.dead>(p.kind===2?1.26:2.26)){
  let a=project([p.x,1.3+floorY(p)+jumpY(p),p.z]);if(a&&(p===me||a[2]<F/2.6)&&a[1]>-2.3*a[2]&&a[1]<H+2.3*a[2]&&a[0]>-2*a[2]&&a[0]<W+2*a[2]){
-  if(w.war||w.mode==='ranked'){
+  if(w.war){
    if(p!==me&&dist(me,p)<29&&!p.dead)ring(p.x,p.z,.51,teamInk(p.team),.042+floorY(p),18,.035);
    if(distantFighter(p))continue
   }

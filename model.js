@@ -151,18 +151,7 @@ function knight(p,unused,hero=false){
 function weapon(p,r,G,s,detail,col,gold,steel){
  const tier=tierOf(p,0);
  [,col,steel,gold]=houses[tier];
- const temper=p.enchant||0;
- if(temper)col=['','#ffae65','#ffe59a','#84ddff','#5c99ff','#ce78ff','#ffedac'][temper];
- const shine=temper?1+temper*.24:tier?.97+.18*tier:0;
- if(temper&&!r.far){
-  halo(G,.23+temper*.07,col,.5+.18*sin(4*time));
-  const axis=r.hands[s>0?1:0].axis;
-  for(let j=0;j<temper;j++){
-   const t=(time*.8+j/temper)%1;
-   const a=plus(G,axis,t*(p.c===0?1.3:p.c===3?1:.6));
-   halo(a,.15+temper*.025,col,.78);shard(a,plus(a,[0,1,0],.07),.026,col,1,time)
-  }
- }
+ const shine=tier?.97+.18*tier:0;
  const {c}=p,{motion,chest:F,act}=r,{power,sweep,k,phase,strike,wind}=motion;
  if(act&&phase<1&&s===1){
   const D=r.hands[1].axis;

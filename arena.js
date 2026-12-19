@@ -87,7 +87,6 @@ function world(mode='arena',restore){
   const r=hypot(p.x,p.z);const radius=w.contest?.radius??17;if(r>radius){p.x*=radius/r;p.z*=radius/r}
  }
  function legal(p,q){
-  if(mode==='ranked')return p.team!==q.team;
   return !siege||(!w.war.winner&&p.team!==q.team&&!rules.protectedKeep(p)&&!rules.protectedKeep(q))
  }
  const w={players:[],events:[],seq:0,time:0};let uid=0,pending=[];w.mode=mode;let front;
@@ -99,7 +98,6 @@ function world(mode='arena',restore){
  let a=random()*TAU,r=first?15:12+random()*18;
  p.x=first?0:sin(a)*r;p.z=first?15:cos(a)*r;p.yaw=atan2(-p.x,-p.z);
  if(siege)front.deploy(p);
- if(mode==='ranked'){p.x=(p.lane||0)*6;p.z=(p.team||1)*14;p.yaw=p.team===1?Math.PI:0}
  if(pair){p.x=0;p.z=p.team*7;p.yaw=p.team===1?Math.PI:0}
  pending=pending.filter(a=>a.p!==p);
  p.chain=p.chainLeft=0;p.primed=false;
@@ -160,7 +158,7 @@ function world(mode='arena',restore){
    hits.push([q.id,0,false,true,true]);continue
   }
   const crit=random()<.13,raw=damage[p.c][k]+(boost?chargedBonus(p,q):0);
-  const d=Math.round(raw*(siege||mode==='arena'?1+(p.enchant||0)*.01:1)*(crit?1.48:1)*(q.shield?.3:1)*(p.kind?.76:1));
+  const d=Math.round(raw*(crit?1.48:1)*(q.shield?.3:1)*(p.kind?.76:1));
   const blocked=q.shield>0;
   q.blow=atan2(q.x-p.x,q.z-p.z);q.force=(crit||k===6?1.55:1)*(blocked?.33:1);
   const gateDamage=hit(p,q,d,k);
