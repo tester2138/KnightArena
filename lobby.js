@@ -112,14 +112,14 @@ function battleHud(){
   const node=el.forts[q.team===1?0:1];
   if(node.health===q.hp)continue;
   node.health=q.hp;node.style.setProperty('--ink',teamInk(q.team));
-  node.firstChild.data=fighterName(q)+'　'+gateNumbers.format(q.hp);
+  node.firstChild.data=phone?'♜ '+gateNumbers.format(q.hp):fighterName(q)+'　'+gateNumbers.format(q.hp);
   node.querySelector('b').style.width=100*q.hp/q.maxHP+'%'
  }
  const result=words[16]+' · '+words[war.winner===1?6:7]+'　·　'+words[15]+' '+Math.ceil(war.remaining);
  const status=words[me.team===1?6:7]+'　'+counts.join(' ⚔ ')+'　·　'+(protectedKeep(me)?words[21]:fighterName(gate)+' '+Math.round(dist(me,gate))+' m');
  el.hidden=false;
  const burning=!me.dead&&!me.air&&inLava(me.x,me.z);
- el.statusLine.style.color=burning?'#ff9855':'';
+ el.statusLine.classList.toggle('danger',!!burning);el.statusLine.style.color=burning?'#ff9855':'';
  updateText(el.statusLine,war.winner?result:burning?'🔥  −20% / s':status)
 }
 let radarLanes,radarScale;

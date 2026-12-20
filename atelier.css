@@ -100,3 +100,141 @@ html.phone #ledger .shelf{min-height:0}
  html.phone #legendary{padding-inline:5px;gap:5px}
 }
 
+/* Dawn • heraldry, fixed action rails and combat callouts */
+#ledger header strong{font-size:clamp(11px,1.15vw,16px);white-space:nowrap}
+#legacyInfo{color:#ffe099;font:inherit;text-decoration:underline}
+#ledger .categories{padding-inline-end:15px;scroll-padding-inline:15px;box-shadow:inset -10px 0 9px -11px #f9cc7b}
+#ledger .categories:after{content:'›';position:sticky;right:0;align-self:center;color:#ffdca0;pointer-events:none}
+#confirmSale[open],#courtBoard[open],#chronicle[open]{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#confirmSale .bill,#courtBoard>main,#chronicle>div{position:static;transform:none;overflow:auto;min-height:0;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;flex:1 1 auto}
+#courtBoard>main{width:100%;max-height:none}
+#courtBoard .rise{flex-wrap:wrap;gap:4px}
+.rise progress{appearance:none;height:4px;width:100%;background:#0a101b;border:0;accent-color:#edd593}
+.rise progress::-webkit-progress-bar{background:#0a101b}
+.rise progress::-webkit-progress-value{background:linear-gradient(90deg,#875b26,#ffe8ae)}
+#courtBoard .crest{width:42px;vertical-align:middle}
+#courtBoard h2 .crest{margin-inline-end:7px}
+.courtRow i,.cardName i{color:#bdd1d6;border:1px solid #b7ccdb55;padding:1px 3px;font:700 9px system-ui}
+.courtRow bdi{overflow-wrap:anywhere}
+#courtBoard .courtRow{display:grid;grid-template-columns:24px 42px minmax(0,1fr) auto}
+#hud #victim,body #inspectCard{padding:0;top:3%;width:274px;pointer-events:auto;background:none;cursor:default;line-height:1}
+.duelCard{height:53px;display:flex;align-items:center;gap:6px;color:#fff6e0;background:linear-gradient(110deg,#263342f7,#06101af5 33%,#151d29ed);border:1px solid #bf9f69;box-shadow:0 2px 9px #0009,inset 0 0 0 2px #08101c,inset 0 0 0 3px #c5ad7240;padding:3px 8px;box-sizing:border-box;letter-spacing:normal;text-align:start}
+.effigy{position:relative;flex:none;width:46px;height:100%;display:flex;align-items:center;color:#f5d388}
+:is(#inspectCard,#victim) .effigy .cameo{position:relative;inset:auto;width:37px;height:37px}
+.effigy .crest{width:32px;position:absolute;bottom:-2px;inset-inline-end:-4px}
+.vitals{flex:1;min-width:0}
+#hud #victim .cardName,#inspectCard .cardName{display:flex;align-items:center;gap:4px;font:600 13px system-ui;white-space:nowrap}
+.cardName bdi,.status,.lineage{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardName b{margin-inline-start:auto;white-space:nowrap;font:600 11px system-ui;font-variant-numeric:tabular-nums}
+#victim .cardName em,#inspectCard .cardName em{font:inherit;color:#ecce8d}
+.fullName .cardName bdi{position:absolute;top:105%;left:0;width:100%;white-space:normal;overflow-wrap:anywhere;background:#07121df5;padding:5px}
+.gauge{height:6px;margin:3px 0;background:#281619;box-shadow:0 0 0 1px #d7b7784d}
+.gauge i{display:block;height:100%;background:linear-gradient(#fc9164,#b42b21 52%,#631115)}
+.status,.lineage{font:11px/13px system-ui;color:#ffe1aa}
+.lineage{background:#06101be3;line-height:16px}
+#chronicle{background:#0b131f;color:#fff3ce;width:min(440px,93vw);margin:auto;border:1px solid #997850;padding:16px}
+#chronicle button{position:absolute;right:4px;top:2px;width:44px;height:44px;font-size:22px;color:#fde6ac}
+#chronicle h2{font:22px var(--serif);margin:0 0 10px}
+#chronicle article{padding:8px 0;border-bottom:1px solid #e0ca9829;overflow-wrap:anywhere}
+#chronicle small,#feed small{display:block;color:#d0d7dc}
+#chronicle strong,#feed strong{color:#67f1df}
+.peace #chronicleBtn,.peace #salute,.peace #streakRibbon{display:none}
+#hud:not(.peace) #feed,#streakRibbon{display:block;position:absolute;right:2%;left:auto;width:min(28vw,320px);pointer-events:none;top:calc(6% + 90px);text-align:end;font:600 13px/1.35 system-ui;color:#fff2cf}
+#hud #feed article{padding:3px 7px;background:linear-gradient(90deg,transparent,#071018cd 38%);margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#feed small{overflow:hidden;text-overflow:ellipsis}
+#hud #streakRibbon:not(:empty){top:calc(6% + 60px);padding:5px 8px;background:linear-gradient(90deg,transparent,#713021ca);border-bottom:1px solid #e9ad6d;color:#ffe0a2}
+#salute{position:absolute;top:30%;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;width:min(620px,56vw);font:700 19px var(--serif);color:#ffe5a2;z-index:2}
+#salute span{display:block;padding:7px 11px;text-shadow:0 1px 2px #000;background:linear-gradient(90deg,transparent,#182431ee 11%,#171b23ee 89%,transparent);border-block:1px solid #e7c58b;animation:reveal .78s linear both}
+#salute b{color:#fff9db}#salute bdi{overflow-wrap:anywhere}
+@keyframes reveal{0%{opacity:0;clip-path:inset(0 45%)}10%,79%{opacity:1;clip-path:inset(0)}100%{opacity:0;clip-path:inset(0)}}
+@media(prefers-reduced-motion:reduce){#salute span{animation:none}}
+@media(max-height:540px){
+ #confirmSale[open],#courtBoard[open]{padding:9px 15px}
+ #courtBoard :is(header,footer,nav,p),#confirmSale p{padding:2px 0;margin:0;font-size:12px}
+ #courtBoard button,#courtBoard select,#confirmSale button{min-height:35px;padding:3px}
+ #courtBoard h2,#confirmSale h2{font-size:19px;margin:3px 0}
+ #courtBoard .courtSearch{margin:3px 0}#courtBoard .courtSearch input{padding:3px}
+}
+@media(max-width:450px){
+ #courtBoard .courtRow{grid-template-columns:20px 34px minmax(0,1fr) auto;gap:4px;font-size:12px}
+ #courtBoard .courtRow .crest{width:34px}#courtBoard h2{font-size:18px}
+}
+html.phone #portrait{top:auto;bottom:32%;left:50%;height:auto;width:max-content;max-width:92%;transform:translateX(-50%);font-size:0;background:#0b141fdd;border:1px solid #dbb981;flex-direction:row;gap:4px;padding:7px}
+html.phone #portrait svg{width:26px}html.phone #portrait small{font-size:12px}html.phone #portrait:after{content:'×';font-size:18px}
+html.phone:has(#hud:not([hidden])) #portrait{display:none}
+html.phone #hud #quickMenu{display:block;top:var(--t);right:var(--r);width:44px;height:44px;pointer-events:auto}
+html.phone #hud #nav{display:none}
+html.phone #hud.peace:not(.open) #nav{display:flex;top:calc(var(--t) + 48px);right:var(--r)}
+html.phone #hud.peace:not(.open) #nav>:not(#bag){display:none}
+html.phone #hud.open #nav{display:flex;flex-wrap:wrap;max-width:min(320px,90vw);right:var(--r);top:calc(var(--t) + 46px);background:#06121bf7;padding:7px;z-index:9}
+html.phone #hud.open #nav .displayTools{display:flex}
+html.phone #hud.open #nav button{min-height:42px}
+html.phone #radarSpot{right:calc(var(--r) + 52px);width:min(16dvh,62px)}
+html.phone #hud #victim,html.phone body #inspectCard{width:206px;top:var(--t);left:50%;transform:translateX(-50%);height:44px;max-width:none}
+html.phone .duelCard{height:44px;gap:3px;padding:3px 6px}
+html.phone .effigy{width:38px}
+html.phone :is(#victim,#inspectCard) .effigy .cameo{width:31px;height:31px}
+html.phone .effigy .crest{width:29px}
+html.phone .vitals .cardName{font-size:11px!important;line-height:13px!important}
+html.phone .cardName b{font-size:10px}
+html.phone .cardName i{font-size:8px;padding:0 1px}
+html.phone .gauge{height:5px;margin:2px 0}
+html.phone .status{font-size:10px;line-height:11px}
+html.phone #hud.warring #front{top:calc(var(--t) + 46px);font-size:10px;width:206px}
+html.phone #front .forts span{padding:1px;height:16px;box-sizing:border-box;white-space:nowrap}
+html.phone #front i{height:2px;margin:0}
+html.phone #front strong:not(.danger),html.phone #front .holds{display:none}
+html.phone #hud #stats{width:min(27vw,200px);padding:3px 5px;top:var(--t);left:var(--l);height:44px;box-sizing:border-box;white-space:nowrap}
+.phone #stats .seal{display:none}
+.phone #stats aside{font:11px system-ui;display:flex;gap:4px}
+.phone #stats footer{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone #stats .bar{height:6px;margin:2px 0;transform:none}
+html.phone #hud #death:not(:empty){top:34%;font-size:15px;white-space:nowrap;padding:5px;max-width:92vw}
+html.phone #hud #notice{top:calc(var(--t) + 76px);font-size:11px}
+html.phone #hud #salute{top:34%;width:min(47vw,320px);font-size:13px}
+html.phone #hud #feed,html.phone #hud #streakRibbon{top:calc(var(--t) + 88px);right:var(--r);width:min(25vw,186px);font-size:10px;line-height:1.2}
+html.phone #hud #streakRibbon:not(:empty){top:calc(var(--t) + 66px);padding:3px}
+html.phone #hud #feed article{padding:2px;margin-bottom:2px}
+html.phone #hud #feed small{font-size:9px}
+html.phone #skills button,html.phone #swapTarget{min-width:44px;min-height:44px}
+html.phone #skills button .medal{width:100%;height:100%}
+@media(orientation:portrait){
+ html.phone{--l:max(6px,env(safe-area-inset-left));--r:max(6px,env(safe-area-inset-right));--self:110px;--space:8px;--enemy:178px}
+ html.phone #hud #stats{width:var(--self);height:56px}
+ html.phone #stats aside{display:block;font:10px/11px system-ui}
+ html.phone #stats strong{display:block;font-size:12px;max-width:100%}
+ html.phone #stats footer{font-size:9px}
+ html.phone #stats small,.phone #sequence{display:none}
+ html.phone #hud #victim,html.phone body #inspectCard{left:calc(var(--l) + var(--self) + var(--space));width:min(var(--enemy),calc(100vw - var(--l) - var(--self) - var(--space) - var(--r) - 48px));transform:none}
+ html.phone #hud #district{width:var(--self);padding:3px;display:block;overflow:hidden;box-sizing:border-box}
+ html.phone #district strong{font-size:11px}html.phone #district svg{display:none}
+ html.phone #identity{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ html.phone .cardName em,html.phone .cardName i{display:none}
+ html.phone #hud #radarSpot{top:calc(var(--t) + 62px);right:auto;left:var(--l);width:60px}
+ html.phone #hud #conditions{top:calc(var(--t) + 124px)}
+ html.phone #hud #hunt{top:calc(var(--t) + 148px)}
+ html.phone #hud #feed,html.phone #hud #streakRibbon{width:46vw}
+ html.phone #hud #salute{top:40%;width:86vw}
+ html.phone #hud #stick{left:var(--l);width:92px;bottom:var(--b)}
+ html.phone #hud #leap{left:calc(var(--l) + 24px);width:44px;bottom:calc(var(--b) + 100px)}
+ html.phone #hud #swapTarget{right:var(--r);bottom:calc(var(--b) + 100px);transform:none;width:44px;height:44px}
+ html.phone #hud #skills{position:absolute;right:var(--r);bottom:var(--b);width:188px;height:92px;display:grid;grid-template-columns:repeat(4,44px);gap:4px;align-content:start}
+ html.phone #hud #skills button{position:relative;inset:auto;transform:none;width:44px;height:44px;min-height:44px}
+ html.phone #skills button:nth-child(n+5){left:24px!important}
+ html.phone #skills button:first-child .medal{box-shadow:0 0 0 2px #d9bb78}
+ html.phone #hud #talk{bottom:var(--b);left:auto;right:var(--r);width:min(58vw,270px)}
+ html.phone #hud #talk:focus-within{width:calc(100% - var(--l) - var(--r))}
+ html.phone #hud.peace #leap{left:auto;right:var(--r);bottom:calc(var(--b) + 60px)}
+ html.phone #menu main{width:calc(100vw - 2 * var(--l));top:17%;max-height:78%;background:#07101ed9}
+ html.phone #heroLabel{display:none}
+ html.phone #menu #tools{max-width:94%}
+}
+@media(orientation:portrait) and (max-width:353px){
+ html.phone{--self:88px;--space:6px;--enemy:162px}
+}
+@media(orientation:portrait) and (max-width:303px){
+ html.phone #hud #skills{width:140px;height:140px;grid-template-columns:repeat(3,44px)}
+ html.phone #hud #skills button:nth-child(n+4){left:24px!important}
+ html.phone #hud #skills button:nth-child(6){grid-column:1}
+ html.phone #hud #swapTarget{bottom:calc(var(--b) + 148px)}
+}

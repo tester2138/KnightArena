@@ -111,6 +111,7 @@ function enterWorld(url,ticket,choice){
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,...capabilities}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
+  if(packet.awards){awardReceipts(packet.awards);return}
   if(packet.shop){shopReply(packet.shop);return}
   if(packet.ranks){renderCourt(packet.ranks);return}
   if(packet.crown){if(inTown())townMessage({id:0,name:'♛',text:packet.crown});return}

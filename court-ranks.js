@@ -5,7 +5,7 @@ const officesEN='|King|Vizier|Grand Captain|High Lord|High Warden|Standard Beare
 const badges=['','♛','◈','⚔','♜','⛨','⚑','➶','♖','✦','†'];
 const rankName=l=>(kaLocale==='tr'?titlesTR:kaLocale==='ar'?arTitles:titlesEN)[(l||1)-1];
 const office=n=>n?badges[n]+' '+(kaLocale==='tr'?officesTR:kaLocale==='ar'?arOffices:officesEN)[n]:'';
-const townTag=p=>(p.kind?'':(p.seat?office(p.seat)+'　':'')+'〔'+(p.level||1)+'〕')+p.name;
+const townTag=p=>(p.kind?'〔'+(p.level||1)+'〕BOT · ':(p.seat?office(p.seat)+'　':'')+'〔'+(p.level||1)+'〕')+p.name;
 const medal=l=>['#c6c7c8','#f2ae78','#c6e2ff','#fcd879','#efffff','#8cfff5','#ccadff','#fffbc0'][[2,5,8,11,14,17,19,20].findIndex(n=>n>=(l||1))];
 let inspectId=0,rankTab='life',courtPage=0,inspectUntil=0,fallenId=0;
 function nextReset(tab){
@@ -42,28 +42,41 @@ function courtSetup(){
  let startX;
  dlg.ontouchstart=e=>startX=e.touches[0].clientX;
  dlg.ontouchend=e=>{let d=startX-e.changedTouches[0].clientX;if(Math.abs(d)>70)requestCourt(rankTab,courtPage+Math.sign(d))};
- $('inspectCard').onclick=()=>inspectId=0
+ for(const el of [$('inspectCard'),$('victim')]){
+  let timer;
+  el.addEventListener('pointerdown',()=>{timer=setTimeout(()=>el.classList.add('fullName'),390)});
+  for(const k of ['pointerup','pointercancel','pointerleave'])el.addEventListener(k,()=>{
+   clearTimeout(timer);el.classList.remove('fullName')
+  })
+ }
 }
-function renderCourt({rows,tab,page,pages,mine,found}){
+function renderCourt({rows,tab,page,pages,mine,found,total}){
  if(tab!==rankTab||!inTown()||forgeOpen())return;
  const d=$('courtBoard'),t=kpText,l=wallet.level||1,low=Atlas.levels[l-1],high=Atlas.levels[l];
  courtPage=page;
- d.innerHTML='<header><div><small>'+t('DÜNYA SIRALAMASI','WORLD RANKINGS','الترتيب العالمي')+'</small><h2>'+rankName(l)+' · '+l+'</h2></div><button id="rankClose">×</button></header>'+
- '<p>'+cost(wallet.lifetime)+'<b>'+(high?Math.floor((+wallet.lifetime-low)*100/(high-low))+'%　 /　'+cost(high):t('Zirve','Peak','القمة'))+'</b></p>'+
+ const progress=high?Math.min(100,Math.floor((+wallet.lifetime-low)*100/(high-low))):100;
+ const next=high?t(rankName(l+1)+' için '+cost(high-wallet.lifetime),cost(high-wallet.lifetime)+' to '+rankName(l+1),cost(high-wallet.lifetime)+' إلى '+rankName(l+1)):t('Zirve','Peak','القمة');
+ d.innerHTML='<header><div><small>'+t('DÜNYA SIRALAMASI','WORLD RANKINGS','الترتيب العالمي')+'</small><h2>'+herald(l)+rankName(l)+' · '+t('Sv.','Lv.','م.')+l+'</h2></div><button id="rankClose">×</button></header>'+
+ '<p class="rise"><b>'+next+'</b><span>'+progress+'%</span><progress value="'+progress+'" max="100"></progress></p>'+
  '<nav>'+['life','day','week'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(v===tab)+'">'+[t('Tüm zamanlar','All time','كل الأوقات'),t('Bugün','Today','اليوم'),t('Bu hafta','This week','الأسبوع')][i]+'</button>').join('')+'</nav>'+
- '<small>'+(tab==='life'?t('Oyunla kazanılan ve satın alınan KP dahildir','Includes earned and purchased KP','يشمل نقاط اللعب والنقاط المشتراة'):t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+'</small>'+
+ '<small>'+(tab==='life'?t('Kariyer','Career','المسيرة')+' · '+cost(wallet.lifetime)+'　|　'+Math.max(0,(total||20)-20)+' '+t('oyuncu','players','لاعب')+' · 20 BOT':t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+'</small>'+
  (found===undefined?'':'<form class="courtSearch"><input id="lookup" type="search" placeholder="'+kaText('Nick')+'" aria-label="'+kaText('Nick')+'" maxlength="32" autocomplete="off"><button type="submit">'+t('Ara','Search','بحث')+'</button></form>')+
  (found===0?'<div role="status">'+t('Bu listede bulunamadı','No match on this board','لا يوجد تطابق في هذه القائمة')+'</div>':'')+'<main>'+
- (rows.map((r,i)=>'<div class="courtRow" '+(found===page*10+i+1?'aria-current="true"':'')+' style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+cameo(r.c,r.level)+'<span><bdi>'+esc(r.name)+'</bdi><small>'+office(r.seat)+'　'+r.level+' · '+rankName(r.level)+'</small></span><b>'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+
+ (rows.map((r,i)=>'<div class="courtRow" '+(found===page*10+i+1?'aria-current="true"':'')+' style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+herald(r.level)+'<span><bdi>'+esc(r.name)+'</bdi>'+(r.botId?' <i>BOT</i>':'')+'<small>'+(r.seat?office(r.seat)+' · ':'')+rankName(r.level)+'</small></span><b>'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+
  '</main><footer><button id="myRank">'+t('Sıram','My rank','ترتيبي')+' · '+(mine||'—')+'</button><button data-step="-1" '+(!page?'disabled':'')+'>‹</button><select aria-label="Page">'+Array.from({length:pages},(_,i)=>'<option value="'+i+'" '+(page===i?'selected':'')+'>'+(i+1)+' / '+pages+'</option>').join('')+'</select><button data-step="1" '+(page+1>=pages?'disabled':'')+'>›</button></footer>';
  if(!d.open)d.showModal();
  if(found)d.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})
 }
 function inspectAt(x,y){
  inspectId=0;let best=Infinity;
+ const box=nameBoxes.find(b=>Math.abs(b.x-x*W/innerWidth)<=b.w/2&&b.y>=y*H/innerHeight&&b.y-b.h<=y*H/innerHeight);
+ if(box){
+  const q=find(box.id);
+  if(q&&!q.dead){if(!inTown()&&(!me.team||q.team!==me.team)){target=q.id;follow(target)}else inspectId=q.id;return true}
+ }
  for(const q of w.players){
   if(q===me||q.dead||q.kind===3||!inTown()&&(!me.team||q.team!==me.team))continue;
-  if(dist(me,q)>24)continue;
+  if(dist(me,q)>24||obscured(q))continue;
   const a=project([q.x,1.45+(inTown()?0:floorY(q))+jumpY(q),q.z]);
   if(!a)continue;
   let dx=x*W/innerWidth-a[0],dy=y*H/innerHeight-a[1];
@@ -74,28 +87,32 @@ function inspectAt(x,y){
  return !!inspectId
 }
 function portraitLine(q){
- const maxHp=q.maxHP||classes[q.c]?.[2],hp=q.dead?0:Math.max(0,Math.ceil(q.hp)),pct=maxHp>0?Math.round(hp*100/maxHp):NaN;
- const icon=q.kind===3?'':cameo(q.c,q.level);
- return icon+'<div class="cardName"><bdi>'+esc(fighterName(q))+'</bdi> <em>'+office(q.seat)+'</em></div>'+
- '<div class="bar"><i style="width:'+Math.max(0,Math.min(100,pct||0))+'%"></i></div><small>'+
- (q.dead?'0 HP · '+kpText('Yenildi','Defeated','هُزم'):Number.isFinite(pct)?hp+' / '+maxHp+' · '+pct+'%':'—')+
- (q.kind===3?'':'　'+(q.level||1)+' · '+rankName(q.level)+' · '+classes[q.c][0])+'　'+Math.round(dist(me,q))+' m</small>'
+ const limit=q.maxHP||classes[q.c]?.[2],hp=q.dead?0:Math.max(0,Math.ceil(q.hp));
+ const pct=Number.isFinite(hp)&&limit>0?Math.max(0,Math.min(100,Math.round(hp*100/limit))):null;
+ const icon=q.kind===3?'<b>♜</b>':cameo(q.c,q.level)+herald(q.level);
+ const state=q.dead?kpText('Yenildi','Defeated','هُزم'):statusText(q).split(' · ')[0];
+ const title=office(q.seat);
+ return '<div class="duelCard"><div class="effigy">'+icon+'</div><div class="vitals"><div class="cardName"><bdi>'+esc(fighterName(q))+'</bdi>'+
+ (q.botId?'<i>BOT</i>':'')+'<b dir="ltr">'+(pct===null?'—':hp+' / '+limit+' <em>'+pct+'%</em>')+'</b></div>'+
+ '<div class="gauge"><i style="width:'+(pct||0)+'%"></i></div><div class="status">'+
+ [title,Math.round(dist(me,q))+' m',state].filter(Boolean).join(' · ')+'</div></div></div>'
 }
 function inspectFrame(){
  const el=$('inspectCard');if(!el)return;
  if(!inTown()&&target)inspectId=0;
  const q=inspectId&&find(inspectId);
- if(!q||forgeOpen()||dist(me,q)>26||q.dead){
+ if(!q||me.dead||forgeOpen()||dist(me,q)>26||q.dead||obscured(q)){
   el.hidden=true;inspectId=0;return
  }
- el.hidden=false;updateMarkup(el,portraitLine(q)+'<button aria-label="Close">×</button>')
+ el.hidden=false;updateMarkup(el,portraitLine(q)+'<div class="lineage">'+rankName(q.level)+' · '+classes[q.c][0]+'</div>')
 }
 function targetCard(){
  const card=$('victim'),q=find(target);
- if(q){fallenId=q.id;inspectUntil=0}
+ if(me.dead){card.hidden=true;inspectUntil=fallenId=0;return}
+ if(q&&(!q.dead||fallenId!==q.id)){fallenId=q.id;inspectUntil=0}
  const actor=q||fallenId&&find(fallenId);
  if(!actor||!q&&!actor.dead){card.hidden=true;fallenId=0;return}
- if(actor.dead&&!inspectUntil)inspectUntil=time+1.5;
- card.hidden=!!(actor.dead&&time>inspectUntil);
- if(!card.hidden)updateMarkup(card,portraitLine(actor)+'<small>'+statusText(actor)+'</small>')
+ if(actor.dead&&!inspectUntil)inspectUntil=performance.now()+1500;
+ card.hidden=!!(actor.dead&&performance.now()>=inspectUntil);
+ if(!card.hidden)updateMarkup(card,portraitLine(actor))
 }

@@ -109,9 +109,11 @@ function townBusy(on){
  if(on)stopTown()
 }
 function resetRoom(){
+ clearReports();
  if(!$('town'))townSetup();
  clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
  duel=null;panel='';atGate=walkRoute=null;walkView=radarBounds=null;inspectId=fallenId=0;merchantIntent=null;courtSetup();
+ if(phone&&!$('talk').classList.contains('folded'))$('fold').click();
  $('inspectCard').hidden=true;$('courtBoard').close();
  jumpQueued=false;pressure=pursuit.blend=pursuit.distance=0;pitch=inTown()?.153:.208;zoom=inTown()?7.45:6.78;
  for(const id of ['front','panel','forge','duelUI','victim','hunt'])$(id).hidden=true;
@@ -224,7 +226,7 @@ function townHud(){
  if(call)updateText($('challenge'),'⚔　'+call+'　·　'+words[12]+'　›');
  const zone=me.z>51?5:me.z>38?4:me.x>32?3:me.x< -32?2:0;
  updateText($('districtName'),zone?cityLabels[zone]:townCopy[0]);
- if(!touring)updateText($('identity'),(isLaureate(me)?'♛ ':'')+townTag(me)+'　·　'+cost(wallet.wallet));
+ if(!touring)updateText($('identity'),(isLaureate(me)?'⚔ ':'')+townTag(me)+'　·　'+cost(wallet.wallet));
  if(atGate===townPlan.vendor?!townPlan.nearVendor(me,.65):!townPlan.gateAt(me,.65))atGate=null;
  if(crossingGate||forgeOpen()||$('passage').open||displayDialog?.open)return;
  const g=townPlan.gateAt(me);
@@ -281,40 +283,9 @@ function townFrame(dt){
  }
 }
 function townLabels(){
- const now=performance.now(),h=max(11,(phone?11:13)*W/innerWidth);
- ctx.save();ctx.textAlign='center';ctx.font='600 '+h+'px system-ui';ctx.lineWidth=3;
+ const now=performance.now();
  for(const [id,b] of bubbles)if(now>b.end||!find(id))bubbles.delete(id);
- const occupied=[];
- for(const p of visibleOrder){
-  const b=bubbles.get(p.id);
-  if(!b&&(p===me||dist(p,me)>21))continue;
-  const a=project([p.x,2.68+jumpY(p),p.z]);
-  if(!a||a[0]<0||a[0]>W||a[1]<-h*3||a[1]>H||a[2]>F/1.6)continue;
-  let x=a[0],y=max(h*1.5,a[1]);
-  if(!b){
-   if(occupied.some(q=>Math.abs(q.x-x)<h*6&&Math.abs(q.y-y)<h*1.55))continue;
-   occupied.push({x,y});
-   const name=(isLaureate(p)?'♛ ':'')+townTag(p);ctx.strokeStyle='#080d16c9';ctx.strokeText(name,x,y);ctx.fillStyle=p.seat===1?'#ffd36e':p.kind?'#fff4db':medal(p.level);ctx.fillText(name,x,y);
-   continue
-  }
-  if(b.h!==h){
-   const rows=[''];let line=0,width=0;
-   for(const ch of b.text){
-    const advance=ctx.measureText(ch).width;
-    if(width+advance>h*16){rows.push('');line++;width=0}
-    rows[line]+=ch;width+=advance
-   }
-   b.rows=rows;b.h=h;b.width=max(...rows.map(t=>ctx.measureText(t).width))+2*h
-  }
-  const height=(b.rows.length*1.35+.8)*h;
-  x=max(b.width/2+4,min(W-b.width/2-4,x));y=max(height+h,y);
-  ctx.globalAlpha=min(1,(b.end-now)/720);
-  ctx.fillStyle='#fff4d9';ctx.beginPath();ctx.roundRect(x-b.width/2,y-height-h*.6,b.width,height,.62*h);ctx.fill();
-  ctx.beginPath();ctx.moveTo(x-h*.5,y-h*.67);ctx.lineTo(x,y);ctx.lineTo(x+h*.5,y-h*.67);ctx.fill();
-  ctx.fillStyle='#20232a';b.rows.forEach((row,i)=>ctx.fillText(row,x,y-height+h*(.77+1.35*i)));
-  ctx.globalAlpha=1
- }
- ctx.restore()
+ heraldLabels(true)
 }
 let radarHit;
 function walkMap(e){

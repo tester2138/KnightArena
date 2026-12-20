@@ -302,19 +302,26 @@ function plumes(p,P,color,trim,plate,near,detail,hero,power){
  let at=(x,y,z)=>P(s*x*scale,1.49+(y-1.54)*scale-(p===me?.23*pressure*x:0),z-.32-x*flap-.15*x);
  let base=at(.12,1.53,.09),shoulder=at(.69,2.13,.045),peak=at(1.15,2.47+flap,-.04);
  rod(base,shoulder,.078,.052,trim);rod(shoulder,peak,.061,.021,trim);
- for(let layer=0;layer<(near?2:1);layer++){
+ for(let layer=0;layer<(tier===10||near&&tier>1?2:1);layer++){
  let n=detail?[0,10,12,14,16,18,11,5,13,12,16][tier]:near?min(10,6+tier):5,m=detail?7:near?3:2;
  for(let i=0;i<n;i++){
  let t=i/(n-1),r=(1-.38*layer)*(1+.053*sin(i*5.8)),width=(.204-.044*layer)*17/n,
  root=.98-.79*t,rootY=2.337-.859*t+flap*(1-t),
  endX=(tier===4&&i%2?.72:1)*2.12-1.45*t+.18*sin(t*5)+.054*sin(i*4.4),endY=(tier===2?3.55:tier===5?3.39:2.96)-2.67*t+.29*sin(6*t)+flap+.072*sin(i*.83+time*3);
- if(tier===1){endY+=.47*t;endX-=.28*t}
+ if(tier===1){endY=2.75-1.66*t;endX*=.84}
+ if(tier===5){endX*=i%3===2?.74:1;endY+=i%3===2?-.16:.09}
+ if(tier===10){
+  if(p.c===0){endX=2.18-1.24*t;endY=3.12-2.62*t+.13*cos(10*t)}
+  if(p.c===1){endX*=.7;endY+=.29-.33*t}
+  if(p.c===2){endX*=.85;endY+=.37*t}
+  if(p.c===3){endX=1.1+sin(t*3.14);width*=.48}
+ }
  if(tier===3){endX-=.49*t*t;endY+=.29*sin(11*t)}
  if(tier===6){endX+=i%2?.27:-.26;endY+=.29*(i%2)}
  if(tier===7){endX=.57+1.61*sin(.47+t*2.27);endY=1.56+1.68*cos(t*2.65);width=.39}
  if(tier===8){endX+=.32*cos(i*2.2);endY+=.27*sin(i*1.52)}
  if(tier===9){endX=1.11+1.11*sin(t*3.14);endY=1.75+1.32*cos(t*3.14);width*=.65}
- if(tier===10){endY=3.56-3.2*t+.28*sin(t*10);endX+=.29*sin(t*7)}
+ if(tier===10&&p.c>0){endY=3.56-3.2*t+.28*sin(t*10);endX+=.29*sin(t*7)}
  let sample=(u,d)=>{
  let l=u*r,w=width*Math.pow(max(0,1-u),.65)*d;
  return at(root+(endX-root)*l+.171*sin(l*Math.PI)+w*(.42+t*.48),rootY+(endY-rootY)*l-.146*sin(l*Math.PI)-w*(1.06-t*.5),-.37*l+.064*sin(t*7+l*4+time*2)+.064*layer-.04*Math.abs(d))};
@@ -580,7 +587,18 @@ function ornaments(p,r,detail){
   for(let {shoulder,s} of r.hands)for(let i=0;i<[0,1,2,3,1,3,2,3,2,2,3][rank];i++){
    let Q=(x,y,z)=>offset3(shoulder,r.chest,s*x,y,z-.08*i);
    let tip=Q([.239,.158,.182,.207][p.c]+i*.029+.036*cos(rank*1.74+i),.102+.046*i+.071*sin(rank*2.51+s*i),.042),A=Q(.024,.128,.098),B=Q(.15,.005,.105),C=Q(.139,.102,.143);
-   triangle(A,B,C,metal);triangle(B,tip,C,gold);triangle(A,C,tip,metal);
+   if(rank===10&&p.c===0){
+    const D=Q(.246-i*.018,.135,.11),E=Q(.262-i*.018,.001,.09);
+    quad(A,D,E,B,metal);rod(A,D,.013,.013,gold);rod(D,E,.013,.01,gold);
+    triangle(C,D,B,gold);tip=D
+   }else if(rank===10&&p.c===3){
+    const Qn=a=>Q(.105+.146*cos(a),.045+.081*sin(a),.065*sin(a));
+    for(let j=0;j<14;j++)rod(Qn(j*TAU/14),Qn((j+1)*TAU/14),.005,.005,i?gold:light,1,4);continue
+   }else{
+    if(rank===10&&p.c===1)tip=Q(.115,.16+i*.026,.04);
+    if(rank===10&&p.c===2)tip=Q(.16,.16+.068*i,-.086);
+    triangle(A,B,C,metal);triangle(B,tip,C,gold);triangle(A,C,tip,metal)
+   }
    rod(C,tip,.008,.002,light,1.38,4);if(detail)halo(C,.091,light,.22)
   }
  }
@@ -591,15 +609,16 @@ function ornaments(p,r,detail){
   if(phase<1.4)halo(r.P(0,1.1+phase*.39,.235),.17,houses[rank][1],.48*sin(phase*2.24))
  }
  if(!aura)return;
- const light=houses[aura][1],N=detail?8+min(aura,5)*6:4+min(aura,5)*2;
+ const subtle=typeof inTown==='function'&&!inTown()&&!forgeOpen()&&!!p.id;
+ const light=houses[aura][1],N=subtle?5:detail?8+min(aura,5)*6:4+min(aura,5)*2;
  for(let i=0;i<N;i++){
   let h=(time*(.28+.08*sin(i*4))+i*.618)%1,a=time*.67+i*2.4+h+(aura>5?.52*sin(aura*h+i):0);
   const point=t=>[p.x+sin(a+t)*(.53+.18*cos(h*6+i)),.06+(h+t)*(.61+.235*min(aura,5)),p.z+cos(a+t)*.46];
   let v=sin(Math.PI*h);
   rod(point(0),point(.026*v),.009*v,0,light,1.62,3);
-  if(detail)halo(point(0),.068+.014*min(5,aura),light,v*.067*min(aura,5))
+  if(detail&&!subtle)halo(point(0),.068+.014*min(5,aura),light,v*.067*min(aura,5))
  }
- if(aura>=4)for(let i=0;i<24;i++){
+ if(!subtle&&aura>=4)for(let i=0;i<24;i++){
   let a=i*TAU/24+time*.26,Q=(t,h)=>{
    let d=.405+.042*cos(aura*t);
    return r.P(d*cos(t),1.67+d*sin(t)+h,-.404+.041*sin(t*p.c))

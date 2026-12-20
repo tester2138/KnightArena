@@ -1,6 +1,7 @@
 const profileKey=name=>'ka.forge.1.'+name.normalize('NFC').toLocaleLowerCase('tr-TR');
 let fitting=wardrobe(),look=0,section=0,pick=6,whole=false,angle=.23,rotating=false,forgeTime=0;
 let wallet={wallet:'0',lifetime:'0',owned:[0,1,2,3,4,5],remaining:'0'},marketSend,kaReady=false;
+let singleView,legacyHelp=false;
 let saving='',asking='',confirmation,returnBag,merchantIntent,soloAngle=.23,shopNote='',studioBounds;
 const forgeOpen=()=>panel==='shop'||panel==='bag';
 const kpText=(tr,en,ar)=>kaLocale==='tr'?tr:kaLocale==='ar'&&ar?ar:marketWords.get(en)||en;
@@ -40,25 +41,29 @@ function engraving(i,c){
   let paths='';
   for(const s of c===1?[-1,1]:[1]){
    const {facets,seams,stones}=relic(c,t,s,false);
-   const pos=([x,y])=>[x*100,y*100+(c===1?13*s:0)].map(n=>n.toFixed(1)).join(',');
+   const pos=([x,y])=>[c===3&&x<.8?80+(x-.8)*24:x*100,y*(c===3?115:100)+(c===1?13*s:0)].map(n=>n.toFixed(1)).join(',');
    for(let [a,b,d,e,col] of facets)paths+='<polygon points="'+[a,b,d,e].map(pos).join(' ')+'" fill="'+col+'"/>';
-   for(let [a,b,w,col] of seams)paths+='<path d="M'+pos(a)+' L'+pos(b)+'" stroke="'+col+'" stroke-width="'+max(c===3?4.2:2,200*w)+'"/>';
-   for(let [a,w,col] of stones)paths+='<circle cx="'+a[0]*100+'" cy="'+pos(a).split(',')[1]+'" r="'+max(w*100,3)+'" fill="'+col+'"/>';
+   for(let [a,b,w,col] of seams)paths+='<path d="M'+pos(a)+' L'+pos(b)+'" stroke="'+col+'" stroke-width="'+max(c===3?1.7:c===2?2.8:2,200*w)+'"/>';
+   for(let [a,w,col] of stones)paths+='<circle cx="'+pos(a).split(',')[0]+'" cy="'+pos(a).split(',')[1]+'" r="'+max(w*100,3)+'" fill="'+col+'"/>';
   }
   if(c===2)paths+='<path d="M-92 -23H92" stroke="#ecdcb8" stroke-width="2"/>';
-  const box=['-33 -88 180 180','-17 -50 100 100','-112 -112 224 224','-103 -116 228 228'][c];
-  art='<svg viewBox="'+box+'" style="transform:rotate(-44deg)" aria-hidden="true">'+paths+'</svg>'
+  const box=['-33 -88 180 180','-17 -50 100 100','-112 -112 224 224','35 -55 111 110'][c];
+  art='<svg viewBox="'+box+'" style="transform:rotate(-44deg);filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 1px '+gold+')" aria-hidden="true">'+paths+'</svg>'
  }else if(t){
   let detail='';
   for(let s of [-1,1]){
    detail+='<g transform="scale('+s+' 1)" stroke="'+gold+'" stroke-width="1.4" fill="'+ink+'">';
-   if(i.slot===2)for(let j=0;j<6;j++){
-    const end=24+5*cos(j*t);
-    detail+='<path d="M1 9 Q4 -15 '+end+' '+(-21+j*5)+' Q18 '+(j*6-4)+' 2 11" fill="'+(j%2?ink:gem)+'"/>'
+   if(i.slot===2)for(let j=0;j<(t===1?3:t===10?9:6);j++){
+    const end=(t===1?18:t===10?27:22)+(t===5?6*(j%2):4*cos(j*t));
+    detail+='<path d="M1 9 Q4 -15 '+end+' '+((t===1?-11:-23)+j*(t===10?4:5))+' Q18 '+(j*(t===10?4:6)-4)+' 2 11" fill="'+(j%2?ink:gem)+'"/>'
    }
+   if(i.slot===1&&t>=5)for(let j=0;j<(t===10?3:2);j++)detail+='<path d="M8 -11L'+(c===0?27:17)+' '+(-17+5*j)+'L17 '+(3+6*j)+'Z" fill="'+(j%2?gem:ink)+'"/>';
    if(i.slot===1)detail+='<path d="M0 -10L10 -19L23 -11L16 -4L11 15L0 21"/><path fill="'+gem+'" d="M0 8L14 '+(-6-t%4*3)+'L0 2"/>';
    if(i.slot===3)detail+='<path d="M0 -17L9 -19L20 18L0 '+(13+t%5*2)+'Z"/><path d="M6 -10L12 14"/>';
+   if(i.slot===3&&t>1)detail+='<path d="M1 -9L10 8L1 3M0 12L17 16" fill="'+gem+'"/>';
+   if(i.slot===4&&t>4)detail+='<path d="M8 1L15 -23L16 8Z" fill="'+gem+'"/>';
    if(i.slot===4)detail+='<path d="M0 -19L10 -2L22 '+(-9-t%4*3)+'L16 10L0 14Z"/>';
+   if(i.slot===5)for(let j=0;j<1+t%5;j++)detail+='<path d="M0 -22l2 -4 2 4 -2 4Z" transform="rotate('+(j*35)+' 0 0)" fill="'+gem+'"/>';
    if(i.slot===5)detail+='<ellipse rx="'+(6+t)+'" ry="22" transform="rotate(35)" fill="none"/><circle cx="11" cy="-13" r="3" fill="'+gem+'"/>';
    detail+='</g>'
   }
@@ -105,16 +110,24 @@ const pendingKey=()=>'ka3.pending.'+me.name;
 function syncWallet(a){
  const last=wallet;
  wallet=a;
- if(me&&online&&a.play==='1'&&last.play==='0')message(kpText('Savaşarak KP (Kill Points) kazanırsın','Earn KP (Kill Points) in battle','اكسب KP في القتال'),3);
+ if(me&&online&&a.level>last.level&&a.publicId===last.publicId&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const id of ['stats','identity'])$(id)?.animate([{filter:'brightness(1)'},{filter:'brightness(2.4)'},{filter:'brightness(1)'}],600);
+ if(me&&online&&+a.play>0&&last.play==='0')message(kpText('Savaşarak KP (Kill Points) kazanırsın','Earn KP (Kill Points) in battle','اكسب KP في القتال'),3);
  if(me&&+last.wallet<500&&+a.wallet>=500&&!localStorage.getItem('ka3.seen.'+me.name))$('bag').classList.add('available')
+}
+function validOffer(q){
+ const plan=planNow();
+ return q?.near&&q.version===wallet.version&&q.catalogVersion===Atlas.version&&q.expires>Date.now()&&
+  (whole?q.scope==='SET'&&q.setNo===catalog[pick].tier&&!('itemId'in q):q.scope==='ITEM'&&q.itemId===pick&&!('setNo'in q))&&
+  +q.total===plan.total&&+q.after===Number(wallet.wallet)-plan.total&&
+  ['ids','costs','missing'].every(k=>Array.isArray(q[k])&&q[k].length===plan[k].length&&q[k].every((v,j)=>String(v)===String(plan[k][j])))
 }
 function shopReply({status,request,self,...data}){
  if(self)syncWallet(self);
  if(status==='quote'){
   if(request!==asking||!forgeOpen())return;
   asking='';
-  if(data.near&&data.version===wallet.version&&+data.total===planNow().total){
-   confirmation=data
+  if(validOffer(data)){
+   confirmation=Object.freeze({...data,missing:Object.freeze(data.missing),costs:Object.freeze(data.costs),ids:Object.freeze(data.ids)})
   }else shopNote=kpText('Teklif değişti','Offer changed','تغيّر العرض')
  }else if(request===saving){
   if(status==='pending'||status==='unknown'){
@@ -139,6 +152,11 @@ function recoverSale(){
 function shopRequest(op){
  const requestId=crypto.randomUUID(),item=catalog[pick];
  let scope=whole?{scope:'SET',setNo:item.tier}:{scope:'ITEM',itemId:pick};
+ if(op==='commit'){
+  if(!validOffer(confirmation)){confirmation=null;shopNote=kpText('Teklifi tekrar al','Request a new quote','اطلب عرضاً جديداً');return}
+  const q=confirmation;
+  scope={scope:q.scope,...(q.scope==='SET'?{setNo:q.setNo}:{itemId:q.itemId}),expectedVersion:q.version,catalogVersion:q.catalogVersion,quoteId:q.quoteId}
+ }
  if(op==='quote')asking=requestId;
  else{saving=requestId;sessionStorage.setItem(pendingKey(),requestId)}
  marketSend({shop:{op,requestId,catalogVersion:Atlas.version,expectedVersion:wallet.version,...scope,quoteId:confirmation?.quoteId}});
@@ -146,11 +164,12 @@ function shopRequest(op){
 }
 function forgePanel(){
  const ledger=$('ledger'),bag=panel==='bag',item=catalog[pick],tier=item.tier;
- const key=[panel,pick,whole,wallet.version,asking,saving,shopNote,confirmation?.quoteId,kaReady,townPlan.nearVendor(me),me.gear.join('.')].join('/');
+ if(confirmation&&!validOffer(confirmation)){confirmation=null;shopNote=kpText('Teklifi tekrar al','Request a new quote','اطلب عرضاً جديداً')}
+ const key=[legacyHelp,panel,pick,whole,wallet.version,asking,saving,shopNote,confirmation?.quoteId,kaReady,townPlan.nearVendor(me),me.gear.join('.')].join('/');
  if(ledger.dataset.key===key)return;
  const same=ledger.dataset.slot===panel+section,scroll=same?ledger.querySelector('.shelf')?.scrollTop:0;
  ledger.dataset.key=key;ledger.dataset.slot=panel+section;
- const {ids,missing,total}=planNow(),on=ids.every(id=>me.gear[id%6]===id),lack=total-Number(wallet.wallet)+Number(wallet.held||0);
+ const {ids,missing,total,old}=planNow(),on=ids.every(id=>me.gear[id%6]===id),lack=total-Number(wallet.wallet)+Number(wallet.held||0);
  const preview=bag&&(!tier&&wallet.owned.filter(id=>id%6===section).length===1||!!missing.length);
  const unavailable=!kaReady&&!bag;
  const t=kpText,go=t('Şehre dön','Return to city','العودة إلى المدينة'),trying=t('Mağazada dene','Try in shop','جرّب في المتجر');
@@ -163,20 +182,24 @@ function forgePanel(){
  const items=catalog.filter(i=>i.enabled&&i.slot===section&&(bag?wallet.owned.includes(i.id):i.tier));
  const list=items.map(i=>{
   const active=me.gear[section]===i.id,got=wallet.owned.includes(i.id);
-  const price=Atlas.offer(wallet,i.id,whole).total;
+  const offer=Atlas.offer(wallet,i.id,whole),price=offer.total;
+  const label=!offer.missing.length?(active&&(!whole||offer.ids.every(n=>me.gear[n%6]===n))?kaText('Kuşanıldı'):kaText('Sende')):(whole?set+' · ':'')+cost(price);
   return '<button class="ware" style="--tone:'+houses[i.tier][1]+'" data-id="'+i.id+'" aria-pressed="'+(pick===i.id)+'">'+
    engraving(i,me.c)+'<span>'+skinTitle(i)+'<small>'+houseName(i.tier)+'</small></span><b>'+
-   (bag?active?kaText('Kuşanıldı'):'':whole?set+' · '+cost(price):active?kaText('Kuşanıldı'):got?kaText('Sende'):cost(price))+'</b></button>'
+   (bag?active?kaText('Kuşanıldı'):'':label)+'</b></button>'
  }).join('');
  $('forge').style.setProperty('--gem',houses[tier][1]);
  const note=shopNote||(!bag&&lack>0?cost(lack)+t(' eksik',' short',' مطلوبة'):preview?t('Görünümü karakterinde dene','Preview on your character','عاين على شخصيتك'):t('Yalnız görünüm değişir','Cosmetic only','مظهر فقط'));
- const amount=bag||!missing.length?'':(whole?' · <bdi dir=ltr>'+missing.length+' / 6</bdi>':'')+'　'+cost(total);
+ const amount=bag||!missing.length?'':' · '+cost(total);
+ const count=parts===6?t('Set tamamlandı','Set complete','اكتمل الطقم'):t(parts+' parça sende · '+(6-parts)+' parça eksik',parts+' owned · '+(6-parts)+' missing',parts+' لديك · '+(6-parts)+' متبقية');
+ const legacy=old?'<button id="legacyInfo" aria-expanded="'+legacyHelp+'">'+t('Devir fiyatı','Legacy price','سعر التحويل')+' ⓘ</button>':'';
+ const why=t('Eski NP bakiyenle indirimli. Kalan hak ','Discount from your old NP. Remaining ','خصم الرصيد السابق. المتبقي ')+cost(wallet.remaining);
  const charge=!bag&&kaReady&&missing.length&&lack<=0&&townPlan.nearVendor(me)&&!saving&&!asking;
- ledger.innerHTML='<header><div><small>ARVEN　 /　'+String(tier).padStart(2,'0')+'</small><h2>'+kaText(bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>◆ '+cost(wallet.wallet)+'</strong></header>'+
+ ledger.innerHTML='<header><div><small>ARVEN　 /　'+String(tier).padStart(2,'0')+'</small><h2>'+kaText(bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>'+t('Bakiye','Balance','الرصيد')+' ◆ '+cost(wallet.wallet)+'</strong></header>'+
  '<div class="categories">'+tabs+'</div><div class="shelf">'+list+'</div>'+
- '<div class="tradeLine"><span>'+note+'</span>'+(bag?'<button id="details">◇ '+t('Koleksiyon','Collection','المجموعة')+'</button>':'<b>'+scope+amount+'</b>')+'</div>'+
+ '<div class="tradeLine"><span>'+(legacy&&legacyHelp?why:legacy||note)+'</span>'+(bag?'<button id="details">◇ '+t('Koleksiyon','Collection','المجموعة')+'</button>':'<b>'+(missing.length?scope+amount:kaText('Sende'))+'</b>')+'</div>'+
  '<button id="acquire" '+(saving||asking||on&&!preview&&!unavailable?'disabled':'')+'>'+action+(charge&&!whole?' · '+cost(total):'')+'</button>';
- $('legendary').innerHTML='<div class="inscription"><small>'+scope+'　 /　'+(tier?'<bdi dir=ltr>'+parts+' / 6</bdi>　 ·　'+houseName(tier):houseName(0))+'</small><h2>'+(whole?kpText(item.looks[me.c].classSetNameKey,outfitNames[me.c][tier-1],arHouses[tier]):skinTitle(item))+'</h2></div>'+
+ $('legendary').innerHTML='<div class="inscription"><small>'+scope+'　 /　'+(tier?count:houseName(0))+'</small><h2>'+(whole?kpText(item.looks[me.c].classSetNameKey,outfitNames[me.c][tier-1],arHouses[tier]):skinTitle(item))+'</h2></div>'+
  (tier?'<button data-all="1">'+(whole?t('Parçaya dön','Back to piece','الرجوع للقطعة'):t('Seti dene','Try set','جرّب الطقم'))+'</button>':'')+
  (returnBag?'<button id="backBag">'+kaText('Envanter')+'</button>':'');
  const shelf=ledger.querySelector('.shelf'),row=shelf.querySelector('[aria-pressed=true]');
@@ -185,34 +208,35 @@ function forgePanel(){
  ledger.querySelector('.categories [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
  const dlg=$('confirmSale');
  if(confirmation){
-  dlg.innerHTML='<small>'+scope+'　 /　'+missing.length+'</small><h2>'+(whole?houseName(tier):skinTitle(item))+'</h2>'+
-  missing.map((id,j)=>'<p>'+skinTitle(catalog[id])+'<b>'+cost(confirmation.costs[j])+'</b></p>').join('')+
-  '<p>'+t('Toplam','Total','المجموع')+'<b>'+cost(total)+'</b></p><p>'+t('Kalan','Remaining','المتبقي')+'<b>'+cost(confirmation.after)+'</b></p>'+
-  '<button id="cancelSale">'+t('Vazgeç','Cancel','إلغاء')+'</button><button id="signSale">'+t('Onayla','Confirm','تأكيد')+'</button>';
+  const q=confirmation;
+  dlg.innerHTML='<small>'+scope+'　 /　'+q.missing.length+(q.old?' · '+t('Devir fiyatı','Legacy price','سعر التحويل'):'')+'</small><h2>'+(q.scope==='SET'?houseName(q.setNo):skinTitle(catalog[q.itemId]))+'</h2><div class="bill">'+
+  q.missing.map((id,j)=>'<p>'+skinTitle(catalog[id])+'<b>'+cost(q.costs[j])+'</b></p>').join('')+
+  '</div><p>'+t('Toplam','Total','المجموع')+'<b>'+cost(q.total)+'</b></p><p>'+t('Kalan','Remaining','المتبقي')+'<b>'+cost(confirmation.after)+'</b></p>'+
+  '<footer><button id="cancelSale">'+t('Vazgeç','Cancel','إلغاء')+'</button><button id="signSale">'+t('Onayla','Confirm','تأكيد')+'</button></footer>';
   if(!dlg.open)dlg.showModal()
  }else dlg.close()
 }
-function snapshotLook(){return {pick,section,angle,whole,soloAngle,scroll:$('ledger').querySelector('.shelf')?.scrollTop||0}}
+function snapshotLook(){return {pick,section,angle,whole,soloAngle,singleView,scroll:$('ledger').querySelector('.shelf')?.scrollTop||0}}
 function restoreLook(view){
- ({pick,section,angle,whole,soloAngle}=view);studioBounds=null;shopNote='';forgePanel();
+ ({pick,section,angle,whole,soloAngle,singleView}=view);studioBounds=null;shopNote='';forgePanel();
  $('ledger').querySelector('.shelf').scrollTop=view.scroll
 }
 function openForge(){
- section=0;whole=false;angle=.23;forgeTime=time;poses.delete(0);shopNote='';studioBounds=null;returnBag=null;
+ section=0;whole=false;singleView=null;legacyHelp=false;angle=.23;forgeTime=time;poses.delete(0);shopNote='';studioBounds=null;returnBag=null;
  pick=panel==='bag'?me.gear[section]:6;
  if(panel==='bag'&&+wallet.wallet>=500){$('bag').classList.remove('available');localStorage.setItem('ka3.seen.'+me.name,'1')}
  $('ledger').dataset.key='';forgePanel()
 }
 function forgeBack(){
  if(confirmation){confirmation=null;forgePanel();return}
- if(whole){whole=false;angle=soloAngle;studioBounds=null;forgePanel();return}
+ if(whole&&singleView){restoreLook(singleView);return}
  if(returnBag){panel='bag';let v=returnBag;returnBag=null;restoreLook(v);return}
  asking='';toggle(panel)
 }
 function atArven(){
  if(!merchantIntent)return false;
  const view=merchantIntent;merchantIntent=null;atGate=townPlan.vendor;toggle('shop');restoreLook(view);
- if(kaReady&&planNow().missing.length&&planNow().total<=Number(wallet.wallet)-Number(wallet.held||0)){shopRequest('quote');forgePanel()}
+
  return true
 }
 function forgeAction(e){
@@ -222,16 +246,17 @@ function forgeAction(e){
  if(b.id==='cancelSale'){forgeBack();return}
  if(saving||asking)return;
  shopNote='';studioBounds=null;
+ legacyHelp=b.id==='legacyInfo'&&!legacyHelp;
  if(b.id==='signSale'&&confirmation){shopRequest('commit')}
  else if(b.id==='backBag'){whole=false;forgeBack();return}
  else if(b.id==='details'){shopNote=(wallet.owned.length-6)+' / 60 · '+classes[me.c][0]}
  else if(a.slot!==undefined){
   section=+a.slot;pick=panel==='bag'?me.gear[section]:6*catalog[pick].tier+section;
-  angle=catalog[pick].looks[me.c].previewPose;whole=false
+  angle=catalog[pick].looks[me.c].previewPose;whole=false;singleView=null
  }else if(a.id!==undefined){pick=+a.id;if(pick<6)whole=false}
  else if(a.all){
-  if(!whole){soloAngle=angle;angle=.23}else angle=soloAngle;
-  whole=!whole
+  if(whole){forgeBack();return}
+  singleView=snapshotLook();soloAngle=angle;angle=.23;whole=true
  }else if(b.id==='acquire'){
   const plan=planNow();
   if(panel==='bag'&&(plan.missing.length||pick<6&&wallet.owned.filter(id=>id%6===section).length===1)){

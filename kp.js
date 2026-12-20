@@ -24,7 +24,7 @@ function open(old,profile,now=Date.now()){
  return copy
 }
 function self(a){
- return {wallet:String(a.wallet),lifetime:String(a.lifetime),owned:a.owned.slice(),gear:a.gear.slice(),level:Atlas.level(a.lifetime),
+ return {publicId:a.publicId,wallet:String(a.wallet),lifetime:String(a.lifetime),owned:a.owned.slice(),gear:a.gear.slice(),level:Atlas.level(a.lifetime),
   remaining:String(a.remaining),combat:a.combat||{kills:0,assists:0},version:a.version,held:String(a.held||0),play:String(a.play)}
 }
 function period(a,k,n){

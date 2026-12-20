@@ -95,6 +95,7 @@ addEventListener('keydown',e=>{
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
  if($('courtBoard')?.open)return;
+ if($('chronicle')?.open)return;
  if(e.code==='Escape'&&inspectId){inspectId=0;return}
  if(inTown()){townKey(e);return}
  if(summary||duel?.result)return;
@@ -153,6 +154,7 @@ for(const name of ['pointercancel','lostpointercapture'])addEventListener(name,e
 
 function events(){
  for(let e of w.events){if(e.n<=lastEvent)continue;lastEvent=e.n;
+ if(e.killId){reportDeath(e);continue}
  let a=find(e.from);if(!a)continue;
  if(e.poison){
   const victim=find(e.to);
@@ -265,25 +267,7 @@ function labelFor(q){
  return translatedNames.get(q.name)
 }
 function labels(){
- let h=phone?max(10,10*W/innerWidth):max(11,H*.015);
- let occupied=0;ctx.textAlign='center';ctx.font='600 '+h+'px system-ui';
- for(let q of w.players){
- if(q.kind===3||q.dead||q.id===uid||q.guardian)continue;
- let a=project([q.x,2.86+floorY(q)+jumpY(q),q.z]);if(!a||a[2]<H/34&&q.id!==target)continue;
- let [x,y,f]=a,b=q.id===target,c=q.kind===2?'#e7c98a':b?'#ffbf44':w.war?teamInk(q.team):'#ff6475';
- for(let j=0;j<4;j++){
-  let i=0;
-  while(i<occupied&&(Math.abs(x-labelX[i])>=6.3*h||Math.abs(y-labelY[i])>=1.9*h))i++;
-  if(i===occupied)break;
-  y-=2*h
- }
- labelX[occupied]=x;labelY[occupied++]=y;
- const name=labelFor(q);
- ctx.fillStyle='#0c111c91';ctx.fillRect(x-3.1*h,y-.065*h,6.2*h,.41*h);
- ctx.shadowColor='#06070a';ctx.shadowBlur=4;ctx.strokeStyle='#15131bc9';ctx.lineWidth=2;ctx.strokeText(name,x,y-h*.32,h*5.85);
- ctx.fillStyle=b||w.war?c:'white';ctx.fillText(name,x,y-h*.32,h*5.85);ctx.shadowBlur=0;
- ctx.fillStyle=c;ctx.fillRect(x-3*h,y,h*6*q.hp/classes[q.c][2],h*.23)
- }
+ heraldLabels(false);ctx.textAlign='center';ctx.font='600 12px system-ui';
  let r=H*.069,x=W-r-29,y=H-r-30;
  if(phone){
   const point=radarBounds??$('radarSpot').getBoundingClientRect();
@@ -314,10 +298,10 @@ function hud(){
  const stats=$('stats'),live=online&&w.mode==='arena'?w.players.filter(p=>!p.kind).length:0;
  // Keep the SVG and text nodes mounted while the health bar moves.
  if(stats.actor!==me.id||stats.heroClass!==me.c||stats.heroName!==me.name||
-    stats.balance!==wallet.wallet||stats.kills!==me.kills||stats.deaths!==me.deaths||stats.live!==live||!stats.bar?.isConnected){
- Object.assign(stats,{actor:me.id,heroClass:me.c,heroName:me.name,balance:wallet.wallet,kills:me.kills,deaths:me.deaths,live});
+    stats.assists!==me.assists||stats.balance!==wallet.wallet||stats.kills!==me.kills||stats.deaths!==me.deaths||stats.live!==live||!stats.bar?.isConnected){
+ Object.assign(stats,{actor:me.id,heroClass:me.c,heroName:me.name,balance:wallet.wallet,assists:me.assists,kills:me.kills,deaths:me.deaths,live});
  lastMarkup.delete(stats);
- updateMarkup(stats,'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+cost(wallet.wallet)+'</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+live+'</small>':''));
+ updateMarkup(stats,'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+cost(wallet.wallet)+'</b> &nbsp; · &nbsp; '+me.kills+' ⚔ · '+(me.assists||0)+' '+kpText('asist','assist','مساعدة')+' &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+live+'</small>':''));
  stats.bar=stats.querySelector('.bar i');stats.hpText=stats.querySelector('aside').lastChild;stats.hp=me.hp
  }else if(stats.hp!==me.hp){
   stats.hp=me.hp;stats.bar.style.width=me.hp*100/(me.maxHP||classes[me.c][2])+'%';
@@ -329,7 +313,7 @@ function hud(){
  updateText($('death'),me.dead&&!duel&&w.mode!=='duel'?'Yeniden doğuş · '+Math.ceil(me.dead):'');
  if(time>noticeEnd)updateText($('notice'),'');
  updateText($('hint'),'WASD Hareket　·　Q/E ↶ ↷　·　Space ↑　·　🖱 ↔　·　Z En yakın　·　Tab Yakın 3　·　C Kilit　·　1–7 Yetenek　·　V Kanatlar　·　N Işık'+(!net&&journal.hunts?'　·　J Yıldız izi':''));
- feed=feed.filter(a=>time-a.t<4).slice(0,4);updateMarkup($('feed'),feed.map(a=>a.s).join('<br>'));
+ updateReports();
  Array.from($('skills').children).forEach((b,i)=>{let d=me.cd[i];if(b.lastCooldown===d)return;b.lastCooldown=d;let a=b.cooldownNode??=b.querySelector('i');a.style.setProperty('--cd',d*100/cooldownFor(me.c,i)+'%');updateText(a,d?(Math.ceil(d*10)/10).toFixed(1):'')});
  chainMeter();counter();
 
