@@ -168,6 +168,10 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  let D=r.hands[s>0?1:0].axis;
  let across=norm(cross(D,F[2])),out=norm(cross(across,D));
  const B=(t,u=0,v=0)=>offset3(G,[D,across,out],length*t,u,v);
+ if(tier){
+  if(!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,col,phase);
+  drawRelic(c,tier,s,detail,(x,y,z=0)=>B(x/length,y,z));return
+ }
  if(r.far){
  let w=c===0?.094:.053;
  quad(G,B(.21,w),B(1),B(.21,-w),'#8998b0');if(tier)line(G,B(1),.012,col,shine);line(B(.11,-w*2),B(.11,w*2),.024,gold);return
@@ -220,6 +224,11 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  let released=act&&k!==5&&time-act.t>=contactDelay(c,k)*.68&&phase<.83;
  let pull=released?0:r.hands[0].draw;
  let nock=mix3(T(-.04,0,-.245),r.hands[0].grip,min(1,pull*1.24));
+ if(tier){
+  const point=(x,y,z=0)=>T(.034*Math.abs(x)+z,x*(1-.05*pull),y-.062*pull*Math.abs(x));
+  drawRelic(c,tier,s,detail,point);
+  for(let h of [-1,1])line(point(.921*h,tier===1?-.22:tier===7?-.227:-.23),nock,.003,'#e9dcbe',1.1)
+ }else{
  line(T(0,-.094,0),T(0,.094,0),.024,'#472c1c');
  for(let h of [-1,1]){
  let A=G;
@@ -236,6 +245,7 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  }
  line(A,nock,.003,'#e9dcbe',1.1);gem(A,.023,gold)
  }
+ }
  if(!released&&pull>.11){
  let tip=plus(G,norm(sub(G,nock)),.61-.26*pull);
  for(let side of [-1,1])triangle(nock,mix3(nock,tip,.24),plus(mix3(nock,tip,.056),aim[1],side*.032),'#e7d9b6');
@@ -244,27 +254,11 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  }else{
  let D=r.hands[1].axis;
  let T=(h,u=0,v=0)=>offset3(G,[D,F[0],F[2]],h,u,v);
+ if(tier)return drawRelic(c,tier,s,detail,T);
  line(T(-.96),T(.94),.022,'#442e23');line(T(.66),T(.93),.038,gold);
- if(!tier){gem(T(1),.077,steel);return}
- if(detail)for(let i=0;i<39;i++){
- let h=-.35+i*.032;if(Math.abs(h)<.11)continue;
- let p=(t,j)=>T(t,.043*cos(t*21+j),.043*sin(t*21+j));
- for(let j of [0,Math.PI])line(p(h,j),p(h+.032,j),.006,gold)
- }
- for(let j of [-1,1])for(let i=0;i<12;i++){
- let C=t=>T(.875+t*.429,j*.153*sin(t*2.86),.05*cos(t*5));
- line(C(i/12),C((i+1)/12),.017,gold)
- }
- let orb=T(1.105+.034*sin(3*time));gem(orb,.066+tier*.011,col,shine);halo(orb,.18+.079*tier,col,.17+.124*tier);
- for(let i=0;i<tier-1;i++){
-  let a=TAU*i/(tier-1)+time;
-  let Q=y=>T(1.12+y,.21*cos(a),.21*sin(a));
-  rod(Q(-.096),Q(0),.002,.031,gold);rod(Q(0),Q(.096),.031,0,col,shine)
- }
+ gem(T(1),.077,steel)
  }
 }
-// Adjacent cloth panels share their corner positions. Preserve draw order and seams.
-const clothRows=[[],[]];
 function fabricGrid(columns,rows,sample,emit){
  let left=clothRows[0],right=clothRows[1];
  for(let j=0;j<=rows;j++)left[j]=sample(0,j);
@@ -278,7 +272,8 @@ function cloak(p,r,cloth,gold,detail){
  const tier=tierOf(p,3),{P,motion}=r,n=detail?20:7,rows=detail?13:5;
  function sample(i,j){
  let t=j/rows,u=i*2/n-1,wave=sin(u*13+time*3.1+p.id+t*3);
- return P(u*(.217+.193*t)+t*t*(.083*sin(time*3+p.id)-.29*motion.sweep),1.682-[1.32,.94,1.12,1.42][p.c]*(.68+tier*.064)*t+.111*u*u*t+.039*wave*t,-.196-t*(.266+.62*motion.m.run+.23*motion.power)-.033*wave-.042*cos(u*3.14))
+ return P(u*(.217+.193*t)+t*t*(.083*sin(time*3+p.id)-.29*motion.sweep),1.682-[1.32,.94,1.12,1.42][p.c]*(.735+min(5,tier)*.054)*t+.107*u*u*t+
+ (.12*t*t*t)*[0,1.7*max(0,1-4*Math.abs(u)),.8*cos(10*u),.6*sin(11*u),1.3*Math.abs(u),-cos(5*u)*.55,Math.abs(sin(8*u)),.76*cos(13*u),sin(u*7),u>.04?.83:0,1.35*cos(8*u)][tier]+.039*wave*t,-.24-t*(.266+.62*motion.m.run+.23*motion.power)-.033*wave-.042*cos(u*3.14))
  }
  fabricGrid(n,rows,sample,(i,j,A,B,C,D)=>{
  let border=i===0||i===n-1||j===rows-1;
@@ -294,28 +289,35 @@ function cloak(p,r,cloth,gold,detail){
 function plumes(p,P,color,trim,plate,near,detail,hero,power){
  const tier=tierOf(p,2);if(!tier||p.kind===2)return;
  [,color,plate,trim]=houses[tier];
- let flap=.12*sin(time*2.15+p.id)+.28*power,scale=(1-.39*power)*(hero?.45:p===me?.41-.19*pressure:.38)*[0,.55,.75,.95,1.14,1.34][tier];
+ let flap=.12*sin(time*2.15+p.id)+.28*power,scale=(1-.39*power)*(hero?.45:p===me?.41-.19*pressure:.38)*[0,.55,.75,.95,1.14,1.34,1.10,1.20,1.25,1.30,1.34][tier];
  for(let s of [-1,1]){
  let at=(x,y,z)=>P(s*x*scale,1.49+(y-1.54)*scale-(p===me?.23*pressure*x:0),z-.32-x*flap-.15*x);
  let base=at(.12,1.53,.09),shoulder=at(.69,2.13,.045),peak=at(1.15,2.47+flap,-.04);
  rod(base,shoulder,.078,.052,trim);rod(shoulder,peak,.061,.021,trim);
  for(let layer=0;layer<(near?2:1);layer++){
- let n=detail?8+tier*2:near?6+tier:5,m=detail?7:near?3:2;
+ let n=detail?[0,10,12,14,16,18,11,5,13,12,16][tier]:near?min(10,6+tier):5,m=detail?7:near?3:2;
  for(let i=0;i<n;i++){
  let t=i/(n-1),r=(1-.38*layer)*(1+.053*sin(i*5.8)),width=(.204-.044*layer)*17/n,
  root=.98-.79*t,rootY=2.337-.859*t+flap*(1-t),
  endX=(tier===4&&i%2?.72:1)*2.12-1.45*t+.18*sin(t*5)+.054*sin(i*4.4),endY=(tier===2?3.55:tier===5?3.39:2.96)-2.67*t+.29*sin(6*t)+flap+.072*sin(i*.83+time*3);
+ if(tier===1){endY+=.47*t;endX-=.28*t}
+ if(tier===3){endX-=.49*t*t;endY+=.29*sin(11*t)}
+ if(tier===6){endX+=i%2?.27:-.26;endY+=.29*(i%2)}
+ if(tier===7){endX=.57+1.61*sin(.47+t*2.27);endY=1.56+1.68*cos(t*2.65);width=.39}
+ if(tier===8){endX+=.32*cos(i*2.2);endY+=.27*sin(i*1.52)}
+ if(tier===9){endX=1.11+1.11*sin(t*3.14);endY=1.75+1.32*cos(t*3.14);width*=.65}
+ if(tier===10){endY=3.56-3.2*t+.28*sin(t*10);endX+=.29*sin(t*7)}
  let sample=(u,d)=>{
  let l=u*r,w=width*Math.pow(max(0,1-u),.65)*d;
  return at(root+(endX-root)*l+.171*sin(l*Math.PI)+w*(.42+t*.48),rootY+(endY-rootY)*l-.146*sin(l*Math.PI)-w*(1.06-t*.5),-.37*l+.064*sin(t*7+l*4+time*2)+.064*layer-.04*Math.abs(d))};
  let A=sample(0,-1),B=sample(0,0),C=sample(0,1),lastEdge=near?sample(0,.9):null,lastVein;
  for(let j=1;j<=m;j++){
  let q=j/m,D=sample(q,-1),E=sample(q,0),F=sample(q,1);
- quad(A,B,E,D,layer?trim:plate);quad(B,C,F,E,color,.11+(.41+.14*tier)*q*q);
+ quad(A,B,E,D,layer?trim:plate);quad(B,C,F,E,color,.11+(.41+.14*min(5,tier))*q*q);
  if(near){let edge=sample(q,.9);quad(C,F,edge,lastEdge,color,1.6);lastEdge=edge}
  if(tier>2&&detail&&j>m*.46){const vein=sample(q,.12);quad(B,E,vein,lastVein||sample((j-1)/m,.12),"#fff5da",1.36);lastVein=vein}
  A=D;B=E;C=F}
- if(!layer&&i%4===0&&near)halo(sample(.82,0),.08+tier*.063,color,tier*.068);
+ if(!layer&&i%4===0&&near)halo(sample(.82,0),.08+min(tier,5)*.048,color,min(tier,5)*.046);
  if(detail&&tier>=3&&!layer){
  let u=(time*.84+i*.39)%1,pt=plus(sample(.91,0),[s*u*.15,u*.43,0]);
  rod(pt,plus(pt,[.014,.052*(1-u),0]),.013*(1-u),0,edgeSpark,1.6,3)
@@ -554,32 +556,40 @@ function ornaments(p,r,detail){
   for(let i=-12;i<12;i++){
    let a=i*TAU/24,b=(i+1)*TAU/24;
    quad(H(a,0),H(b,0),H(b,.022),H(a,.022),gold);
-   if(Math.abs(i)<=crown){
-    let height=.041+(.016*crown)*(1-Math.abs(i)/(crown+1));
-    let tip=H(a,height,.016);
+   if(Math.abs(i)<=[0,1,4,6,3,5,4,6,4,5,6][crown]&&(!(i%2)||![2,5,8,10].includes(crown))){
+    let height=.043+.012*min(5,crown)*(1-Math.abs(i)/(crown+1))+.038*sin(crown*i+.45);
+    if(crown===3||crown===7)height=.042+.007*Math.abs(i);
+    if(crown===9||crown===4)height+=i===-3?.067:0;
+    let tip=H(a+sin(i*crown)*.16,height,.016+.007*Math.abs(i));
     triangle(H(a-.145,.011),H(a+.145,.011),tip,metal);
     rod(H(a,.012,.005),tip,.009,.001,i%2?gold:light,i%2?0:1+.12*crown,5)
    }
   }
   if(detail)halo(H(0,.034,.019),.035+.014*crown,light,.07*crown)
  }
- if(rank>=3){
+ if(rank>=1){
   const [,light,metal,gold]=houses[rank];
-  for(let {shoulder,s} of r.hands)for(let i=0;i<rank-2;i++){
+  for(let {shoulder,s} of r.hands)for(let i=0;i<[0,1,2,3,1,3,2,3,2,2,3][rank];i++){
    let Q=(x,y,z)=>offset3(shoulder,r.chest,s*x,y,z-.08*i);
-   let tip=Q(.236+i*.027,.12+.043*i,.042),A=Q(.024,.128,.098),B=Q(.15,.005,.105),C=Q(.139,.102,.143);
+   let tip=Q([.239,.158,.182,.207][p.c]+i*.029+.036*cos(rank*1.74+i),.102+.046*i+.071*sin(rank*2.51+s*i),.042),A=Q(.024,.128,.098),B=Q(.15,.005,.105),C=Q(.139,.102,.143);
    triangle(A,B,C,metal);triangle(B,tip,C,gold);triangle(A,C,tip,metal);
    rod(C,tip,.008,.002,light,1.38,4);if(detail)halo(C,.091,light,.22)
   }
  }
+ if(detail&&rank&&p.gear.every((v,j)=>v===rank*6+j)&&(inTown()||forgeOpen())){
+  const spin=time*TAU/20,phase=time%6;
+  const loop=(a,j)=>r.P(.32*cos(a)*cos(spin*j),1.55+.32*sin(a),-.32+.14*cos(a)*sin(spin*j));
+  if(rank>=8)for(let j of [1,2])for(let i=0;i<28;i++)if(i%7!==0)rod(loop(i*TAU/28,j),loop((i+1)*TAU/28,j),.006,.005,houses[rank][3],1.24,4);
+  if(phase<1.4)halo(r.P(0,1.1+phase*.39,.235),.17,houses[rank][1],.48*sin(phase*2.24))
+ }
  if(!aura)return;
- const light=houses[aura][1],N=detail?8+aura*6:4+aura*2;
+ const light=houses[aura][1],N=detail?8+min(aura,5)*6:4+min(aura,5)*2;
  for(let i=0;i<N;i++){
-  let h=(time*(.28+.08*sin(i*4))+i*.618)%1,a=time*.67+i*2.4+h;
-  const point=t=>[p.x+sin(a+t)*(.53+.18*cos(h*6+i)),.06+(h+t)*(.61+.235*aura),p.z+cos(a+t)*.46];
+  let h=(time*(.28+.08*sin(i*4))+i*.618)%1,a=time*.67+i*2.4+h+(aura>5?.52*sin(aura*h+i):0);
+  const point=t=>[p.x+sin(a+t)*(.53+.18*cos(h*6+i)),.06+(h+t)*(.61+.235*min(aura,5)),p.z+cos(a+t)*.46];
   let v=sin(Math.PI*h);
   rod(point(0),point(.026*v),.009*v,0,light,1.62,3);
-  if(detail)halo(point(0),.068+.014*aura,light,v*.085*aura)
+  if(detail)halo(point(0),.068+.014*min(5,aura),light,v*.067*min(aura,5))
  }
  if(aura>=4)for(let i=0;i<24;i++){
   let a=i*TAU/24+time*.26,Q=(t,h)=>r.P(.44*cos(t),1.718+.44*sin(t)+h,-.38);

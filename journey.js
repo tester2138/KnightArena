@@ -68,8 +68,8 @@ function showReport(){
  if(phone)releasePad();$('outcome').hidden=false;$('hud').hidden=true;
  $('outcome').style.setProperty('--fire',houses[i+1][1]);
  $('verdict').textContent=win?(i===4?'Tutulma sona erdi':'Mühür kırıldı'):'Muhafız galip geldi';
- $('duelStats').textContent=(t.elapsed.toFixed(1))+' sn　·　'+t.perfect+' kusursuz kaçış　·　'+(win?'+3 NP　·　':'')+me.np+' NP bakiye';
- $('reward').textContent=win?'+3 NP':guardians[t.lastType??i][3];
+ $('duelStats').textContent=(t.elapsed.toFixed(1))+' sn　·　'+t.perfect+' kusursuz kaçış　·　'+cost(wallet.wallet);
+ $('reward').textContent=win?rankName(me.level):guardians[t.lastType??i][3];
  $('writeState').textContent=saveWarning?'Tarayıcı kaydedemedi. Bu ilerleme oturumla sınırlı.':'';
 }
 function duelStep(dt){
@@ -124,14 +124,14 @@ function huntVictory(id){
  if(net||duel||hunt?.rival.id!==id)return;
  journal.hunts++;journal.stars=true;storeBook();
  tone(550,.54,.074,'triangle',1100);
- message('Av tamamlandı　·　+3 NP　·　Yıldız izi '+journal.hunts,2.4);
+ message('Av tamamlandı　·　Yıldız izi '+journal.hunts,2.4);
  markRival()
 }
 function huntHud(){
  const el=$('hunt');
  if(net&&w.mode==='arena'){
   const q=arenaLeader(w);el.hidden=!q;
-  if(q)updateMarkup(el,'<small>♛　'+siegeCopy[1]+'　·　'+q.streak+' ⚔</small><strong>'+esc(q.name)+'</strong><span>'+(q.id===uid?'':(phone?'':'H　')+Math.round(dist(q,me))+' m　·　')+'5 NP</span>');
+  if(q)updateMarkup(el,'<small>♛　'+siegeCopy[1]+'　·　'+q.streak+' ⚔</small><strong>'+esc(q.name)+'</strong><span>'+(q.id===uid?'':(phone?'':'H　')+Math.round(dist(q,me))+' m　·　')+'5 ⚔</span>');
   return
  }
  el.hidden=net||!!duel||!hunt;

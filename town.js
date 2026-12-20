@@ -7,7 +7,7 @@ const townPlan=(()=>{
  ];
  const bounds={x:65,north:-30.5,south:75};
  const vendor={mode:'merchant',name:'Arven',x:9,z:4,color:'#8effcb'};
- const nearVendor=(p,extra=0)=>Math.hypot(p.x-vendor.x,p.z-vendor.z)<=2.65+extra;
+ const nearVendor=(p,extra=0)=>Math.hypot(p.x-vendor.x,p.z-vendor.z)<=2.65+extra+1e-9;
  const houses=[],markets=[],trees=[],lamps=[],walls=[];
  const add=(x,z,a,b)=>walls.push([x,z,a,b]);
  const mills=[],pools=[],gazebos=[];
@@ -129,7 +129,7 @@ function townLife(w,add,roster,wear){
   }
  }
  function buy(p,id){
-  if(p.kind||(!p.owned.includes(id)&&!townPlan.nearVendor(p)))return false;
+  if(p.kind||!p.owned.includes(id))return false;
   return wear(p,id)
  }
  const disabled=()=>false;

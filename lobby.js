@@ -67,18 +67,18 @@ function duelScore(el){
  updateMarkup(el,'<div class="duelScore"><b>'+score(own)+'</b><strong>'+esc(title)+'</strong><b>'+score(away)+'</b></div>');
 }
 const siegeCopy=({
- tr:'Köprüde 6 sn kal. Her köprü düşman kapısına +%12 hasar verir.|Taç Avı|Taçlı lideri yen ve 5 NP kazan.',
- en:'Hold a bridge for 6s. Each adds 12% gate damage.|Crown Hunt|Defeat the crowned leader for 5 NP.',
- fr:'Tiens le pont 6 s. +12 % de dégâts aux portes par pont.|Chasse royale|Bats le porteur de couronne pour 5 NP.',
- es:'Domina el puente 6 s. +12 % de daño a puertas por puente.|Caza real|Derrota al líder por 5 NP.',
- pt:'Domine a ponte por 6 s. +12% de dano ao portão por ponte.|Caçada real|Vença o líder por 5 NP.',
- ru:'Удерживай мост 6 с. Каждый мост даёт +12% урона воротам.|Охота за короной|Победи лидера за 5 NP.',
- zh:'占领桥梁6秒。每座桥对城门伤害增加12%。|王冠猎杀|击败戴王冠的首领获得5 NP。',
- ar:'سيطر على الجسر 6 ثوان. يزيد كل جسر ضرر البوابة 12٪.|صيد التاج|اهزم حامل التاج لتحصل على 5 NP.',
- id:'Kuasai jembatan 6 dtk. +12% kerusakan gerbang per jembatan.|Buru Mahkota|Kalahkan pemimpin untuk 5 NP.',
- hi:'पुल को 6 सेकंड पकड़ें। प्रति पुल फाटक को 12% अधिक क्षति।|ताज का शिकार|नेता को हराकर 5 NP पाएँ।',
- bn:'৬ সেকেন্ড সেতু দখল করুন। প্রতি সেতুতে ফটকে আরও ১২% ক্ষতি।|মুকুট শিকার|নেতাকে হারিয়ে ৫ NP পান।',
- ur:'پل پر ۶ سیکنڈ رکیں۔ ہر پل سے دروازے کو ۱۲٪ زیادہ نقصان۔|تاج کا شکار|سردار کو ہرا کر 5 NP پائیں۔'
+ tr:'Köprüde 6 sn kal. Her köprü düşman kapısına +%12 hasar verir.|Taç Avı|Taçlı lideri yen ve 5 ⚔ kazan.',
+ en:'Hold a bridge for 6s. Each adds 12% gate damage.|Crown Hunt|Defeat the crowned leader for 5 ⚔.',
+ fr:'Tiens le pont 6 s. +12 % de dégâts aux portes par pont.|Chasse royale|Bats le porteur de couronne pour 5 ⚔.',
+ es:'Domina el puente 6 s. +12 % de daño a puertas por puente.|Caza real|Derrota al líder por 5 ⚔.',
+ pt:'Domine a ponte por 6 s. +12% de dano ao portão por ponte.|Caçada real|Vença o líder por 5 ⚔.',
+ ru:'Удерживай мост 6 с. Каждый мост даёт +12% урона воротам.|Охота за короной|Победи лидера за 5 ⚔.',
+ zh:'占领桥梁6秒。每座桥对城门伤害增加12%。|王冠猎杀|击败戴王冠的首领获得5 ⚔。',
+ ar:'سيطر على الجسر 6 ثوان. يزيد كل جسر ضرر البوابة 12٪.|صيد التاج|اهزم حامل التاج لتحصل على 5 ⚔.',
+ id:'Kuasai jembatan 6 dtk. +12% kerusakan gerbang per jembatan.|Buru Mahkota|Kalahkan pemimpin untuk 5 ⚔.',
+ hi:'पुल को 6 सेकंड पकड़ें। प्रति पुल फाटक को 12% अधिक क्षति।|ताज का शिकार|नेता को हराकर 5 ⚔ पाएँ।',
+ bn:'৬ সেকেন্ড সেতু দখল করুন। প্রতি সেতুতে ফটকে আরও ১২% ক্ষতি।|মুকুট শিকার|নেতাকে হারিয়ে ৫ ⚔ পান।',
+ ur:'پل پر ۶ سیکنڈ رکیں۔ ہر پل سے دروازے کو ۱۲٪ زیادہ نقصان۔|تاج کا شکار|سردار کو ہرا کر 5 ⚔ پائیں۔'
 })[kaLocale].split('|');
 const bridgeInk=t=>t?teamInk(t):'#ffe6ac';
 function bridgeStrip(points){
@@ -115,7 +115,7 @@ function battleHud(){
   node.firstChild.data=fighterName(q)+'　'+gateNumbers.format(q.hp);
   node.querySelector('b').style.width=100*q.hp/q.maxHP+'%'
  }
- const result=words[16]+' · '+words[war.winner===1?6:7]+(me.wonRound===war.round?'　+500 NP':'')+'　·　'+words[15]+' '+Math.ceil(war.remaining);
+ const result=words[16]+' · '+words[war.winner===1?6:7]+'　·　'+words[15]+' '+Math.ceil(war.remaining);
  const status=words[me.team===1?6:7]+'　'+counts.join(' ⚔ ')+'　·　'+(protectedKeep(me)?words[21]:fighterName(gate)+' '+Math.round(dist(me,gate))+' m');
  el.hidden=false;
  const burning=!me.dead&&!me.air&&inLava(me.x,me.z);
@@ -156,7 +156,7 @@ function warRadar(x,y,r){
 
 function showSiegeResult(r){
  const copy=({
- tr:'Zafer|Yenilgi|NP kaydediliyor…|Kaydedildi|Lobi',en:'Victory|Defeat|Saving NP…|Saved|Lobby',
+ tr:'Zafer|Yenilgi|KP kaydediliyor…|Kaydedildi|Lobi',en:'Victory|Defeat|Saving KP…|Saved|Lobby',
  ar:'النصر|الهزيمة|جارٍ الحفظ…|تم الحفظ|الردهة',fr:'Victoire|Défaite|Sauvegarde…|Enregistré|Salon',
  es:'Victoria|Derrota|Guardando…|Guardado|Sala',pt:'Vitória|Derrota|Salvando…|Salvo|Sala',
  zh:'胜利|战败|保存中…|已保存|大厅',ru:'Победа|Поражение|Сохранение…|Сохранено|Лобби',
@@ -166,15 +166,15 @@ function showSiegeResult(r){
  const pane=document.createElement('section');
  pane.id='warEnd';pane.setAttribute('role','status');
  pane.style.setProperty('--side',teamInk(r.winner));
- pane.innerHTML='<article><small>'+words[3]+'　 /　 '+r.round+'</small><h2>'+copy[r.team===r.winner?0:1]+'</h2><strong>'+words[16]+' · '+words[r.winner===1?6:7]+'</strong><p>'+words[10]+'　<b>+'+r.bonus+' NP</b></p><div>'+copy[2]+'</div><footer></footer></article>';
+ pane.innerHTML='<article><small>'+words[3]+'　 /　 '+r.round+'</small><h2>'+copy[r.team===r.winner?0:1]+'</h2><strong>'+words[16]+' · '+words[r.winner===1?6:7]+'</strong><p>'+rankName(wallet.level)+' · '+wallet.level+'</p><div>'+copy[2]+'</div><footer></footer></article>';
  document.body.append(pane);
  summary=true;panel='';keys={};queue=[];drag=false;
  for(const id of ['hud','panel','forge'])$(id).hidden=true;
  if(phone)releasePad();
- tone(r.bonus?330:165,1.6,.08,'triangle',r.bonus?660:82);
+ tone(r.team===r.winner?330:165,1.6,.08,'triangle',r.team===r.winner?660:82);
  return {
   confirm(np){
-   pane.querySelector('div').textContent=copy[3]+' · '+np+' NP';
+   pane.querySelector('div').textContent=copy[3]+' · '+np+' KP';
    return new Promise(resolve=>{
     const end=Date.now()+7000;
     const tick=()=>{

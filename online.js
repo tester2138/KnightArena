@@ -86,11 +86,11 @@ function inputSender(socket){
    return
   }
   const input=control();
-  if(last&&!input.jump&&!input.dodge&&input.k==null&&pendingBuy==null&&now-lastSent<120&&
+  if(last&&!input.jump&&!input.dodge&&input.k==null&&now-lastSent<120&&
     input.x===last.x&&input.z===last.z&&input.yaw===last.yaw&&input.id===last.id)return;
-  socket.send(JSON.stringify(localMotion?localMotion.send(input,now):{input,buy:pendingBuy}));
+  socket.send(JSON.stringify(localMotion?localMotion.send(input,now):{input}));
   if(input.k!=null)lastSkill=now;
-  last=input;lastSent=now;pendingBuy=null
+  last=input;lastSent=now
  }
  const interval=setInterval(send,40);
  notifyInput=send;
@@ -104,14 +104,18 @@ function enterWorld(url,ticket,choice){
  const socket=new WebSocket(url);
  const protocol=location.hash==='#sample'?0:location.hash==='#baseline'?1:2;
  const predict=protocol===2&&location.hash!=='#stream';
- const capabilities={delta:1,net:protocol,trace:frameProbe?1:0};
+ const capabilities={catalog:Atlas.version,delta:1,net:protocol,trace:frameProbe?1:0};
  let jitter=0,lastArrival;
  let destination,stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,...capabilities}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
-  if(packet.trade){if(!packet.trade.ok&&waiting===packet.trade.id)waiting=null;return}
+  if(packet.shop){shopReply(packet.shop);return}
+  if(packet.ranks){renderCourt(packet.ranks);return}
+  if(packet.crown){if(inTown())townMessage({id:0,name:'♛',text:packet.crown});return}
+  if(packet.syncError){message(kpText('İşlem kontrol ediliyor','Checking save'));return}
+  if(packet.privateSelf&&!packet.w){syncWallet(packet.privateSelf);return}
   if(packet.chat){if(inTown())townMessage(packet.chat);return}
   if(packet.slowChat){message(townCopy[9]);return}
   if(packet.declined){
@@ -121,11 +125,11 @@ function enterWorld(url,ticket,choice){
   }
   if(packet.result){
    townBusy(false);destination=null;
-   stop?.();exitWorld=null;walkView=null;pendingBuy=waiting=null;
+   stop?.();exitWorld=null;walkView=null;
    result=showSiegeResult(packet.result);return
   }
   if(packet.lobby&&result){
-   result.confirm(packet.np).then(async()=>{
+   result.confirm(packet.wallet??packet.np).then(async()=>{
     if(socket.readyState!==1)return;
     joined=false;returning=true;result=null;
     choice={mode:'city'};
@@ -141,9 +145,13 @@ function enterWorld(url,ticket,choice){
    stop?.();choice=destination;destination=null;joined=false;returning=true
   }
   if(!joined){
-   if(packet.progress!==1||packet.w?.mode!==choice.mode){socket.close();return}
+   if(![1,2].includes(packet.progress)||packet.w?.mode!==choice.mode){socket.close();return}
    clearTimeout(timer);jitter=0;lastArrival=undefined;joined=true;uid=packet.id;w=packet.w;lastEvent=w.seq;me=find(uid);online=true;
-   resetRoom();
+   kaReady=packet.progress===2&&packet.catalog===Atlas.version;
+   marketSend=b=>{if(socket.readyState===1)socket.send(JSON.stringify(b))};
+   if(kaReady)syncWallet(packet.privateSelf);
+   else wallet={wallet:me.np||0,owned:me.owned||[0,1,2,3,4,5],remaining:0,version:0};
+   resetRoom();if(kaReady)recoverSale();
    if(w.war)prepareValley();
    if(inTown())prepareTown();
    yaw=me.yaw;
@@ -172,12 +180,13 @@ function enterWorld(url,ticket,choice){
     setTimeout(()=>{if(socket.readyState===1)$('error').textContent='Kayıt bekleniyor…'},5000)
    };
    if(returning){
-    returning=false;$('menu').hidden=true;$('hud').hidden=false;startWish();skillBelt()
+    returning=false;$('menu').hidden=true;$('hud').hidden=false;skillBelt()
    }
    resolve();return
   }
   const prior=w,wasDead=me.dead;
   w=applySiege(packet,prior);me=find(uid);
+  if(!kaReady)wallet.wallet=me.level||0;
   if(w.mode==='duel'&&w.contest&&!w.contest.champion&&w.players.length===2&&
      (prior.players.length!==2||prior.contest?.round!==w.contest.round)){
    clearFight();yaw=me.yaw;target=w.players.find(q=>q!==me).id;follow(target)
@@ -210,17 +219,10 @@ function enterWorld(url,ticket,choice){
    poses.delete(p.id);delete attacks[p.id];
    ribbons.delete(p.id*2);ribbons.delete(p.id*2+1)
   }
-  if(waiting!=null&&pendingBuy==null){
-   if(me.gear[catalog[waiting].slot]===waiting){
-    if(me.owned.includes(wish))wish=nextWish();
-    if(catalog[waiting].slot===2)wingsVisible=true;
-    waiting=null
-   }
-  }
   events()
  };
  socket.onclose=e=>{
-  clearTimeout(timer);stop?.();online=false;walkView=null;exitWorld=null;
+  clearTimeout(timer);stop?.();kaReady=false;if(saving)shopNote=kpText('İşlem kontrol ediliyor','Checking receipt');online=false;walkView=null;exitWorld=null;
   if(result)result.cancel();
   if($('travelling'))townBusy(false);sendTown=travelTo=null;
   if(returning||result){$('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.';return}

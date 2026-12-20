@@ -1,5 +1,5 @@
 // Blue defends +Z. Both gates and all hit tests use metres in world space.
-const valley={width:82,length:150,gate:118,opening:5.4,hp:300000,bonus:500,intermission:45};
+const valley={width:82,length:150,gate:118,opening:5.4,hp:300000,bonus:0,intermission:45};
 const laneAt=z=>32*Math.max(0,Math.min(1,(111-Math.abs(z))/52));
 function protectedKeep(p){return p.kind!==3&&p.team&&p.z*p.team>valley.gate}
 const crossings=[-32,0,32];
@@ -100,7 +100,7 @@ function siegeWorld(w,add,spawn,cast,restore,roster){
   if(!q.hp){
    war.winner=p.team;war.remaining=intermission;
    for(const ally of w.players)if(!ally.kind&&ally.team===p.team){
-    ally.np+=bonus;ally.wonRound=war.round
+    ally.wonRound=war.round
    }
   }
   return dealt

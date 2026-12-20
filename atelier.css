@@ -1,0 +1,61 @@
+/* A single live courtyard, with its clear rectangle measured by the camera. */
+html #forge{--side:clamp(300px,36vw,500px);--top:calc(env(safe-area-inset-top) + 65px);--foot:calc(env(safe-area-inset-bottom) + 112px);background:linear-gradient(0deg,#050913ed,transparent 23%),radial-gradient(ellipse at 70% 43%,transparent 32%,#050b14b0);touch-action:none}
+html #ledger{position:absolute;left:0;top:0;gap:clamp(6px,1.4vh,16px);padding:clamp(14px,3.5vh,44px) clamp(12px,1.5vw,30px);overflow:hidden;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--gem) 11%,transparent),transparent 51%),linear-gradient(120deg,#0e1721,#070e16fa 75%);box-shadow:7px 0 54px #0008,inset -4px 0 #070e16,inset -5px 0 #ddb98344;border-color:#c4a3708f}
+#ledger header{gap:10px}#ledger header small,#legendary small,#courtBoard>small,#courtBoard header small,#confirmSale>small{font:600 10px system-ui;color:var(--gem,#ebce92);letter-spacing:.17em;text-transform:uppercase}
+#ledger header strong{font-size:clamp(14px,1.4vw,21px);white-space:nowrap;font-variant-numeric:tabular-nums}
+#ledger .categories{display:flex;flex:none;flex-wrap:nowrap;overflow:auto;gap:6px;border-block:1px solid #dcc28c3b;scrollbar-width:none;touch-action:pan-x;justify-content:flex-start}
+#ledger .categories button{min-height:48px;flex:1 0 auto;min-width:46px;padding:3px 5px;font:clamp(13px,1.04vw,16px) var(--serif);color:#d6d4cf}
+#ledger .categories [aria-pressed=true]{color:var(--gem);background:linear-gradient(transparent,color-mix(in srgb,var(--gem) 15%,transparent));border-bottom:2px solid}
+#ledger .shelf{display:flex;flex-direction:column;overflow:auto;gap:3px;padding-inline-end:4px;scrollbar-color:#9e8760 #15181b;overscroll-behavior:contain;touch-action:pan-y}
+#ledger .ware{direction:inherit;text-align:start;position:relative;gap:clamp(6px,.9vw,14px);flex:0 0 auto;padding:7px clamp(6px,.82vw,15px);min-height:clamp(64px,8.4vh,87px);border-color:transparent;border-bottom-color:#bccde218;background:linear-gradient(100deg,#bdcfe807,transparent);color:#f7ebd5}
+#ledger .ware[aria-pressed=true]{border-color:color-mix(in srgb,var(--tone) 65%,transparent);background:linear-gradient(95deg,color-mix(in srgb,var(--tone) 18%,transparent),transparent);color:#fff8ea}
+#ledger .ware:hover{background-color:#c8dcff10}
+#ledger .ware svg{width:clamp(40px,3.6vw,58px);height:clamp(40px,3.6vw,58px);flex:none;color:var(--tone);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tone) 34%,transparent));overflow:visible}
+#ledger .ware span{min-width:0;overflow-wrap:anywhere}#ledger .ware small{letter-spacing:.06em;font:11px system-ui}
+#ledger .ware b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:clamp(11px,.97vw,14px)}
+.tradeLine{display:flex;gap:6px;align-items:center;justify-content:space-between;font:12px system-ui;min-height:30px;color:#c9d4d6}
+.tradeLine b,#details{color:#f1d6a1;white-space:nowrap}#details{min-height:36px}
+#ledger #acquire,#signSale{flex:none;min-height:48px;letter-spacing:.02em;box-shadow:inset 0 0 0 3px #16121c55,inset 0 0 0 4px #ffecb988;background:linear-gradient(110deg,#b48751,#ffe3a5,#cca270);color:#221a0c;padding:11px}
+#ledger #acquire:disabled{background:#20252c;color:#f0d699;opacity:.8}
+html #legendary{max-height:none;bottom:env(safe-area-inset-bottom);height:calc(var(--foot) - env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:14px;padding-inline:12px;overflow:visible}
+#legendary .inscription{text-align:start;margin:0;min-width:0;color:#fff2ce}
+#legendary h2{font:clamp(19px,2.2vw,38px) var(--serif)}
+html #legendary button,html #leaveForge{flex:none;min-height:48px;border-block-color:var(--gem);padding:9px 15px;font:16px var(--serif);background:linear-gradient(100deg,#0a101acc,#0c131cee)}
+html #leaveForge{top:calc(env(safe-area-inset-top) + 9px);right:calc(12px + env(safe-area-inset-right))}
+#plinth{position:absolute;inset:var(--top) 0 var(--foot) var(--side);touch-action:none}
+#courtBoard,#confirmSale{margin:auto;background:radial-gradient(ellipse at top,#202c36,#071019 75%);border:1px solid #a58956;box-shadow:0 16px 100px #000c,inset 0 0 0 4px #10161a,inset 0 0 0 5px #806d4d66;padding:clamp(13px,3vh,30px);width:min(94vw,480px);max-height:93dvh;overflow:auto;color:#f3e6ca;font:16px var(--serif);touch-action:pan-y}
+#courtBoard::backdrop,#confirmSale::backdrop{background:#03080cbf}
+#courtBoard :is(header,footer,nav,p),#confirmSale p,.courtRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+#courtBoard button,#courtBoard select,#confirmSale button{min-width:46px;min-height:48px;color:#f9dc9e;font:15px var(--serif);padding:6px}
+#courtBoard select{background:#101d25}
+#confirmSale button{width:50%}#confirmSale #signSale{color:#241708}
+#confirmSale h2,#courtBoard h2{font:27px var(--serif);margin:7px 0}
+#courtBoard main{position:static;display:block;transform:none;height:auto;width:auto;padding:0;overflow:auto;max-height:50vh;background:none}
+#courtBoard nav [aria-pressed=true]{border-bottom:1px solid #e5bd76;background:#e5bd7612}
+#courtBoard p,#confirmSale p{font:14px system-ui;padding:10px 0;border-bottom:1px solid #f6cd8d30}
+.courtRow{font:15px system-ui;border-bottom:1px solid #ffe2bc1a}
+.courtRow span{flex:1}.courtRow b:first-child{font:22px var(--serif);color:var(--rank);min-width:35px}.courtRow small{display:block;color:var(--rank)}
+#district[role]{pointer-events:auto;cursor:pointer}#district[role]:after{content:'›';color:#f7ce84;font-size:22px}
+#bag.available:after{content:' •';color:#ffca6c}
+#inspectCard,#victim{background:linear-gradient(90deg,transparent,#081220e6 14%,#081220e6 86%,transparent);padding:5px 10px}
+#inspectCard{position:absolute;top:6%;left:50%;transform:translateX(-50%);width:min(360px,46vw);text-align:center;z-index:3;cursor:pointer;color:#fff1cd}
+#inspectCard button{position:absolute;right:-18px;top:0;color:white;font-size:20px;min-width:48px;height:48px}
+.cardName{display:flex;gap:7px;align-items:center;justify-content:center}.cardName svg{width:21px;flex:none}.cardName bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cardName em{color:#f8d993;font:14px var(--serif)}
+#inspectCard small,#victim small{font:11px system-ui;color:#e5e6e6}
+@media(max-height:500px),(max-width:719px) {
+ html #forge{--side:clamp(250px,38vw,360px);--top:calc(52px + env(safe-area-inset-top));--foot:calc(66px + env(safe-area-inset-bottom))}
+ html #ledger{padding:6px 10px max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:4px}
+ #ledger header small{display:none}#ledger header h2,#legendary h2{font-size:18px;margin:0}
+ #ledger .ware{padding:4px 5px;min-height:52px;gap:5px}#ledger .ware span{font-size:14px}#ledger .ware small{font-size:10px}
+ #ledger .ware svg{height:35px;width:35px}#ledger .ware b,.tradeLine{font-size:10px}
+ html #legendary button,html #leaveForge{font-size:13px;padding:4px 8px}html #leaveForge{top:env(safe-area-inset-top)}
+ html #legendary{gap:7px}#legendary small{letter-spacing:.03em;font-size:9px}#legendary h2{font-size:16px}
+ #ledger #acquire{font-size:15px}.phone #victim small{font-size:10px}
+}
+@media(orientation:portrait) and (max-width:719px){
+ html:has(#forge:not([hidden])) #portrait{display:none}
+ html #forge{--side:100%}
+ html #ledger{top:44%;height:56%;border-top:1px solid #c5ab74;border-right:0}
+ html #legendary{left:0;bottom:56%}#plinth{inset:var(--top) 0 calc(56% + var(--foot)) 0}
+}
+@media(max-width:350px){.tradeLine span{max-width:44%;overflow-wrap:anywhere}#legendary h2{font-size:13px}}

@@ -81,7 +81,7 @@ function rooms(store){
   const r=mode==='duel'?([...all].find(o=>o.w.mode==='duel'&&o.size===1&&!o.w.contest?.champion)||make(mode)):await select(mode);
   if(r.settling)await r.settling;
   if(mode==='arena'&&r.size>=20)return null;
-  const p=r.game.add(profile.name,profile.c,0,saved);p.np=saved.np;
+  const p=r.game.add(profile.name,profile.c,0,saved);
   r.size++;
   if(mode==='siege')p.team=team;
   if(mode==='duel'){
@@ -129,6 +129,6 @@ function rooms(store){
    }
   }
  }
- return {join,leave,tick,guardian,all,arena}
+ return {join,leave,tick,guardian,all,arena,city}
 }
 module.exports=rooms

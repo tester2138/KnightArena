@@ -5,6 +5,8 @@ if(!/^wss:\/\/[a-z0-9.-]+$/.test(endpoint))throw Error('Invalid ARENA_SOCKET');
 const html=fs.readFileSync('KnightArena.html','utf8');
 const cut=html.lastIndexOf(';initActors(');
 if(cut<0)throw Error('Asset boundary');
+// Abort publishing if the concatenated browser program cannot be parsed.
+for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
 const pack=z.gzipSync(html.slice(cut,html.lastIndexOf('</script>')),{level:6});
 const dir='dist/';
 fs.mkdirSync(dir,{recursive:true});

@@ -1,102 +1,230 @@
-// Local collections belong to a fighter name. Currency is never restored on join.
 const profileKey=name=>'ka.forge.1.'+name.normalize('NFC').toLocaleLowerCase('tr-TR');
-function loadCollection(name){
- try{return wardrobe(JSON.parse(localStorage.getItem(profileKey(name))||'{}'))}catch{return wardrobe()}
-}
-let wish=0;
-function nextWish(){
- return catalog.find(i=>i.tier&&!me.owned.includes(i.id))?.id||0
-}
-function startWish(){
- wish=nextWish();
- if(!net)try{
-  let value=JSON.parse(localStorage.getItem(profileKey(me.name))||'{}').wish;
-  if(Number.isInteger(value)&&catalog[value]&&!me.owned.includes(value))wish=value
- }catch{}
-}
-function saveCollection(){
- if(net)return;
- try{localStorage.setItem(profileKey(me.name),JSON.stringify({owned:me.owned,gear:me.gear,wish}));return true}
- catch{return false}
-}
-let fitting=wardrobe(),look=0,section=0,pick=6,whole=false,angle=.23,rotating=false,forgeTime=0,waiting=null,writeFailed=false;
+let fitting=wardrobe(),look=0,section=0,pick=6,whole=false,angle=.23,rotating=false,forgeTime=0;
+let wallet={wallet:'0',lifetime:'0',owned:[0,1,2,3,4,5],remaining:'0'},marketSend,kaReady=false;
+let saving='',asking='',confirmation,returnBag,merchantIntent,soloAngle=.23,shopNote='',studioBounds;
 const forgeOpen=()=>panel==='shop'||panel==='bag';
+const kpText=(tr,en,ar)=>kaLocale==='tr'?tr:kaLocale==='ar'&&ar?ar:en;
+const kpNumber=new Intl.NumberFormat(kaLocale,{maximumFractionDigits:0});
+const cost=n=>kpNumber.format(n)+' KP';
 function refreshLook(){
- look=0;
- fitting=net?wardrobe():loadCollection(esc($('nick').value.trim())||'Gezgin');
- $('legend').textContent='Güneş Tahtı’nı dene';
- $('showWings').hidden=!tierOf(fitting,2)
+ look=0;fitting=wardrobe();
+ $('legend').textContent=kaText('Güneş Tahtı’nı dene');
+ $('showWings').hidden=true
 }
 function setLook(tier){
- const gear=slots.map((_,j)=>tier*6+j);
- return wardrobe({owned:gear,gear})
+ const gear=slots.map((_,j)=>tier*6+j);return wardrobe({owned:gear,gear})
 }
+const enRelics=[
+ 'Steel sword|Ember Sword|Rime Sword|Thorn Sword|Crescent Sword|Dawn Sword|Storm Hammer|Breakwater|Horizon Spear|Scorpion Scythe|Final Judgment',
+ 'Steel daggers|Ember Daggers|Rime Daggers|Thorn Daggers|Crescent Daggers|Dawn Daggers|Twin Sparks|Blood Coral Twins|Twin Meteors|Moment & Eternity|Night & Day',
+ 'Field bow|Ember Bow|Rime Bow|Thorn Bow|Crescent Bow|Dawn Bow|Northwind Bow|Tide Bow|Seven Stars|Minute Hand|First Light',
+ 'Field staff|Ember Staff|Rime Staff|Thorn Staff|Crescent Staff|Dawn Staff|Lightning Staff|Abyssal Pearl|Celestial Sphere|Hourglass|Axis of Eternity'
+].map(s=>s.split('|'));
+const enParts=['Field Armour|No wings|No cape|No crown|No aura','Copper Watch|Swallow|Crimson Banner|Spark|First Fire','Iceguard|Snow Falcon|Northern Mist|Moon Crown|Aurora','Rootplate|Wood Spirit|Ivy|Laurel|Ancient Breath','Night Veil|Raven|Twilight|Eclipse|Violet Orbit','Emperor|Phoenix|Dynasty|Daystar|First Light','Thunder|Sailbreaker|Downpour|Lightning Crest|Eye of the Storm','Coral Citadel|Tide|Undercurrent|Pearl Circlet|Crimson Tide','Sky Atlas|Milky Way|Night Chart|North Star|Seven Lights','Clock Tower|Twin Horizons|Forgotten Age|Clock Hands|Last Second','Eternal Plate|Endless Dawn|First Dynasty|Eternal Laurel|Silent Sun'].map(s=>s.split('|'));
+const enHouse='Sentinel|Ember Forge|Frost|Emerald Oath|Seal of Night|Sun Throne|Storm Pact|Red Coral|Starweave|Time Rift|Eternal Crown'.split('|');
+function houseName(t){return kaLocale==='tr'?houses[t][0]:t<6&&kaLocale!=='en'?kaText(houses[t][0]):enHouse[t]}
 function skinTitle(i){
- return i.slot?i.name:i.name+' '+['Kılıcı','Hançerleri','Yayı','Asası'][me.c]
+ return kpText(i.looks[me.c].displayNameKey,i.slot?enParts[i.tier][i.slot-1]:enRelics[me.c][i.tier])
 }
 function forecast(){
- let gear=whole?setLook(catalog[pick].tier).gear:me.gear.slice();
- gear[section]=pick;
- return {gear,skin:catalog[gear[0]].tier}
+ const gear=whole?setLook(catalog[pick].tier).gear:me.gear.slice();
+ gear[section]=pick;return {gear,skin:catalog[gear[0]].tier}
+}
+const coinArt=new Map();
+function engraving(i,c){
+ const t=i.tier,key=c+'-'+i.id;
+ if(coinArt.has(key))return coinArt.get(key);
+ const [,gem,ink,gold]=houses[t];
+ let art='';
+ if(i.slot===0&&t){
+  let paths='';
+  for(const s of c===1?[-1,1]:[1]){
+   const {facets,seams,stones}=relic(c,t,s,false);
+   const pos=([x,y])=>[x*100,y*100+(c===1?13*s:0)].map(n=>n.toFixed(1)).join(',');
+   for(let [a,b,d,e,col] of facets)paths+='<polygon points="'+[a,b,d,e].map(pos).join(' ')+'" fill="'+col+'"/>';
+   for(let [a,b,w,col] of seams)paths+='<path d="M'+pos(a)+' L'+pos(b)+'" stroke="'+col+'" stroke-width="'+max(1.7,200*w)+'"/>';
+   for(let [a,w,col] of stones)paths+='<circle cx="'+a[0]*100+'" cy="'+pos(a).split(',')[1]+'" r="'+max(w*100,3)+'" fill="'+col+'"/>';
+  }
+  if(c===2)paths+='<path d="M-92 -23H92" stroke="#ecdcb8" stroke-width="2"/>';
+  const box=['-33 -88 180 180','-17 -50 100 100','-112 -112 224 224','-107 -130 260 260'][c];
+  art='<svg viewBox="'+box+'" style="transform:rotate(-44deg)" aria-hidden="true">'+paths+'</svg>'
+ }else if(t){
+  let detail='';
+  for(let s of [-1,1]){
+   detail+='<g transform="scale('+s+' 1)" stroke="'+gold+'" stroke-width="1.4" fill="'+ink+'">';
+   if(i.slot===2)for(let j=0;j<6;j++){
+    const end=24+5*cos(j*t);
+    detail+='<path d="M1 9 Q4 -15 '+end+' '+(-21+j*5)+' Q18 '+(j*6-4)+' 2 11" fill="'+(j%2?ink:gem)+'"/>'
+   }
+   if(i.slot===1)detail+='<path d="M0 -10L10 -19L23 -11L16 -4L11 15L0 21"/><path fill="'+gem+'" d="M0 8L14 '+(-6-t%4*3)+'L0 2"/>';
+   if(i.slot===3)detail+='<path d="M0 -17L9 -19L20 18L0 '+(13+t%5*2)+'Z"/><path d="M6 -10L12 14"/>';
+   if(i.slot===4)detail+='<path d="M0 -19L10 -2L22 '+(-9-t%4*3)+'L16 10L0 14Z"/>';
+   if(i.slot===5)detail+='<ellipse rx="'+(6+t)+'" ry="22" transform="rotate(35)" fill="none"/><circle cx="11" cy="-13" r="3" fill="'+gem+'"/>';
+   detail+='</g>'
+  }
+  art='<svg viewBox="-32 -32 64 64">'+detail+'<path fill="'+gem+'" stroke="'+gold+'" d="M0 -7L5 0L0 7L-5 0Z"/></svg>'
+ }else art=sigil(c,0,gold);
+ coinArt.set(key,art);return art
 }
 function studio(dt){
- let old=time;forgeTime+=dt;time=forgeTime;
- let p={...forecast(),id:0,x:0,z:0,yaw:angle+.047*sin(time),c:me.c};
- let left=$('ledger').offsetWidth/innerWidth,d=max(3.38+.13*tierOf(p,2),3.71*H/((1-left)*W));
- camera(-(left*.49)*W*d/H, .93,0,Math.PI,.048,d);
- knight(p,0,true);shadowCount=idx;atmosphere(true);finish();time=old
+ const old=time;forgeTime+=dt;time=forgeTime;
+ const p={...forecast(),id:0,x:0,z:0,yaw:angle,c:me.c};
+ const rect=$('plinth').getBoundingClientRect(),cw=rect.width/innerWidth*W,ch=rect.height/innerHeight*H;
+ const cx=(rect.left+rect.width/2)/innerWidth,cy=(rect.top+rect.height/2)/innerHeight;
+ const f=H*1.02,dx=(.5-cx)*W/f,dy=(cy-.5)*H/f;
+ const b=studioBounds||{radius:tierOf(p,2)?1.65:1.4,lo:-.035,hi:2.54};
+ const center=(b.hi+b.lo)/2;
+ const d=max(b.radius*Math.hypot(1,Math.abs(dx)+f/max(1,.436*cw)),(b.hi-b.lo)*f/max(1,.86*ch)+b.radius*(1+Math.abs(dy)));
+ camera(dx*d,center+dy*d,0,Math.PI,0,d);
+ knight(p,0,true);
+ if(!studioBounds){
+  let hi=2.08,lo=-.045,radius=.6;
+  for(let j=0;j<idx;j+=10){
+   radius=max(radius,hypot(geometry[j],geometry[j+2]));lo=min(lo,geometry[j+1]);hi=max(hi,geometry[j+1])
+  }
+  studioBounds={radius:radius+.09,lo:lo-.04,hi:hi+.08}
+ }
+ shadowCount=idx;atmosphere(true);finish();time=old
+}
+const planNow=()=>Atlas.offer(wallet,pick,whole);
+const pendingKey=()=>'ka3.pending.'+me.name;
+function syncWallet(a){
+ const last=wallet;
+ wallet=a;
+ if(me&&online&&a.play==='1'&&last.play==='0')message(kpText('Savaşarak KP (Kill Points) kazanırsın','Earn KP (Kill Points) in battle','اكسب KP في القتال'),3);
+ if(me&&+last.wallet<500&&+a.wallet>=500&&!localStorage.getItem('ka3.seen.'+me.name))$('bag').classList.add('available')
+}
+function shopReply({status,request,self,...data}){
+ if(self)syncWallet(self);
+ if(status==='quote'){
+  if(request!==asking||!forgeOpen())return;
+  asking='';
+  if(data.near&&data.version===wallet.version&&+data.total===planNow().total){
+   confirmation=data
+  }else shopNote=kpText('Teklif değişti','Offer changed')
+ }else if(request===saving){
+  if(status==='pending'||status==='unknown'){
+   shopNote=kpText('İşlem kontrol ediliyor','Checking receipt');
+   if(status==='pending')setTimeout(()=>recoverSale(),1500);
+   else {saving='';sessionStorage.removeItem(pendingKey());shopNote=kpText('Kayıt bulunamadı. Yeniden kontrol et.','Receipt not found. Check your inventory.')}
+  }else{
+   saving='';sessionStorage.removeItem(pendingKey());
+   if(status==='applied'){
+    if(self.gear[2]>2)wingsVisible=true;
+    shopNote=(whole?houseName(catalog[pick].tier):skinTitle(catalog[pick]))+' · '+kaText('Kuşanıldı');
+    tone(410,.35,.07,'sine',820)
+   }else shopNote=kpText('Teklif yenilendi. Tekrar kontrol et.','Offer refreshed. Review again.')
+  }
+ }else if(request===asking){asking='';shopNote=kpText('Teklif yenilendi','Offer refreshed')}
+ if(forgeOpen())forgePanel()
+}
+function recoverSale(){
+ const id=sessionStorage.getItem(pendingKey());if(!id||!kaReady)return;
+ saving=id;marketSend({shop:{op:'status',requestId:id}})
+}
+function shopRequest(op){
+ const requestId=crypto.randomUUID(),item=catalog[pick];
+ let scope=whole?{scope:'SET',setNo:item.tier}:{scope:'ITEM',itemId:pick};
+ if(op==='quote')asking=requestId;
+ else{saving=requestId;sessionStorage.setItem(pendingKey(),requestId)}
+ marketSend({shop:{op,requestId,catalogVersion:Atlas.version,expectedVersion:wallet.version,...scope,quoteId:confirmation?.quoteId}});
+ confirmation=null
 }
 function forgePanel(){
- const key=JSON.stringify([panel,pick,section,me.gear,me.np,me.owned,whole,waiting,writeFailed,wish]);
- if($('ledger').dataset.key===key)return;
- $('ledger').dataset.key=key;
- let bag=panel==='bag',item=catalog[pick],tier=item.tier,house=houses[tier],owned=me.owned.includes(pick),on=me.gear[section]===pick;
- let count=me.owned.length-6,missing=max(0,item.price-me.np);
- let text=on?'Kuşanıldı':owned?'Kuşan':missing?missing+' NP eksik':'Satın al ve kuşan  ·  '+item.price+' NP';
- let items=catalog.filter(i=>i.slot===section&&(!bag||me.owned.includes(i.id)));
- $('forge').style.setProperty('--gem',house[1]);
- let tabs=slots.map((slot,j)=>'<button data-slot="'+j+'" aria-pressed="'+(section===j)+'">'+slot+'</button>').join('');
- let list=items.map(i=>{
-  let active=me.gear[section]===i.id,got=me.owned.includes(i.id);
+ const ledger=$('ledger'),bag=panel==='bag',item=catalog[pick],tier=item.tier;
+ const key=[panel,pick,whole,wallet.version,asking,saving,shopNote,confirmation?.quoteId,kaReady,townPlan.nearVendor(me),me.gear.join('.')].join('/');
+ if(ledger.dataset.key===key)return;
+ const same=ledger.dataset.slot===panel+section,scroll=same?ledger.querySelector('.shelf')?.scrollTop:0;
+ ledger.dataset.key=key;ledger.dataset.slot=panel+section;
+ const {ids,missing,total}=planNow(),on=ids.every(id=>me.gear[id%6]===id),lack=total-Number(wallet.wallet)+Number(wallet.held||0);
+ const preview=bag&&(!tier&&wallet.owned.filter(id=>id%6===section).length===1||!!missing.length);
+ const unavailable=!kaReady&&!bag;
+ const t=kpText,go=t('Şehre dön','Return to city','العودة إلى المدينة'),trying=t('Mağazada dene','Try in shop','جرّب في المتجر');
+ let action=saving?t('Kaydediliyor…','Saving…','جارٍ الحفظ'):asking?t('Teklif alınıyor…','Checking…'):preview?trying:unavailable?t('Güncellemek için yenile','Reload to update'):
+ on?kaText('Kuşanıldı'):!missing.length?whole?t('Seti kuşan','Equip set','تجهيز الطقم'):!tier&&section>=2?t('Çıkar','Remove','إزالة'):kaText('Kuşan'):
+ lack>0?go:!townPlan.nearVendor(me)?t('Arven’e git','Walk to Arven','اذهب إلى آرفن'):whole?t('Seti tamamla ve kuşan','Complete & equip','إكمال وتجهيز'):t('Al ve kuşan','Buy & equip','شراء وتجهيز');
+ const part=t('Parça','Piece','قطعة'),set=t('Set','Set','طقم'),scope=whole?set:part;
+ const parts=wallet.owned.filter(id=>catalog[id].tier===tier).length;
+ const tabs=slots.map((slot,j)=>'<button data-slot="'+j+'" aria-pressed="'+(section===j)+'">'+slot+'</button>').join('');
+ const items=catalog.filter(i=>i.enabled&&i.slot===section&&(bag?wallet.owned.includes(i.id):i.tier));
+ const list=items.map(i=>{
+  const active=me.gear[section]===i.id,got=wallet.owned.includes(i.id);
+  const price=Atlas.offer(wallet,i.id,whole).total;
   return '<button class="ware" style="--tone:'+houses[i.tier][1]+'" data-id="'+i.id+'" aria-pressed="'+(pick===i.id)+'">'+
-   sigil(...[[me.c,0],[0,5],[1,5],[3,3],[0,6],[0,4]][section],houses[i.tier][1])+
-   '<span>'+skinTitle(i)+'<small>'+houses[i.tier][0]+'</small></span><b>'+(active?'Kuşanıldı':got?'Sende':i.price+' NP')+'</b></button>'
+   engraving(i,me.c)+'<span>'+skinTitle(i)+'<small>'+houseName(i.tier)+'</small></span><b>'+
+   (bag?active?kaText('Kuşanıldı'):'':whole?set+' · '+cost(price):active?kaText('Kuşanıldı'):got?kaText('Sende'):cost(price))+'</b></button>'
  }).join('');
- $('ledger').innerHTML='<header><div><small>KÜL HİSARI　/　BEŞ OCAK</small><h2>'+ (bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>◆ '+me.np+' NP</strong></header>'+
- '<div class="account">'+(bag?'◆ '+count+'/30':'Arven　·　'+kaText('Mağaza'))+'</div>'+
+ $('forge').style.setProperty('--gem',houses[tier][1]);
+ const note=shopNote||(!bag&&lack>0?cost(lack)+t(' eksik',' short',' مطلوبة'):preview?t('Görünümü karakterinde dene','Preview on your character','عاين على شخصيتك'):t('Yalnız görünüm değişir','Cosmetic only','مظهر فقط'));
+ const amount=bag||!missing.length?'':(whole?' · '+missing.length+' ×':'')+'　'+cost(total);
+ ledger.innerHTML='<header><div><small>ARVEN　 /　'+String(tier).padStart(2,'0')+'</small><h2>'+kaText(bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>◆ '+cost(wallet.wallet)+'</strong></header>'+
  '<div class="categories">'+tabs+'</div><div class="shelf">'+list+'</div>'+
- '<div class="account">'+(bag&&items.length===1?'Henüz bu türde bir parça almadın. Mağazada dene.':'Rakip +3 NP　·　Ölüm −1 NP　·　Talim 0 NP')+'</div>'+
- '<button id="acquire" '+(on||waiting!==null||(!owned&&missing)?'disabled':'')+'>'+(waiting!==null?'Bekleniyor…':text)+'</button>';
- let parts=me.owned.filter(id=>catalog[id].tier===tier).length;
- $('legendary').innerHTML='<small>'+(whole?'SET ÖNİZLEMESİ':on?'KUŞANILDI':'PARÇA ÖNİZLEMESİ')+'　 /　'+(tier?parts+' / 6':'BAŞLANGIÇ')+'</small><h2>'+house[0]+'</h2><p>'+house[5]+'</p>'+
- (!owned?'<button id="track" '+(wish===pick?'disabled':'')+'>'+(wish===pick?'◆ Hedefin':'Hedef seç')+'</button>':'')+
- (tier?'<button data-all="1">'+(whole?'Tek parçaya dön':'Setin tamamını dene')+'</button>':'')+
- '<div>'+(whole?'İşlem yalnız seçilen parçaya uygulanır. ':'')+'Sürükle ve döndür　·　Güç değişmez</div>'
+ '<div class="tradeLine"><span>'+note+'</span>'+(bag?'<button id="details">◇ '+t('Koleksiyon','Collection','المجموعة')+'</button>':'<b>'+scope+amount+'</b>')+'</div>'+
+ '<button id="acquire" '+(saving||asking||on&&!preview&&!unavailable?'disabled':'')+'>'+action+'</button>';
+ $('legendary').innerHTML='<div class="inscription"><small>'+scope+'　 /　'+(tier?parts+' / 6　 ·　'+houseName(tier):houseName(0))+'</small><h2>'+(whole?item.looks[me.c].classSetNameKey:skinTitle(item))+'</h2></div>'+
+ (tier?'<button data-all="1">'+(whole?t('Parçaya dön','Back to piece','الرجوع للقطعة'):t('Seti dene','Try set','جرّب الطقم'))+'</button>':'')+
+ (returnBag?'<button id="backBag">'+kaText('Envanter')+'</button>':'');
+ const shelf=ledger.querySelector('.shelf'),row=shelf.querySelector('[aria-pressed=true]');
+ shelf.scrollTop=scroll||0;
+ if(row)row.scrollIntoView({block:'nearest',inline:'nearest'});
+ ledger.querySelector('.categories [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ const dlg=$('confirmSale');
+ if(confirmation){
+  dlg.innerHTML='<small>'+scope+'　 /　'+missing.length+'</small><h2>'+(whole?houseName(tier):skinTitle(item))+'</h2>'+
+  missing.map((id,j)=>'<p>'+skinTitle(catalog[id])+'<b>'+cost(confirmation.costs[j])+'</b></p>').join('')+
+  '<p>'+t('Toplam','Total','المجموع')+'<b>'+cost(total)+'</b></p><p>'+t('Kalan','Remaining','المتبقي')+'<b>'+cost(confirmation.after)+'</b></p>'+
+  '<button id="cancelSale">'+t('Vazgeç','Cancel','إلغاء')+'</button><button id="signSale">'+t('Onayla','Confirm','تأكيد')+'</button>';
+  if(!dlg.open)dlg.showModal()
+ }else dlg.close()
+}
+function snapshotLook(){return {pick,section,angle,whole,soloAngle,scroll:$('ledger').querySelector('.shelf')?.scrollTop||0}}
+function restoreLook(view){
+ ({pick,section,angle,whole,soloAngle}=view);studioBounds=null;shopNote='';forgePanel();
+ $('ledger').querySelector('.shelf').scrollTop=view.scroll
 }
 function openForge(){
- section=0;whole=false;angle=.23;forgeTime=time;poses.delete(0);
- pick=panel==='bag'?me.gear[section]:wish||6;section=catalog[pick].slot;angle=section===3?Math.PI+.18:.23;
+ section=0;whole=false;angle=.23;forgeTime=time;poses.delete(0);shopNote='';studioBounds=null;returnBag=null;
+ pick=panel==='bag'?me.gear[section]:6;
+ if(panel==='bag'&&+wallet.wallet>=500){$('bag').classList.remove('available');localStorage.setItem('ka3.seen.'+me.name,'1')}
  $('ledger').dataset.key='';forgePanel()
+}
+function forgeBack(){
+ if(confirmation){confirmation=null;forgePanel();return}
+ if(whole){whole=false;angle=soloAngle;studioBounds=null;forgePanel();return}
+ if(returnBag){panel='bag';let v=returnBag;returnBag=null;restoreLook(v);return}
+ asking='';toggle(panel)
+}
+function atArven(){
+ if(!merchantIntent)return false;
+ const view=merchantIntent;merchantIntent=null;atGate=townPlan.vendor;toggle('shop');restoreLook(view);return true
 }
 function forgeAction(e){
  const b=e.target.closest('button');if(!b)return;
  let a=b.dataset;
- if(b.id==='leaveForge'){toggle(panel);return}
- if(b.id==='track'){
-  wish=pick;if(!net)writeFailed=!saveCollection()
- }else if(a.slot!==undefined){
+ if(b.id==='leaveForge'){confirmation=null;asking='';toggle(panel);return}
+ if(b.id==='cancelSale'){forgeBack();return}
+ if(saving||asking)return;
+ shopNote='';studioBounds=null;
+ if(b.id==='signSale'&&confirmation){shopRequest('commit')}
+ else if(b.id==='backBag'){whole=false;forgeBack();return}
+ else if(b.id==='details'){shopNote=(wallet.owned.length-6)+' / 60 · '+classes[me.c][0]}
+ else if(a.slot!==undefined){
   section=+a.slot;pick=panel==='bag'?me.gear[section]:6*catalog[pick].tier+section;
-  angle=section===3?Math.PI+.18:.23;whole=false
+  angle=catalog[pick].looks[me.c].previewPose;whole=false
  }else if(a.id!==undefined){pick=+a.id;if(pick<6)whole=false}
- else if(a.all)whole=!whole;
- else if(b.id==='acquire'&&waiting===null){
-  if(!inTown()||(!me.owned.includes(pick)&&(panel!=='shop'||!townPlan.nearVendor(me))))return;
-  whole=false;
-  if(net){pendingBuy=waiting=pick;notifyInput?.()}
-  else if(game.buy(me,pick)){
-   if(wish===pick)wish=nextWish();writeFailed=!saveCollection();tone(410,.35,.07,'sine',820);
-   if(section===2&&pick>=6)wingsVisible=true
-  }
+ else if(a.all){
+  if(!whole){soloAngle=angle;angle=.23}else angle=soloAngle;
+  whole=!whole
+ }else if(b.id==='acquire'){
+  const plan=planNow();
+  if(panel==='bag'&&(plan.missing.length||pick<6&&wallet.owned.filter(id=>id%6===section).length===1)){
+   returnBag=snapshotLook();panel='shop';if(pick<6)pick+=6
+  }else if(!kaReady){location.reload();return}
+  else if(!plan.missing.length)shopRequest('equip');
+  else if(plan.total>Number(wallet.wallet)-Number(wallet.held||0)){toggle(panel);return}
+  else if(!townPlan.nearVendor(me)){
+   const view=snapshotLook();toggle(panel);walkToGate(townPlan.vendor);merchantIntent=walkRoute?view:null;notifyInput?.();return
+  }else shopRequest('quote')
  }
  forgePanel()
 }
@@ -105,14 +233,17 @@ function bindForge(){
  $('legend').onclick=()=>{
   if(look){refreshLook();return}
   look=5;fitting=setLook(5);wingsVisible=true;$('showWings').hidden=false;
-  $('showWings').textContent='Kanatları gizle';$('legend').textContent='Kuşanılanlara dön'
+  $('showWings').textContent=kaText('Kanatları gizle');$('legend').textContent=kaText('Kuşanılanlara dön')
  };
+ $('forge').insertAdjacentHTML('afterbegin','<div id="plinth"></div><dialog id="confirmSale"></dialog>');
+ $('confirmSale').oncancel=e=>{e.preventDefault();forgeBack()};
  $('forge').onclick=forgeAction;
+ let lastX;
  $('forge').onpointerdown=e=>{
-  if(e.target.closest('button,#ledger'))return;
-  rotating=true;$('forge').setPointerCapture(e.pointerId)
+  if(e.target.closest('button,#ledger,dialog'))return;
+  lastX=e.clientX;rotating=true;$('forge').setPointerCapture(e.pointerId)
  };
- $('forge').onpointermove=e=>{if(rotating)angle+=e.movementX*.012};
+ $('forge').onpointermove=e=>{if(rotating){angle+=(e.clientX-lastX)*.012;lastX=e.clientX}};
  $('forge').onlostpointercapture=()=>rotating=false;
  $('bag').onclick=()=>toggle('bag')
 }

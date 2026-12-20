@@ -5,25 +5,44 @@ module.exports=async function progress(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const fail=status=>res.status(status).json({error:'Progress unavailable'});
  const {data,sig}=req.body||{};
- if(req.method!=='POST'||req.headers.origin||typeof data!=='string'||data.length>4096||typeof sig!=='string'||sig.length!==88)return fail(403);
+ if(req.method!=='POST'||req.headers.origin||typeof data!=='string'||data.length>500000||typeof sig!=='string'||sig.length!==88)return fail(403);
  try{
   const r=await fetch('https://knightarena-kul-hisari.onrender.com/progress-key',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)});
   if(!r.ok)return fail(503);
   const key=crypto.createPublicKey({key:Buffer.from((await r.json()).key,'base64'),format:'der',type:'spki'});
   if(!crypto.verify(null,Buffer.from(data),key,Buffer.from(sig,'base64')))return fail(403);
-  const {id,time,save}=JSON.parse(data);
+  const {id,time,save,board,protocol}=JSON.parse(data);
   if(!/^[0-9a-f]{64}$/.test(id)||Math.abs(Date.now()-time)>60000)return fail(403);
-  const {get,put}=await import('@vercel/blob');
-  const path='progress/v1/'+id+'.json';
-  const current=await get(path,{access:'private',useCache:false});
-  const prior=current?await new Response(current.stream).json():{revision:0,np:0};
+  const {get,put,list}=await import('@vercel/blob');
+  const campaign=id==='0'.repeat(64);
+  const read=pathname=>get(pathname,{access:'private',useCache:false});
+  const json=blob=>new Response(blob.stream).json();
+  if(board&&campaign&&protocol==='ka3'){
+   const page=await list({prefix:'progress/ka3/',limit:20,cursor:board.cursor,access:'private'});
+   const rows=await Promise.all(page.blobs.map(async b=>{
+    const snapshot=await json(await read(b.pathname));
+    return snapshot.kp?.lifetime&&!snapshot.kp.test&&!snapshot.kp.blocked?require('../kp').publicRow(snapshot.kp):null
+   }));
+   return res.status(200).json({rows:rows.filter(Boolean),cursor:page.hasMore?page.cursor:null})
+  }
+  const legacy='progress/v1/'+id+'.json',path=campaign?legacy:'progress/ka3/'+id+'.json';
+  const current=await read(path);
+  // Preserve legacy records. Once a KP record exists, an old writer cannot replace it.
+  if(!campaign&&protocol!=='ka3'&&current)return fail(409);
+  const target=campaign||protocol==='ka3'?path:legacy;
+  const source=current||(!campaign&&await read(legacy));
+  const prior=source?await json(source):{revision:0,np:0};
+  prior.protocol='ka3';
+  if(save&&!campaign&&protocol==='ka3'&&(!save.kp||!require('../kp').valid(save.kp)))return fail(409);
   if(!Number.isSafeInteger(prior.revision)||!Number.isSafeInteger(prior.np))return fail(503);
   if(!save||save.change===prior.change&&save.change)return res.status(200).json(prior);
   if(save.revision!==prior.revision+1||!Number.isSafeInteger(save.np)||save.np<0||!Array.isArray(save.gear)||!Array.isArray(save.owned))return fail(409);
-  const etag=current?.blob?.etag;
-  if(current&&!etag)return fail(503);
-  await put(path,JSON.stringify(save),{access:'private',addRandomSuffix:false,contentType:'application/json',
-   ...(current?{allowOverwrite:true,ifMatch:etag}:{allowOverwrite:false})});
+  const existing=target===path?current:source;
+  const etag=existing?.blob?.etag;
+  if(existing&&!etag)return fail(503);
+  save.protocol='ka3';
+  await put(target,JSON.stringify(save),{access:'private',addRandomSuffix:false,contentType:'application/json',
+   ...(existing?{allowOverwrite:true,ifMatch:etag}:{allowOverwrite:false})});
   return res.status(200).json(save)
  }catch(e){console.error('Progress operation failed',e.name);return fail(503)}
 }

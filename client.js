@@ -9,7 +9,7 @@ $('menu').addEventListener('pointermove',e=>{if(turning){if(demo)orbit+=e.moveme
 for(let event of ['pointerup','pointercancel'])$('menu').addEventListener(event,()=>turning=false);
 let impactHold=0,pressure=0,wingsVisible=true;
 $('showWings').onclick=()=>{wingsVisible=!wingsVisible;$('showWings').textContent=wingsVisible?'Kanatları gizle':'Kanatları göster'};
-let keys={},queue=[],target=0,yaw=Math.PI,pitch=.208,zoom=6.78,drag=false,fx=[],feed=[],attacks={},shaking=0,mute=false,audio,noticeEnd=0,panel="",pendingBuy=null,lastSave="",lastHud=0;
+let keys={},queue=[],target=0,yaw=Math.PI,pitch=.208,zoom=6.78,drag=false,fx=[],feed=[],attacks={},shaking=0,mute=false,audio,noticeEnd=0,panel="",lastSave="",lastHud=0;
 // Network snapshots and interpolated views own separate player arrays.
 const playerIndex=new WeakMap();
 function find(id){
@@ -49,7 +49,7 @@ async function startSession(resume){
  catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
 
  $('menu').hidden=true;$('hud').hidden=false;
- startWish();skillBelt();
+ skillBelt();
 };
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
 function enqueue(k){if(inTown()||!me||me.dead||panel)return;if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
@@ -94,6 +94,8 @@ $('exit').onclick=()=>exitWorld?.();
 addEventListener('keydown',e=>{
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
+ if($('courtBoard')?.open)return;
+ if(e.code==='Escape'&&inspectId){inspectId=0;return}
  if(inTown()){townKey(e);return}
  if(summary||duel?.result)return;
  if(mapOpen){if(e.code==='Escape')closeMap();else if(e.code==='Enter'&&e.target.tagName!=='BUTTON')$('launch').click();return}
@@ -122,7 +124,7 @@ $('hud').onpointerdown=e=>{
  $('hud').setPointerCapture(e.pointerId)
 };
 function pickUnder(px,py){
- if(inTown())return;
+ if(inspectAt(px,py)||inTown())return;
  let best=Infinity;
  for(let q of w.players){if(q.id===uid||q.dead||q.peace||me.team&&q.team===me.team||protectedKeep(q)||w.war&&dist(me,q)>38||q.kind===3&&(!q.hp||dist(me,q)>34))continue;let a=project([q.x,q.kind===3?4.5:1.3+floorY(q)+jumpY(q),q.z]);if(!a)continue;
  let d=hypot(px*W/innerWidth-a[0],py*H/innerHeight-a[1]);if(d<max(25,a[2]*(q.kind===3?5:1.45))&&d<best){best=d;target=q.id}}
@@ -159,9 +161,9 @@ function events(){
  }
  if(e.kill){
  let b=find(e.to);if(!b)continue;
- if(e.to===uid)message(e.loss?"Yenildin  ·  −1 NP":"Yenildin  ·  0 NP");
- if(e.reward)feed.unshift({s:esc(a.name)+' ⚔ '+esc(b.name),t:time});
- if(e.from===uid&&!e.lava){message(e.reward?(e.bounty?'♛　':'')+'+'+e.reward+' NP   ·   '+e.streak+' seri':'Talim tamamlandı');tone(390,.52,.11,'sine',980);huntVictory(e.to)}
+ if(e.to===uid)message("Yenildin");
+ if(e.points)feed.unshift({s:esc(a.name)+' ⚔ '+esc(b.name),t:time});
+ if(e.from===uid&&!e.lava){message(e.points?(e.bounty?'♛　':'')+'+'+e.points+' ⚔   ·   '+e.streak+' seri':'Talim tamamlandı');tone(390,.52,.11,'sine',980);huntVictory(e.to)}
  continue}
  let mine=e.from===uid,hurt=e.hits.some(h=>h[0]===uid);
  if(e.windup){
@@ -307,21 +309,21 @@ function updateText(node,text){
  if(node.textContent!==text)node.textContent=text
 }
 function hud(){
- if(inTown()){townHud();return}
+ inspectFrame();if(inTown()){townHud();return}
  let bar=q=>'<div class="bar"><i style="width:'+q.hp*100/(q.maxHP||classes[q.c][2])+'%"></i></div>';
  const stats=$('stats'),live=online&&w.mode==='arena'?w.players.filter(p=>!p.kind).length:0;
  // Keep the SVG and text nodes mounted while the health bar moves.
  if(stats.actor!==me.id||stats.heroClass!==me.c||stats.heroName!==me.name||
-    stats.np!==me.np||stats.kills!==me.kills||stats.deaths!==me.deaths||stats.live!==live||!stats.bar?.isConnected){
- Object.assign(stats,{actor:me.id,heroClass:me.c,heroName:me.name,np:me.np,kills:me.kills,deaths:me.deaths,live});
+    stats.balance!==wallet.wallet||stats.kills!==me.kills||stats.deaths!==me.deaths||stats.live!==live||!stats.bar?.isConnected){
+ Object.assign(stats,{actor:me.id,heroClass:me.c,heroName:me.name,balance:wallet.wallet,kills:me.kills,deaths:me.deaths,live});
  lastMarkup.delete(stats);
- updateMarkup(stats,'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+me.np+' NP</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+live+'</small>':''));
+ updateMarkup(stats,'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+cost(wallet.wallet)+'</b> &nbsp; · &nbsp; '+me.kills+' skor &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+live+'</small>':''));
  stats.bar=stats.querySelector('.bar i');stats.hpText=stats.querySelector('aside').lastChild;stats.hp=me.hp
  }else if(stats.hp!==me.hp){
   stats.hp=me.hp;stats.bar.style.width=me.hp*100/(me.maxHP||classes[me.c][2])+'%';
   stats.hpText.data=Math.ceil(me.hp)+' / '+classes[me.c][2]
  }
- let q=find(target);$('victim').hidden=!q;if(q)updateMarkup($('victim'),(q.id===pursuit.id?'◎ ':'')+esc(fighterName(q))+' &nbsp; <span>'+Math.round(dist(me,q))+' m</span>'+bar(q)+'<small>'+statusText(q)+'</small>');
+ targetCard();
  updateText($('conditions'),statusText(me));
  if(duel)duelHud();huntHud();battleHud();
  updateText($('death'),me.dead&&!duel&&w.mode!=='duel'?'Yeniden doğuş · '+Math.ceil(me.dead):'');

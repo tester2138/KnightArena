@@ -14,19 +14,14 @@ const houses=[
  ['Ayaz','#8ae6ff','#345169','#c7e3f1','#153d54','Kuzey burcunda donmuş bir sancak dalgalanır. Buzun içinden gümüş bir yemin çıkar.'],
  ['Zümrüt Yemin','#62ffbd','#17534b','#e6b868','#0b4536','Surların köklerinde uyuyan orman, unutulmuş muhafızlarına yeniden filiz verir.'],
  ['Gece Mührü','#da92ff','#412854','#c8b5ee','#361643','Ay tutulduğunda batı kulesinin mührü kırılır. Mor kristaller gölgelerden doğar.'],
- ['Güneş Tahtı','#ffdc78','#895526','#ffe6a6','#761d28','Beşinci ocak gün doğumunu döver. Hisarın en yüksek sancağı artık senin renklerini taşır.']
+ ['Güneş Tahtı','#ffdc78','#895526','#ffe6a6','#761d28','Beşinci ocak gün doğumunu döver. Hisarın en yüksek sancağı artık senin renklerini taşır.'],
+ ['Fırtına Ahdi','#77dfff','#183552','#b7d5f0','#152438'],
+ ['Kızıl Mercan','#61f4e6','#954448','#ffdfbd','#0d3945'],
+ ['Yıldız Dokuması','#b3baff','#262855','#ffda90','#171834'],
+ ['Zaman Kırığı','#56ffe3','#495457','#df9859','#113939'],
+ ['Ezel Tacı','#fff6ab','#f4e6cc','#e9b450','#321a32']
 ];
-const pieceNames=[
- ['Çelik','Sefer zırhı','Kanatsız','Pelerinsiz','Taçsız','Aurasız'],
- ['Köz','Bakır nöbet','Kırlangıç','Kızıl sancak','Kıvılcım','İlk ateş'],
- ['Kırağı','Buz siperi','Kar şahini','Kuzey sisi','Ay tacı','Kutup ışığı'],
- ['Diken','Kök zırhı','Orman ruhu','Sarmaşık','Defne','Kadim nefes'],
- ['Hilal','Gece örtüsü','Kuzgun','Alacakaranlık','Tutulma','Mor yörünge'],
- ['Şafak','İmparator','Anka','Hanedan','Gün yıldızı','Tan vakti']
-];
-const catalog=houses.flatMap((house,tier)=>slots.map((slot,j)=>({
- id:tier*6+j,slot:j,tier,name:pieceNames[tier][j],price:[3,6,9,4,5,7][j]*[0,1,2,4,7,11][tier]
-})));
+const catalog=(typeof module!=='undefined'?require('./atlas'):Atlas).catalog;
 function wardrobe(save={}){
  const owned=catalog.filter(i=>!i.tier||Array.isArray(save?.owned)&&save.owned.includes(i.id)).map(i=>i.id);
  const gear=slots.map((_,j)=>{let id=save?.gear?.[j];return owned.includes(id)&&catalog[id].slot===j?id:j});
@@ -35,10 +30,7 @@ function wardrobe(save={}){
 function wear(p,id){
  if(!Number.isInteger(id)||!catalog[id])return false;
  const item=catalog[id];
- if(!p.owned.includes(id)){
-  if(p.np<item.price)return false;
-  p.np-=item.price;p.owned.push(id)
- }
+ if(!p.owned.includes(id))return false;
  p.gear[item.slot]=id;p.skin=catalog[p.gear[0]].tier;return true
 }
 function tierOf(p,j){return catalog[p.gear?.[j]]?.tier||0}
@@ -91,7 +83,7 @@ function world(mode='arena',restore){
  }
  const w={players:[],events:[],seq:0,time:0};let uid=0,pending=[];w.mode=mode;let front;
  function add(name,c,kind=0,save={}){
- let p={id:++uid,name,c,kind,x:0,z:0,yaw:0,hp:classes[c][2],cd:cooldown.map(()=>0),dead:0,shield:0,slow:0,root:0,frozen:0,resist:0,chillGuard:0,venom:null,peace:2,score:0,np:0,chain:0,chainLeft:0,primed:false,...wardrobe(save),kills:0,deaths:0,streak:0,lock:0,hit:0,idle:0,air:0,run:false};
+ let p={id:++uid,name,c,kind,x:0,z:0,yaw:0,hp:classes[c][2],cd:cooldown.map(()=>0),dead:0,shield:0,slow:0,root:0,frozen:0,resist:0,chillGuard:0,venom:null,peace:2,score:0,level:1,seat:0,chain:0,chainLeft:0,primed:false,...wardrobe(save),kills:0,deaths:0,streak:0,lock:0,hit:0,idle:0,air:0,run:false};
  w.players.push(p);return p}
  function event(e){w.events.push({...e,n:++w.seq});if(w.events.length>100)w.events.shift()}
  function spawn(p,first=false){
@@ -105,7 +97,8 @@ function world(mode='arena',restore){
  p.air=p.landDelay=0;p.peace=2.5;p.hp=classes[p.c][2];p.slow=p.shield=p.lock=p.idle=p.dead=0;p.cd.fill(0);p.run=false;p.counterUntil=0}
  function hit(p,q,d,k){
  if(q.dead||p.dead||!legal(p,q))return;
- if(q.kind===3)return front.strike(p,q,d);
+ if(q.kind===3){const dealt=front.strike(p,q,d);if(dealt>0)p.contact?.(q,true);return dealt}
+ if(d>0&&q.kind!==2&&p!==q){p.contact?.(q);q.engaged?.(p)}
  if(d>0&&p!==q){q.threat=p.id;q.threatTime=4}
  q.hp=max(0,q.hp-d);q.hit=.14;q.idle=0;if(k===2&&!q.shield&&!q.chillGuard&&!q.resist){q.slow=.65;q.chillGuard=10}
 
@@ -115,10 +108,10 @@ function world(mode='arena',restore){
  const bounty=p&&!p.kind&&arenaLeader(w)===q?2:0;
  q.air=0;
  q.venom=null;q.root=q.frozen=q.slow=0;q.dead=q.kind===2?2:3;q.deaths++;q.streak=0;q.chain=q.chainLeft=0;q.primed=false;
- let reward=!p||q.kind===2?0:3+bounty,loss=q.kind===2?0:min(q.np,1);
- q.np-=loss;q.score=max(0,q.score-(q.kind===2?0:1));
- if(reward){p.np+=reward;p.score+=reward;p.kills++;p.streak++}
- event({kill:true,from:p?.id??q.id,to:q.id,reward,loss,bounty,streak:p?.streak||0,...(!p?{lava:true}:{})})
+ let points=!p||q.kind===2?0:3+bounty;
+ q.score=max(0,q.score-(q.kind===2?0:1));
+ if(points){p.score+=points;p.kills++;p.streak++}
+ event({kill:true,from:p?.id??q.id,to:q.id,points,bounty,streak:p?.streak||0,...(!p?{lava:true}:{})})
  }
  const buy=wear;
  function cast(p,k,id){
@@ -154,7 +147,7 @@ function world(mode='arena',restore){
   if(!rad&&p.c<2&&dist(p,q)>(k===3?3:range(p,k)+.55))continue;
   // One precise guard per shield. Never negate gate damage or damage over time.
   if(!q.kind&&q.shield&&q.counterUntil>w.time){
-   q.counterUntil=0;q.primed=true;q.chainLeft=chainWindow;
+   q.contact?.(p);q.counterUntil=0;q.primed=true;q.chainLeft=chainWindow;
    hits.push([q.id,0,false,true,true]);continue
   }
   const crit=random()<.13,raw=damage[p.c][k]+(boost?chargedBonus(p,q):0);

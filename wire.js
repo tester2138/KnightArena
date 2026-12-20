@@ -1,5 +1,5 @@
 // The order is shared by server and browser. Quantize positions to centimetres.
-const wireKeys='id x z yaw hp run dead shield slow root frozen resist peace hit lock cd score kills deaths name c kind np gear owned skin chain chainLeft primed streak threat threatTime venom blow force team maxHP wonRound guardian air'.split(' ');
+const wireKeys='id x z yaw hp run dead shield slow root frozen resist peace hit lock cd score kills deaths name c kind level gear seat skin chain chainLeft primed streak threat threatTime venom blow force team maxHP wonRound guardian air appearanceVersion rankVersion'.split(' ');
 function wireRows(w){
  return w.players.map(p=>wireKeys.map((k,i)=>{
   const v=p[k];
@@ -7,7 +7,7 @@ function wireRows(w){
   if(k==='yaw')return Math.round(v*1000);
   if(k==='cd')return v.map(t=>Math.ceil(t*100));
   if(typeof v==='number'&&!Number.isInteger(v))return Math.round(v*1000)/1000;
-  if(k==='gear'||k==='owned')return v.slice();
+  if(k==='gear')return v.slice();
   if(k==='venom'&&v)return {...v};
   return v
  }));
@@ -28,7 +28,7 @@ function unpackFrame(packet){
  });
  return {seq,time:ms/1000,players,events,mode,war,trial,contest}
 }
-if(typeof module!=='undefined'){module.exports=stateFrame;module.exports.unpack=unpackFrame}
+if(typeof module!=='undefined'){module.exports=stateFrame;module.exports.unpack=unpackFrame;module.exports.publicWorld=w=>({...w,events:[],players:w.players.map(p=>Object.fromEntries(wireKeys.map(k=>[k,p[k]])))})}
 
 // WebSockets deliver in order. Each connection tracks the last broadcast it actually
 // received. After a skipped send, a fresh snapshot replaces the baseline.

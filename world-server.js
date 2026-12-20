@@ -2,23 +2,32 @@
 const {WebSocketServer}=require('ws'),http=require('node:http');
 const {townPlan}=require('./town');
 const stateFrame=require('./wire');
-const {remoteStore,writer}=require('./progress');
+const {remoteStore}=require('./progress');
 function createWorld(origin,key,store=remoteStore()){
  const verify=require('./tickets')(key),active=new Set();
  const lobby=require('./rooms')(store),sessions=new Map();
+ const economy=require('./kp-session'),board=economy.standings(store);
+ let crownTimer,crownName;
+ board.onCrown=name=>{
+  crownName=name;
+  if(!crownTimer)crownTimer=setTimeout(()=>{
+   for(const [s,p] of sessions)if(s.readyState===1&&lobby.city?.w.players.includes(p))s.send(JSON.stringify({crown:crownName}));
+   crownTimer=null
+  },60000).unref()
+ };
  const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:1,version:36,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:37,catalog:'ka3',arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
  hub.on('connection',socket=>{
-  let progressRecord,r,w,game,inputs,frameCache,stream,version;
+  let ledger,r,w,game,inputs,frameCache,stream,version;
   let p,profile,standby=false,account,seq=0,last=Date.now(),budget=60,until=last+1000;
   socket.on('error',()=>socket.terminate());
-  let loading=false,leaving=false,save,lastChat=0;
+  let loading=false,leaving=false,lastChat=0;
   function valid(b){
    return ['city','arena','siege','duel','trial'].includes(b.mode)&&
     (b.mode!=='siege'||[1,-1].includes(b.team))&&
@@ -31,7 +40,8 @@ function createWorld(origin,key,store=remoteStore()){
    net=stream&&w.mode==='siege'&&[1,2].includes(request.net)?request.net:0;
    trace=net&&request.trace===1;ack=ackAt=skips=0;
    version=-1;loading=false;last=Date.now();seq=w.seq;
-   socket.send(JSON.stringify({progress:1,id:p.id,net,w:{...w,events:[]}}));sessions.set(socket,p)
+   ledger.attach(p,w);
+   socket.send(JSON.stringify({progress:2,catalog:'ka3',id:p.id,net,w:stateFrame.publicWorld(w),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p)
   }
   async function travel(b){
    const city=w.mode==='city';
@@ -44,13 +54,12 @@ function createWorld(origin,key,store=remoteStore()){
    loading=true;delete inputs[p.id];
    // Keep one account writer and carry the authoritative loadout across every transfer.
    let next;
-   try{next=await lobby.join(b.mode,profile,p,b.team,b.stage)}
+   try{await ledger.cut();if(leaving)return;next=await lobby.join(b.mode,profile,ledger.state,b.team,b.stage)}
    catch{return decline('world')}
    if(!next)return decline('full');
    if(leaving||socket.readyState!==1){lobby.leave(next.r,next.p);return}
    lobby.leave(r,p);
-   attach(next,b.delta,b);progressRecord.current=p;
-   save()
+   attach(next,b.delta,b)
   }
   function chat(message){
    if(w.mode!=='city'||typeof message!=='string')return;
@@ -68,9 +77,9 @@ function createWorld(origin,key,store=remoteStore()){
    sessions.delete(socket);
    if(p){
     lobby.leave(r,p);
-    await save();active.delete(account);
+    try{await ledger.close()}finally{active.delete(account)}
     if(socket.readyState===1){
-     socket.send(JSON.stringify({saved:true,np:p.np}));
+     socket.send(JSON.stringify({saved:true}));
      setTimeout(()=>{if(socket.readyState===1)socket.close(1000,'saved')},3000).unref()
     }
    }
@@ -84,6 +93,7 @@ function createWorld(origin,key,store=remoteStore()){
    if(!b)return socket.close(1007);
    if(standby&&!b.mode)return;
    if(!p){
+    if(b.catalog!=='ka3')return socket.close(4009,'Update required');
     const mode='city';
     if(!valid({...b,mode}))return socket.close(1008);
     if(!standby)profile=verify(b.ticket);
@@ -97,17 +107,21 @@ function createWorld(origin,key,store=remoteStore()){
     catch{active.delete(account);return socket.close(4010,'Progress unavailable')}
     if(leaving||socket.readyState!==1){active.delete(account);return}
     let joined;
-    try{joined=await lobby.join(mode,profile,saved)}
+    try{
+     ledger=economy.session(store,board,account,profile,saved,data=>{
+      if(socket.readyState===1&&!leaving)socket.send(JSON.stringify(data))
+     });
+     joined=await lobby.join(mode,profile,ledger.state)
+    }
     catch{active.delete(account);return socket.close(4010,'World unavailable')}
     if(!joined){active.delete(account);return socket.close(1013,'Dolu')}
     if(leaving||socket.readyState!==1){lobby.leave(joined.r,joined.p);active.delete(account);return}
     attach(joined,b.delta,b);
-    // Keep a stable writer and revision across room changes and disconnects.
-    const record={current:p,get np(){return this.current.np},get gear(){return this.current.gear},get owned(){return this.current.owned}};
-    progressRecord=record;
-    save=writer(store,account,record,saved.revision);
     return
    }
+   if(b.shop)return ledger.operation(b.shop);
+   if(b.ranks)return ledger.rank(b.ranks);
+   if(ledger.busy&&(b.leave||b.travel))return socket.send(JSON.stringify({declined:'pending'}));
    if(b.leave===true)return w.mode==='city'?leave():travel({mode:'city',delta:b.delta});
    if(b.travel===true)return travel(b);
    if(b.chat!==undefined)return chat(b.chat);
@@ -125,26 +139,20 @@ function createWorld(origin,key,store=remoteStore()){
      inputs[p.id].at=performance.now()
     }
    }
-   if(b.buy!=null){
-    const ok=w.mode==='city'&&Number.isInteger(b.buy)&&b.buy>=0&&b.buy<36&&game.buy(p,b.buy);
-    if(ok)save();
-    socket.send(JSON.stringify({trade:{ok,id:b.buy}}))
-   }
   });
   // Detach every participant before a new round can accept players.
   socket.finishWar=()=>{
    if(!p||leaving||loading||!w.war?.winner)return;
-   const result={winner:w.war.winner,round:w.war.round,team:p.team,np:p.np,
-    bonus:p.wonRound===w.war.round?500:0,kills:p.kills,deaths:p.deaths};
+   const result={winner:w.war.winner,round:w.war.round,team:p.team,kills:p.kills,deaths:p.deaths};
    if(socket.readyState===1)socket.send(JSON.stringify({result}));
    const room=r;
    sessions.delete(socket);lobby.leave(room,p);
    loading=true;p=null;
-   const written=Promise.resolve(save()).then(()=>active.delete(account));
+   const written=Promise.resolve(ledger.close()).finally(()=>active.delete(account));
    return {room,written,ready(){
     if(socket.readyState!==1)return;
     standby=true;loading=false;last=Date.now();
-    socket.send(JSON.stringify({lobby:true,np:result.np}))
+    socket.send(JSON.stringify({lobby:true,wallet:String(ledger.state.wallet)}))
    }}
   };
   // Record a sequence only after the world has advanced with that input.
@@ -159,7 +167,7 @@ function createWorld(origin,key,store=remoteStore()){
    const idle=Date.now()-last;
    if(idle>15000||(!p&&idle>6000))return socket.terminate();
    if(!p)return;
-   if(send)save();
+   ledger.tick();
    if(idle>350)delete inputs[p.id];
    if(!send||socket.readyState!==1)return;
    if(socket.bufferedAmount>Math.max(24000,w.players.length*512)){skips++;return}
