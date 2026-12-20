@@ -257,7 +257,17 @@ function social(store,board,join,now=Date.now){
   }
   if(dirty)refresh()
  }
- return {action,connect,disconnect,remember,refresh,tick,partyAssist,muted,ready,record,flush:()=>saving,view}
+ function groupSize(id){
+  const peer=peers.get(id),party=parties.get(id);
+  if(!peer||!party)return 1;
+  let n=0;
+  for(const key of party.members){
+   const q=peers.get(key);
+   if(q&&q.connected()&&q.room()===peer.room()&&(peer.mode()!=='siege'||q.player().team===peer.player().team))n++
+  }
+  return Math.max(1,n)
+ }
+ return {groupSize,action,connect,disconnect,remember,refresh,tick,partyAssist,muted,ready,record,flush:()=>saving,view}
 }
 module.exports={social,code};
 

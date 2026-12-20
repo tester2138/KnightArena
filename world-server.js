@@ -7,7 +7,17 @@ function createWorld(origin,key,store=remoteStore()){
  const verify=require('./tickets')(key),active=new Set();
  const sessions=new Map();
  const economy=require('./kp-session'),board=economy.standings(store);
- const journal=require('./battle-journal')(store,board),lobby=require('./rooms')(store,journal.death,(...args)=>friends.partyAssist(...args));
+ const pace=require('./pace')(),sizes=new Map();
+ const journal=require('./battle-journal')(store,board);
+ function award(event){
+  journal.death(event);
+  pace.event(event,id=>sizes.has(id)?friends.groupSize(sizes.get(id)):1)
+ }
+ function reportPace(){
+  const result=pace.take();
+  if(result.rows.length&&require.main===module)console.info('Dagger combat rates',JSON.stringify(result))
+ }
+ const lobby=require('./rooms')(store,award,(...args)=>friends.partyAssist(...args));
  const friends=require('./social').social(store,board,async (group,check,valid)=>{
   const locked=[];
   try{
@@ -33,7 +43,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:2,version:40,catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:40,release:"40.2",catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin||(['https://knightarena.vercel.app','https://daggeronline.com'].includes(origin)&&['https://knightarena.vercel.app','https://daggeronline.com'].includes(info.origin))});
@@ -48,7 +58,7 @@ function createWorld(origin,key,store=remoteStore()){
     (b.mode!=='trial'||Number.isInteger(b.stage)&&b.stage>=0&&b.stage<5)
   }
   let net=0,ack=0,ackAt=0,skips=0,trace=false;
-  let socialId,capabilities={},explicit=false;
+  let socialId,rate,capabilities={},explicit=false;
   const peer={
    player:()=>p,mode:()=>w?.mode,room:()=>w,connected:()=>socket.readyState===1&&!leaving,
    send:data=>{if(capabilities.socialVersion===1&&socket.readyState===1&&!leaving)socket.send(JSON.stringify(data))},
@@ -66,7 +76,8 @@ function createWorld(origin,key,store=remoteStore()){
    version=-1;loading=false;last=Date.now();seq=w.seq;
    ledger.attach(p,w);
    socket.send(JSON.stringify({progress:2,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
-   socialId=ledger.state.publicId;friends.connect(socialId,peer)
+   socialId=ledger.state.publicId;friends.connect(socialId,peer);
+   if(!profile.test&&!rate){rate=pace.bind(account,profile.c,ledger.state.play);sizes.set(account,socialId)}
   }
   async function travel(b){
    const city=w.mode==='city';
@@ -99,6 +110,7 @@ function createWorld(origin,key,store=remoteStore()){
   async function leave(){
    if(leaving)return;
    leaving=true;
+   if(rate){rate.close();sizes.delete(account);rate=null}
    if(socialId)friends.disconnect(socialId,peer,explicit);
    sessions.delete(socket);
    if(p){
@@ -164,6 +176,7 @@ function createWorld(origin,key,store=remoteStore()){
    const a=Array.isArray(b)?{x:b[1],z:b[2],yaw:b[3],k:b[4],id:b[5],jump:b[6]===1}:b.input;
    if(!a||![a.x,a.z,a.yaw].every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return socket.close(1008);
    last=Date.now();
+   rate?.input(a,last);
    inputs[p.id]={jump:a.jump===true||inputs[p.id]?.jump,dodge:a.dodge===true||inputs[p.id]?.dodge,x:a.x,z:a.z,yaw:a.yaw,k:Number.isInteger(a.k)?a.k:inputs[p.id]?.k,id:Number.isInteger(a.id)?a.id:0};
    if(net){
     const n=Array.isArray(b)?b[0]:b.seq;
@@ -181,6 +194,7 @@ function createWorld(origin,key,store=remoteStore()){
    if(capabilities.socialVersion===1)result.recent=friends.view(socialId).recent.map(({name,tag})=>({name,tag}));
    if(socket.readyState===1)socket.send(JSON.stringify({result}));
    const room=r;
+   if(rate){rate.close();sizes.delete(account);rate=null}
    friends.disconnect(socialId,peer);sessions.delete(socket);lobby.leave(room,p);
    loading=true;p=null;
    const written=Promise.resolve(journal.close(account,ledger)).finally(()=>active.delete(account));
@@ -203,6 +217,7 @@ function createWorld(origin,key,store=remoteStore()){
    if(idle>15000||(!p&&idle>6000))return socket.terminate();
    if(!p)return;
    ledger.tick();
+   if(count%40===0&&rate)rate.sample(w.mode,friends.groupSize(socialId),Date.now());
    if(idle>350)delete inputs[p.id];
    if(!send||socket.readyState!==1)return;
    if(socket.bufferedAmount>Math.max(24000,w.players.length*512)){skips++;return}
@@ -226,6 +241,7 @@ function createWorld(origin,key,store=remoteStore()){
   for(const s of hub.clients)s.step?.(send);
   if(send)stepMax=intervalMax=0;
   if(count%12===0)friends.tick();
+  if(count%24000===0)reportPace();
   const sim=performance.now();
   lobby.tick(.025,send);
   stepMax=Math.max(stepMax,performance.now()-sim);
@@ -245,7 +261,7 @@ function createWorld(origin,key,store=remoteStore()){
  },25);
  server.on('close',()=>clearInterval(clock));
  server.shutdown=async()=>{
-  server.close();
+  reportPace();server.close();
   for(const s of hub.clients)s.close(1001);
   await Promise.all([...lobby.all].map(r=>r.save?.()));
   while(active.size)await new Promise(resolve=>setTimeout(resolve,50));await journal.flush();await friends.flush()

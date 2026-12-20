@@ -52,7 +52,7 @@ function courtSetup(){
   })
  }
 }
-function renderCourt({rows,tab,page,pages,mine,found,total}){
+function renderCourt({rows,tab,page,pages,mine,found,total,crownRank,crownTotal}){
  if(tab!==rankTab||!inTown()||forgeOpen())return;
  const d=$('courtBoard'),t=kpText,l=wallet.level||1,low=Atlas.levels[l-1],high=Atlas.levels[l];
  courtPage=page;
@@ -61,7 +61,7 @@ function renderCourt({rows,tab,page,pages,mine,found,total}){
  d.innerHTML='<header><div><small>'+t('DÜNYA SIRALAMASI','WORLD RANKINGS','الترتيب العالمي')+'</small><h2>'+herald(l)+rankName(l)+' · '+t('Sv.','Lv.','م.')+l+'</h2></div><button id="rankClose">×</button></header>'+
  '<p class="rise"><b>'+next+'</b><span>'+progress+'%</span><progress value="'+progress+'" max="100"></progress></p>'+
  '<nav>'+['life','day','week'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(v===tab)+'">'+[t('Tüm zamanlar','All time','كل الأوقات'),t('Bugün','Today','اليوم'),t('Bu hafta','This week','الأسبوع')][i]+'</button>').join('')+'</nav>'+
- '<small class="rankScope">'+(tab==='life'?t('Kariyer','Career','المسيرة')+' · '+cost(wallet.lifetime)+'　·　'+t('Genel','Overall','العام')+' '+(mine||'—')+' / '+(total||0):t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+' <bdi>'+t('Bakiye','Spendable','الرصيد')+' <bdi dir="ltr">'+cost(wallet.wallet)+'</bdi></bdi></small>'+
+ '<small class="rankScope">'+(tab==='life'?t('Kariyer','Career','المسيرة')+' · '+cost(wallet.lifetime)+'　·　'+t('Genel','Overall','العام')+' '+(mine||'—')+' / '+(total||0)+(crownTotal!=null?' · ♛ '+t('Taht sırası','Crown rank','ترتيب التاج')+' '+(crownRank||'—')+' / '+crownTotal:''):t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+' <bdi>'+t('Bakiye','Spendable','الرصيد')+' <bdi dir="ltr">'+cost(wallet.wallet)+'</bdi></bdi></small>'+
  (found===undefined?'':'<form class="courtSearch"><input id="lookup" type="search" placeholder="'+kaText('Nick')+'" aria-label="'+kaText('Nick')+'" maxlength="32" autocomplete="off"><button type="submit">'+t('Ara','Search','بحث')+'</button></form>')+
  (found===0?'<div role="status">'+t('Bu listede bulunamadı','No match on this board','لا يوجد تطابق في هذه القائمة')+'</div>':'')+'<main>'+
  (rows.map((r,i)=>'<div class="courtRow" role="button" tabindex="0" data-profile="'+esc(r.tag||'')+'" '+(found===page*10+i+1?'aria-current="true"':'')+' style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+herald(r.level)+'<span><bdi>'+esc(r.name)+'</bdi>'+'<small>'+(r.seat?office(r.seat)+' · ':'')+rankName(r.level)+'</small></span><b dir="ltr">'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+

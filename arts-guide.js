@@ -17,7 +17,7 @@ const cards=classes.map(([name,,,,hue,skills],c)=>{
  return '<article style="--accent:'+hue+'"><a href="'+names[c]+'.png"><img alt="'+name+' · '+skills[6]+'" src="'+names[c]+'.png"></a><section><small>'+name+'　/　'+skills[6]+'</small><h2>'+awakened[c]+'</h2><p>'+bonus[c]+'</p><table><thead><tr><th>Tuş</th><th>Yetenek</th><th>Hasar</th><th>Menzil</th><th>Temas</th><th>Bekleme</th></tr></thead><tbody>'+rows+'</tbody></table></section></article>'
 }).join('');
 fs.writeFileSync(__dirname+'/renders/v13/index.html',`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KnightArena · V13 · Vuruş Sanatı</title><style>
+<title>Dagger Online · V13 · Vuruş Sanatı</title><style>
 body{background:radial-gradient(ellipse at 25% 0,#1b3443,transparent 46%),#090e14;margin:40px auto;width:min(94%,1360px);font:16px/1.55 system-ui;color:#d2d6de}
 header{display:flex;align-items:center;justify-content:space-between;gap:18px}a{color:#ffe1a9;text-decoration:none}header a{white-space:nowrap;border:1px solid #a88b54;padding:9px 16px}
 h1,h2{font:normal clamp(26px,4vw,49px) Georgia;color:#fff2d6;margin:6px 0}h2{font-size:30px}
@@ -28,7 +28,7 @@ table{border-collapse:collapse;font-size:13px;width:100%}td,th{text-align:right;
 th{color:#e7c690;font-weight:500}td:first-child{color:var(--accent)}td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal;padding-left:14px}td small{display:block;letter-spacing:0;font-size:11px;color:#a5acbc;text-transform:none}
 @media(max-width:1060px){main{grid-template-columns:minmax(0,1fr)}section{padding:14px}}
 </style>
-<header><div><small>KnightArena　/　V13</small><h1>Vuruş Sanatı</h1></div><a href="../../KnightArena.html">Oyunu aç ↗</a></header>
+<header><div><small>Dagger Online　/　V13</small><h1>Vuruş Sanatı</h1></div><a href="../../KnightArena.html">Oyunu aç ↗</a></header>
 <p>1, 2 ve 3 arasından iki farklı yetenekle ${fmt(chainWindow)} saniye içinde isabet ettir. Sonra ${fmt(chainWindow)} saniyen var. Altın çerçeveli 5 veya 7 ile zinciri bitir. Aynı tuşu tekrarlamak süreyi uzatmaz. Bitiriş ıskalarsa zincir harcanır.</p>
 <p>Her kareyi sınıf seçiminde <b>Kuzey Işıkları → 7 → Zincirli → Vuruş anı</b> ile görebilirsin. Görseli büyütmek için üzerine tıkla.</p>
 <main>${cards}</main><p>Tabloda oyuncuların temel değerleri var. Kritik vuruş, zincir bonusu ve kalkan sonucu değiştirir. Alanlar saldırı başladığında sabitlenir. Temas süresi saldırı komutundan isabet kontrolüne kadar geçen süredir. Kalkan yeni kapan ve donma etkilerini önler. Kontrol sonrası 10 sn direnç kazanılır. Hareket becerilerinde konum hemen değişir, yakın dövüş hasarı temas anında hesaplanır.</p></html>`)

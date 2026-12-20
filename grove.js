@@ -6,6 +6,8 @@ function bindMap(unit,name,img){
  gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.uniform1i(uniformFor(prog,name),unit);
+ // The atlas is already resident on the GPU. Release its staging surface.
+ if(img instanceof HTMLCanvasElement){img.width=0;img.height=0}
  return map
 }
 function sheet(w,h){
@@ -29,7 +31,9 @@ async function loadMaterials(src){
  }
  bindMap(3,'skyMap',maps.alps_field);
  gl.uniform1f(uniformFor(prog,'ready'),1);
- portraitMaps(maps);foliage(maps);arena();arenaShadow=bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode;requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)
+ portraitMaps(maps);foliage(maps);
+ for(const key of Object.keys(maps)){maps[key].removeAttribute('src');delete maps[key]}
+ arena();arenaShadow=bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode;requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)
  }catch(e){$('error').textContent='Sahne yüklenemedi · '+e.message;throw e}
 }
 let arenaShadow;

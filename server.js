@@ -39,7 +39,7 @@ const server=http.createServer(async(req,res)=>{
 if(require.main===module){
  const port=Number(process.env.PORT)||8080;
  server.listen(port,process.argv.includes('--lan')?'0.0.0.0':'127.0.0.1',()=>{
- console.log('KnightArena http://127.0.0.1:'+port+'/arena');
+ console.log('Dagger Online http://127.0.0.1:'+port+'/arena');
  if(process.argv.includes('--lan'))for(let list of Object.values(require('os').networkInterfaces()))for(let n of list)if(!n.internal&&n.family==='IPv4')console.log('LAN http://'+n.address+':'+port+'/arena');
  setInterval(tick,25)})}
 module.exports={handle,tick};

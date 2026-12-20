@@ -45,7 +45,8 @@ function standings(store){
    const query=typeof b.search==='string'?canonical(b.search.slice(0,64)):'';
    const found=query?all.findIndex(r=>canonical(r.name)===query)+1:null;
    const page=Math.max(0,Math.min(pages-1,found?Math.floor((found-1)/10):b.mine?Math.floor(index/10):b.page|0));
-   return {version,tab,page,pages,total:all.length,found,mine:index+1,rows:all.slice(page*10,page*10+10).map(r=>({
+   const eligible=tab==='life'?all.filter(r=>!r.botId):all;
+   return {version,tab,page,pages,crownRank:eligible.findIndex(r=>r.publicId===a.publicId)+1,crownTotal:eligible.length,total:all.length,found,mine:index+1,rows:all.slice(page*10,page*10+10).map(r=>({
     tag:require('./social').code(r.publicId),botId:r.botId,name:r.name,c:r.c,level:require('./atlas').level(r.lifetime),seat:top.indexOf(r.publicId)+1,kp:String(tab==='life'?r.lifetime:r[tab].play)
    }))}
   }

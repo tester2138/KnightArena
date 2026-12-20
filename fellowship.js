@@ -3,6 +3,15 @@ let society={},companyTab='friends',matches=[],visiting,tryingProfile,portraitSl
 let partyHealth=[],partyLog=[],rallyMark,profileRequest='',draft='',returnCard="",returnParty=false;
 const socialSend=(op,more={})=>marketSend?.({social:{op,...more}});
 const socialLabel=(tr,en,ar)=>kpText(tr,en,ar);
+let pinnedGear=new Set(),pinOwner;
+function readPins(owner){
+ if(pinOwner===owner)return;
+ pinOwner=owner;pinnedGear=new Set();
+ try{
+  const ids=JSON.parse(localStorage.getItem('dagger.pins.'+owner)||'[]');
+  if(Array.isArray(ids))for(const id of ids)if(Number.isInteger(id)&&id>=6&&catalog[id])pinnedGear.add(id)
+ }catch{}
+}
 function socialSetup(){
  const t=socialLabel;
  $('nav').insertAdjacentHTML('beforeend','<button hidden id="socialBtn">♢ '+t('Sosyal','Social','اجتماعي')+'</button>');
@@ -21,10 +30,20 @@ function socialSetup(){
   if(op==='close')return d.close();
   if(tab)return showCompany(tab);
   if(op==='profile')return openProfile(tag);
+  if(op==='pin'){
+   const id=visiting.gear[portraitSlot];
+   if(id<6)return;
+   if(pinnedGear.has(id))pinnedGear.delete(id);else pinnedGear.add(id);
+   try{localStorage.setItem('dagger.pins.'+pinOwner,JSON.stringify([...pinnedGear]))}catch{
+    d.querySelector('output').textContent=t('Yalnız bu oturumda','Only this session','هذه الجلسة فقط')
+   }
+   return companyDraw()
+  }
   if(op==='try'){tryMine=!tryMine;return showGear()}
   if(op==='inspect'||slot!=null){portraitSlot=Number(slot||0);tryMine=false;return showGear()}
-  if(op==='store'){
-   const item=visiting.gear[portraitSlot];d.close();stopFitting();toggle('bag');
+  if(op==='store'||op==='pinned'){
+   const item=op==='pinned'?Number(b.dataset.item):visiting.gear[portraitSlot];
+   if(!inTown()||!catalog[item])return;d.close();stopFitting();toggle('bag');
    panel='shop';section=item%6;pick=item;whole=false;angle=catalog[item].looks[me.c].previewPose;studioBounds=null;forgePanel();
    if(!townPlan.nearVendor(me)){
     const view=snapshotLook();toggle('shop');walkToGate(townPlan.vendor);merchantIntent=walkRoute?view:null;notifyInput?.()
@@ -114,7 +133,7 @@ function socialPacket(data){
  }
  if(data.social){
   const before=society,old=society.party?.id;
-  society=data.social;
+  society=data.social;readPins(society.you);
   if(returnParty&&inTown()){
    const team=returnParty;returnParty=false;
    if(society.party?.leader===society.you&&!society.party.check) socialSend('rally',{mode:'siege',team});
@@ -178,6 +197,10 @@ function companyDraw(){
   html+='<h3>'+tabs.friends+' · '+people.filter(v=>v.friend).length+'</h3>'+people.map(row).join('');
   if(!people.length)html+='<p>'+t('Şehirde bir isme dokun ya da yukarıdan ara.','Select a name in town or search above.','اختر اسماً في المدينة أو ابحث أعلاه.')+'</p>';
   html+=btn('privacy',(society.only?'✓ ':'○ ')+t('Davetler yalnız arkadaşlardan','Invitations from friends only','دعوات من الأصدقاء فقط'));
+  if(pinnedGear.size&&inTown()){
+   html+='<h3>'+t('Favorilerim','Saved items','المفضلة')+'</h3>';
+   for(const id of pinnedGear)html+=btn('pinned',engraving(catalog[id],me.c)+'<span>'+skinTitle(catalog[id],me.c)+'<small>'+houseName(catalog[id].tier)+'</small></span>','','class="gearSlot" data-item="'+id+'"')
+  }
   if(self)html+='<p dir="ltr">#'+self+'</p>'
  }else if(companyTab==='recent'){
   html=(society.recent||[]).map(m=>'<div class="member">'+row(m)+(m.invite&&(!p||p.leader===self)?btn('invite',t('Davet et','Invite','دعوة'),m.tag):'')+'</div>').join('')||'<p>'+t('Son 20 savaş arkadaşın burada görünür.','Your last 20 fellow players appear here.','يظهر هنا آخر 20 لاعباً.')+'</p>'
@@ -221,6 +244,7 @@ function companyDraw(){
     const item=catalog[id];
     return btn('slot',engraving(item,m.c)+'<span>'+slots[i]+' · '+(id<6&&i>=2?t('Kuşanılmadı','Empty','فارغ'):skinTitle(item,m.c))+'<small>'+houseName(item.tier)+'</small></span>','','class="gearSlot" data-slot="'+i+'" aria-pressed="'+(portraitSlot===i)+'"')
    }).join('');
+   if(active>=6)html+=btn('pin',pinnedGear.has(active)?t('★ Favorilerden çıkar','★ Unpin','★ إزالة'):t('☆ Favorilere ekle','☆ Pin item','☆ حفظ القطعة'));
    if(!m.mode)html+='<p>'+t('Son kaydedilen görünüm','Last saved appearance','آخر مظهر محفوظ')+'</p>';
    if(inTown())html+=btn('try',tryMine?t('Geri dön','Back','عودة'):t('Bende dene','Try on me','جرّب عليّ'))+(active>=6?btn('store',t('Arven’e git','Visit Arven','زيارة التاجر')):'')
   }

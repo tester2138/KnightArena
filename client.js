@@ -409,6 +409,8 @@ function profile(now){
  if(me)updateText($('meter'),fps+' FPS'+(frameProbe?frameProbe.report():''));
 }
 function frame(now){
+ // Simulation is authoritative on the server. Avoid GPU work for hidden clients.
+ if(document.hidden){previous=now;nextDraw=null;requestAnimationFrame(frame);return}
  if(!drawDue(now)){requestAnimationFrame(frame);return}
  profile(now);let dt=max(0,min(.09,(now-previous)/1000));previous=now;
  if(summary){requestAnimationFrame(frame);return}

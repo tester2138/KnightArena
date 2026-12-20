@@ -214,7 +214,7 @@ function forgePanel(){
   const offer=Atlas.offer(wallet,i.id,false),price=i.price;
   const label=!offer.missing.length?(active?kaText('Kuşanıldı'):kaText('Sende')):cost(price);
   return '<button class="ware" style="--tone:'+houses[i.tier][1]+'" data-id="'+i.id+'" aria-pressed="'+(pick===i.id)+'">'+
-   engraving(i,me.c)+'<span><span class="piece">'+skinTitle(i)+'</span><small>'+houseName(i.tier)+'</small></span><b>'+
+   engraving(i,me.c)+'<span><span class="piece">'+(typeof pinnedGear!=='undefined'&&pinnedGear.has(i.id)?'★ ':'')+skinTitle(i)+'</span><small>'+houseName(i.tier)+'</small></span><b>'+
    (bag?active?kaText('Kuşanıldı'):'':label)+'</b></button>'
  }).join('');
  $('forge').style.setProperty('--gem',houses[tier][1]);
