@@ -40,6 +40,25 @@ module.exports=async(req,res)=>{
   return Atlas.catalog.slice(6).flatMap(i=>i.looks).filter(l=>l.displayNameKey).length===240
  });
  const {session,standings}=require('../kp-session');
+ // Equal price is not selection identity. Run only in this in-memory store.
+ async function firstCommit(change,far=false){
+  const out=[],snap=fresh();play(snap,1000*24000);
+  const db={write:async()=>{db.writes=(db.writes||0)+1}};
+  const npc={...townPlan.vendor},s=session(db,standings({}),'fx',{...profile,test:true},{kp:snap,revision:0},x=>out.push(x.shop));
+  s.attach(npc,{mode:'city'});
+  const payload={op:'quote',requestId:'quote-001',catalogVersion:'ka3',...item(6)};
+  s.operation(payload);
+  const offer=out.at(-1);
+  if(far)npc.x+=4;
+  const b={...payload,op:'commit',requestId:'commit-001',quoteId:offer.quoteId,expectedVersion:offer.version};
+  change(b);
+  s.operation(b);await s.cut();await s.close();
+  return !db.writes&&s.state.wallet===1000&&s.state.version===snap.version&&s.state.receipts.length===0&&npc.gear[0]===0&&out.at(-1)?.status!=='applied'
+ }
+ for(const [id,change] of Object.entries({
+  equalPrice:b=>b.itemId=8,scope:b=>{delete b.itemId;Object.assign(b,set(1))},
+  ambiguous:b=>b.setNo=1,missing:b=>delete b.itemId,stale:b=>b.expectedVersion--,far:b=>{}
+ }))result['F01-'+id]=await firstCommit(change,id==='far');
  const responses=[],store={write:async(id,row)=>{store.row=structuredClone(row);return store.row}};
  const board=standings(store),user={...profile,test:true},initial=fresh();
  play(initial,500*24000);
