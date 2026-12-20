@@ -14,7 +14,7 @@ async function player(n){
  s.on('message',raw=>{
   const p=JSON.parse(raw);
   if(p.social)s.view=p.social;
-  if(p.socialError||p.partyEvent||p.id||p.profiles)inbox.push(p)
+  if(p.chat||p.declined||p.socialError||p.partyEvent||p.id||p.profiles)inbox.push(p)
  });
  const wait=async (label,check)=>{
   for(let i=0;i<250;i++){
@@ -54,8 +54,15 @@ async function player(n){
  for(const peer of [a,c,d,e])peer.act('ready',{token:await peer.until('check',v=>v.party?.check?.token)});
  for(const peer of [a,b,c,d,e]){
   const frame=await peer.packet('group siege',v=>v.group);
+  assert(frame.w.war.open&&frame.w.war.gate===758);
   assert.equal(frame.w.mode,'siege');assert.equal(frame.w.players.filter(p=>!p.kind&&p.team===-1).length,5)
  }
+ a.send(JSON.stringify({expedition:10}));
+ a.send(JSON.stringify({travel:true,mode:'siege',team:1}));
+ await a.packet('no field transfers',v=>v.declined==='gate');
+ a.send(JSON.stringify({chat:'Meet at the gate'}));
+ await d.packet('still in range at the red fort',v=>v.chat?.text==='Meet at the gate');
+ c.act('chat',{text:'Party trail'});await a.packet('world party chat',v=>v.partyEvent?.text==='Party trail');
  for(const peer of [a,b,c,d,e])peer.send(JSON.stringify({leave:true}));
  for(const peer of [a,b,c,d,e]){
   await peer.packet('returned',v=>v.w?.mode==='city');await peer.until('party retained',v=>v.party?.members.filter(p=>p.mode==='city').length===5)

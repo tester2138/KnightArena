@@ -10,12 +10,13 @@ function bots(){
  const game=world('siege'),army=game.w.players.filter(p=>p.kind===1);
  for(const t of [1,-1])assert.equal(army.filter(p=>p.team===t&&protectedKeep(p)).length,10);
  let detected=new Set();
- for(let i=0;i<2400;i++){
+ const seconds=Math.ceil(valley.gate/6.5)+45;
+ for(let i=0;i<seconds*40;i++){
   step(game);
   for(const p of army)if(Math.abs(p.z)<32)detected.add(p.team)
  }
  assert.equal(detected.size,2);assert(army.some(q=>q.deaths));assert.equal(army.length,20);
- console.log('Both armies reached midfield. Kills in 60s',army.reduce((s,p)=>s+p.kills,0))
+ console.log('Both armies reached midfield. Kills after marching from the keeps',army.reduce((s,p)=>s+p.kills,0))
 }
 function combat(t){
  const g=world('siege',null,true);

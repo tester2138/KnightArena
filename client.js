@@ -53,7 +53,7 @@ async function startSession(resume){
  skillBelt();
 };
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
-function enqueue(k){if(inTown()||!me||me.dead||panel)return;if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
+function enqueue(k){if(inTown()||!me||me.dead||panel)return;if(w.war?.open&&marching)setMarch(false);if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
 let orbitPointer=null,jumpQueued=false;
 function requestJump(){
  if(!me||me.dead||panel||summary||me.frozen||me.root||me.air)return;
@@ -68,6 +68,9 @@ function control(){
   choose();follow(resume?target:0);t=find(target)
  }
  let x=+!!keys.KeyD-!!keys.KeyA,z=+!!keys.KeyW-!!keys.KeyS,k=null;
+ if(w.war?.open&&typeof marching!=='undefined'&&marching){
+  if(phone&&(pad.x||pad.z)||me.dead||me.hit||me.threatTime>0)setMarch(false);else z=1
+ }
  if(phone){x+=pad.x;z+=pad.z}
  if(panel||me.dead){x=z=0;queue=[];if(phone&&(pad.look||pad.stick!==null||pad.attack))releasePad()}
  else{
@@ -106,6 +109,11 @@ addEventListener('keydown',e=>{
  if(mapOpen){if(e.code==='Escape')closeMap();else if(e.code==='Enter'&&e.target.tagName!=='BUTTON')$('launch').click();return}
  if(!me){if(e.code==='Escape'&&demo){cancelDemo();return}if(e.code==='Space'&&demo&&e.target!==$('nick')){e.preventDefault();if(!e.repeat)pauseDemo();return}if(e.target===$('nick')&&e.code!=='Enter')return;if(e.code==='Enter'&&e.target.tagName!=='BUTTON')$('start').click();if(/^Digit[1-7]$/.test(e.code)&&!e.repeat)playDemo(+e.code[5]-1);return}
  let k=e.code;if(['Space','Tab'].includes(k))e.preventDefault();if(e.repeat)return;
+ if(w.war?.open){
+  if(k==='KeyR'){setMarch(!marching);return}
+  if(marching&&(/^Key[WASD]$/.test(k)||k==='Escape'||/^Digit[1-7]$/.test(k)))setMarch(false);
+  if(k==='Enter'){e.preventDefault();if($('talk').classList.contains('folded'))$('fold').click();$('say').focus();return}
+ }
  if(duel&&!panel){
   if(k==='ShiftLeft'||k==='ShiftRight'){queuedDodge=true;return}
  }
@@ -120,7 +128,7 @@ addEventListener('keydown',e=>{
  if(k==='KeyF')$('meter').hidden=!$('meter').hidden;if(k==='KeyM')mute=!mute;
  if(/^Digit[1-7]$/.test(k))enqueue(+k[5]-1);if(k==='Space')requestJump();if(/^Key[WASD]$/.test(k))notifyInput?.()
 });
-addEventListener('keyup',e=>{delete keys[e.code];if(/^Key[WASD]$/.test(e.code))notifyInput?.()});addEventListener('blur',()=>{keys={};queue=[];jumpQueued=false;stopOrbit();notifyInput?.()});
+addEventListener('keyup',e=>{delete keys[e.code];if(/^Key[WASD]$/.test(e.code))notifyInput?.()});addEventListener('blur',()=>{if(typeof marching!=='undefined'&&marching)setMarch(false);keys={};queue=[];jumpQueued=false;stopOrbit();notifyInput?.()});
 addEventListener('contextmenu',e=>e.preventDefault());
 $('hud').onpointerdown=e=>{
  if(e.target!==$('hud')||panel||duel?.result)return;
@@ -132,7 +140,7 @@ $('hud').onpointerdown=e=>{
 function pickUnder(px,py){
  if(inspectAt(px,py)||inTown())return;
  let best=Infinity;
- for(let q of w.players){if(q.id===uid||q.dead||q.peace||me.team&&q.team===me.team||protectedKeep(q)||w.war&&dist(me,q)>38||q.kind===3&&(!q.hp||dist(me,q)>34))continue;let a=project([q.x,q.kind>=3?4.5:1.3+floorY(q)+jumpY(q),q.z]);if(!a)continue;
+ for(let q of w.players){if(q.id===uid||q.dead||q.peace||me.team&&q.team===me.team||protectedKeep(q)||w.war&&dist(me,q)>38||q.kind===3&&(!q.hp||dist(me,q)>34))continue;let a=project([q.x,q.kind===5?1.18:q.kind>=3?4.5:1.3+floorY(q)+jumpY(q),q.z]);if(!a)continue;
  let d=hypot(px*W/innerWidth-a[0],py*H/innerHeight-a[1]);if(d<max(25,a[2]*(q.kind>=3?5:1.45))&&d<best){best=d;target=q.id}}
  if(best<Infinity){follow(target);enqueue(0)}
 };
@@ -536,7 +544,7 @@ function drawBattle(dt){
   }else animateCharacter(p)
  }}
  if(w.war?.open)drawWilds();
- if(w.war){frameProbe?.crowd(fighting);if(Math.abs(me.x)<215&&Math.abs(me.z)<284)warDetails(me.team)}
+ if(w.war){frameProbe?.crowd(fighting);if(Math.abs(me.x)<245&&(Math.abs(me.z)<284||Math.abs(Math.abs(me.z)-valley.gate)<230))warDetails(me.team)}
  if(duel)shrineField(duel.index);
  shadowCount=idx;if(w.war?.open)omenArt();if(w.war&&w.contest&&hypot(me.x,me.z)<155)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}

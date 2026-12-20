@@ -1,20 +1,64 @@
 // A shared atlas. Spawn anchors are drawn once per realm, then persisted with the bridges.
 const Wilds=(()=>{
- const halfX=492,halfZ=500;
+ const halfX=2460,halfZ=2500,gate=758;
+ // Roads meet in view of each gate. The same coordinates feed scenery,
+ // patrols, the full atlas and the short-range radar.
+ const roads=[-1840,-640,0,640,1840];
+ const outposts=[];
+ for(const x of roads)for(const z of roads)if(x||z)outposts.push({x,z});
+ const roadGap=v=>Math.min(Math.abs(v),Math.abs(Math.abs(v)-640),Math.abs(Math.abs(v)-1840));
+ // Two winding hunting trails, shared by the chart, radar and terrain.
+ const loops=[448,1340];
+ const bend=(x,z)=>38*Math.sin(x*.008+z*.006)+21*Math.cos(z*.013-x*.004);
+ const pathRadius=(x,z)=>Math.hypot(x,z)-bend(x,z);
+ // Solve r - bend(r) = target along each ray. The derivative of bend
+ // is bounded below 0.67 so that there is a single crossing per trail.
+ function loopPoint(radius,a){
+  const u=Math.cos(a),v=Math.sin(a);
+  let r=radius;
+  for(let k=0;k<12;k++)r=radius+bend(u*r,v*r);
+  return [u*r,v*r]
+ }
+ const trails=[
+  {name:'Kızıl Yele',form:'wolf',hp:410,kp:1,base:'#613b31',trim:'#cb8253',light:'#ffb154',size:.57},
+  {name:'Gece Örümceği',form:'spider',hp:530,kp:1,base:'#374052',trim:'#ad6393',light:'#f171ac',size:.29},
+  {name:'Boz Diş',form:'boar',hp:760,kp:2,base:'#443737',trim:'#c8986d',light:'#ffe490',size:.63}
+ ].map((a,i)=>({...a,id:11+i}));
+ const dens=[];
+ for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
+  if(!i&&Math.abs(j)<3)continue;
+  const x=i*320+Math.round(42*Math.cos(i*7+j*11)),z=j*320+Math.round(38*Math.sin(i*13+j*4));
+  dens.push({x,z,id:11+(Math.abs(i*7+j*13)%3)})
+ }
+ for(const t of [-1,1])dens.push({x:14*t,z:654*t,id:11},{x:20*t,z:344*t,id:12});
+ // Reserve the whole area in which each lair can roll, even on a fresh server.
+ for(const t of [-1,1])dens.push({x:157*t,z:638*t,id:13});
+ dens.push({x:182,z:9,id:11});
+ const grounds=()=>dens.filter(a=>beasts.every(b=>{
+  const r=b.id<=2?20:38;
+  return Math.hypot(Math.max(0,Math.abs(a.x-b.x)-r),Math.max(0,Math.abs(a.z-b.z)-r))>146
+ }));
+ // Matched to the terrain vertex displacement. Keep the central bridges
+ // and the two garrisons level. Heights never alter planar combat ranges.
+ function rise(x,z){
+  const a=Math.min(1,Math.max(0,(Math.max(Math.abs(x),Math.abs(z)*.62)-104)/182));
+  const b=Math.min(1,Math.max(0,(Math.max(Math.abs(x),Math.abs(Math.abs(z)-gate))-96)/142));
+  return a*a*(3-2*a)*b*b*(3-2*b)*(6.8*Math.sin(x*.0123)*Math.sin(z*.0112)+2.3*Math.cos(x*.027+z*.015)+1.17*Math.sin(z*.039-x*.014))
+ }
  const beasts=[
  // name, territory, form, health, KP, centre, scale, armour, secondary, emissive
- ['Elarion','Zümrüt Korusu','stag',4200,12,-163,104,1,'#154b47','#bb8642','#75ffcf'],
- ['Nerissa','Dul Geçidi','spider',6400,18,165,-99,1.06,'#331b45','#8e5197','#ff62b7'],
- ['Korvak','Kızıl Dökümhane','smith',9200,26,208,228,1.09,'#392e38','#ad6235','#ff8139'],
- ['Sahrak','Kehribar Çölü','scorpion',13000,36,-204,-219,1.08,'#82401e','#eba44f','#ffda70'],
- ['Iskald','Buz Katedrali','ice',18000,50,7,-388,1.25,'#204075','#7ab8eb','#a1faff'],
- ['Azara','Güneş Terası','phoenix',24000,68,-18,388,1.13,'#aa2034','#fa8537','#ffe981'],
- ['Orun','Kayıp Tapınak','scarab',32000,90,-399,-38,1.3,'#105052','#d39647','#4fffe6'],
- ['Veyra','Yılan Kuyusu','hydra',42000,120,394,32,1.18,'#1f3844','#67ad84','#afff56'],
- ['Rhazgar','Kül Zirvesi','dragon',55000,155,380,-368,1.27,'#75202b','#cc6943','#ffb331'],
- ['Noxar','Tutulma Tahtı','eclipse',72000,205,-381,370,1.44,'#28214b','#8f69c1','#e0a2ff']
+ ['Elarion','Zümrüt Korusu','stag',4200,12,-560,635,1,'#154b47','#bb8642','#75ffcf'],
+ ['Nerissa','Dul Geçidi','spider',6400,18,560,-635,1.06,'#331b45','#8e5197','#ff62b7'],
+ ['Korvak','Kızıl Dökümhane','smith',9200,26,1140,635,1.09,'#392e38','#ad6235','#ff8139'],
+ ['Sahrak','Kehribar Çölü','scorpion',13000,36,-1140,-635,1.08,'#82401e','#eba44f','#ffda70'],
+ ['Iskald','Buz Katedrali','ice',18000,50,-24,-1880,1.25,'#204075','#7ab8eb','#a1faff'],
+ ['Azara','Güneş Terası','phoenix',24000,68,24,1880,1.13,'#aa2034','#fa8537','#ffe981'],
+ ['Orun','Kayıp Tapınak','scarab',32000,90,-1900,10,1.3,'#105052','#d39647','#4fffe6'],
+ ['Veyra','Yılan Kuyusu','hydra',42000,120,1900,-10,1.18,'#1f3844','#67ad84','#afff56'],
+ ['Rhazgar','Kül Zirvesi','dragon',55000,155,1830,-1840,1.27,'#75202b','#cc6943','#ffb331'],
+ ['Noxar','Tutulma Tahtı','eclipse',72000,205,-1830,1840,1.44,'#28214b','#8f69c1','#e0a2ff']
  ].map(([name,zone,form,hp,kp,x,z,size,base,trim,light],i)=>Object.freeze({name,zone,form,hp,kp,x,z,size,base,trim,light,id:i+1}));
- const get=id=>beasts[id-1];
+ const get=id=>id>10?trails[id-11]:beasts[id-1];
  const specials=[
   ['Kök çemberi','Root circle'],['Örümcek ağı','Silk trap'],['Örs darbesi','Anvil strike'],
   ['Zehir kuyruğu','Venom trail'],['Buz duvarı','Glacier wall'],['Güneş patlaması','Solar flare'],
@@ -117,6 +161,6 @@ const Wilds=(()=>{
  const danger=(p,warn)=>warn.zones.some(([x,z,r,h])=>{const d=Math.hypot(x-p.x,z-p.z);return d>=h&&d<=r});
  const inside=(q,a)=>!q.kind&&!q.dead&&!q.peace&&q.team===a.team&&danger(q,a);
  const remaining=(b,a)=>Math.max(0,Math.ceil(a.poise-(a.startHP-b.hp)));
- return {inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
+ return {loops,pathRadius,loopPoint,rise,trails,grounds,roads,roadGap,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
 })();
 if(typeof module!=='undefined')module.exports=Wilds;

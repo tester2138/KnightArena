@@ -27,7 +27,7 @@ function mythic(p,d){
  const clock=typeof time==='number'?time:0;
  const t=clock+p.id*1.32,breath=sin(t*2.12)*.094+(rage ? 0.048*sin(t*4.24):0);
  const cast=castFraction(p);
- const death=p.dead?beastClamp((50+16*p.beast-p.dead)/1.55):0;
+ const death=p.dead?beastClamp(((p.kind===5?48:50+16*p.beast)-p.dead)/1.55):0;
  let gait=beastFeet.get(p.id);
  if(!gait||gait.time>clock||clock-gait.time>.8){
   gait={x:p.x,z:p.z,time:clock,stride:0,move:0,hit:0};beastFeet.set(p.id,gait)
@@ -314,6 +314,29 @@ function mythic(p,d){
    loft(spine,base,skin,14);
    reptile(spine.at(-1).slice(0,3),-.21*s+sin(a)*.21,s?1:1.22,s)
   }
+ }else if(form==='wolf'||form==='boar'){
+  const boar=form==='boar',y=1.88+Y,head=[.13*sin(t),y+(boar?.26:.81)+load*.36-strike*.41,1.94+strike*.84];
+  loft([R([0,y,-2.32],.04),R([0,y,-1.48],.79,.82),R([0,y-.03,-.23],boar?1.02:.72,.94),R([0,y+.16,1.02],.96,1.07),R(head,.61,.71)],base,fur,14);
+  legs(y,.59,.59,1.32);
+  const A=(x,v,z)=>P(head,x,v-z*(boar?.36:.19),z);
+  mass(head,.74,.81,.85,base,fur);
+  loft([R(A(0,.07,.26),.55,.44),R(A(0,0,.95),.41,.32),R(A(0,-.02,1.44),.36,.27)],trim,fur,10);
+  mass(A(0,.075,1.45),.39,.248,.173,black,shell);
+  const jaw=A(0,-.35-open*.38,1.21);
+  curve([A(0,-.39,.12),jaw],.36,.22,base,fur);
+  socket(A(0,-.26,1.27));
+  for(const s of sides){
+   fang(A(s*.43,.32,-.22),A(s*.65,.99,-.31),A(s*.78,1.39,-.36),.32,base,fur);
+   eyelet(A(s*.421,.25,.61),s,.132,.058);
+   if(boar)fang(P(jaw,s*.25,.02),P(jaw,s*.78,.15,.29),P(jaw,s*.86,1.13,.18),.18);
+   else for(let i=0;i<3;i++)fang(A(s*.31,-.17,1.23-i*.18),A(s*.31,-.33,1.25-i*.18),A(s*.25,-.5,1.29-i*.18),.086);
+   for(let n=0;n<7;n++){
+    const a=[s*(.54+.17*sin(n)),y+.62+sin(n)*.22,1.58-.41*n];
+    fang(a,P(a,s*.34,.34,-.43),P(a,s*.63,.33,-1.04),.31,n%2?trim:base,fur)
+   }
+  }
+  const sway=.68*sin(t*2.4);
+  curve([[0,y,-1.72],[sway*.49,y+.16,-2.56],[sway,y-.35,-3.19],[sway*1.46,y-.61,-3.72]],boar?.127:.42,.06,trim,fur)
  }else if(form==='stag'){
   const y=3.35+Y;
   loft([R([0,y,-2.3],.05),R([0,y,-1.71],.86,1),R([0,y-.21,-.4],.97,1.03),R([0,y,.87],1,1.26),R([0,y,1.52],.89,1.31),R([0,y+.2,2],.51)],base,fur,18);
@@ -739,11 +762,11 @@ function impactSign(e,u,b){
 }
 function omenArt(){
  for(const q of w.players){
-  if(q.kind!==4||dist(q,me)>76)continue;
+  if(q.kind<4||dist(q,me)>76)continue;
   const b=Wilds.get(q.beast),sockets=beastSockets.get(q.id);
   if(!sockets?.length)continue;
   if(q.dead){
-   const u=(50+16*q.beast-q.dead)/1.55;
+   const u=((q.kind===5?48:50+16*q.beast)-q.dead)/1.55;
    if(u>=0&&u<1)for(let i=0;i<36;i++){
     const a=i*2.4,p=circlePoint(q.x,q.z,a,3+sin(i*8)*2,1.31+u*(5+sin(i)*3.6));
     gleam(p,(1-u)*2.03,b.light,1-u);

@@ -68,18 +68,18 @@ function duelScore(el){
  updateMarkup(el,'<div class="duelScore"><b>'+score(own)+'</b><strong>'+esc(title)+'</strong><b>'+score(away)+'</b></div>');
 }
 const siegeCopy=({
- tr:'Süresiz dünya · 10 dev av. Kalede haritayı açıp yola çık. Köprüde 6 sn kal, avlarda takımına +%6 hasar sağla.|Taç Avı|Taçlı lideri yen ve 5 ⚔ kazan.',
- en:'Endless world · 10 bosses. Open the map in your keep to travel. Hold a bridge for 6s for +6% boss damage.|Crown Hunt|Defeat the crowned leader for 5 ⚔.',
- fr:'Monde permanent · 10 boss. Voyage depuis le fort via la carte. Tiens un pont 6 s pour +6 % de dégâts aux boss.|Chasse royale|Bats le porteur de couronne pour 5 ⚔.',
- es:'Mundo sin fin · 10 jefes. Viaja con el mapa desde el castillo. Toma un puente en 6 s para +6% de daño a jefes.|Caza real|Derrota al líder por 5 ⚔.',
- pt:'Mundo sem fim · 10 chefes. Viaje pelo mapa no forte. Domine uma ponte por 6 s para +6% de dano aos chefes.|Caçada real|Vença o líder por 5 ⚔.',
- ru:'Вечный мир · 10 боссов. Переходы на карте в крепости. Захват моста за 6 с даёт +6% урона по боссам.|Охота за короной|Победи лидера за 5 ⚔.',
- zh:'无尽世界 · 10 个首领。在城堡打开地图传送。占领桥梁 6 秒，对首领伤害增加 6%。|王冠猎杀|击败戴王冠的首领获得5 ⚔。',
- ar:'عالم دائم · ١٠ زعماء. افتح الخريطة في القلعة للسفر. سيطر على الجسر ٦ ثوان لزيادة الضرر ضد الزعماء ٦٪.|صيد التاج|اهزم حامل التاج لتحصل على 5 ⚔.',
- id:'Dunia abadi · 10 bos. Buka peta di benteng untuk bepergian. Kuasai jembatan 6 dtk untuk +6% kerusakan bos.|Buru Mahkota|Kalahkan pemimpin untuk 5 ⚔.',
- hi:'अनंत दुनिया · 10 बॉस। किले से नक्शे पर यात्रा करें। पुल पर 6 सेकंड रहने से बॉस को 6% अधिक नुकसान।|ताज का शिकार|नेता को हराकर 5 ⚔ पाएँ।',
- bn:'অনন্ত বিশ্ব · ১০ বস। দুর্গে মানচিত্র খুলে যাত্রা করুন। সেতু ৬ সেকেন্ড দখলে বসের ৬% বেশি ক্ষতি।|মুকুট শিকার|নেতাকে হারিয়ে ৫ ⚔ পান।',
- ur:'دائمی دنیا · ۱۰ باس۔ قلعے سے نقشے پر سفر کریں۔ پل پر ۶ سیکنڈ کا قبضہ باس کو ۶٪ زیادہ نقصان دیتا ہے۔|تاج کا شکار|سردار کو ہرا کر 5 ⚔ پائیں۔'
+ tr:'Tek dünya · 24,6 km². Haritada hedefini işaretle, yürüyerek keşfet. Bir köprüyü 6 sn tut, avlarda takımına +%6 hasar sağla.|Taç Avı|Taçlı lideri yen ve 5 ⚔ kazan.',
+ en:'One world · 24.6 km². Mark your destination and explore on foot. Hold a bridge for 6s for +6% boss damage.|Crown Hunt|Defeat the crowned leader for 5 ⚔.',
+ fr:'Un monde · 24,6 km². Marque ta destination et explore à pied. Tiens un pont 6 s pour +6 % de dégâts aux boss.|Chasse royale|Bats le porteur de couronne pour 5 ⚔.',
+ es:'Un mundo · 24,6 km². Marca tu destino y explora a pie. Toma un puente 6 s para +6 % de daño a jefes.|Caza real|Derrota al líder por 5 ⚔.',
+ pt:'Um mundo · 24,6 km². Marque seu destino e explore a pé. Domine uma ponte por 6 s para +6% de dano aos chefes.|Caçada real|Vença o líder por 5 ⚔.',
+ ru:'Один мир · 24,6 км². Отметь цель и иди пешком. Захват моста за 6 с даёт +6% урона по боссам.|Охота за короной|Победи лидера за 5 ⚔.',
+ zh:'同一世界 · 24.6 平方公里。在地图上标记目的地，徒步探索。占领桥梁 6 秒可增加 6% 首领伤害。|王冠猎杀|击败戴王冠的首领获得5 ⚔。',
+ ar:'عالم واحد · ٢٤٫٦ كم². حدد وجهتك واستكشف سيرًا. سيطر على الجسر ٦ ثوان لزيادة الضرر ضد الزعماء ٦٪.|صيد التاج|اهزم حامل التاج لتحصل على 5 ⚔.',
+ id:'Satu dunia · 24,6 km². Tandai tujuan dan jelajahi dengan berjalan kaki. Kuasai jembatan 6 dtk untuk +6% kerusakan bos.|Buru Mahkota|Kalahkan pemimpin untuk 5 ⚔.',
+ hi:'एक दुनिया · 24.6 वर्ग किमी। लक्ष्य चिह्नित करो और पैदल घूमो। पुल पर 6 सेकंड रहने से बॉस को 6% अधिक नुकसान।|ताज का शिकार|नेता को हराकर 5 ⚔ पाएँ।',
+ bn:'এক বিশ্ব · ২৪.৬ কিমি²। গন্তব্য চিহ্নিত করে পায়ে হেঁটে ঘুরুন। সেতু ৬ সেকেন্ড দখলে বসের ক্ষতি +৬%।|মুকুট শিকার|নেতাকে হারিয়ে ৫ ⚔ পান।',
+ ur:'ایک دنیا · ۲۴٫۶ کلومیٹر²۔ منزل کا نشان لگائیں اور پیدل گھومیں۔ پل پر ۶ سیکنڈ کا قبضہ باس کو ۶٪ زیادہ نقصان دیتا ہے۔|تاج کا شکار|سردار کو ہرا کر 5 ⚔ پائیں۔'
 })[kaLocale].split('|');
 const bridgeInk=t=>t?teamInk(t):'#ffe6ac';
 function bridgeStrip(points){

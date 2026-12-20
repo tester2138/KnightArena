@@ -114,11 +114,11 @@ function world(mode='arena',restore,classic=false){
  function hit(p,q,d,k){
  if(q.dead||q.hp<=0||p.dead&&k!==-1||!legal(p,q)||!(d>0)||!Number.isFinite(d))return;
  if(q.kind===3){const dealt=front.strike(p,q,d);if(dealt>0)p.contact?.(q,true);return dealt}
- if((q.kind<2||q.kind===4)&&p.kind<2&&p!==q&&mode!=='trial'&&identity(p).key!==identity(q).key&&q.hp-d<q.hp){
+ if((q.kind<2||q.kind===4||q.kind===5)&&p.kind<2&&p!==q&&mode!=='trial'&&identity(p).key!==identity(q).key&&q.hp-d<q.hp){
   const who=identity(p);lives.get(q).hits.set(who.key,who)
  }
  if(d>0&&p!==q){q.threat=p.id;q.threatTime=4}
- q.hp=max(0,q.hp-d);q.hit=.14;q.idle=0;if(q.kind!==4&&k===2&&!q.shield&&!q.chillGuard&&!q.resist){q.slow=.65;q.chillGuard=10}
+ q.hp=max(0,q.hp-d);q.hit=.14;q.idle=0;if(q.kind<4&&k===2&&!q.shield&&!q.chillGuard&&!q.resist){q.slow=.65;q.chillGuard=10}
 
  if(!q.hp)defeat(q,p,k===-1?sources.get(q.venom):null)
  }
@@ -128,7 +128,7 @@ function world(mode='arena',restore,classic=false){
  state.closed=true;
  const killer=p&&identity(p),contributors=[...state.hits.values()].filter(v=>v.key!==killer?.key);
  state.hits.clear();
- const prey=q.kind===4?(typeof module!=='undefined'?require('./wildlands'):Wilds).get(q.beast):null;
+ const prey=q.kind>=4?(typeof module!=='undefined'?require('./wildlands'):Wilds).get(q.beast):null;
  const scored=prey||q.kind<2&&['arena','siege','duel'].includes(mode);
  const winner=scored&&p&&p.kind<2&&killer.key!==identity(q).key;
  const current=!source||source.life===killer?.life;
@@ -136,7 +136,8 @@ function world(mode='arena',restore,classic=false){
  const bounty=p&&!p.kind&&arenaLeader(w)===q?2:0;
  q.air=0;
  q.venom=null;q.root=q.frozen=q.slow=0;q.dead=q.kind===2?2:3;q.deaths++;q.streak=0;q.chain=q.chainLeft=0;q.primed=false;
- if(prey){w.dirtyHunt=true;q.dead=50+q.beast*16;q.until=Date.now()+q.dead*1000;q.warning=null;q.run=false}
+ if(q.kind===5){q.dead=48;q.warning=null;q.run=false}
+ else if(prey){w.dirtyHunt=true;q.dead=50+q.beast*16;q.until=Date.now()+q.dead*1000;q.warning=null;q.run=false}
  let points=!p||q.kind===2||p.kind>=2?0:prey?prey.kp:3+bounty;
  q.score=max(0,q.score-(q.kind===2?0:1));
  if(points){p.score+=points;p.kills++;if(!p.dead&&current)p.streak++}
@@ -159,7 +160,7 @@ function world(mode='arena',restore,classic=false){
   if(v.account)rewards.push({id:v.account,amount:1,reason:'assist',...(v.party?{source:'party'}:{})});
   return {id:live?.id||v.id,name:v.name,...(v.party?{party:true}:{})}
  });
- if(rewards.length)onDeath?.({killId,room,order,at,mode,match,killer:p?.name,fallen:q.name,victim:prey?'warden-'+prey.id:q.publicKeyId||q.botId||String(q.id),rewards});
+ if(rewards.length)onDeath?.({killId,room,order,at,mode,match,killer:p?.name,fallen:q.name,victim:prey?(q.kind===5?'wild-':'warden-')+prey.id:q.publicKeyId||q.botId||String(q.id),rewards});
  event({kill:true,killId,from:p?.id??0,to:q.id,killer:p?.name,victim:q.name,assists,step:Math.round(w.time*1000),...(prey?{hunt:prey.kp}:{}),points,bounty,score:p?.score||0,streak:current&&!p?.dead?p?.streak||0:0,...(!p?{lava:true}:{})})
  }
  const buy=wear;
@@ -253,7 +254,9 @@ function world(mode='arena',restore,classic=false){
   return
  }
  w.time+=dt;
+ front?.wild?.wildlife();
  for(let p of w.players){
+ if(p.kind===5){front.wild.roam(p,dt);continue}
  if(p.kind===4){front.wild.step(p,dt);continue}
  if(p.kind===3){p.hit=max(0,p.hit-dt);continue}
  if(p.dead){p.dead-=dt;if(p.dead<=0){if(p.kind===2){p.dead=0;p.hp=1550}else spawn(p)}continue}

@@ -125,6 +125,7 @@ function socialPacket(data){
  if(data.partyEvent){
   const e=data.partyEvent;
   if(e.text){
+   if(w?.war?.open)townMessage({id:-1,name:'♢ '+e.name,text:e.text});
    partyLog.push(e);if(partyLog.length>40)partyLog.shift();
    if(companyTab==='party'&&d.open){paintPartyChat();return}
    message('♢ '+e.name+' · '+e.text,4)

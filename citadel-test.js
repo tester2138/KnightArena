@@ -5,11 +5,22 @@ new Function('assert',[read('wildlands'),read('wardens'),read('frontier'),read('
 let geometry=new Float32Array(15000000),idx=0,time=1.3,halo=()=>{},prog,uniformFor=()=>{},bakeShadows=()=>{},arenaShadow;
 const gl={createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){},uniform1f(){},bufferData(_,v){
  assert(v.length>0&&v.length%30===0&&v.every(Number.isFinite));
- console.log('Valley vertices',v.length/10)
+ if(v.length>1000000)console.log('Valley vertices',v.length/10)
 }};
 prepareValley();assert(standards.length&&beacons.length);
 const w=world('siege').w;
 prepareTerritories();
+for(const [x,z] of [[0,758],[0,0],[2460,2500],[-2460,2500],[-2460,-2500],[2460,-2500],[1,-758]]){
+ const prior=geometry;idx=123;
+ for(let i=0;i<26;i++)realmDraw.stream(x,z);
+ assert.equal(realmDraw.cacheSize(),49);assert.equal(geometry,prior);assert.equal(idx,123)
+}
+for(const b of Wilds.trails)for(const d of [12,83]){
+ const q={id:600+b.id,kind:5,beast:b.id,hp:60,maxHP:b.hp,run:true,x:160,z:640,yaw:1.8,warning:{kind:3,span:1.15,end:1}};
+ idx=0;mythic(q,d);
+ assert(idx>0&&idx%30===0&&idx<1500000&&geometry.subarray(0,idx).every(Number.isFinite),b.name)
+}
+console.log('49-cell terrain cache, forts, center, four edges and 3 hunt meshes OK');
 for(const q of w.players.filter(q=>q.beast)){
  for(const d of [16,85]){
   idx=0;q.run=true;q.warning={end:1,span:2};q.hp=1;

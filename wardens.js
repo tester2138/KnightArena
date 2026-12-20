@@ -1,4 +1,4 @@
-// Real-time neutral enemies. Only a server tick can resolve an impact or move a player to a shrine.
+// Shared server authority for all wildlife. Only active hunting grounds need network actors.
 function wardens(w,add,life,hit,event,restore,safe){
  const atlas=typeof module!=='undefined'?require('./wildlands'):Wilds;
  const sites=w.war.lairs=atlas.sites(restore?.lairs);
@@ -9,7 +9,7 @@ function wardens(w,add,life,hit,event,restore,safe){
  });
  function reset(p,a){
   life(p);
-  Object.assign(p,a,{hp:p.maxHP,dead:0,until:0,hit:0,threat:0,warning:null,cool:2,quiet:0,turn:0,run:false,lock:0,echo:false,gaze:null})
+  Object.assign(p,a,{hp:p.maxHP,peace:0,dead:0,until:0,hit:0,threat:0,warning:null,cool:2,quiet:0,turn:0,run:false,lock:0,echo:false,gaze:null})
  }
  function step(p,dt){
   const home=sites[p.beast-1],d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -91,14 +91,70 @@ function wardens(w,add,life,hit,event,restore,safe){
   let x=p.x+Math.sin(p.yaw)*advance,z=p.z+Math.cos(p.yaw)*advance;
   if(advance&&Math.hypot(x-home.x,z-home.z)<16){p.run=true;p.x=x;p.z=z}
  }
- function travel(p,id){
-  if(!Number.isInteger(id)||!hosts[id-1]||p.kind||p.dead||!safe(p)||p.root||p.frozen||p.lock||p.hit||p.threatTime>0)return false;
-  const a=sites[id-1];
-  p.x=a.x+(Math.random()-.5)*5;p.z=a.z+28*p.team;
-  p.yaw=p.team>0?Math.PI:0;p.air=0;p.peace=2.5;p.run=false;
-  return true
+ // Each den is shared by both factions. Keep its life and respawn state
+ // when the last witness leaves, without replicating hundreds of idle actors.
+ const dens=atlas.grounds(sites).map((a,index)=>({...a,index,animal:null,visible:false}));
+ let poll=0;
+ function wildlife(){
+  if(w.time<poll)return;
+  poll=w.time+.5;
+  const humans=w.players.filter(p=>!p.kind&&!p.dead);
+  for(const a of dens){
+   const r=a.visible?168:123;
+   const seen=humans.some(p=>Math.abs(a.x-p.x)<r&&Math.abs(a.z-p.z)<r);
+   if(!seen){
+    if(a.visible){
+     const i=w.players.indexOf(a.animal);
+     if(i>=0)w.players.splice(i,1);
+     a.visible=false;a.sleep=w.time
+    }
+    continue
+   }
+   if(a.visible)continue;
+   if(!a.animal){
+    const b=atlas.get(a.id),p=add(b.name,0,5);
+    a.animal=Object.assign(p,{team:0,beast:a.id,maxHP:b.hp,den:a.index});
+    reset(p,{x:a.x,z:a.z})
+   }else{
+    const p=a.animal;
+    if(p.dead)p.dead=Math.max(0,p.dead-(w.time-a.sleep));
+    if(!p.dead)reset(p,{x:a.x,z:a.z});
+    w.players.push(p)
+   }
+   a.visible=true
+  }
+ }
+ function roam(p,dt){
+  const a=dens[p.den],d=(q,r)=>Math.hypot(q.x-r.x,q.z-r.z);
+  if(p.dead){if((p.dead-=dt)<=0)reset(p,{x:a.x,z:a.z});return}
+  p.hit=Math.max(0,p.hit-dt);p.run=false;
+  let foe=w.players.find(q=>q.id===p.threat&&!q.kind&&!q.dead&&!q.peace&&!safe(q)&&d(q,a)<42);
+  if(p.warning){
+   if(w.time<p.warning.end)return;
+   const hits=[],{zones,kind}=p.warning;
+   for(const q of w.players){
+    if(q.kind||q.dead||q.peace||safe(q)||!atlas.danger(q,p.warning))continue;
+    const dmg=Math.round((84+(p.beast-11)*23)*(q.shield?0.3:1));
+    hit(p,q,dmg,0);hits.push([q.id,dmg,false,!!q.shield])
+   }
+   event({quake:true,from:p.id,beast:p.beast,zones,kind,hits});
+   p.warning=null;p.cool=1.82;return
+  }
+  const angle=w.time*.19+a.index*4.29;
+  const goal=foe||{x:a.x+Math.cos(angle)*9,z:a.z+Math.sin(angle*2)*6};
+  if(!foe){
+   if(p.threat&&(p.quiet+=dt)>8){life(p);p.hp=p.maxHP;p.threat=0;p.cool=2}
+  }else p.quiet=0;
+  const gap=d(p,goal),delta=Math.atan2(goal.x-p.x,goal.z-p.z)-p.yaw;
+  p.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*7);
+  if(foe&&(p.cool-=dt)<=0&&gap<10){
+   const span=1.15;
+   p.warning={kind:3,span,end:w.time+span,zones:[[foe.x,foe.z,3.2,0]]};return
+  }
+  const pace=Math.min(gap-(foe?2.2:.34),dt*(foe?5.6:1.62));
+  if(pace>0){p.run=true;p.x+=Math.sin(p.yaw)*pace;p.z+=Math.cos(p.yaw)*pace}
  }
  const snapshot=()=>({lairs:sites,until:hosts.map(p=>p.until)});
- return {step,travel,snapshot,hosts}
+ return {step,wildlife,roam,snapshot,hosts,dens}
 }
 if(typeof module!=='undefined')module.exports=wardens;

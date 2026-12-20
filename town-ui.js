@@ -99,7 +99,13 @@ function townSetup(){
  form.onsubmit=e=>{
   e.preventDefault();
   const text=input.value.trim();
-  if(text&&inTown()&&sendTown){sendTown(text);input.value=''}
+  if(text&&(inTown()||w?.war?.open)&&sendTown){
+   if(w?.war?.open&&$('channel43').value==='party'){
+    if(!society.party){message(kpText('Partin yok','No active party','لا يوجد فريق'));return}
+    socialSend('chat',{text})
+   }else sendTown(text);
+   input.value=''
+  }
   input.blur()
  };
  $('passage').onkeydown=e=>e.stopPropagation();
@@ -120,6 +126,19 @@ function resetRoom(){
  if(!$('town'))townSetup();
  clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
  duel=null;panel='';atGate=walkRoute=null;walkView=radarBounds=null;inspectId=fallenId=0;merchantIntent=null;courtSetup();
+ $('channel43')?.remove();
+ const field=!!w?.war?.open,talk=$('talk');
+ if(field){
+  $('hud').append(talk);talk.classList.add('trailTalk');
+  $('fold').firstChild.textContent=kpText('Sohbet','Chat','محادثة')+(phone?'':'　↵');
+  const channel=document.createElement('select');channel.id='channel43';channel.setAttribute('aria-label',kpText('Sohbet kanalı','Channel','قناة'));
+  channel.innerHTML='<option value="near">'+kpText('Yakın','Nearby','محلي')+'</option><option value="party">'+kpText('Parti','Party','فريق')+'</option>';
+  channel.onkeydown=e=>e.stopPropagation();channel.onchange=()=>$('say').focus();
+  $('compose').prepend(channel);
+ }else{
+  $('town').append(talk);talk.classList.remove('trailTalk');$('fold').firstChild.textContent=townCopy[4]+'　'
+ }
+ $('say').setAttribute('aria-label',field?kpText('Sohbet','Chat','محادثة'):townCopy[4]);
  if(phone&&!$('talk').classList.contains('folded'))$('fold').click();
  $('inspectCard').hidden=true;$('courtBoard').close();
  jumpQueued=false;pressure=pursuit.blend=pursuit.distance=0;pitch=inTown()?.153:.208;zoom=inTown()?7.45:6.78;

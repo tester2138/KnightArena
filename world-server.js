@@ -1,5 +1,6 @@
 'use strict';
 const {WebSocketServer}=require('ws'),http=require('node:http');
+const terrain=require('./wildlands');
 const {townPlan}=require('./town');
 const stateFrame=require('./wire');
 const {remoteStore}=require('./progress');
@@ -43,7 +44,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:2,version:42,release:"42.0",worldPvP:{encounters:2,width:984,length:1000,bosses:10,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:43,release:"43.0",worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin||(['https://knightarena.vercel.app','https://daggeronline.com'].includes(origin)&&['https://knightarena.vercel.app','https://daggeronline.com'].includes(info.origin))});
@@ -98,14 +99,14 @@ function createWorld(origin,key,store=remoteStore()){
    attach(next,b.delta,b)
   }
   function chat(message){
-   if(w.mode!=='city'||typeof message!=='string')return;
+   if(w.mode!=='city'&&!w.war?.open||typeof message!=='string')return;
    const text=message.normalize('NFC').replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/gu,' ').trim();
    if(!text||text.length>160)return;
    const now=Date.now();
    if(now-lastChat<900)return socket.send(JSON.stringify({slowChat:true}));
    lastChat=now;
    const json=JSON.stringify({chat:{id:p.id,name:p.name,text}});
-   for(const [peer,q] of sessions)if(peer.readyState===1&&peer.bufferedAmount<64000&&r.w.players.includes(q)&&!friends.muted(q.publicKeyId,socialId))peer.send(json)
+   for(const [peer,q] of sessions)if(peer.readyState===1&&peer.bufferedAmount<64000&&r.w.players.includes(q)&&(!w.war||Math.hypot(q.x-p.x,q.z-p.z)<=95)&&!friends.muted(q.publicKeyId,socialId))peer.send(json)
   }
   async function leave(){
    if(leaving)return;
@@ -169,11 +170,8 @@ function createWorld(origin,key,store=remoteStore()){
    // travel and leave already await the journal and the current account write.
    if(b.leave===true){if(w.mode==='city'){explicit=true;return leave()}return travel({mode:'city',delta:b.delta})}
    if(b.travel===true)return travel(b);
-   if(b.expedition!==undefined){
-    if(game.front?.wild?.travel(p,b.expedition)){delete inputs[p.id];last=Date.now()}
-    return
-   }
    if(b.chat!==undefined)return chat(b.chat);
+   if(b.expedition!==undefined)return; // Ignore retired map controls from stale browser tabs.
    if(b.trial)return; // New encounters always start at a city gate.
    // Delayed controls from the prior room must never steer a city character.
    if((Array.isArray(b)&&net!==2)||(b.seq!=null&&!net))return;

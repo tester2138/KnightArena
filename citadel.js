@@ -103,9 +103,9 @@ function masonry(){
    turret(10*s,z,20,4.1,t);
    turret(31*s,z,16,5.6,t,false);
    turret(62*s,z,19,5,t);
-   block(30*s,0,131*t,1.4,14,13,ash);
-   turret(29*s,144*t,24,5,t);
-   turret(15*s,149*t,29,5,t);
+   block(30*s,0,z+13*t,1.4,14,13,ash);
+   turret(29*s,z+26*t,24,5,t);
+   turret(15*s,z+31*t,29,5,t);
    for(const face of [-1,1]){
     brazier(s*5.72,z+face*3.5,0);
     block(s*5.95,0,z+face*1.52,.51,8,.4,cream)
@@ -115,9 +115,9 @@ function masonry(){
     block(x,0,t*u,.64,1.7,.64,shade);standard(x,t*u,1.7,t,.83)
    }
   }
-  block(0,0,t*144,30,18,2,ash);
-  block(0,17,t*147,12,12,4,shade);
-  turret(0,t*154,37,7,t);
+  block(0,0,z+26*t,30,18,2,ash);
+  block(0,17,z+29*t,12,12,4,shade);
+  turret(0,z+36*t,37,7,t);
   arch(0,z,7,5.5,1.2,t);
   block(0,13.67,z,10,3.6,1.45,ash);
   for(const y of [14,17])block(0,y,z,10,.35,1.68,cream);
@@ -128,7 +128,7 @@ function masonry(){
    block(0,14.5,z+s*2.08,.11,2.52,.07,cream,1)
   }
   for(let i=-3;i<=3;i++){
-   block(i*3.2,.008,t*130,1.55,.018,10,'#99948b',-2)
+   block(i*3.2,.008,z+12*t,1.55,.018,10,'#99948b',-2)
   }
   for(let i=-1;i<=1;i++){
    const center=32*i,zz=21*t;
@@ -381,7 +381,7 @@ function warDetails(team){
 }
 function scoutValley(){
  const t=allegiance||1;
- camera(15*t,12,t*118,(t===1?0:Math.PI)+.18+.065*sin(time*.22),.06,59);
+ camera(15*t,12,t*valley.gate,(t===1?0:Math.PI)+.18+.065*sin(time*.22),.06,59);
  warDetails(0);shadowCount=idx;finish()
 }
 function wallDistance(d,a){

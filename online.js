@@ -119,7 +119,7 @@ function enterWorld(url,ticket,choice){
   if(packet.crown){if(inTown())townMessage({id:0,name:'♛',text:packet.crown});return}
   if(packet.syncError){message(kpText('İşlem kontrol ediliyor','Checking save'));return}
   if(packet.privateSelf&&!packet.w){syncWallet(packet.privateSelf);return}
-  if(packet.chat){if(inTown())townMessage(packet.chat);return}
+  if(packet.chat){if(inTown()||w?.war?.open)townMessage(packet.chat);return}
   if(packet.slowChat){message(townCopy[9]);return}
   if(packet.declined){
    destination=null;townBusy(false);
@@ -201,7 +201,7 @@ function enterWorld(url,ticket,choice){
   if(w.trial)syncTrial();
   // The first snapshot after spawn may already echo the camera sent before death.
   // Face the gate, clear stale casts and discard the previous life's prediction.
-  const respawn=w.war&&(wasDead&&!me.dead||w.war.open&&dist(me,prior.players.find(p=>p.id===uid)||me)>48);
+  const respawn=w.war&&wasDead&&!me.dead;
   if(respawn||w.war&&prior.war?.round!==w.war.round){
    yaw=me.team===1?Math.PI:0;follow(0);target=0;queue=[];jumpQueued=false;
    if(!respawn){fx=[];attacks={}}

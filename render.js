@@ -19,6 +19,11 @@ attribute vec3 pos,norm,col;attribute float glow;
 uniform float valleyPass,castShadow,cityPass;uniform vec3 eye,rt,fw,up;uniform vec2 focal;
 uniform float clock;uniform vec3 sunBox;
 varying vec3 surface,wp,N;varying float depth,mat;
+float highland(vec2 p){
+ float a=smoothstep(104.,286.,max(abs(p.x),abs(p.y)*.62));
+ float b=smoothstep(96.,238.,max(abs(p.x),abs(abs(p.y)-758.)));
+ return a*b*(6.8*sin(p.x*.0123)*sin(p.y*.0112)+2.3*cos(p.x*.027+p.y*.015)+1.17*sin(p.y*.039-p.x*.014));
+}
 void main(){
  wp=pos;
  if((valleyPass>.5||cityPass>.5)&&glow== -5.)wp+=eye;
@@ -32,7 +37,9 @@ void main(){
  N=norm;surface=col;depth=0.;mat=glow;return;
  }
  if(castShadow>.5){wp.xz+=vec2(.88,.64)*wp.y;wp.y=.006;}
- vec3 d=wp-eye;float z=dot(d,fw);
+ vec3 d=wp-eye;
+ if(valleyPass>.5&&glow!= -5.)d.y+=highland(wp.xz)-highland(eye.xz);
+ float z=dot(d,fw);
  gl_Position=vec4(dot(d,rt)*focal.x,dot(d,up)*focal.y,z*1.0006-.17,z);
  if(glow< -5.5 && glow> -6.5)gl_Position.y-=smoothstep(32.,68.,z)*.56*focal.y;
  N=norm;surface=col;depth=z;mat=castShadow>.5?22.:glow;
@@ -179,9 +186,9 @@ void main(){
  float shine=max(0.,dot(-V,L));
  vec3 mist=mix(vec3(.41,.51,.56),vec3(1.,.83,.57),pow(shine,5.));
  float twilight=eclipse.w;
- float frostvale=valleyPass*smoothstep(244.,360.,-eye.z)*(1.-smoothstep(96.,210.,abs(eye.x)));
- float cinder=valleyPass*smoothstep(244.,350.,eye.x)*smoothstep(220.,330.,-eye.z);
- float voidsky=valleyPass*smoothstep(230.,359.,-eye.x)*smoothstep(216.,333.,eye.z);
+ float frostvale=valleyPass*(1.-smoothstep(210.,940.,length(eye.xz-vec2(-24.,-1880.))));
+ float cinder=valleyPass*(1.-smoothstep(215.,1080.,length(eye.xz-vec2(1830.,-1840.))));
+ float voidsky=valleyPass*(1.-smoothstep(215.,1080.,length(eye.xz-vec2(-1830.,1840.))));
  twilight=max(twilight,max(.9*voidsky,.79*frostvale));
  mist=mix(mist,vec3(.098,.118,.195)+.18*eclipse.rgb,twilight);
  sun=mix(sun,vec3(.57,.63,.86)+.23*eclipse.rgb,twilight);
@@ -349,10 +356,15 @@ void main(){
  float grass=smoothstep(1.15,2.95,path+1.45*(patch-.5));
  float plaza=1.-smoothstep(8.9,10.4,r+land*.92);
  if(valleyPass>.5){
-  plaza=max(plaza,(1.-smoothstep(66.,86.,abs(p.x)))*(1.-smoothstep(9.,25.,abs(abs(p.y)-125.))));
-  float road=min(abs(abs(p.y)-99.),abs(abs(p.x)-163.));
-  road=min(road,abs(length(p)-389.+9.*sin(p.y*.035)));
-  grass*=smoothstep(1.68,3.77,road+land+patch);
+  plaza=max(plaza,(1.-smoothstep(66.,86.,abs(p.x)))*(1.-smoothstep(9.,25.,abs(abs(p.y)-768.))));
+  vec2 gap=min(abs(p),min(abs(abs(p)-640.),abs(abs(p)-1840.)));
+  float radial=r-38.*sin(p.x*.008+p.y*.006)-21.*cos(p.y*.013-p.x*.004);
+  float trail=min(abs(radial-448.),abs(radial-1340.));
+  float road=min(min(gap.x,gap.y),trail*1.32);
+  float track=abs(road-2.1)+.28*land;
+  grass*=smoothstep(2.4,5.68,road+land+patch);
+  grass*=.62+.38*smoothstep(.12,.72,track);
+  plaza=max(plaza,1.-smoothstep(5.,11.,length(gap)+patch));
  }
  if(cityPass>.5){
   float street=min(abs(p.x),abs(abs(p.x)-18.));
@@ -373,16 +385,18 @@ void main(){
  if(valleyPass>.5){
   float rim=smoothstep(90.,148.,max(abs(p.x),abs(p.y)*.68)+patch*21.);
   vec3 tint=mix(vec3(.72,1.19,1.07),vec3(1.18,.67,.67),smoothstep(-110.,154.,p.x));
-  float ash=smoothstep(244.,344.,abs(p.x)+land*31.);
-  vec3 biome=mix(tint,mix(vec3(.54,.39,.89),vec3(.82,.55,.51),step(0.,p.x)),ash);
-  c=mix(c,c*biome+vec3(.018,.024,.054),rim);
-  float ice=1.-smoothstep(103.,241.,length(p-vec2(7.,-388.))+patch*47.);
-  float sand=1.-smoothstep(121.,207.,length(p-vec2(-215.,-232.))+patch*45.);
-  float sunfield=1.-smoothstep(121.,256.,length(p-vec2(-18.,388.))+patch*45.);
-  c=mix(c,vec3(.52,.74,.92)*(.69+land*.49),ice);
-  c=mix(c,earth*vec3(1.61,1.4,.94),sand);
+  float ash=smoothstep(860.,1880.,abs(p.x)+land*140.);
+  vec3 biome=mix(tint,mix(vec3(.66,.56,.86),vec3(.82,.61,.51),step(0.,p.x)),ash);
+  float meadow=fb(p*.018);
+  c=mix(c,c*biome+vec3(.018,.024,.054),rim*.81);
+  c*=mix(vec3(.78,.88,.69),vec3(1.29,1.13,.94),meadow);
+  float ice=1.-smoothstep(200.,850.,length(p-vec2(-24.,-1880.))+patch*116.);
+  float sand=1.-smoothstep(180.,680.,length(p-vec2(-1140.,-635.))+patch*116.);
+  float sunfield=1.-smoothstep(180.,788.,length(p-vec2(24.,1880.))+patch*110.);
+  c=mix(c,vec3(.52,.74,.92)*(.69+land*.49)*(.71+.29*grass),ice);
+  c=mix(c,earth*vec3(1.61,1.4,.94)*(.69+.31*grass),sand);
   c=mix(c,c*vec3(1.83,1.2,.51),sunfield);
-  float border=min(492.-abs(p.x),500.-abs(p.y));
+  float border=min(2460.-abs(p.x),2500.-abs(p.y));
   c+=vec3(.28,.61,.92)*(1.-smoothstep(.1,.61,abs(border)))*(.74+.18*sin(clock*3.));
  }
  vec3 B=mix(mix(tex(bumpMap,a,vec2(0.)),tex(bumpMap,b,off),grass),tex(bumpMap,d,upoff),plaza)*2.-1.;
@@ -856,7 +870,8 @@ function camera(x,y,z,yaw,pitch,distance){
  gl.uniform4fv(uniformFor(prog,'eclipse'),shade);
  illuminate();idx=0;ctx.clearRect(0,0,W,H)}
 function project(p){
- const x=p[0]-eye[0],y=p[1]-eye[1],z=p[2]-eye[2],depth=x*fw[0]+y*fw[1]+z*fw[2];
+ const slope=shadingPass===true&&typeof Wilds!=='undefined'?Wilds.rise(p[0],p[2])-Wilds.rise(eye[0],eye[2]):0;
+ const x=p[0]-eye[0],y=p[1]-eye[1]+slope,z=p[2]-eye[2],depth=x*fw[0]+y*fw[1]+z*fw[2];
  if(depth<.2)return null;
  return [W*.5+F*(x*rt[0]+y*rt[1]+z*rt[2])/depth,H*.5-F*(x*up[0]+y*up[1]+z*up[2])/depth,F/depth]
 }
