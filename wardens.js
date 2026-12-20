@@ -141,8 +141,12 @@ function wardens(w,add,life,hit,event,restore,safe){
    event({quake:true,from:p.id,beast:p.beast,zones,kind,hits});
    p.warning=null;p.cool=1.82;return
   }
-  const angle=w.time*.19+a.index*4.29;
-  const goal=foe||{x:a.x+Math.cos(angle)*9,z:a.z+Math.sin(angle*2)*6};
+  // Independent stops and foraging arcs. Wolves cover more ground than spiders.
+  const species=p.beast-11,period=[6.4,9.8,8.6][species]+(a.index%4)*.43;
+  const leg=Math.floor(w.time/period+a.index*.618);
+  const angle=leg*2.4+a.index*4.29+.68*Math.sin(leg*7+a.index);
+  const range=[7.6,3.9,5.8][species]*(.78+.22*Math.cos(leg*3+a.index));
+  const goal=foe||{x:a.x+Math.cos(angle)*range,z:a.z+Math.sin(angle)*range};
   if(!foe){
    if(p.threat&&(p.quiet+=dt)>8){life(p);p.hp=p.maxHP;p.threat=0;p.cool=2}
   }else p.quiet=0;
@@ -152,7 +156,7 @@ function wardens(w,add,life,hit,event,restore,safe){
    const span=1.15;
    p.warning={kind:3,span,end:w.time+span,zones:[[foe.x,foe.z,3.2,0]]};return
   }
-  const pace=Math.min(gap-(foe?2.2:.34),dt*(foe?5.6:1.62));
+  const pace=Math.min(gap-(foe?2.2:.34),dt*(foe?5.6:[2.65,1.66,1.8][species]));
   if(pace>0){
    const x=p.x+Math.sin(p.yaw)*pace,z=p.z+Math.cos(p.yaw)*pace;
    if(!blocked(x,p.z,0))p.x=x;

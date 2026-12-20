@@ -17,11 +17,20 @@ const Wilds=(()=>{
   {name:'Gece Örümceği',form:'spider',hp:530,kp:1,base:'#374052',trim:'#ad6393',light:'#f171ac',size:.29},
   {name:'Boz Diş',form:'boar',hp:760,kp:2,base:'#443737',trim:'#c8986d',light:'#ffe490',size:.63}
  ].map((a,i)=>({...a,id:11+i}));
- const dens=[];
- for(const t of [-1,1])for(const [x,z,id] of [[121,127,11],[67,126,12],[-76,108,13],[15,71,11],[109,38,12],[-123,68,13],[-143,169,11],[184,123,13],[55,89,11],[-49,172,12]])
-  dens.push({x:x*t,z:z*t,id});
+ // Open hunting lanes outside each fort, then irregular shore and woodland ranges.
+ const dens=[
+  [121,128,11],[66,129,12],[-76,108,13],[19,73,11],[114,42,12],
+  [-128,71,13],[-151,165,11],[181,113,13],[51,87,11],[-45,179,12],
+  [-119,-130,11],[-69,-125,12],[73,-108,13],[-18,-62,11],[-113,-34,12],
+  [127,-72,13],[156,-176,11],[-182,-121,13],[-55,-91,11],[47,-177,12]
+ ].map(([x,z,id])=>({x,z,id}));
  const grounds=()=>dens;
- const rise=()=>0;
+ const overlooks=[{x:80,z:47},{x:-80,z:-47}];
+ function rise(x,z){
+  if(x*z<=0||Math.abs(Math.abs(x)-80)>=15)return 0;
+  const t=Math.max(0,Math.min(1,(15-Math.hypot(Math.abs(x)-80,Math.abs(z)-47))/11));
+  return 3.2*t*t*(3-2*t)
+ }
  const beasts=[
  // name, territory, form, health, KP, centre, scale, armour, secondary, emissive
  ['Elarion','Zümrüt Korusu','stag',4200,12,75,165,1,'#154b47','#bb8642','#75ffcf'],
@@ -54,7 +63,7 @@ const Wilds=(()=>{
  const woods=[];
  for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++){
   const x=i*15+4*Math.sin(71*i+j*13),z=j*15+4*Math.cos(17*i+j*31);
-  if(Math.abs(z)<30||Math.abs(x)<57||Math.abs(Math.abs(x)-146)<9||Math.abs(Math.abs(z)-120)<10||water(x,z)||
+  if(Math.abs(z)<30||Math.abs(x)<57||Math.abs(Math.abs(x)-146)<9||Math.abs(Math.abs(z)-120)<10||water(x,z)||rise(x,z)>0||
    Math.abs(x)>103&&Math.abs(z)>135&&x*z>0||
    beasts.some(b=>Math.hypot(x-b.x,z-b.z)<27)||outposts.some(b=>Math.hypot(x-b.x,z-b.z)<9)||
    dens.some(b=>Math.hypot(x-b.x,z-b.z)<6))continue;
@@ -147,6 +156,6 @@ const Wilds=(()=>{
  const danger=(p,warn)=>warn.zones.some(([x,z,r,h])=>{const d=Math.hypot(x-p.x,z-p.z);return d>=h&&d<=r});
  const inside=(q,a)=>!q.kind&&!q.dead&&!q.peace&&q.team===a.team&&danger(q,a);
  const remaining=(b,a)=>Math.max(0,Math.ceil(a.poise-(a.startHP-b.hp)));
- return {keepX,bridges,lakes,bank,water,paths,pillars,woods,rise,trails,grounds,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
+ return {keepX,bridges,lakes,bank,water,paths,pillars,woods,rise,overlooks,trails,grounds,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
 })();
 if(typeof module!=='undefined')module.exports=Wilds;

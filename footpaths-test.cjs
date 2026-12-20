@@ -43,7 +43,7 @@ for(const t of [-1,1]){
    parent.set(k,a);queue.push([x,z])
   }
  }
- for(const goal of [...A.beasts,...[198,-198].flatMap(x=>[198,-198].map(z=>({x,z}))) ]){
+ for(const goal of [...A.beasts,...A.overlooks,...A.grounds(),...[198,-198].flatMap(x=>[198,-198].map(z=>({x,z}))) ]){
   const {g,players:[p]}=walkers(t);
   const path=[];
   let a=[Math.round(goal.x/2)*2,Math.round(goal.z/2)*2];

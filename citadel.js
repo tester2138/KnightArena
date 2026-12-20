@@ -159,8 +159,32 @@ function prepareValley(){
   triangle(P(i,d),P(i+1,d),[0,d,0],dark,-5)
  }
  // Tessellate the ground so near-plane clipping stays stable at the two ends.
- for(let z=-160;z<160;z+=16)for(let x=-96;x<96;x+=16)
-  quad([x,0,z],[x+16,0,z],[x+16,0,z+16],[x,0,z+16],dark,-1);
+ for(let z=-160;z<160;z+=16)for(let x=-96;x<96;x+=16){
+  const step=worldLand.overlooks?.some(p=>Math.abs(p.x-x-8)<23&&Math.abs(p.z-z-8)<23)?1:16;
+  const point=(u,v)=>[u,step===1?worldLand.rise(u,v):0,v];
+  for(let u=x;u<x+16;u+=step)for(let v=z;v<z+16;v+=step)
+   quad(point(u,v),point(u+step,v),point(u+step,v+step),point(u,v+step),dark,-1)
+ }
+ // Broken stone compass roses with twin signal spires. All four approaches stay clear.
+ for(const {x,z} of worldLand.overlooks||[]){
+  const y=worldLand.rise(x,z),ink=hues(Math.sign(z)),gold='#daa458';
+  rod([x,y-.24,z],[x,y+.025,z],4,3.85,'#82786c',-2,32);
+  for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,u=cos(a),v=sin(a),r=i%8?1.62:2.96;
+   const at=(d,h,w)=>[x+u*d-v*w,y+h,z+v*d+u*w];
+   rod(at(3.53,.06,-.32),at(3.53,.06,.32),.052,.052,gold,-3,5);
+   if(i%4)continue;
+   triangle(at(0,.08,0),at(.63,.08,.35),at(r,.08,0),gold,-3);
+   triangle(at(0,.08,0),at(r,.08,0),at(.63,.08,-.35),ink[0],-3)
+  }
+  for(const t of [-1,1]){
+   const u=x+t*2.5,v=z-t*2.5;
+   const post=(b,h,r,R,c,g=-2)=>rod([u,y+b,v],[u,y+b+h,v],r,R,c,g,8);
+   post(-.32,.76,.64,.48,'#534c50');post(.44,2.12,.41,.26,'#c6b38d');
+   post(2.56,.16,.48,.51,gold,-3);post(2.72,.62,.27,.04,ink[2],1.8);
+   for(const k of [-1,1])rod([u+k*.34,y+2.7,v],[u+k*.22,y+3.58,v],.084,.01,gold,-3,6)
+  }
+ }
  const first=idx/10;
  masonry();riverCrossings();const grassStart=wilds();
  if(idx>geometry.length)throw Error('Valley mesh overflow');
@@ -354,25 +378,24 @@ function scoutValley(){
  camera((worldLand.keepX+15)*t,12,t*valley.gate,(t===1?0:Math.PI)+.18+.065*sin(time*.22),.06,59);
  warDetails(0);shadowCount=idx;finish()
 }
-function wallDistance(d,a){
- const dz=-cos(yaw)*cos(a);
- if(Math.abs(dz)<.001)return d;
- for(const t of [1,-1]){
-  const hit=(t*valley.gate-me.z)/dz;
-  if(hit<0||hit>d+2)continue;
-  const x=me.x-hit*sin(yaw)*cos(a)-t*worldLand.keepX;
-  if(Math.abs(x)<37&&(t!==me.team||Math.abs(x)>4.9))d=min(d,max(1.35,hit-2.15))
- }
- return d
+let boomReach=Infinity;
+function wallDistance(d,a,offset,y,dt,heading){
+ const dx=-sin(heading)*cos(a)-cos(yaw)*offset/d;
+ const dz=-cos(heading)*cos(a)+sin(yaw)*offset/d;
+ const safe=cameraClearance(me.x,me.z,dx,dz,d,y,sin(a),me.team);
+ boomReach=boomReach>=safe?safe:boomReach+(safe-boomReach)*(1-Math.exp(-dt*6));
+ return boomReach
 }
 function distantFighter(p){
  if(p===me||dist(me,p)<62&&idx<11000000&&humanFloats<1260000&&humanCount<900000)return false;
  if(idx<11800000&&!p.dead){
   const [body,armor]=hues(p.team),{x,z}=p;
+  const base=idx;
   const stride=p.run?.31*sin(time*14+p.id):0;
   for(const s of [-1,1])rod([x+s*.15,0,z+s*stride],[x,.93,z],.09,.134,body,-3,5);
   rod([x,.74,z],[x,1.57,z],.17,.31,armor,-3,6);
-  rod([x,1.57,z],[x,1.85,z],.15,.105,'#a69681',0,6)
+  rod([x,1.57,z],[x,1.85,z],.15,.105,'#a69681',0,6);
+  const y=floorY(p);if(y)for(let i=base+1;i<idx;i+=10)geometry[i]+=y
  }
  return true
 }

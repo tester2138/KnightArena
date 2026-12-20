@@ -10,17 +10,31 @@ const gl={createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){}
 prepareValley();assert(standards.length&&beacons.length);
 const w=world('siege').w;
 prepareTerritories();
+for(const t of [-1,1]){
+ const ray=(x,z,dx,dz)=>cameraClearance(t*x,t*z,t*dx,t*dz,9,1.65,.21,t);
+ assert(ray(174,161,1,0)<.5);
+ assert.equal(ray(146,149,0,1),9);
+ assert(ray(146,172,0,1)<4);
+ assert(ray(0,0,1,0)<7);
+ assert.equal(Wilds.rise(80*t,47*t),3.2);
+ assert.equal(Wilds.rise(95*t,47*t),0);
+ for(let u=80;u<95;u+=.1)assert(Math.abs(Wilds.rise(t*u,t*47)-Wilds.rise(t*(u+.1),t*47))<.045);
+}
+for(const [x,z] of Wilds.woods)assert(cameraClearance(x-4,z,1,0,8,1.6,0,1)<4);
+for(const p of Wilds.grounds())for(const q of [...Wilds.grounds(),...Wilds.beasts])
+ if(p!==q)assert(Math.hypot(p.x-q.x,p.z-q.z)>34);
+
 for(const [x,z] of [[146,152],[0,0],[200,200],[-200,200],[-200,-200],[200,-200],[-146,-152]]){
  const prior=geometry;idx=123;
  for(let i=0;i<26;i++)realmDraw.stream(x,z);
- assert.equal(realmDraw.cacheSize(),49);assert.equal(geometry,prior);assert.equal(idx,123)
+ assert.equal(realmDraw.cacheSize(),36);assert.equal(geometry,prior);assert.equal(idx,123)
 }
 for(const b of Wilds.trails)for(const d of [12,83]){
  const q={id:600+b.id,kind:5,beast:b.id,hp:60,maxHP:b.hp,run:true,x:160,z:640,yaw:1.8,warning:{kind:3,span:1.15,end:1}};
  idx=0;mythic(q,d);
  assert(idx>0&&idx%30===0&&idx<1500000&&geometry.subarray(0,idx).every(Number.isFinite),b.name)
 }
-console.log('49-cell terrain cache, forts, center, four edges and 3 hunt meshes OK');
+console.log('36-cell terrain cache, forts, center, four edges and 3 hunt meshes OK');
 for(const q of w.players.filter(q=>q.beast)){
  for(const d of [16,85]){
   idx=0;q.run=true;q.warning={end:1,span:2};q.hp=1;

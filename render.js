@@ -35,7 +35,8 @@ void main(){
  vec3 d=wp-eye;
 
  float z=dot(d,fw);
- gl_Position=vec4(dot(d,rt)*focal.x,dot(d,up)*focal.y,z*1.0006-.17,z);
+ gl_Position=vec4(dot(d,rt)*focal.x,dot(d,up)*focal.y,z*(valleyPass>.5?1.00026:1.0006)-.17,z);
+ if(valleyPass>.5&&glow== -5.)gl_Position.z=z*.999997;
  if(glow< -5.5 && glow> -6.5)gl_Position.y-=smoothstep(32.,68.,z)*.56*focal.y;
  N=norm;surface=col;depth=z;mat=castShadow>.5?22.:glow;
 }`],[gl.FRAGMENT_SHADER,`
@@ -561,6 +562,7 @@ void main(){
  }
  float veil=exp(-abs(wp.y-1.8)*.28)*(.42+.58*noise2D(wp.xz*.089+clock*.026));
  float fog=1.-exp(-max(0.,depth-6.)*(.0064+.014*veil)*(valleyPass>.5?.64:1.));
+ if(valleyPass>.5)fog=mix(fog,1.,smoothstep(165.,280.,length(wp.xz-eye.xz)));
  if(mat<=0.){
  c*=vec3(1.03,.99,.953);if(mat<-.5&&mat> -7.5)c=mix(vec3(dot(c,vec3(.27,.6,.13))),c,.78);
  c+=vec3(.003,.019,.036)*(1.-smoothstep(.03,.42,c.g));
@@ -868,8 +870,7 @@ function camera(x,y,z,yaw,pitch,distance){
  gl.uniform4fv(uniformFor(prog,'eclipse'),shade);
  illuminate();idx=0;ctx.clearRect(0,0,W,H)}
 function project(p){
- const slope=shadingPass===true&&typeof Wilds!=='undefined'?Wilds.rise(p[0],p[2])-Wilds.rise(eye[0],eye[2]):0;
- const x=p[0]-eye[0],y=p[1]-eye[1]+slope,z=p[2]-eye[2],depth=x*fw[0]+y*fw[1]+z*fw[2];
+ const x=p[0]-eye[0],y=p[1]-eye[1],z=p[2]-eye[2],depth=x*fw[0]+y*fw[1]+z*fw[2];
  if(depth<.2)return null;
  return [W*.5+F*(x*rt[0]+y*rt[1]+z*rt[2])/depth,H*.5-F*(x*up[0]+y*up[1]+z*up[2])/depth,F/depth]
 }

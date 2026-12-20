@@ -10,7 +10,7 @@ const crossings=[-32,0,32];
 function bridgeLane(x){return Math.abs(x)>89?Math.sign(x)*146:x<-16?-32:x>16?32:0}
 function onDeck(x,z){const lane=bridgeLane(x);return Math.abs(z)<=11&&Math.abs(x-lane)<=(lane?4:7)}
 function deckHeight(z){return Math.max(0,1-z*z/121)*1.55}
-function floorY(p){return p.team&&typeof w!=='undefined'&&w?.war&&onDeck(p.x,p.z)?deckHeight(p.z):0}
+function floorY(p){return (p.team||p.kind===5)&&typeof w!=='undefined'&&w?.war?(onDeck(p.x,p.z)?deckHeight(p.z):w.war.open?worldLand.rise(p.x,p.z):0):0}
 function jumpY(p){const t=(p.air||0)/.72;return 5.6*t*(1-t)}
 function inLava(x,z,classic=false){return classic&& Math.abs(x)<=81&&Math.abs(z)<6.8+1.15*Math.sin(.22*x)&&!onDeck(x,z)}
 // Obstacles expanded by the player's radius. Bucket by depth for the movement loop.
@@ -45,12 +45,12 @@ for(const t of [-1,1]){
 // Central bridge geometry stays at the origin. The keep's local collision
 // coordinates are translated with the same offset as the masonry.
 const cells=new Map();
-function obstacle(x,z,a,b=a,round=false){
+function obstacle(x,z,a,b=a,round=false,top=32){
  const u=a+.38,v=b+.38;
  for(let i=Math.floor((x-u)/8);i<=Math.floor((x+u)/8);i++)
  for(let j=Math.floor((z-v)/8);j<=Math.floor((z+v)/8);j++){
   const k=i*128+j;if(!cells.has(k))cells.set(k,[]);
-  cells.get(k).push([x,z,u,v,round])
+  cells.get(k).push([x,z,u,v,round,top])
  }
 }
 if(worldLand.bridges){
@@ -61,7 +61,7 @@ if(worldLand.bridges){
    for(const [x,z,r] of [[10,0,5.05],[31,0,6.9],[29,26,6.15],[15,31,6.15]])obstacle(X+s*x,Z+t*z,r,r,true);
    for(const side of [-1,1])obstacle(X+s*5.72,Z+side*3.5,.64);
    for(const x of worldLand.bridges){
-    obstacle(x+s*(x?4:7),0,.28,10.28);
+    obstacle(x+s*(x?4:7),0,.28,10.28,false,3.05);
     if(Math.abs(x)<90)obstacle(x+s*(x?3.36:6.29),0,.11);
     obstacle(x+s*6.39,t*21,1.14);obstacle(x+s*6.39,t*19,.64)
    }
@@ -70,9 +70,26 @@ if(worldLand.bridges){
   obstacle(51,t*49,5,5,true);obstacle(-50,t*49,3.6);
   for(let j=0;j<11;j++)obstacle(-50+10*Math.cos(j*2*Math.PI/11),t*49+10*Math.sin(j*2*Math.PI/11),1.37)
  }
+ for(const {x,z} of worldLand.overlooks)for(const t of [-1,1])obstacle(x+t*2.5,z-t*2.5,.58,.58,true,6.8);
  for(const p of worldLand.outposts)obstacle(p.x,p.z,3,3,true);
- for(const [x,z,h] of worldLand.woods)obstacle(x,z,h*.055,h*.055,true);
+ for(const [x,z,h] of worldLand.woods)obstacle(x,z,h*.055,h*.055,true,h);
  for(const p of worldLand.beasts)for(const [x,z] of worldLand.pillars(p.x,p.z))obstacle(x,z,1.4,1.4,true)
+}
+// Sweep the camera boom against nearby geometry, leaving a near-plane margin.
+function cameraClearance(x,z,dx,dz,reach,height,slope,team){
+ const steps=Math.ceil(reach/.12);
+ for(let i=1;i<=steps;i++){
+  const d=reach*i/steps,u=x+dx*d,v=z+dz*d,y=height+slope*d;
+  const side=Math.sign(v);
+  if(y<worldLand.rise(u,v)+.32||
+    Math.abs(u-side*worldLand.keepX)<6&&Math.abs(Math.abs(v)-valley.gate)<2.5&&(team!==side||y>6.25))return reach*(i-1)/steps;
+  const row=cells.get(Math.floor(u/8)*128+Math.floor(v/8));
+  if(row)for(const [cx,cz,a,b,circle,top] of row){
+   if(y>top+.2)continue;
+   if(circle?(u-cx)**2+(v-cz)**2<(a-.14)**2:Math.abs(u-cx)<a-.14&&Math.abs(v-cz)<b-.14)return reach*(i-1)/steps
+  }
+ }
+ return reach
 }
 function solid(x,z,team,classic=false){
  if(!classic&&worldLand.bridges){

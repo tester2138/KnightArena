@@ -140,7 +140,7 @@ $('hud').onpointerdown=e=>{
 function pickUnder(px,py){
  if(inspectAt(px,py)||inTown())return;
  let best=Infinity;
- for(let q of w.players){if(q.id===uid||q.dead||q.peace||me.team&&q.team===me.team||protectedKeep(q)||w.war&&dist(me,q)>38||q.kind===3&&(!q.hp||dist(me,q)>34))continue;let a=project([q.x,q.kind===5?1.18:q.kind>=3?4.5:1.3+floorY(q)+jumpY(q),q.z]);if(!a)continue;
+ for(let q of w.players){if(q.id===uid||q.dead||q.peace||me.team&&q.team===me.team||protectedKeep(q)||w.war&&dist(me,q)>38||q.kind===3&&(!q.hp||dist(me,q)>34))continue;let a=project([q.x,q.kind===5?1.18+floorY(q):q.kind>=3?4.5:1.3+floorY(q)+jumpY(q),q.z]);if(!a)continue;
  let d=hypot(px*W/innerWidth-a[0],py*H/innerHeight-a[1]);if(d<max(25,a[2]*(q.kind>=3?5:1.45))&&d<best){best=d;target=q.id}}
  if(best<Infinity){follow(target);enqueue(0)}
 };
@@ -262,6 +262,7 @@ function effects(){
 function liftSpells(start){
  for(let i=start;i<idx;i+=10){
   const z=geometry[i+2];
+  if(w.war.open)geometry[i+1]+=Wilds.rise(geometry[i],z);
   if(Math.abs(z)<11&&onDeck(geometry[i],z))geometry[i+1]+=deckHeight(z)
  }
 }
@@ -523,8 +524,16 @@ function drawBattle(dt){
   distance+=beastZoom*(7.6+pressure*1.52)+beastLift*5.87;
   angle+=(max(.06,min(.39,pitch*.77))-.015-angle)*beastZoom+beastLift*.045
  }
- if(w.war)distance=wallDistance(distance,angle);
- camera(me.x-cos(yaw)*shoulder,1.64+beastZoom*1.67+beastLift*1.77+floorY(me)+jumpY(me)*.48+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
+ let focus=1.64+beastZoom*1.67+beastLift*1.77+floorY(me)+jumpY(me)*.48+kick*.43;
+ const heading=yaw+kick*.011;
+ angle+=kick*.018;
+ if(w.war?.open){
+  const desired=max(.1,distance);
+  distance=wallDistance(desired,angle,shoulder,focus,dt,heading);
+  shoulder*=distance/desired;
+  focus+=max(0,1-distance/2.7)*(1.1+jumpY(me)*.52)
+ }else boomReach=Infinity;
+ camera(me.x-cos(yaw)*shoulder,focus,me.z+sin(yaw)*shoulder,heading,angle,distance);
  const q=opponent;
  if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffcb67',.055+floorY(q),32,.082);
  let fighting=0;
@@ -546,7 +555,7 @@ function drawBattle(dt){
  if(w.war?.open)drawWilds();
  if(w.war){frameProbe?.crowd(fighting);if(Math.abs(me.x)<245&&(Math.abs(me.z)<284||Math.abs(Math.abs(me.z)-valley.gate)<230))warDetails(me.team)}
  if(duel)shrineField(duel.index);
- shadowCount=idx;if(w.war?.open)omenArt();if(w.war&&w.contest&&hypot(me.x,me.z)<155)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
+ shadowCount=idx;if(w.war?.open){const firstOmen=idx;omenArt();liftSpells(firstOmen)}if(w.war&&w.contest&&hypot(me.x,me.z)<155)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}
  finish();labels();
 }

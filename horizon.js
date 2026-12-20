@@ -1,16 +1,10 @@
-// One world and one coordinate space. Keep the ten landmarks resident and
-// a bounded window of deterministic terrain in GPU memory, with a spare ring
-// prefetched one tile per frame. No scene transitions on a road crossing.
+// Keep the bounded atlas resident across camera rotations and tile crossings.
 let realmDraw,realmKey,realmBuffer,realmRelease;
 function prepareTerritories(){
  const sites=w.war.lairs,key=JSON.stringify(sites);
  if(realmKey===key)return;
  realmRelease?.();
  const parcels=[];
- let obstructions;
- function obstruct(start,x,z,radius){
-  obstructions.push({start,end:idx/10,x,z,radius})
- }
  if(!realmBuffer)realmBuffer=gl.createBuffer();
  let seed=110971;
  const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -40,7 +34,7 @@ function prepareTerritories(){
   }
   let i=0;
   for(const [u,v,a] of Wilds.pillars(x,z)){
-   const start=idx/10,h=5+(i++%2?2:7)+roll()*1.8;
+   const h=5+(i++%2?2:7)+roll()*1.8;
    column(u,v,-.34,1.1,1.37,1.12,marble);
    column(u,v,.72,h-.72,.81,.55,base);
    for(const k of [.91,h-.57,h])column(u,v,k,.23,.98,.98,trim,0);
@@ -61,11 +55,11 @@ function prepareTerritories(){
     rod(A,B,.21,.21,trim);
     for(const s of [-1,1])triangle([u,h*.68,v],s>0?A:B,P(a+.074*s,18,h*.22),base)
    }
-   obstruct(start,u,v,1.6)
+
   }
  }
  function landmark(x,z,b,heavy){
-  const start=idx/10;
+
   const stone=heavy?'#51454b':'#776952',brass='#dca767';
   const h=heavy?12:4.3;
   for(let i=0;i<3;i++)column(x,z,i*.43,.43,2.91-i*.46,2.74-i*.46,stone,-2,8);
@@ -86,10 +80,10 @@ function prepareTerritories(){
     quad(P(i,0),P(i,1),P(i+1,1),P(i+1,0),f,-3)
    }
   }else icon(x,z,h+2.3,2.82,.8,b.light,1.56);
-  obstruct(start,x,z,3.3)
+
  }
  function layTile(i,j,buffer){
-  idx=0;obstructions=[];
+  idx=0;
   const X=i*96,Z=j*96,x=X+48,z=Z+48;
   seed=(Math.imul(i,219899)+Math.imul(j,827687)+3011087)>>>0;
   for(let u=X;u<X+96;u+=4)for(let v=Z;v<Z+96;v+=4)
@@ -110,7 +104,7 @@ function prepareTerritories(){
   const owns=(u,v)=>u>=X&&u<X+96&&v>=Z&&v<Z+96;
   for(const {x:u,z:v} of Wilds.outposts)if(owns(u,v))landmark(u,v,b,true);
   for(const [u,v,h] of Wilds.woods)if(owns(u,v)){
-   const start=idx/10;
+
    column(u,v,-.2,h*.76,h*.055,h*.019,'#533e37',-3,7);
    const evergreen=v< -65;
    for(let k=0;k<4;k++){
@@ -122,76 +116,53 @@ function prepareTerritories(){
      for(let j=0;j<4;j++)grass(top[0],top[2],h*.5,j*.86+a,.48,0,top[1]-h*.24)
     }
    }
-   obstruct(start,u,v,3.65)
+
   }
   const clear=(u,v)=>Math.abs(u)>199||Math.abs(v)>199||Wilds.water(u,v)||Math.abs(v)<13||Math.abs(u)<6||
     Math.abs(Math.abs(u)-146)<6||Math.abs(Math.abs(v)-120)<6||Math.abs(v)>144&&u*v>0&&Math.abs(u)>110||
     Math.abs(Math.abs(u)-32)<5&&Math.abs(v)<78||sites.some(a=>hypot(a.x-u,a.z-v)<21);
-  const flowers=idx/10;
+
   for(let k=0;k<570;k++){
    const a=X+roll()*96,v=Z+roll()*96;
-   if(clear(a,v))continue;
-   grass(a,v,.26+roll()*.67,roll()*TAU,roll(),1)
+   if(clear(a,v)||Wilds.rise(a,v)>3.1)continue;
+   grass(a,v,.26+roll()*.67,roll()*TAU,roll(),1,Wilds.rise(a,v))
   }
   if(idx>geometry.length)throw Error('Terrain tile overflow');
   if(idx){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW)}
-  return {i,j,x,z,buffer,start:0,flowers,end:idx/10,obstructions}
+  return {i,j,x,z,buffer,start:0,end:idx/10}
  }
  idx=0;
  sites.forEach(({x,z},i)=>{
   const start=idx/10;
-  obstructions=[];shrine(x,z,Wilds.get(i+1));
-  parcels.push({x,z,start,flowers:idx/10,end:idx/10,obstructions})
+  shrine(x,z,Wilds.get(i+1));
+  parcels.push({x,z,start,end:idx/10})
  });
  if(idx>geometry.length)throw Error('World mesh overflow');
  gl.bindBuffer(gl.ARRAY_BUFFER,realmBuffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
  realmKey=key;idx=0;
- const scratch=new Float32Array(720000),cache=new Map(),reserve=[];
- let focusI,focusJ,pending=[];
+ const cache=new Map();
  realmRelease=()=>{
   for(const {buffer} of cache.values())gl.deleteBuffer(buffer);
-  for(const buffer of reserve)gl.deleteBuffer(buffer);
-  cache.clear();reserve.length=0
+  cache.clear()
  };
- function stream(X,Z){
-  const I=Math.floor(X/96),J=Math.floor(Z/96);
-  if(I!==focusI||J!==focusJ){
-   focusI=I;focusJ=J;pending=[];
-   for(const [key,cell] of cache)if(Math.max(Math.abs(cell.i-I),Math.abs(cell.j-J))>3){
-    reserve.push(cell.buffer);cache.delete(key)
-   }
-   for(let i=I-3;i<=I+3;i++)for(let j=J-3;j<=J+3;j++){
-    const key=i*128+j;
-    if(!cache.has(key))pending.push({key,i,j,r:Math.max(Math.abs(i-I),Math.abs(j-J))})
-   }
-   pending.sort((a,b)=>b.r-a.r)
-  }
-  if(!pending.length)return;
+ function stream(){
+  if(cache.size===36)return;
   const prior=geometry,count=idx;
   try{
-   geometry=scratch;
-   do{
-    const {key,i,j}=pending.pop();
-    cache.set(key,layTile(i,j,reserve.pop()||gl.createBuffer()))
-   }while(pending.length&&pending.at(-1).r<=2)
+   geometry=new Float32Array(720000);
+   for(let i=-3;i<3;i++)for(let j=-3;j<3;j++)
+    cache.set(i*128+j,layTile(i,j,gl.createBuffer()))
   }finally{geometry=prior;idx=count}
  }
  realmDraw=()=>{
-  stream(eye[0],eye[2]);
+  stream();
   function drawCell(cell){
-   const dx=cell.x-eye[0],dz=cell.z-eye[2],r=dx*dx+dz*dz;
-   if(r>81500||dx*fw[0]+dz*fw[2]<-92)return;
-   const n=(r>10404?cell.flowers:cell.end)-cell.start;
+   const dx=cell.x-eye[0],dz=cell.z-eye[2];
+   if(dx*fw[0]+dz*fw[2]<-92)return;
+   const n=cell.end-cell.start;
    if(!n)return;
    bindGeometry(cell.buffer||realmBuffer);
-   let from=cell.start;
-   if(r<15876)for(const o of cell.obstructions){
-    const x=o.x-eye[0],z=o.z-eye[2],forward=x*fw[0]+z*fw[2];
-    if(forward< -o.radius||forward>22||Math.abs(x*rt[0]+z*rt[2])>o.radius+forward*.22)continue;
-    if(o.start>from)gl.drawArrays(gl.TRIANGLES,from,o.start-from);
-    from=o.end
-   }
-   if(from<cell.start+n)gl.drawArrays(gl.TRIANGLES,from,n+cell.start-from)
+   gl.drawArrays(gl.TRIANGLES,cell.start,n)
   }
   for(const cell of parcels)drawCell(cell);
   for(const cell of cache.values())drawCell(cell)
@@ -204,7 +175,9 @@ function drawWilds(){
   if(q.kind>=4&&(q.x-eye[0])*fw[0]+(q.z-eye[2])*fw[2]<-18)continue;
   if(q.kind===5){
    const d=dist(me,q);
+   const base=idx;
    if(d<96&&(!q.dead||q.dead>46.45)&&idx<13500000)mythic(q,d);
+   const y=Wilds.rise(q.x,q.z);if(y)for(let i=base+1;i<idx;i+=10)geometry[i]+=y;
    continue
   }
   if(q.kind!==4)continue;

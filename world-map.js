@@ -9,6 +9,14 @@ function setMarch(on){
 }
 function paintWaters(c,s){
  c.save();c.scale(s,s);
+ for(const {x,z} of Wilds.overlooks){
+  for(const r of [14,10,6]){
+   c.beginPath();c.arc(x,z,r,0,Math.PI*2);c.fillStyle='#c0ac6355';c.fill();
+   c.lineWidth=.8;c.strokeStyle='#d8be80';c.stroke()
+  }
+  c.save();c.translate(x,z);c.rotate(Math.PI/4);
+  c.fillStyle='#473522';c.fillRect(-4,-4,8,8);c.fillStyle='#ffe397';c.fillRect(-2,-2,4,4);c.restore()
+ }
  c.lineJoin='round';c.lineCap='round';
  for(const path of Wilds.paths){
   c.beginPath();for(const [x,z] of path)c.lineTo(x,z);
@@ -203,13 +211,15 @@ function worldBar(el){
  if(marching&&(me.dead||me.root||me.frozen||me.hit||me.threatTime>0))setMarch(false);
  if($('worldBook').open){if(me.dead)$('worldBook').close();else if(time-atlasClock>.28)paintBook()}
  const line=$('wildLine'),text=$('wildCast');
- const counts=[0,0];let near,q;
+ const counts=[0,0];let near,q,best=Infinity;
  for(const p of w.players){
   if(p.kind<2)counts[p.team===1?0:1]++;
-  if(p.kind===5&&!p.dead&&dist(me,p)<38&&(p.warning||p.id===target&&!marked))near=p;
-  if(p.kind!==4)continue;
-  if(p.beast===marked)q=p;
-  if(!p.dead&&dist(me,p)<50)near=p
+  if(p.kind===4&&p.beast===marked)q=p;
+  if(p.kind!==4&&p.kind!==5||p.dead)continue;
+  const d=dist(me,p);
+  if(p.kind===5?(d>=38||!p.warning&&(p.id!==target||marked)):d>=50)continue;
+  const score=d-(p.warning?100:0)-(p.id===target?55:0);
+  if(score<best){best=score;near=p}
  }
  q=near||q;
  if(q){
