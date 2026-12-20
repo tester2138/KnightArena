@@ -1,20 +1,23 @@
 const crypto=require('node:crypto');
 function remoteStore(){
  const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
- async function request(id,save,board,journal){
-  const data=JSON.stringify({id,time:Date.now(),save,board,journal,protocol:'ka3'});
+ const endpoint=process.env.PROGRESS_ORIGIN||'https://knightarena.vercel.app';
+ if(!['https://knightarena.vercel.app','https://daggeronline.com'].includes(endpoint))throw Error('Progress origin');
+ async function request(id,save,board,journal,social){
+  const data=JSON.stringify({id,time:Date.now(),save,board,journal,social,protocol:'ka3'});
   const sig=crypto.sign(null,Buffer.from(data),privateKey).toString('base64');
-  const r=await fetch('https://knightarena.vercel.app/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},
+  const r=await fetch(endpoint+'/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({data,sig}),redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!r.ok)throw Error('Progress HTTP '+r.status);
   const result=await r.json();
   if(journal&&!result.journal)throw Error('Journal unavailable');
-  if(board||journal)return result;
+  if(social&&!result.social)throw Error('Social storage unavailable');
+  if(board||journal||social)return result;
   if(id!=='0'.repeat(64)&&result.protocol!=='ka3')throw Error('Storage upgrade required');
   if(!Number.isSafeInteger(result.revision)||!Number.isSafeInteger(result.np)||result.np<0||save&&result.change!==save.change)throw Error('Invalid snapshot');
   return result
  }
- return {journal:journal=>request('0'.repeat(64),undefined,undefined,journal),key:publicKey.export({type:'spki',format:'der'}).toString('base64'),ranks:cursor=>request('0'.repeat(64),undefined,{cursor}),load:id=>request(id),write:request}
+ return {social:social=>request('0'.repeat(64),undefined,undefined,undefined,social),journal:journal=>request('0'.repeat(64),undefined,undefined,journal),key:publicKey.export({type:'spki',format:'der'}).toString('base64'),ranks:cursor=>request('0'.repeat(64),undefined,{cursor}),load:id=>request(id),write:request}
 }
 // A single writer per account. Coalesce changes while a write is outstanding.
 // Keep the same operation ID on retries, including lost acknowledgements.

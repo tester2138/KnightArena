@@ -11,19 +11,33 @@ module.exports=async function progress(req,res){
   if(!r.ok)return fail(503);
   const key=crypto.createPublicKey({key:Buffer.from((await r.json()).key,'base64'),format:'der',type:'spki'});
   if(!crypto.verify(null,Buffer.from(data),key,Buffer.from(sig,'base64')))return fail(403);
-  const {id,time,save,board,journal,protocol}=JSON.parse(data);
+  const {id,time,save,board,journal,social,protocol}=JSON.parse(data);
   if(!/^[0-9a-f]{64}$/.test(id)||Math.abs(Date.now()-time)>60000)return fail(403);
   const {get,put,list,del,head}=await import('@vercel/blob');
   const campaign=id==='0'.repeat(64);
   const read=pathname=>get(pathname,{access:'private',useCache:false});
   const json=blob=>new Response(blob.stream).json();
+  if(social&&campaign&&protocol==='ka3'){
+   phase='social';
+   const path='social/v1/relations.json';
+   const existing=await read(path);
+   const value=existing?await json(existing):{revision:0,edges:[],prefs:[]};
+   if(social.op==='read')return res.status(200).json({social:true,value});
+   const next=social.value;
+   if(social.op!=='save'||!next?.change||!Array.isArray(next.edges)||!Array.isArray(next.prefs))return fail(409);
+   if(next.change===value.change)return res.status(200).json({social:true});
+   if(next.revision!==value.revision+1||existing&&!existing.blob?.etag)return fail(409);
+   await put(path,JSON.stringify(next),{access:'private',addRandomSuffix:false,contentType:'application/json',
+    ...(existing?{allowOverwrite:true,ifMatch:existing.blob.etag}:{allowOverwrite:false})});
+   return res.status(200).json({social:true})
+  }
   if(journal&&campaign&&protocol==='ka3'){
    phase=journal.op;
    const prefix='combat/pending/',{op,batch}=journal;
-   const done=(rows=[])=>res.status(200).json({journal:true,rows});
+   const done=(rows=[],cursor)=>res.status(200).json({journal:true,rows,cursor});
    if(op==='restore'){
-    const items=await list({prefix,access:'private',limit:100});
-    return done(await Promise.all(items.blobs.map(async item=>json(await read(item.pathname)))))
+    const items=await list({prefix,access:'private',limit:20,cursor:journal.cursor});
+    return done(await Promise.all(items.blobs.map(async item=>json(await read(item.pathname)))),items.hasMore?items.cursor:null)
    }
    if(!/^[0-9a-f-]{36}$/.test(batch?.key)||!Array.isArray(batch.events)||!batch.events.length)return fail(409);
    const name=batch.key+'.json',path=prefix+name,closed='combat/settled/'+name;
@@ -42,7 +56,7 @@ module.exports=async function progress(req,res){
    const page=await list({prefix:'progress/ka3/',limit:20,cursor:board.cursor,access:'private'});
    const rows=await Promise.all(page.blobs.map(async b=>{
     const snapshot=await json(await read(b.pathname));
-    return snapshot.kp?.lifetime&&!snapshot.kp.test&&!snapshot.kp.blocked?require('../kp').publicRow(snapshot.kp):null
+    return snapshot.kp&&!snapshot.kp.blocked?{...require('../kp').publicRow(snapshot.kp),gear:snapshot.kp.gear,test:!!snapshot.kp.test}:null
    }));
    return res.status(200).json({rows:rows.filter(Boolean),cursor:page.hasMore?page.cursor:null})
   }

@@ -23,7 +23,7 @@ const signingKey=()=>crypto.createPrivateKey({key:Buffer.from(process.env.ARENA_
 module.exports=async function account(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const reply=(status,error)=>res.status(status).json({error});
- if(req.method!=='POST'||req.headers.origin!=='https://knightarena.vercel.app'||req.headers['content-type']!=='application/json')return reply(403,'Geçersiz istek.');
+ if(req.method!=='POST'||!['https://knightarena.vercel.app','https://daggeronline.com'].includes(req.headers.origin)||req.headers['content-type']!=='application/json')return reply(403,'Geçersiz istek.');
  const {name,password,action,c}=req.body||{};
  const token=(req.headers.cookie||'').split(/;\s*/).find(p=>p.startsWith(cookieName+'='))?.slice(cookieName.length+1);
  const pathForCookie=/^[a-f0-9]{64}$/.test(token||'')?sessionPath(token):null;

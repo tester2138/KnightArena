@@ -23,7 +23,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.end(JSON.stringify({progress:2,version:38,catalog:'ka3',arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
-  verifyClient:info=>info.origin===origin});
+  verifyClient:info=>info.origin===origin||(['https://knightarena.vercel.app','https://daggeronline.com'].includes(origin)&&['https://knightarena.vercel.app','https://daggeronline.com'].includes(info.origin))});
  hub.on('connection',socket=>{
   let ledger,r,w,game,inputs,frameCache,stream,version;
   let p,profile,standby=false,account,seq=0,last=Date.now(),budget=60,until=last+1000;
