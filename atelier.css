@@ -59,3 +59,19 @@ html #leaveForge{top:calc(env(safe-area-inset-top) + 9px);right:calc(12px + env(
  html #legendary{left:0;bottom:56%}#plinth{inset:var(--top) 0 calc(56% + var(--foot)) 0}
 }
 @media(max-width:350px){.tradeLine span{max-width:44%;overflow-wrap:anywhere}#legendary h2{font-size:13px}}
+
+.cameo{display:inline-block;flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--ring);background:var(--class,none) center/cover,radial-gradient(ellipse at 58% 35%,#9e8057,#251e1c 51%,#0b1421 74%);box-shadow:0 0 0 2px #17181c,0 0 0 3px #c99d5c88,0 3px 13px #0009,inset 0 0 10px #1117}
+.courtRow span.cameo{flex:none;width:32px;height:32px}
+.cameo svg{width:82%;margin:9%}
+:is(#inspectCard,#victim) .cameo{position:absolute;width:54px;height:54px;inset-inline-start:-42px;top:3px}
+#inspectCard:dir(rtl) button{right:auto;left:-18px}
+@media(max-width:940px),(max-height:500px){
+ :is(#inspectCard,#victim) .cameo{width:35px;height:35px;inset-inline-start:-26px}
+ .courtRow span.cameo{width:25px;height:25px}
+ .courtRow b:first-child{min-width:20px}
+ .courtRow{font-size:12px}
+}
+#ledger .tradeLine b{unicode-bidi:isolate}
+#ledger .ware svg{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--tone) 50%,transparent))}
+#ledger .ware[aria-pressed=true] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tone) 70%,transparent)) brightness(1.16)}
+

@@ -46,12 +46,33 @@ module.exports=async(req,res)=>{
  const p={x:townPlan.vendor.x,z:townPlan.vendor.z},city={mode:'city'};
  const sess=session(store,board,'fixture',user,{revision:0,kp:initial},m=>responses.push(m));
  sess.attach(p,city);
+ test('K03-city',()=>{
+  const before=JSON.stringify(sess.state);
+  for(let t=0;t<14400;t++)sess.tick();
+  return before===JSON.stringify(sess.state)&&!store.row
+ });
+ test('K12-replay',()=>{
+  const a=fresh();play(a,24001);const b=open({kp:structuredClone(a)},profile);
+  credit(b,1000,25001,1);
+  return b.seq===1&&b.play===1&&b.remainder===1&&b.wallet===1
+ });
+ test('time10000',()=>{
+  let a=fresh(),clock=0;
+  for(let i=0;i<10000;i++){
+   const dt=(i*71)%997+1;
+   credit(a,clock,clock+dt,i+1);clock+=dt;
+   if(a.remainder!==clock%24000||a.wallet!==Math.floor(clock/24000))return false
+  }
+  return a.play===a.lifetime
+ });
+ const publicGear=actor=>wire.unpack(JSON.parse(wire({mode:'city',seq:1,time:1,players:[{id:1,x:0,z:0,yaw:0,cd:[0],...actor}],events:[]},0))).players[0].gear[3];
  const sale={catalogVersion:'ka3',...item(9)};
  sess.operation({...sale,op:'quote',requestId:'request01'});
  const q=responses.at(-1)?.shop,commit={...sale,op:'commit',requestId:'request02',quoteId:q?.quoteId,expectedVersion:q?.version};
  sess.operation(commit);sess.operation(commit);
  test('M08',()=>p.gear[3]===3);
  await sess.close();
+ test('publishedCape',()=>publicGear(p)===9&&store.row.kp.gear[3]===9&&store.row.kp.spent===500);
  const peer=session(store,board,'fixture',user,store.row||{revision:0,np:0},m=>responses.push(m));
  const avatar={x:0,z:0};
  peer.attach(avatar,city);
@@ -67,6 +88,13 @@ module.exports=async(req,res)=>{
   const pages=[0,1,2,3].map(page=>table.page(players[0],{tab:'life',page}).rows);
   return pages.map(row=>row.length).join()==='10,10,10,7'&&new Set(pages.flat().map(r=>r.name)).size===37
  });
+ test('U02-boundary',()=>{
+  const table=standings({}),actors=Array.from({length:11},()=>({})),items=actors.map((_,j)=>fresh(11-j));
+  items.forEach((a,i)=>table.set(a,actors[i]));
+  if(actors[9].seat!==10||actors[10].seat!==0)return false;
+  table.set({...items[10],lifetime:20},actors[10]);
+  return actors[10].seat===1&&actors[9].seat===0&&actors[8].seat===10&&actors.every(o=>o.rankVersion===actors[0].rankVersion)
+ });
  test('U02',()=>{
   const table=standings({}),a=fresh(1),b=fresh(2),u={},v={};
   table.set(a,u);table.set(b,v);table.set({...a,lifetime:3},u);
@@ -75,7 +103,18 @@ module.exports=async(req,res)=>{
  test('U03',()=>{
   const table=standings({}),a=fresh(2),b=fresh(1),v={};
   table.set(a,{});table.remove(a);table.set(b,v);
-  return v.seat===2
+  if(v.seat!==2)return false;table.set({...b,lifetime:5},v);const u={};table.set(a,u);return u.seat===2&&v.seat===1
+ });
+ test('legacyRoundTrip',()=>{
+  const old={np:34,revision:62,owned:[0,1,2,3,4,5,10],gear:[0,1,2,3,10,5]},a=open(old,profile);
+  const b=open({revision:63,kp:structuredClone(a)},profile);
+  return JSON.stringify(a)===JSON.stringify(b)&&old.gear.join()===b.gear.join()&&b.M===34&&b.wallet===34&&b.remaining===34&&b.source===62
+ });
+ test('refundSplit',()=>{
+  let a=grant(fresh(),1000);
+  const apply=(event,refunded)=>a=settlement(a,{status:'refund',original:100,refunded,event,id:'test'});
+  apply('a',33);apply('a',33);if(a.wallet!==670)return false;
+  apply('b',100);apply('b',100);return a.wallet===0&&a.lifetime===0&&a.refunds.length===2
  });
  test('M06',()=>{
   let a=grant(fresh(),1000000);

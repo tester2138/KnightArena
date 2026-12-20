@@ -55,6 +55,7 @@ function initActors(source){
  })
 }
 function portraitMaps(images){
+ try{bakeClassBusts(images)}catch{/* Unsupported pixel reads use the existing class seal. */}
  let faceSize=(typeof phone!=='undefined'&&phone)?2048:4096;
  let face=sheet(faceSize,faceSize),normal=sheet(2048,2048);
  face.scale(faceSize/4096,faceSize/4096);

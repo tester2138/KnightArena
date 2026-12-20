@@ -1,6 +1,6 @@
 const fs=require('node:fs');
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
-const files=['atlas','town','frontier','arena','mobile','display','render','grove','court','optics','motion','actors','relics','model','impact','cinema','arts','interface','court-ranks','forge','trials','solstice','journey','pursuit','targeting','wire','movement','online','accounts','lobby','citadel','town-view','town-route','town-ui','client'];
+const files=['atlas','town','frontier','arena','mobile','display','render','grove','court','optics','motion','actors','relics','model','impact','cinema','arts','interface','cameos','market-words','court-ranks','forge','trials','solstice','journey','pursuit','targeting','wire','movement','online','accounts','lobby','citadel','town-view','town-route','town-ui','client'];
 const images={};
 for(let [folder,type] of [['assets','jpg'],['assets/actors','webp']]){
  for(let f of fs.readdirSync(__dirname+'/'+folder).filter(f=>f.endsWith('.'+type))){
