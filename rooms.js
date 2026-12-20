@@ -3,10 +3,10 @@ const trial=require('./trials');
 const {writer}=require('./progress');
 // Reserved server record, distinct from all nickname-derived account records.
 const campaignId='0'.repeat(64);
-function rooms(store){
+function rooms(store,onDeath){
  const all=new Set();
  function make(mode,restore){
-  const game=world(mode,restore);
+  const game=world(mode,restore);game.onDeath?.(onDeath);
   const r={game,w:game.w,inputs:{},cache:new Map(),size:0};
   all.add(r);return r
  }
@@ -82,7 +82,7 @@ function rooms(store){
   if(r.settling)await r.settling;
   if(mode==='arena'&&r.size>=20)return null;
   const p=r.game.add(profile.name,profile.c,0,saved);
-  r.size++;
+  r.game.bind?.(p,profile.id);r.size++;
   if(mode==='siege')p.team=team;
   if(mode==='duel'){
    p.team=-(r.w.players.find(q=>q!==p)?.team||-1);
@@ -95,7 +95,7 @@ function rooms(store){
   r.size--;delete r.inputs[p.id];r.w.players=r.w.players.filter(q=>q!==p);r.cache.clear();
   if(r.w.mode==='duel'){
    if(!r.w.contest?.champion){
-    for(const q of r.w.players){q.kills=q.deaths=q.streak=0}
+    for(const q of r.w.players){q.kills=q.deaths=q.assists=q.streak=0}
     resetRound(r,1)
    }
    queueSignal()

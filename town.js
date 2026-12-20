@@ -77,7 +77,7 @@ const townPlan=(()=>{
 })();
 function townLife(w,add,roster,wear){
  const walks=new Map();
- const homes=[[-3,9],[5,6],[-10,8],[10,9],[-2,-4],[4,-7],[-14,-8],[17,-6],[-19,6],[20,9],
+ const homes=[[-2.8,8.6],[3.1,7.2],[-5,5],[5.6,5.1],[-2,-4],[4,-7],[-14,-8],[17,-6],[-19,6],[20,9],
  [-42,21],[45,8],[-6,38],[5,53],[-17,-16],[20,-15],[-5,-11],[3,-15],[-9,-3],[12,1]];
  for(const [i,{name,c,gear}] of roster.entries()){
   const p=add(name,c,1,{owned:gear,gear}),[x,z]=homes[i];
@@ -89,7 +89,9 @@ function townLife(w,add,roster,wear){
   p.run=false;
   if((path.wait-=dt)>0)return;
   if(!path.goal){
-   const x=path.x+(Math.random()-.5)*10,z=path.z+(Math.random()-.5)*9;
+   const spread=p.id<=4?2.2:10;
+   const x=path.x+(Math.random()-.5)*spread,z=path.z+(Math.random()-.5)*spread;
+   if(townPlan.gateAt({x,z},1.2)||Math.hypot(x,z-13)<2.7)return;
    if(townPlan.blocked(x,z,.8)||w.players.some(q=>q!==p&&Math.hypot(q.x-x,q.z-z)<1.5))return;
    for(let i=1;i<=32;i++)if(townPlan.blocked(p.x+(x-p.x)*i/32,p.z+(z-p.z)*i/32,.42))return;
    path.goal={x,z}

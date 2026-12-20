@@ -11,12 +11,32 @@ module.exports=async function progress(req,res){
   if(!r.ok)return fail(503);
   const key=crypto.createPublicKey({key:Buffer.from((await r.json()).key,'base64'),format:'der',type:'spki'});
   if(!crypto.verify(null,Buffer.from(data),key,Buffer.from(sig,'base64')))return fail(403);
-  const {id,time,save,board,protocol}=JSON.parse(data);
+  const {id,time,save,board,journal,protocol}=JSON.parse(data);
   if(!/^[0-9a-f]{64}$/.test(id)||Math.abs(Date.now()-time)>60000)return fail(403);
-  const {get,put,list}=await import('@vercel/blob');
+  const {get,put,list,del}=await import('@vercel/blob');
   const campaign=id==='0'.repeat(64);
   const read=pathname=>get(pathname,{access:'private',useCache:false});
   const json=blob=>new Response(blob.stream).json();
+  if(journal&&campaign&&protocol==='ka3'){
+   const prefix='combat/pending/',{op,batch}=journal;
+   const done=(rows=[])=>res.status(200).json({journal:true,rows});
+   if(op==='restore'){
+    const items=await list({prefix,access:'private',limit:100});
+    return done(await Promise.all(items.blobs.map(async item=>json(await read(item.pathname)))))
+   }
+   if(!/^[0-9a-f-]{36}$/.test(batch?.key)||!Array.isArray(batch.events)||!batch.events.length)return fail(409);
+   const name=batch.key+'.json',path=prefix+name,closed='combat/settled/'+name;
+   const write=async path=>{
+    const prior=await read(path);
+    if(prior){
+     if(JSON.stringify(await json(prior))!==JSON.stringify(batch))throw Error('Journal conflict');
+    }else await put(path,JSON.stringify(batch),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:false})
+   };
+   if(op==='begin'){if(!await read(closed))await write(path)}
+   else if(op==='done'){await write(closed);await del(path)}
+   else return fail(409);
+   return done()
+  }
   if(board&&campaign&&protocol==='ka3'){
    const page=await list({prefix:'progress/ka3/',limit:20,cursor:board.cursor,access:'private'});
    const rows=await Promise.all(page.blobs.map(async b=>{

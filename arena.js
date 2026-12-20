@@ -58,11 +58,13 @@ function chargedBonus(p,q){
 }
 // Permanent citizens. Stable seed per name keeps outfits identical across rooms and restarts.
 const citizens=Object.freeze(['Sable','Eren','Selene','Khan','Asil','Lyn','Alp','Altair','Suna','Atlas','Talon','Dara','Bora','Idris','Ayla','Fenris','Mira','Vega','Ember','Flint'].map((name,i)=>{
+ const career=[245,821,8910,5160,1480,2720,482,68700,14660,26340,41100,561400,96640,27,234600,167250,1042500,384000,98,825900][i];
+ const level=(typeof module!=='undefined'?require('./atlas'):Atlas).level(career);
  let seed=Array.from(name).reduce((s,c)=>Math.imul(s,31)+c.charCodeAt(0)>>>0,28);
  const roll=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)>>>16)%6;
  const set=[1,2,3,4,5][i/4];
  const gear=slots.map((_,j)=>(set??roll())*6+j);
- return Object.freeze({name,c:i%10%4,gear:Object.freeze(gear)})
+ return Object.freeze({name,career,level,botId:'dawn-'+(i+1),c:i%10%4,gear:Object.freeze(gear)})
 }));
 function arenaLeader(w){
  if(w.mode!=='arena')return;
@@ -82,11 +84,25 @@ function world(mode='arena',restore){
   return !siege||(!w.war.winner&&p.team!==q.team&&!rules.protectedKeep(p)&&!rules.protectedKeep(q))
  }
  const w={players:[],events:[],seq:0,time:0};let uid=0,pending=[];w.mode=mode;let front;
+ const lives=new WeakMap(),sources=new WeakMap(),owners=new WeakMap();
+ const room=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+random().toString(36).slice(2);
+ let onDeath,serial=0;
+ function life(q){
+  const state={n:1+(lives.get(q)?.n||0),hits:new Map(),closed:false};lives.set(q,state);return state
+ }
+ function identity(p){
+  const account=owners.get(p);
+  return {key:account||p.botId||'actor-'+p.id,account,id:p.id,name:p.name,life:lives.get(p)?.n}
+ }
  function add(name,c,kind=0,save={}){
  let p={id:++uid,name,c,kind,x:0,z:0,yaw:0,hp:classes[c][2],cd:cooldown.map(()=>0),dead:0,shield:0,slow:0,root:0,frozen:0,resist:0,chillGuard:0,venom:null,peace:2,score:0,level:1,seat:0,chain:0,chainLeft:0,primed:false,...wardrobe(save),kills:0,deaths:0,streak:0,lock:0,hit:0,idle:0,air:0,run:false};
+ const bot=kind===1&&citizens.find(b=>b.name===name);
+ if(bot){p.level=bot.level;p.botId=bot.botId}
+ p.assists=0;life(p);
  w.players.push(p);return p}
  function event(e){w.events.push({...e,n:++w.seq});if(w.events.length>100)w.events.shift()}
  function spawn(p,first=false){
+ life(p);
  let a=random()*TAU,r=first?15:12+random()*18;
  p.x=first?0:sin(a)*r;p.z=first?15:cos(a)*r;p.yaw=atan2(-p.x,-p.z);
  if(siege)front.deploy(p);
@@ -96,22 +112,44 @@ function world(mode='arena',restore){
  p.threatTime=p.threat=0;p.root=p.frozen=p.resist=p.chillGuard=0;p.venom=null;
  p.air=p.landDelay=0;p.peace=2.5;p.hp=classes[p.c][2];p.slow=p.shield=p.lock=p.idle=p.dead=0;p.cd.fill(0);p.run=false;p.counterUntil=0}
  function hit(p,q,d,k){
- if(q.dead||p.dead||!legal(p,q))return;
+ if(q.dead||q.hp<=0||p.dead&&k!==-1||!legal(p,q)||!(d>0)||!Number.isFinite(d))return;
  if(q.kind===3){const dealt=front.strike(p,q,d);if(dealt>0)p.contact?.(q,true);return dealt}
- if(d>0&&q.kind!==2&&p!==q){p.contact?.(q);q.engaged?.(p)}
+ if(q.kind<2&&p.kind<2&&p!==q&&mode!=='trial'&&identity(p).key!==identity(q).key&&q.hp-d<q.hp){
+  const who=identity(p);lives.get(q).hits.set(who.key,who)
+ }
  if(d>0&&p!==q){q.threat=p.id;q.threatTime=4}
  q.hp=max(0,q.hp-d);q.hit=.14;q.idle=0;if(k===2&&!q.shield&&!q.chillGuard&&!q.resist){q.slow=.65;q.chillGuard=10}
 
- if(!q.hp)defeat(q,p)
+ if(!q.hp)defeat(q,p,k===-1?sources.get(q.venom):null)
  }
- function defeat(q,p){
+ function defeat(q,p,source){
+ const state=lives.get(q);
+ if(q.dead||state.closed&&q.kind!==2)return;
+ state.closed=true;
+ const killer=p&&identity(p),contributors=[...state.hits.values()].filter(v=>v.key!==killer?.key);
+ state.hits.clear();
+ const scored=q.kind<2&&['arena','siege','duel'].includes(mode);
+ const winner=scored&&p&&p.kind<2&&killer.key!==identity(q).key;
+ const current=!source||source.life===killer?.life;
+ 
  const bounty=p&&!p.kind&&arenaLeader(w)===q?2:0;
  q.air=0;
  q.venom=null;q.root=q.frozen=q.slow=0;q.dead=q.kind===2?2:3;q.deaths++;q.streak=0;q.chain=q.chainLeft=0;q.primed=false;
  let points=!p||q.kind===2?0:3+bounty;
  q.score=max(0,q.score-(q.kind===2?0:1));
- if(points){p.score+=points;p.kills++;p.streak++}
- event({kill:true,from:p?.id??q.id,to:q.id,points,bounty,streak:p?.streak||0,...(!p?{lava:true}:{})})
+ if(points){p.score+=points;p.kills++;if(!p.dead&&current)p.streak++}
+ if(!scored){event({kill:true,from:p?.id??q.id,to:q.id,points,bounty,streak:0});return}
+ const match=w.war?.round||w.contest?.round||1,killId=[room,match,q.botId||q.id,state.n].join('/');
+ const rewards=[],at=Date.now(),order=++serial;
+ if(winner&&killer.account)rewards.push({id:killer.account,amount:3,reason:'kill'});
+ const assists=contributors.map(v=>{
+  const live=w.players.find(x=>identity(x).key===v.key);
+  if(live)live.assists++;
+  if(v.account)rewards.push({id:v.account,amount:1,reason:'assist'});
+  return {id:live?.id||v.id,name:v.name}
+ });
+ if(rewards.length)onDeath?.({killId,room,order,at,mode,victim:q.publicKeyId||q.botId||String(q.id),rewards});
+ event({kill:true,killId,from:p?.id??0,to:q.id,killer:p?.name,victim:q.name,assists,step:Math.round(w.time*1000),points,bounty,score:p?.score||0,streak:current&&!p?.dead?p?.streak||0:0,...(!p?{lava:true}:{})})
  }
  const buy=wear;
  function cast(p,k,id){
@@ -158,7 +196,7 @@ function world(mode='arena',restore){
   if(q.kind!==3&&k===3&&p.c>=2&&!q.dead&&!blocked&&!q.resist){
    q.resist=10;
    if(p.c===2){
-    q.root=1.6;q.venom={from:p.id,left:3,next:1}
+    q.root=1.6;q.venom={from:p.id,left:3,next:1};sources.set(q.venom,{p,life:lives.get(p).n})
    }else{
     if(!q.guardian)q.frozen=1.1;
     q.slow=2.6
@@ -203,9 +241,9 @@ function world(mode='arena',restore){
  if(!p.chainLeft){p.chain=0;p.primed=false}
  for(let i=0;i<7;i++)p.cd[i]=max(0,p.cd[i]-dt);
  if(p.venom){
-  const v=p.venom,a=w.players.find(q=>q.id===v.from);
+  const v=p.venom,a=sources.get(v)?.p||w.players.find(q=>q.id===v.from);
   v.next-=dt;
-  if(!a||a.dead||!legal(a,p))p.venom=null;
+  if(!a||!legal(a,p))p.venom=null;
   else while(p.venom&&v.next<=1e-8){
    const d=Math.round((a.kind?11:15)*(p.shield?.3:1));
    hit(a,p,d,-1);event({poison:true,from:a.id,to:p.id,d});
@@ -249,6 +287,6 @@ function world(mode='arena',restore){
  pending=pending.filter(a=>a.due>w.time+1e-8);
  for(let a of ready.sort((a,b)=>a.due-b.due))resolve(a)
  }
- return {w,add,spawn,buy,tick,cast,hit,front,clearPending}
+ return {w,add,spawn,buy,tick,cast,hit,front,clearPending,bind:(p,id)=>owners.set(p,id),onDeath:fn=>onDeath=fn}
 }
 if(typeof module!=='undefined')module.exports={citizens,world,classes,catalog,wardrobe,wear,contactDelay,damage,chainWindow};

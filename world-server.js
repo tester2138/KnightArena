@@ -5,8 +5,9 @@ const stateFrame=require('./wire');
 const {remoteStore}=require('./progress');
 function createWorld(origin,key,store=remoteStore()){
  const verify=require('./tickets')(key),active=new Set();
- const lobby=require('./rooms')(store),sessions=new Map();
+ const sessions=new Map();
  const economy=require('./kp-session'),board=economy.standings(store);
+ const journal=require('./battle-journal')(store,board),lobby=require('./rooms')(store,journal.death);
  let crownTimer,crownName;
  board.onCrown=name=>{
   crownName=name;
@@ -19,7 +20,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:2,version:37,catalog:'ka3',arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:38,catalog:'ka3',arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
@@ -54,7 +55,7 @@ function createWorld(origin,key,store=remoteStore()){
    loading=true;delete inputs[p.id];
    // Keep one account writer and carry the authoritative loadout across every transfer.
    let next;
-   try{await ledger.cut();if(leaving)return;next=await lobby.join(b.mode,profile,ledger.state,b.team,b.stage)}
+   try{await journal.wait(account);await ledger.cut();if(leaving)return;next=await lobby.join(b.mode,profile,ledger.state,b.team,b.stage)}
    catch{return decline('world')}
    if(!next)return decline('full');
    if(leaving||socket.readyState!==1){lobby.leave(next.r,next.p);return}
@@ -77,7 +78,7 @@ function createWorld(origin,key,store=remoteStore()){
    sessions.delete(socket);
    if(p){
     lobby.leave(r,p);
-    try{await ledger.close()}catch{socket.close(4010);return}finally{active.delete(account)}
+    try{await journal.close(account,ledger)}catch{socket.close(4010);return}finally{active.delete(account)}
     if(socket.readyState===1){
      socket.send(JSON.stringify({saved:true}));
      setTimeout(()=>{if(socket.readyState===1)socket.close(1000,'saved')},3000).unref()
@@ -102,20 +103,25 @@ function createWorld(origin,key,store=remoteStore()){
     if(active.has(profile.id))return socket.close(4002,'Hesap açık');
     account=profile.id;active.add(account);
     loading=true;
-    let saved;
-    try{saved=await store.load(account)}
-    catch{active.delete(account);return socket.close(4010,'Progress unavailable')}
-    if(leaving||socket.readyState!==1){active.delete(account);return}
     let joined;
-    try{
-     ledger=economy.session(store,board,account,profile,saved,data=>{
-      if(socket.readyState===1&&!leaving)socket.send(JSON.stringify(data))
-     });
-     await ledger.prepare();joined=await lobby.join(mode,profile,ledger.state)
+    async function abandon(){
+     if(ledger)await journal.close(account,ledger);
+     active.delete(account)
     }
-    catch{active.delete(account);return socket.close(4010,'World unavailable')}
-    if(!joined){active.delete(account);return socket.close(1013,'Dolu')}
-    if(leaving||socket.readyState!==1){lobby.leave(joined.r,joined.p);active.delete(account);return}
+    try{
+     ledger=await journal.connect(account,async()=>{
+      const saved=await store.load(account);
+      const value=economy.session(store,board,account,profile,saved,data=>{
+       if(socket.readyState===1&&!leaving)socket.send(JSON.stringify(data))
+      });
+      await value.prepare();return value
+     });
+     if(leaving||socket.readyState!==1)return abandon();
+     joined=await lobby.join(mode,profile,ledger.state)
+    }
+    catch{await abandon();return socket.close(4010,'World unavailable')}
+    if(!joined){await abandon();return socket.close(1013,'Dolu')}
+    if(leaving||socket.readyState!==1){lobby.leave(joined.r,joined.p);await abandon();return}
     attach(joined,b.delta,b);
     return
    }
@@ -148,7 +154,7 @@ function createWorld(origin,key,store=remoteStore()){
    const room=r;
    sessions.delete(socket);lobby.leave(room,p);
    loading=true;p=null;
-   const written=Promise.resolve(ledger.close()).finally(()=>active.delete(account));
+   const written=Promise.resolve(journal.close(account,ledger)).finally(()=>active.delete(account));
    return {room,written,ready(){
     if(socket.readyState!==1)return;
     standby=true;loading=false;last=Date.now();
@@ -212,7 +218,7 @@ function createWorld(origin,key,store=remoteStore()){
   server.close();
   for(const s of hub.clients)s.close(1001);
   await Promise.all([...lobby.all].map(r=>r.save?.()));
-  while(active.size)await new Promise(resolve=>setTimeout(resolve,50))
+  while(active.size)await new Promise(resolve=>setTimeout(resolve,50));await journal.flush()
  };
  return server
 }
