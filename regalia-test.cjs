@@ -73,7 +73,10 @@ for(let i=1;i<=15;i++){
  const medal=commendation({step:i*5100,pvpStreak:i});
  if(i%3===0)assert.equal(medal.title,['','KILLING SPREE','UNSTOPPABLE','DOMINATING','LEGENDARY','GODLIKE'][i/3])
 }
-assert.equal(commendation({step:78000,pvpStreak:1}).burst,1);
+const first=commendation({step:78000,pvpStreak:1});
+assert.equal(first.burst,1);
+assert.equal(first.title,'SON VURUŞ');
+assert(first.personal);
 assert.equal(commendation({step:78100,hunt:30}).title,'BOSS SLAYER');
 assert.equal(commendation({step:78200,pvpStreak:2}).title,'DOUBLE KILL');
 for(let i=1;i<=3;i++)reportDeath({killId:'triple'+i,assists:[],step:90000,pvpStreak:i,from:uid,victim:'Player'+i});
@@ -81,6 +84,13 @@ playSalute();
 assert($('salute').innerHTML.includes('KILLING SPREE'));
 for(let i=1;i<=3;i++)assert($('salute').innerHTML.includes('Player'+i));
 assert.equal($('sup').hidden,false);
+assert($('salute').innerHTML.includes('TRIPLE KILL'));
+reportDeath({killId:'fourth',assists:[],step:95100,pvpStreak:4,from:uid,victim:'Atlas'});
+playSalute();
+assert($('salute').innerHTML.includes('<strong><bdi>Atlas</bdi></strong>'));
+assert($('salute').innerHTML.includes('SERİ ×4'));
+assert(!$('salute').innerHTML.includes('KILLING SPREE'));
+assert.equal(commendation({step:101000,pvpStreak:5,bounty:2}).title,'KINGSLAYER');
 `,env);
 console.log(trace.join('\n'));
 console.log('OK pending and confirmed awards, duplicate messages, rotation and touch isolation');

@@ -34,8 +34,11 @@ function commendation(e){
  const tier=count>=15?5:Math.floor(count/3);
  const title=['','KILLING SPREE','UNSTOPPABLE','DOMINATING','LEGENDARY','GODLIKE'][tier];
  const burst=['','','DOUBLE KILL','TRIPLE KILL','QUADRA KILL','PENTA KILL'][burstCount]||(burstCount>5?burstCount+'× MULTI KILL':'');
- const milestone=count>=3&&count%3===0;
- return {count,burst:burstCount,tier,title:milestone?title:burst||title||(e.bounty?'KINGSLAYER':kpText('ZAFER','VICTORY','انتصار'))}
+ const milestone=count>=3&&count<=15&&count%3===0;
+ const headline=milestone?title:burst||(e.bounty?'KINGSLAYER':'');
+ return {count,burst:burstCount,tier,milestone,personal:!headline,
+  title:headline||kpText('SON VURUŞ','KILLING BLOW','الضربة القاضية'),
+  combo:milestone?burst:''}
 }
 function reportDeath(e){
  if(knownDeaths.has(e.killId))return;
@@ -47,7 +50,9 @@ function reportDeath(e){
   // Show every name from an area attack. Never bury a milestone under the next hit.
   if(last&&last.step===e.step&&last.list.length<3&&!!last.list[0].hunt===!!e.hunt){
    last.list.push(e);
-   if(last.medal.tier===medal.tier&&medal.tier)medal.title=last.medal.title;
+   if(last.medal.milestone&&last.medal.tier===medal.tier){
+    medal.combo=medal.title;medal.title=last.medal.title;medal.milestone=true
+   }
    last.medal=medal
   }else salutes.push({step:e.step,list:[e],medal});
   if(!saluteTimer)saluteTimer=setTimeout(playSalute,0);
@@ -75,9 +80,12 @@ function playSalute(){
  const names=list.map(e=>'<bdi>'+esc(e.victim)+'</bdi>').join('  ·  ');
  const duration=salutes.length>1?1050:tier||burst>1?1950:1530;
  const points=list.reduce((sum,e)=>sum+shareOf(e),0);
- const detail=[count>1?'⚔ '+count:'',burst>1?'×'+burst+' COMBO':'',list.some(e=>e.bounty)?'♛':''].filter(Boolean).join('　');
- bar.innerHTML='<div class="glory tier'+tier+'" style="--life:'+duration+'ms">'+victorySigil+
-  '<strong dir="ltr">'+title+'</strong><div class="fallen">'+names+'</div>'+
+ const streak=count>1?kpText('SERİ ×'+count,'STREAK ×'+count,'سلسلة '+count):'';
+ const detail=[medal.combo,streak&&burst!==count?streak:'',list.some(e=>e.bounty)&&title!=='KINGSLAYER'?'♛':''].filter(Boolean).join(' · ');
+ const personal=medal.personal&&list.length===1;
+ const label=personal?'<div class="blow">'+title+'</div><strong>'+names+'</strong>':
+  '<strong dir="auto">'+title+'</strong><div class="fallen">'+names+'</div>';
+ bar.innerHTML='<div class="glory tier'+tier+(personal?' single':'')+'" style="--life:'+duration+'ms">'+victorySigil+label+
   '<div class="spoils" dir="ltr">'+(detail?detail+'　·　':'')+'+'+points+' KP<sup> ⧖</sup></div></div>';
  paidSalute();
  if(!document.hidden){
