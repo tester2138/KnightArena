@@ -1,13 +1,13 @@
-// Only interpolate consecutive walking samples. Never predict an unconfirmed
-// position or queue up old packets. Simulation, targeting and hits use server data.
-let walkView=null;
-function walkingSamples(previous,current,received,continuation=null){
+// Interpolate other actors between confirmed samples. Our own optional siege
+// view is composed separately, strictly inside the synchronous draw.
+let walkView=null,localMotion=null;
+function walkingSamples(previous,current,received,continuation=null,skipId=null){
  const span=current.time-previous.time;
  if(!(span>0&&span<=.13))return null;
  const moves=[];
  let previousById,dashes;
  const players=current.players.map((p,i)=>{
-  if(p.dead||p.kind===2)return p;
+  if(p.id===skipId||p.dead||p.kind===2)return p;
   // Rows keep their order until somebody leaves. Build the lookup only on churn.
   let before=previous.players[i];
   if(before?.id!==p.id){
@@ -88,7 +88,7 @@ function inputSender(socket){
   const input=control();
   if(last&&!input.jump&&!input.dodge&&input.k==null&&pendingBuy==null&&now-lastSent<120&&
     input.x===last.x&&input.z===last.z&&input.yaw===last.yaw&&input.id===last.id)return;
-  socket.send(JSON.stringify({input,buy:pendingBuy}));
+  socket.send(JSON.stringify(localMotion?localMotion.send(input,now):{input,buy:pendingBuy}));
   if(input.k!=null)lastSkill=now;
   last=input;lastSent=now;pendingBuy=null
  }
@@ -96,16 +96,19 @@ function inputSender(socket){
  notifyInput=send;
  return ()=>{
   stopped=true;clearInterval(interval);clearTimeout(next);
-  if(notifyInput===send)notifyInput=null
+  if(notifyInput===send){notifyInput=null;localMotion=null}
  }
 }
 function enterWorld(url,ticket,choice){
  return new Promise((resolve,reject)=>{
  const socket=new WebSocket(url);
+ const protocol=location.hash==='#sample'?0:location.hash==='#baseline'?1:2;
+ const predict=protocol===2&&location.hash!=='#stream';
+ const capabilities={delta:1,net:protocol,trace:frameProbe?1:0};
  let jitter=0,lastArrival;
  let destination,stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
- socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,delta:1}));
+ socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,...capabilities}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
   if(packet.trade){if(!packet.trade.ok&&waiting===packet.trade.id)waiting=null;return}
@@ -126,7 +129,7 @@ function enterWorld(url,ticket,choice){
     if(socket.readyState!==1)return;
     joined=false;returning=true;result=null;
     choice={mode:'city'};
-    if(socket.readyState===1)socket.send(JSON.stringify({...choice,delta:1}))
+    if(socket.readyState===1)socket.send(JSON.stringify({...choice,...capabilities}))
    });
    return
   }
@@ -147,11 +150,14 @@ function enterWorld(url,ticket,choice){
    travelTo=next=>{
     if(destination||leaving||socket.readyState!==1||result)return;
     destination=next;townBusy(true);
-    socket.send(JSON.stringify({...next,travel:true,delta:1}))
+    socket.send(JSON.stringify({...next,travel:true,...capabilities}))
    };
    sendTown=text=>{if(!destination&&socket.readyState===1)socket.send(JSON.stringify({chat:text}))};
    if(w.trial)syncTrial(true);
    if(w.war)$('hud').classList.add('warring');
+   walkView=null;
+   localMotion=w.mode==='siege'&&packet.net&&packet.net===protocol?
+    siegeMotion(me,performance.now(),protocol,predict,frameProbe):null;
    stop=inputSender(socket);
    exitWorld=async()=>{
     if(leaving||destination)return;
@@ -180,13 +186,18 @@ function enterWorld(url,ticket,choice){
   if(w.war&&wasDead&&!me.dead){yaw=me.yaw;follow(0);target=0}
   if(w.war&&prior.war?.round!==w.war.round){yaw=me.yaw;target=0;follow(0);fx=[];attacks={};queue=[]}
   const received=performance.now();
-  if(frameProbe)frameProbe.packet(received);
+  const meta=localMotion&&packet[typeof packet[4]==='number'?6:8];
+  if(frameProbe)frameProbe.packet(received,meta,e.data.length);
+  if(localMotion){
+   const reset=prior.war?.round!==w.war.round||me.c<2&&w.events.some(e=>e.from===uid&&e.windup&&e.k===3);
+   localMotion.receive(me,received,meta,reset)
+  }
   const smooth=steadyWalk&&(w.mode==='city'||w.mode==='siege');
   if(w.mode==='siege'){
    jitter=siegeJitter(jitter,received,lastArrival,Math.round((w.time-prior.time)*1000));lastArrival=received
   }
   const ongoing=smooth&&walkView&&sampleWalk(walkView,received);
-  walkView=walkingSamples(prior,w,received,ongoing);
+  walkView=walkingSamples(prior,w,received,ongoing,localMotion?.predict?uid:null);
   if(smooth&&walkView){
    const step=Math.round((w.time-prior.time)*1000);
    if(w.mode==='siege'){

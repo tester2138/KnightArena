@@ -14,9 +14,9 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
   socket.on('message',m=>{
    const packet=JSON.parse(m);
    if(packet.w?.mode==='city'){
-    c.crossing=true;socket.send(JSON.stringify({travel:true,mode:'siege',team:name==='A'?1:-1,delta:1}));return
+    c.crossing=true;socket.send(JSON.stringify({travel:true,mode:'siege',net:name==='A'?2:0,trace:1,team:name==='A'?1:-1,delta:1}));return
    }
-   if(packet.w?.mode==='siege')c.crossing=false;
+   if(packet.w?.mode==='siege'){c.crossing=false;assert.equal(packet.net,name==='A'?2:0)}
    if(c.crossing)return;
    // Ordered delivery with a delayed downlink, including a burst after a stall.
    const now=Date.now();
@@ -29,6 +29,11 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
     else if(packet.lobby)c.balance=packet.np;
     else{
      if(typeof packet[4]==='number')c.delta++;
+     if(name==='A'){
+      const [ack,age,sim,interval,skip]=packet.at(-1);
+      assert(ack>=(c.ack||0)&&ack<=(c.sent||0)&&age>=0&&sim>=0&&interval>=0&&skip>=0);
+      c.ack=ack
+     }else assert.equal(packet.length,typeof packet[4]==='number'?6:8);
      const next=require('./wire').applySiege(packet,c.w);
      assert(Math.round(next.time*1000)>=Math.round(c.w.time*1000),[next.time,c.w.time]);c.w=next
     }
@@ -44,7 +49,7 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
  for(const round of [1,2,3]){
   delay=[20,90,175][round-1];
   if(round>1)for(const c of [a,b]){
-   c.w=null;c.result=null;c.balance=null;c.delta=0;
+   c.w=null;c.ack=c.sent=0;c.result=null;c.balance=null;c.delta=0;
    c.socket.send(JSON.stringify({mode:'siege',team:c===a?1:-1,delta:1}))
   }
   await until(()=>a.w&&b.w);
@@ -55,14 +60,14 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
   Object.assign(p,{x:0,z:-116,peace:0});gate.hp=320;
   for(let i=0;i<120&&!a.result;i++){
    if(round===3&&i===2)a.freeze=true;
-   const input={x:0,z:0,yaw:Math.PI,id:gate.id,k:0};
-   setTimeout(()=>a.socket.send(JSON.stringify({input})),delay);
+   const input=[i+1,0,0,Math.PI,0,gate.id,0];a.sent=i+1;
+   setTimeout(()=>a.socket.send(JSON.stringify(input)),delay);
    await wait(120)
   }
   assert(a.result,"Assault did not finish, remaining HP "+gate.hp+" player z "+p.z);
   await until(()=>a.balance!=null&&b.balance!=null);
   assert.equal(a.balance,60+500*round);assert.equal(b.balance,0);
-  assert(a.delta&&b.delta);assert.equal(a.result.bonus,500);
+  assert(a.delta&&b.delta&&a.ack>0);assert.equal(a.result.bonus,500);
   console.log('Round',round,'simulated RTT',delay*2,'ms, patches',a.delta,b.delta,'NP',a.balance,b.balance);
   await wait(550)
  }

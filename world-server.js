@@ -10,7 +10,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:1,version:33,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:1,version:36,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
@@ -24,11 +24,14 @@ function createWorld(origin,key,store=remoteStore()){
     (b.mode!=='siege'||[1,-1].includes(b.team))&&
     (b.mode!=='trial'||Number.isInteger(b.stage)&&b.stage>=0&&b.stage<5)
   }
-  function attach(joined,delta){
+  let net=0,ack=0,ackAt=0,skips=0,trace=false;
+  function attach(joined,delta,request){
    ({r,p}=joined);({game,w,inputs,cache:frameCache}=r);
    stream=(w.mode==='siege'||w.mode==='city')&&delta===1?(r.stream??=stateFrame.siegeStream()):null;
+   net=stream&&w.mode==='siege'&&[1,2].includes(request.net)?request.net:0;
+   trace=net&&request.trace===1;ack=ackAt=skips=0;
    version=-1;loading=false;last=Date.now();seq=w.seq;
-   socket.send(JSON.stringify({progress:1,id:p.id,w:{...w,events:[]}}));sessions.set(socket,p)
+   socket.send(JSON.stringify({progress:1,id:p.id,net,w:{...w,events:[]}}));sessions.set(socket,p)
   }
   async function travel(b){
    const city=w.mode==='city';
@@ -46,7 +49,7 @@ function createWorld(origin,key,store=remoteStore()){
    if(!next)return decline('full');
    if(leaving||socket.readyState!==1){lobby.leave(next.r,next.p);return}
    lobby.leave(r,p);
-   attach(next,b.delta);progressRecord.current=p;
+   attach(next,b.delta,b);progressRecord.current=p;
    save()
   }
   function chat(message){
@@ -98,7 +101,7 @@ function createWorld(origin,key,store=remoteStore()){
     catch{active.delete(account);return socket.close(4010,'World unavailable')}
     if(!joined){active.delete(account);return socket.close(1013,'Dolu')}
     if(leaving||socket.readyState!==1){lobby.leave(joined.r,joined.p);active.delete(account);return}
-    attach(joined,b.delta);
+    attach(joined,b.delta,b);
     // Keep a stable writer and revision across room changes and disconnects.
     const record={current:p,get np(){return this.current.np},get gear(){return this.current.gear},get owned(){return this.current.owned}};
     progressRecord=record;
@@ -109,10 +112,19 @@ function createWorld(origin,key,store=remoteStore()){
    if(b.travel===true)return travel(b);
    if(b.chat!==undefined)return chat(b.chat);
    if(b.trial)return; // New encounters always start at a city gate.
-   const a=b.input;
+   // Delayed controls from the prior room must never steer a city character.
+   if((Array.isArray(b)&&net!==2)||(b.seq!=null&&!net))return;
+   const a=Array.isArray(b)?{x:b[1],z:b[2],yaw:b[3],k:b[4],id:b[5],jump:b[6]===1}:b.input;
    if(!a||![a.x,a.z,a.yaw].every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return socket.close(1008);
    last=Date.now();
    inputs[p.id]={jump:a.jump===true||inputs[p.id]?.jump,dodge:a.dodge===true||inputs[p.id]?.dodge,x:a.x,z:a.z,yaw:a.yaw,k:Number.isInteger(a.k)?a.k:inputs[p.id]?.k,id:Number.isInteger(a.id)?a.id:0};
+   if(net){
+    const n=Array.isArray(b)?b[0]:b.seq;
+    if(Number.isSafeInteger(n)&&n>0){
+     inputs[p.id].seq=n;
+     inputs[p.id].at=performance.now()
+    }
+   }
    if(b.buy!=null){
     const ok=w.mode==='city'&&Number.isInteger(b.buy)&&b.buy>=0&&b.buy<36&&game.buy(p,b.buy);
     if(ok)save();
@@ -135,6 +147,12 @@ function createWorld(origin,key,store=remoteStore()){
     socket.send(JSON.stringify({lobby:true,np:result.np}))
    }}
   };
+  // Record a sequence only after the world has advanced with that input.
+  socket.applied=()=>{
+   if(!net||!p||leaving||loading)return;
+   const input=inputs[p.id];
+   if(input?.seq>ack){ack=input.seq;ackAt=input.at}
+  };
   socket.step=send=>{
    if(standby){if(Date.now()-last>900000)socket.close(1000);return}
    if(leaving||loading)return;
@@ -143,21 +161,33 @@ function createWorld(origin,key,store=remoteStore()){
    if(!p)return;
    if(send)save();
    if(idle>350)delete inputs[p.id];
-   if(!send||socket.bufferedAmount>Math.max(24000,w.players.length*512)||socket.readyState!==1)return;
+   if(!send||socket.readyState!==1)return;
+   if(socket.bufferedAmount>Math.max(24000,w.players.length*512)){skips++;return}
    if(stream){
-    socket.send(stream.encode(w,seq,version));version=stream.version;seq=w.seq;return
+    let data=stream.encode(w,seq,version,net===2);
+    if(net){
+     const age=ack?Math.round(performance.now()-ackAt):0;
+     const meta=trace?[ack,age,Math.round(stepMax*10),Math.round(intervalMax),skips]:[ack,age];
+     data=data.slice(0,-1)+','+JSON.stringify(meta)+']'
+    }
+    socket.send(data);version=stream.version;seq=w.seq;return
    }
    if(!frameCache.has(seq))frameCache.set(seq,stateFrame(w,seq));
    socket.send(frameCache.get(seq));seq=w.seq
   }
  });
- let count=0;
+ let count=0,stepMax=0,intervalMax=0,previous=performance.now();
  const clock=setInterval(()=>{
-  const send=++count%3===0;
+  const start=performance.now(),send=++count%3===0;
+  intervalMax=Math.max(intervalMax,start-previous);previous=start;
   for(const s of hub.clients)s.step?.(send);
+  if(send)stepMax=intervalMax=0;
+  const sim=performance.now();
   lobby.tick(.025,send);
+  stepMax=Math.max(stepMax,performance.now()-sim);
   const ended=[];
   for(const s of hub.clients){
+   s.applied?.();
    const entry=s.finishWar?.();if(entry)ended.push(entry)
   }
   if(ended.length){

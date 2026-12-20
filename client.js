@@ -56,7 +56,7 @@ function enqueue(k){if(inTown()||!me||me.dead||panel)return;if(queue.length<3)qu
 let orbitPointer=null,jumpQueued=false;
 function requestJump(){
  if(!me||me.dead||panel||summary||me.frozen||me.root||me.air)return;
- jumpQueued=true;notifyInput?.()
+ frameProbe?.intent(true);jumpQueued=true;notifyInput?.()
 }
 function control(){
  if(w.mode==='city')return townControl();
@@ -102,6 +102,7 @@ addEventListener('keydown',e=>{
  if(duel&&!panel){
   if(k==='ShiftLeft'||k==='ShiftRight'){queuedDodge=true;return}
  }
+ if(frameProbe&&/^Key[WASD]$/.test(k)&&!me.dead&&!me.root&&!me.frozen&&!panel)frameProbe.intent(false);
  keys[k]=true;if(k==='KeyZ'||k==='Tab'){choose(k==='Tab');follow(target)}
  if(k==='KeyC'&&!panel){follow(pursuit.id?0:target);message(pursuit.id?'Hedef kilitli':'Serbest kamera',1)}
  if(k==='KeyH')focusHunt();
@@ -331,15 +332,28 @@ function hud(){
  chainMeter();counter();
 
 }
-// Optional live diagnostics. Aggregate counters only, no network or storage.
+// Optional live diagnostics. Aggregate locally, with timing echoes in siege only.
 const steadyWalk=location.hash!=='#sample';
-const frameProbe=['#sample','#steady'].includes(location.hash)?makeFrameProbe():null;
+const frameProbe=['#sample','#baseline','#stream','#steady'].includes(location.hash)?makeFrameProbe():null;
 function makeFrameProbe(){
  let mode,prev,arrival,x,z,running,n,slow,stall,peak,steps,holds,gaps,total,packetMax,mask,casts,bridge,blocked,drawPeak,drawSlow;
  const drawHist=new Uint32Array(501);
  const hist=new Uint32Array(501);
+ let walk,jump,air,airBefore,same,walking,inAir,airHold,raw,clock,cost,skips,group,groupSteps,groupHolds,groupAir,groupStill,groupSlow,late;
+ const stats=Array.from({length:4},()=>new Uint32Array(1002));
+ function record(index,value){
+  const h=stats[index];
+  h[Math.min(1000,Math.max(0,Math.round(value)))]++;h[1001]++
+ }
+ function summaryOf(h){
+  let sum=0,i=0;
+  const at=q=>{while(i<1000&&sum+h[i]<q*h[1001])sum+=h[i++];return i};
+  return [h[1001],at(.5),at(.95)].join('/')
+ }
  function reset(){
   prev=arrival=running=n=slow=stall=peak=steps=holds=gaps=total=packetMax=0;
+  for(const h of stats)h.fill(0);
+  walk=jump=null;air=inAir=airHold=raw=clock=cost=skips=group=groupSteps=groupHolds=groupAir=groupStill=groupSlow=0;
   hist.fill(0);drawHist.fill(0);mask=casts=bridge=blocked=drawPeak=drawSlow=0
  }
  reset();document.addEventListener('visibilitychange',reset);
@@ -349,16 +363,47 @@ function makeFrameProbe(){
    drawHist[Math.min(500,Math.round(cost))]++;
    drawPeak=Math.max(drawPeak,cost);if(cost>16.67)drawSlow++
   },
-  packet(now){
+  intent(up){
+   if(mode!=='siege')return;
+   if(up){if(!air)jump=performance.now()}
+   else if(!running)walk=performance.now()
+  },
+  link(ms,age){record(2,ms);record(3,age)},
+  crowd(fighting){
+   // Count other on-screen combatants who were hit or cast within two seconds.
+   if(fighting<3||fighting>5)return;
+   group++;if(late)groupSlow++;
+   if(walking){groupSteps++;if(same)groupHolds++}
+   if(air){groupAir++;if(air===airBefore)groupStill++}
+  },
+  packet(now,meta,length){
+   raw+=length;
+   if(meta?.length===5){
+    cost=Math.max(cost,meta[2]/10);clock=Math.max(clock,meta[3]);skips=meta[4]
+   }
    if(arrival){const d=now-arrival;total++;if(d>110)gaps++;packetMax=Math.max(packetMax,d)}
    arrival=now
   },
   frame(now,p){
    if(mode!==w.mode){reset();mode=w.mode}
+   airBefore=air;air=p.air||0;
+   walking=prev&&running&&p.run&&!p.dead&&!p.root&&!p.frozen;
+   same=prev&&Math.hypot(x-p.x,z-p.z)<.01;
+   late=prev&&now-prev>50;
+   if(p.dead||p.root||p.frozen)walk=jump=null;
+   if(walk!=null&&p.run&&!same){
+    const d=performance.now()-walk;
+    record(0,d);walk=null
+   }
+   if(jump!=null&&air){
+    const d=performance.now()-jump;
+    record(1,d);jump=null
+   }
+   if(air){inAir++;if(airBefore===air)airHold++}
    if(prev){
     const d=now-prev;hist[Math.min(500,Math.round(d))]++;n++;
     if(d>50)slow++;if(d>100)stall++;peak=Math.max(peak,d);
-    if(running&&p.run){steps++;if(Math.hypot(x-p.x,z-p.z)<.01){holds++;if(p.root||p.frozen)blocked++}}
+    if(running&&p.run){steps++;if(same){holds++;if(p.root||p.frozen)blocked++}}
    }
    if(w.mode==='siege'&&!p.dead&&onDeck(p.x,p.z))bridge++;
    prev=now;x=p.x;z=p.z;running=p.run
@@ -367,7 +412,10 @@ function makeFrameProbe(){
    let i=0,sum=0;while(i<500&&(sum+=hist[i])<n*.95)i++;
    let j=0,d=0;while(j<500&&(d+=drawHist[j])<n*.95)j++;
    return ' | '+[mode,W,H,n,i,slow,stall,Math.round(peak),steps,holds,total,gaps,Math.round(packetMax)].join(' ')+
-    ' | CPU '+[j,Math.round(drawPeak),drawSlow].join('/')+' K '+casts+'/'+mask+' B '+bridge+' CC '+blocked
+    ' | CPU '+[j,Math.round(drawPeak),drawSlow].join('/')+' K '+casts+'/'+mask+' B '+bridge+' CC '+blocked+
+    (mode==='siege'?' | W J RTT Q '+stats.map(summaryOf).join(' ')+' AIR '+inAir+'/'+airHold+
+     ' G '+[group,groupSlow,groupSteps,groupHolds,groupAir,groupStill].join('/')+
+     ' S '+[cost,clock,skips,Math.round(raw/(total+1))].join('/'):'')
   }
  }
 }
@@ -406,10 +454,12 @@ function frame(now){
  if(w.mode==='city'&&touring)tourTick(dt);
  track(dt);
  const display=walkView&&sampleWalk(walkView,performance.now());
- if(display){
+ if(!display)walkView=null;
+ const scene=localMotion?.predict?localMotion.draw(display||w,performance.now()):display;
+ if(scene){
   const server=w,player=me;
   // The view exists only during this synchronous draw, never across an input event.
-  try{w=display;me=find(uid);frameProbe?.frame(now,me);drawBattle(dt)}
+  try{w=scene;me=find(uid);frameProbe?.frame(now,me);drawBattle(dt)}
   finally{w=server;me=player}
  }else{walkView=null;frameProbe?.frame(now,me);drawBattle(dt)}
  if(time-lastHud>.065){hud();lastHud=time}
@@ -473,10 +523,14 @@ function drawBattle(dt){
  camera(me.x-cos(yaw)*shoulder,1.64+floorY(me)+jumpY(me)*.48+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
  const q=opponent;
  if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffb134',.055+floorY(q),32,.082);
+ let fighting=0;
  for(let p of fighterOrder())if(!p.dead||p.dead>(p.kind===2?1.26:2.26)){
  let a=project([p.x,1.3+floorY(p)+jumpY(p),p.z]);if(a&&(p===me||a[2]<F/2.6)&&a[1]>-2.3*a[2]&&a[1]<H+2.3*a[2]&&a[0]>-2*a[2]&&a[0]<W+2*a[2]){
   if(w.war){
    if(p!==me&&dist(me,p)<29&&!p.dead)ring(p.x,p.z,.51,teamInk(p.team),.042+floorY(p),18,.035);
+   if(frameProbe&&p!==me&&!p.dead&&a[0]>=0&&a[0]<W&&a[1]>=0&&a[1]<H&&dist(p,me)<35){
+    if(p.hit||time-attacks[p.id]?.t<2)fighting++
+   }
    if(distantFighter(p))continue
   }
   const act=attacks[p.id];
@@ -485,7 +539,7 @@ function drawBattle(dt){
    animateCharacter({...p,x:act.x+(p.x-act.x)*t,z:act.z+(p.z-act.z)*t})
   }else animateCharacter(p)
  }}
- if(w.war)warDetails(me.team);
+ if(w.war){frameProbe?.crowd(fighting);warDetails(me.team)}
  if(duel)shrineField(duel.index);
  shadowCount=idx;if(w.war&&w.contest)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}
