@@ -119,7 +119,9 @@ function chainMeter(){
  meter.hidden=!!me.dead;
  const active=me.primed;
  const note=active?awakened[me.c]+'   ·   5 veya 7 ile bitir':me.chain?'Farklı bir vuruş yap   ·   '+[1,2,3].filter(k=>!(me.chain&(1<<(k-1)))).join(' / '):'Zincir   ·   1, 2, 3 içinden iki farklı isabet';
- if(meter.textContent!==note)meter.textContent=note;
+ if(active)chainTaught=true;
+ const tip=active?kpText('Bitir','Finish','اختم')+'  5 / 7':me.chain||!chainTaught?(phone||chainTaught?kpText('İki farklı isabet','Two different hits','ضربتان مختلفتان'):note):'';
+ if(meter.textContent!==tip)meter.textContent=tip;
  meter.style.setProperty('--timer',100*left/chainWindow+'%');
  meter.classList.toggle('lit',active);
  Array.from($('skills').children).forEach((b,k)=>{

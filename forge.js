@@ -210,7 +210,7 @@ function forgePanel(){
   const offer=Atlas.offer(wallet,i.id,whole),price=offer.total;
   const label=!offer.missing.length?(active&&(!whole||offer.ids.every(n=>me.gear[n%6]===n))?kaText('Kuşanıldı'):kaText('Sende')):(whole?set+' · ':'')+cost(price);
   return '<button class="ware" style="--tone:'+houses[i.tier][1]+'" data-id="'+i.id+'" aria-pressed="'+(pick===i.id)+'">'+
-   engraving(i,me.c)+'<span>'+skinTitle(i)+'<small>'+houseName(i.tier)+'</small></span><b>'+
+   engraving(i,me.c)+'<span><span class="piece">'+skinTitle(i)+'</span><small>'+houseName(i.tier)+'</small></span><b>'+
    (bag?active?kaText('Kuşanıldı'):'':label)+'</b></button>'
  }).join('');
  $('forge').style.setProperty('--gem',houses[tier][1]);
@@ -229,6 +229,7 @@ function forgePanel(){
  (returnBag?'<button id="backBag">'+kaText('Envanter')+'</button>':'');
  const shelf=ledger.querySelector('.shelf'),row=shelf.querySelector('[aria-pressed=true]');
  shelf.scrollTop=scroll||0;
+ shelf.onscroll=()=>{if(!shelf.resizing)shelf.savedOffset=shelf.scrollTop};
  if(row)row.scrollIntoView({block:'nearest',inline:'nearest'});
  ledger.querySelector('.categories [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
  const dlg=$('confirmSale');
@@ -301,9 +302,13 @@ function forgeAction(e){
 }
 function bindForge(){
  addEventListener('resize',()=>{
-  if(forgeOpen())requestAnimationFrame(()=>{
+  if(!forgeOpen())return;
+  rotating=false;
+  const shelf=$('ledger').querySelector('.shelf');
+  if(shelf)shelf.resizing=true;
+  requestAnimationFrame(()=>{
    studioBounds=null;
-   $('ledger').querySelector('.ware[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+   if(shelf){shelf.scrollTop=shelf.savedOffset??shelf.scrollTop;shelf.resizing=false}
    $('ledger').querySelector('.categories [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   })
  });

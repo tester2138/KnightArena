@@ -2,11 +2,11 @@
 const phone=!!(navigator.userAgentData?.mobile||/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)||
  (navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=600&&!/iPad|Macintosh|Android/i.test(navigator.userAgent)));
 const pad={x:0,z:0,attack:false,stick:null,fire:null,look:null};
-function releasePad(){
+function releasePad(keepMenu=false){
  Object.assign(pad,{x:0,z:0,attack:false,stick:null,fire:null,look:null});
  drag=false;
  $('stick').firstElementChild.style.transform='';
- $('hud').classList.remove('open')
+ if(keepMenu!==true){$('hud').classList.remove('open');$('quickMenu')?.setAttribute?.('aria-expanded','false')}
 }
 function moveStick(e){
  if(e.pointerId!==pad.stick)return;
@@ -19,7 +19,7 @@ function moveStick(e){
 }
 function bindAbility(button,i){
  button.onpointerdown=e=>{
-  if(panel||me.dead||duel?.result)return;
+  if(panel||me.dead||duel?.result||pad.look?.id===e.pointerId||pad.stick===e.pointerId)return;
   if(i===0){
    if(pad.fire!==null)return;
    button.setPointerCapture(e.pointerId);
@@ -88,7 +88,7 @@ function setupPhone(){
  $('hud').oncontextmenu=e=>e.preventDefault();
  for(const event of ['pointerup','pointercancel','lostpointercapture'])addEventListener(event,endTouch,true);
  function orient(){
-  releasePad();queue=[];keys={};notifyInput?.();
+  releasePad(true);queue=[];keys={};jumpQueued=false;notifyInput?.();
   const left=parseFloat(getComputedStyle($('stick')).left)||6;
   const right=parseFloat(getComputedStyle($('quickMenu')).right)||6;
   document.documentElement.classList.toggle('tight',innerWidth-left-right<292)

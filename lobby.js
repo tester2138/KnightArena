@@ -111,16 +111,19 @@ function battleHud(){
   if(q.team!==me.team)gate=q;
   const node=el.forts[q.team===1?0:1];
   if(node.health===q.hp)continue;
+  if(node.health>q.hp&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   node.querySelector('b').animate?.([{filter:'brightness(2.5)'},{filter:'brightness(1)'}],380);
   node.health=q.hp;node.style.setProperty('--ink',teamInk(q.team));
-  node.firstChild.data=phone?'♜ '+gateNumbers.format(q.hp):fighterName(q)+'　'+gateNumbers.format(q.hp);
+  node.firstChild.data=(q.team===1?'♜ ':'⚑ ')+'\u2068'+words[q.team===1?6:7]+'\u2069 \u2066'+Math.ceil(q.hp*100/q.maxHP)+'%\u2069';
+  node.title=fighterName(q)+' · '+gateNumbers.format(q.hp);
   node.querySelector('b').style.width=100*q.hp/q.maxHP+'%'
  }
  const result=words[16]+' · '+words[war.winner===1?6:7]+'　·　'+words[15]+' '+Math.ceil(war.remaining);
  const status=words[me.team===1?6:7]+'　'+counts.join(' ⚔ ')+'　·　'+(protectedKeep(me)?words[21]:fighterName(gate)+' '+Math.round(dist(me,gate))+' m');
  el.hidden=false;
  const burning=!me.dead&&!me.air&&inLava(me.x,me.z);
- el.statusLine.classList.toggle('danger',!!burning);el.statusLine.style.color=burning?'#ff9855':'';
- updateText(el.statusLine,war.winner?result:burning?'🔥  −20% / s':status)
+ el.statusLine.classList.toggle('danger',!!burning||!!war.winner);el.statusLine.style.color=burning?'#ff9855':'';
+ el.title=status;updateText(el.statusLine,war.winner?result:burning?'🔥  −20% / s':counts.join(' ⚔ '))
 }
 let radarLanes,radarScale;
 function warRadar(x,y,r){

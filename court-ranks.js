@@ -29,7 +29,7 @@ function courtSetup(){
  dlg.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab)return requestCourt(b.dataset.tab);
-  if(b.id==='myRank')return requestCourt(rankTab,0,true);
+  if(b.id==='myRank'){dlg.locating=true;return requestCourt(rankTab,0,true)}
   if(b.dataset.step)return requestCourt(rankTab,courtPage+Number(b.dataset.step));
   if(b.id==='rankClose')dlg.close()
  };
@@ -59,13 +59,18 @@ function renderCourt({rows,tab,page,pages,mine,found,total}){
  d.innerHTML='<header><div><small>'+t('DÜNYA SIRALAMASI','WORLD RANKINGS','الترتيب العالمي')+'</small><h2>'+herald(l)+rankName(l)+' · '+t('Sv.','Lv.','م.')+l+'</h2></div><button id="rankClose">×</button></header>'+
  '<p class="rise"><b>'+next+'</b><span>'+progress+'%</span><progress value="'+progress+'" max="100"></progress></p>'+
  '<nav>'+['life','day','week'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(v===tab)+'">'+[t('Tüm zamanlar','All time','كل الأوقات'),t('Bugün','Today','اليوم'),t('Bu hafta','This week','الأسبوع')][i]+'</button>').join('')+'</nav>'+
- '<small>'+(tab==='life'?t('Kariyer','Career','المسيرة')+' · '+cost(wallet.lifetime)+'　|　'+Math.max(0,(total||20)-20)+' '+t('oyuncu','players','لاعب')+' · 20 BOT':t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+'</small>'+
+ '<small class="rankScope">'+(tab==='life'?t('Kariyer','Career','المسيرة')+' · '+cost(wallet.lifetime)+'　|　'+Math.max(0,(total||20)-20)+' '+t('oyuncu','players','لاعب')+' · 20 BOT':t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+' <bdi>'+t('Bakiye','Spendable','الرصيد')+' <bdi dir="ltr">'+cost(wallet.wallet)+'</bdi></bdi></small>'+
  (found===undefined?'':'<form class="courtSearch"><input id="lookup" type="search" placeholder="'+kaText('Nick')+'" aria-label="'+kaText('Nick')+'" maxlength="32" autocomplete="off"><button type="submit">'+t('Ara','Search','بحث')+'</button></form>')+
  (found===0?'<div role="status">'+t('Bu listede bulunamadı','No match on this board','لا يوجد تطابق في هذه القائمة')+'</div>':'')+'<main>'+
- (rows.map((r,i)=>'<div class="courtRow" '+(found===page*10+i+1?'aria-current="true"':'')+' style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+herald(r.level)+'<span><bdi>'+esc(r.name)+'</bdi>'+(r.botId?' <i>BOT</i>':'')+'<small>'+(r.seat?office(r.seat)+' · ':'')+rankName(r.level)+'</small></span><b>'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+
+ (rows.map((r,i)=>'<div class="courtRow" '+(found===page*10+i+1?'aria-current="true"':'')+' style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+herald(r.level)+'<span><bdi>'+esc(r.name)+'</bdi>'+(r.botId?' <i>BOT</i>':'')+'<small>'+(r.seat?office(r.seat)+' · ':'')+rankName(r.level)+'</small></span><b dir="ltr">'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+
  '</main><footer><button id="myRank">'+t('Sıram','My rank','ترتيبي')+' · '+(mine||'—')+'</button><button data-step="-1" '+(!page?'disabled':'')+'>‹</button><select aria-label="Page">'+Array.from({length:pages},(_,i)=>'<option value="'+i+'" '+(page===i?'selected':'')+'>'+(i+1)+' / '+pages+'</option>').join('')+'</select><button data-step="1" '+(page+1>=pages?'disabled':'')+'>›</button></footer>';
  if(!d.open)d.showModal();
- if(found)d.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})
+ const pos=found||(d.locating?mine:0);d.locating=false;
+ if(pos){
+  const row=d.querySelectorAll('.courtRow')[pos-page*10-1];
+  if(row){row.setAttribute('aria-current','true');row.scrollIntoView({block:'center'});
+   setTimeout(()=>row.removeAttribute('aria-current'),2400)}
+ }
 }
 function inspectAt(x,y){
  inspectId=0;let best=Infinity;
@@ -114,5 +119,5 @@ function targetCard(){
  if(!actor||!q&&!actor.dead){card.hidden=true;fallenId=0;return}
  if(actor.dead&&!inspectUntil)inspectUntil=performance.now()+1500;
  card.hidden=!!(actor.dead&&performance.now()>=inspectUntil);
- if(!card.hidden)updateMarkup(card,portraitLine(actor))
+ if(!card.hidden)actorPlate(card,actor,false)
 }

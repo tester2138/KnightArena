@@ -1,6 +1,7 @@
 'use strict';
 const {spawnSync}=require('node:child_process');
 const checks=[
+ "regalia-test.cjs",
  "movement-test.cjs",
  "realtime-test.js",
  "siege-stream-test.js",

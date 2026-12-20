@@ -85,6 +85,13 @@ function townSetup(){
   if(!folded)$('talkLog').scrollTop=$('talkLog').scrollHeight
  };
  input.onfocus=stopTown;
+ const viewport=window.visualViewport;
+ function liftChat(){
+  const bottom=viewport&&document.activeElement===input?Math.max(0,innerHeight-viewport.height-viewport.offsetTop):0;
+  form.style.setProperty('--keyboard',bottom+'px')
+ }
+ for(const event of ['resize','scroll'])viewport?.addEventListener(event,liftChat);
+ input.addEventListener('focus',liftChat);input.addEventListener('blur',liftChat);
  input.onkeydown=e=>{
   e.stopPropagation();
   if(e.key==='Escape'){input.blur();e.preventDefault()}
@@ -109,7 +116,7 @@ function townBusy(on){
  if(on)stopTown()
 }
 function resetRoom(){
- clearReports();
+ clearReports();$('guideBook')?.close();
  if(!$('town'))townSetup();
  clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
  duel=null;panel='';atGate=walkRoute=null;walkView=radarBounds=null;inspectId=fallenId=0;merchantIntent=null;courtSetup();
@@ -266,20 +273,41 @@ function townFrame(dt){
   firebird(winner.x+1.4*cos(a),2.56+.18*sin(a*2),winner.z+1.4*sin(a),1,5,-a)
  }
  townMotion();atmosphere(false);finish();
- townLabels();townRadar();
+ placeWaymarks();townLabels();townRadar()
+}
+const signBounds=[];
+function placeWaymarks(){
+ signBounds.length=0;
+ const compact=phone||innerWidth<850,margin=compact?6:16;
+ const row=compact?34:42,items=[];
  for(const [i,g] of destinations.entries()){
   const mark=$('way'+i),a=project([g.x,i===3?3.05:7.8,g.z]),distance=dist(g,me);
-  if(mark.classList.contains('walking')!==(walkRoute?.gate===g))mark.classList.toggle('walking',walkRoute?.gate===g);
-  const hidden=!a||a[0]<0||a[0]>W||(i!==3&&(me.z<g.z||distance<2.1));
-  if(mark.hidden!==hidden)mark.hidden=hidden;
-  if(hidden)continue;
-  const x=max(78,min(innerWidth-78,a[0]*innerWidth/W)),y=max(phone?56:86,min(innerHeight*.7,a[1]*innerHeight/H));
-  const px=Math.round(x),py=Math.round(y);
-  if(px!==mark.lastX||py!==mark.lastY){
-   mark.lastX=px;mark.lastY=py;
-   mark.style.transform='translate(-50%,-100%) translate('+px+'px,'+py+'px)'
+  const active=walkRoute?.gate===g;
+  mark.classList.toggle('walking',active);
+  const hide=!a||a[0]<0||a[0]>W||(i!==3&&(me.z<g.z||distance<2.1));
+  if(mark.hidden!==hide)mark.hidden=hide;
+  if(hide)continue;
+  items.push({i,g,mark,distance,active,a})
+ }
+ items.sort((a,b)=>Number(b.active)-Number(a.active)||Number(b.i===3)-Number(a.i===3)||Math.floor(a.distance/5)-Math.floor(b.distance/5)||a.i-b.i);
+ const narrow=innerWidth<475;
+ const top=compact?(narrow?101:94):106;
+ const scale=W/innerWidth;
+ for(const {i,mark,distance,active,a} of items){
+  const full=active||distance<18||i===3||!compact;
+  mark.classList.toggle('nearby',full);
+  updateText(mark.lastChild,full?Math.ceil(distance)+' m':'');
+  const width=Math.min(innerWidth-2*margin,compact?(full?166:126):218);
+  const x=Math.round(max(width/2+margin,min(innerWidth-width/2-margin,a[0]/scale)));
+  let y=Math.round(max(top,min(innerHeight*.6,a[1]*innerHeight/H)));
+  for(let n=0;n<items.length;n++){
+   const other=signBounds.find(b=>Math.abs(b.x/scale-x)<(width+b.w/scale)*.5+3&&Math.abs(b.y/scale-y)<row);
+   if(!other)break;
+   y=Math.round(other.y/scale)+row+2
   }
-  updateText(mark.lastChild,Math.ceil(distance)+' m')
+  signBounds.push({x:x*scale,y:y*scale,w:width*scale,h:row*scale});
+  if(Math.abs(x-mark.lastX)<2&&Math.abs(y-mark.lastY)<2)continue;
+  mark.lastX=x;mark.lastY=y;mark.style.transform='translate(-50%,-100%) translate('+x+'px,'+y+'px)'
  }
 }
 function townLabels(){

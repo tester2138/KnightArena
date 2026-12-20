@@ -24,7 +24,7 @@ function find(id){
  return index.get(id)
 }
 const esc=s=>s.replace(/[&<>"']/g,"");
-kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDisplay();
+kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDisplay();combatSetup();
 
 function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
@@ -97,6 +97,7 @@ addEventListener('keydown',e=>{
  if($('courtBoard')?.open)return;
  if($('chronicle')?.open)return;
  if(e.code==='Escape'&&inspectId){inspectId=0;return}
+ if($('chronicle')?.open||$('guideBook')?.open)return;
  if(inTown()){townKey(e);return}
  if(summary||duel?.result)return;
  if(mapOpen){if(e.code==='Escape')closeMap();else if(e.code==='Enter'&&e.target.tagName!=='BUTTON')$('launch').click();return}
@@ -271,7 +272,7 @@ function labels(){
  let r=H*.069,x=W-r-29,y=H-r-30;
  if(phone){
   const point=radarBounds??$('radarSpot').getBoundingClientRect();
-  if(point.width)radarBounds=point;
+  radarBounds=point;if(!point.width)return;
   r=point.width*.45*W/innerWidth;x=(point.left+point.width/2)*W/innerWidth;y=(point.top+point.height/2)*H/innerHeight;
  }
  if(w.war){warRadar(x,y,r);return}
@@ -294,21 +295,8 @@ function updateText(node,text){
 }
 function hud(){
  inspectFrame();if(inTown()){townHud();return}
- let bar=q=>'<div class="bar"><i style="width:'+q.hp*100/(q.maxHP||classes[q.c][2])+'%"></i></div>';
- const stats=$('stats'),live=online&&w.mode==='arena'?w.players.filter(p=>!p.kind).length:0;
- // Keep the SVG and text nodes mounted while the health bar moves.
- if(stats.actor!==me.id||stats.heroClass!==me.c||stats.heroName!==me.name||
-    stats.assists!==me.assists||stats.balance!==wallet.wallet||stats.kills!==me.kills||stats.deaths!==me.deaths||stats.live!==live||!stats.bar?.isConnected){
- Object.assign(stats,{actor:me.id,heroClass:me.c,heroName:me.name,balance:wallet.wallet,assists:me.assists,kills:me.kills,deaths:me.deaths,live});
- lastMarkup.delete(stats);
- updateMarkup(stats,'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong><bdi dir="ltr">'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</bdi></aside>'+bar(me)+'<footer><b dir="ltr">'+cost(wallet.wallet)+'</b><span> &nbsp; · &nbsp; '+me.kills+' ⚔ · '+(me.assists||0)+' '+kpText('asist','assist','مساعدة')+' &nbsp; · &nbsp; '+me.deaths+' ölüm</span></footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+live+'</small>':''));
- stats.bar=stats.querySelector('.bar i');stats.hpText=stats.querySelector('aside bdi').firstChild;stats.hp=me.hp
- }else if(stats.hp!==me.hp){
-  stats.hp=me.hp;stats.bar.style.width=me.hp*100/(me.maxHP||classes[me.c][2])+'%';
-  stats.hpText.data=Math.ceil(me.hp)+' / '+classes[me.c][2]
- }
- targetCard();
- updateText($('conditions'),statusText(me));
+ actorPlate($('stats'),me,true);
+ targetCard();castingBar();
  if(duel)duelHud();huntHud();battleHud();
  updateText($('death'),me.dead&&!duel&&w.mode!=='duel'?'Yeniden doğuş · '+Math.ceil(me.dead):'');
  if(time>noticeEnd)updateText($('notice'),'');
@@ -508,7 +496,7 @@ function drawBattle(dt){
  if(w.war)distance=wallDistance(distance,angle);
  camera(me.x-cos(yaw)*shoulder,1.64+floorY(me)+jumpY(me)*.48+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
  const q=opponent;
- if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffb134',.055+floorY(q),32,.082);
+ if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffcb67',.055+floorY(q),32,.082);
  let fighting=0;
  for(let p of fighterOrder())if(!p.dead||p.dead>(p.kind===2?1.26:2.26)){
  let a=project([p.x,1.3+floorY(p)+jumpY(p),p.z]);if(a&&(p===me||a[2]<F/2.6)&&a[1]>-2.3*a[2]&&a[1]<H+2.3*a[2]&&a[0]>-2*a[2]&&a[0]<W+2*a[2]){

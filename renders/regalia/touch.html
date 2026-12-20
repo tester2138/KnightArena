@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KnightArena · Dokunma testi</title>
+<style>
+body{margin:auto;max-width:880px;padding:4vw;background:#080f19;color:#f3e7c8;font:16px/1.5 system-ui}
+h1{font:500 clamp(24px,4vw,38px) Georgia}svg{width:100%;display:block;border:1px solid #b5995f}
+p{color:#c3d1df}button{font:inherit;background:#efd095;padding:10px 20px;border:0;color:#081421;cursor:pointer}
+circle{stroke-width:2.5;fill-opacity:.35;stroke:currentColor;fill:currentColor}
+output{display:block;margin:16px 0;font-variant-numeric:tabular-nums;color:#f6d191}
+</style>
+<h1>Köprüde üç parmak testi</h1>
+<p>568 × 320 · Sentetik giriş kaydının görsel tekrarı. Arka plan Chrome ekran görüntüsüdür. Süreler okunabilirlik için uzatıldı.</p>
+<svg viewBox="0 0 568 320" aria-label="Turkuaz hareket, beyaz kamera ve sarı eylem işareti">
+<image href="mobile.jpg" width="568" height="320"/>
+<g id="track" opacity="0">
+<path d="M58 261V152M250 208L488 238" fill="none" stroke="#fff9" stroke-dasharray="4 4"/>
+<circle cx="58" cy="152" r="11" color="#71ffea"/>
+<circle id="look" cx="488" cy="238" r="15" color="white"/>
+<circle id="tap" r="9" color="#ffdc5d"/>
+</g></svg>
+<output>Hareket ve kamera açıkken yedi tuş, ardından zıplama ve hedef değişimi.</output>
+<button>Tekrarı başlat</button>
+<p>Kamera parmağı ilk tuşun üzerine taşar ve saldırı üretmez. Yetenekleri üçüncü parmak tetikler. Konumlar tarayıcıda ölçülen merkezlere eşlendi. Aynı olay dizisini proje kökünde <code>node regalia-test.cjs</code> ile doğrulayabilirsin.</p>
+<script>
+const button=document.querySelector('button'),statusLine=document.querySelector('output');
+const track=document.querySelector('#track'),look=document.querySelector('#look'),tap=document.querySelector('#tap');
+const steps=[[488,238],[440,190],[488,190],[536,190],[440,238],[536,238],[440,286],[57,183],[536,286]];
+let timer;
+button.onclick=()=>{
+ clearTimeout(timer);let i=-1;button.textContent='Baştan oynat';
+ function step(){
+  track.setAttribute('opacity',i<9?1:0);
+  look.setAttribute('opacity',i<7?1:0);
+  tap.setAttribute('opacity',i>=0?1:0);
+  if(i<0)statusLine.value='01 · Koşu ve kamera sürüklemesi · 0 saldırı';
+  else if(i===9){statusLine.value='Ekran döndü · Hareket durdu · Hedef 2 korundu';return}
+  else{
+   const [x,y]=steps[i];tap.setAttribute('cx',x);tap.setAttribute('cy',y);
+   statusLine.value=i<7?'Koşu + kamera · Yetenek '+(i+1)+' · Toplam '+(i+1)+' eylem':i===7?'Koşu + zıplama':'Koşu + hedef değişimi · Hedef 2';
+  }
+  i++;timer=setTimeout(step,780)
+ }
+ step()
+}
+</script></html>
