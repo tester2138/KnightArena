@@ -200,7 +200,7 @@ function world(mode='arena',restore,classic=false){
    hits.push([q.id,0,false,true,true]);continue
   }
   const crit=random()<.13,raw=damage[p.c][k]+(boost?chargedBonus(p,q):0);
-  const boostHunt=q.kind===4?1+w.contest.filter(b=>b.owner===p.team).length*.06:1;
+  const boostHunt=q.kind===4?(q.lock?1.3:1)+w.contest.filter(b=>b.owner===p.team).length*.06:1;
   const d=Math.round(raw*boostHunt*(crit?1.48:1)*(q.shield?.3:1)*(p.kind?.76:1));
   const blocked=q.shield>0;
   q.blow=atan2(q.x-p.x,q.z-p.z);q.force=(crit||k===6?1.55:1)*(blocked?.33:1);

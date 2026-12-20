@@ -1,7 +1,7 @@
 'use strict';
 const {spawnSync}=require('node:child_process');
 const checks=[
- "open-world-test.cjs",
+ "encounters-test.cjs","open-world-test.cjs",
  "pace-test.cjs","receipts40-test.cjs","network40-test.cjs","fellowship-test.cjs","catalog40-test.cjs",
  "regalia-test.cjs",
  "movement-test.cjs",

@@ -98,6 +98,38 @@ void main(){
  gl_FragColor=vec4(floor(h)/255.,fract(h),0.,1.);return;
  }
  if(reflection>.5&&((mat<-.5&&mat> -1.5)||wp.y<-.012))discard;
+ // Soft turbulent plumes. The same camera-facing patch carries flame, venom,
+ // powdered ice and eclipse dust with independent density and updraft.
+ if(mat>29.5){
+  vec2 st=N.xy;
+  float hot=step(30.5,mat);
+  float seed=dot(surface.xy,vec2(7.,5.));
+  vec2 uv=st*vec2(2.21,1.81)+vec2(seed,-clock*(1.34+hot*1.41));
+  float eddy=fb(uv+fb(uv*.74+vec2(clock*.69,seed))*1.86);
+  float density=.93-dot(st,st)+1.31*(eddy-.51)-max(0.,st.y)*.22;
+  float a=smoothstep(.05,1.14,density)*(1.-smoothstep(.71,1.,length(st)));
+  vec3 ember=mix(surface*.21,surface*1.42,smoothstep(.22,.96,density));
+  ember=mix(ember,vec3(1.,.81,.34),hot*smoothstep(.69,1.11,density));
+  ember+=vec3(1.,.92,.81)*smoothstep(1.07,1.32,density)*.86;
+  gl_FragColor=vec4(ember,min(.92,a*N.z)*smoothstep(1.,4.,depth));return;
+ }
+ // Hunt decals. Normal.xy is local disc position, z the safe radius.
+ // The leading edge moves through exactly the annulus tested by the server.
+ if(mat>27.5){
+  float dist=length(N.xy),hole=N.z,t=clamp(mat-28.,0.,1.);
+  if(dist>1.||dist<hole)discard;
+  float d=(dist-hole)/(1.-hole);
+  float rim=1.-smoothstep(0.,.044,1.-d);
+  if(hole>.001)rim+=1.-smoothstep(0.,.043,d);
+  float crest=exp(-32.*abs(d-t));
+  float spoke=abs(fract(atan(N.y,N.x+.00001)*3.1831+.5)-.5);
+  float tooth=(1.-smoothstep(.0,.038,spoke+(.954-d)*.99))*
+    smoothstep(.86,.95,d)*(1.-smoothstep(.95,.977,d));
+  float pulse=.5+.5*sin(22.*d-clock*6.);
+  vec3 glow=mix(surface,vec3(1.,.94,.83),.62*crest+.35*tooth+.17*rim);
+  float alpha=.116+.11*t+.053*pulse+.13*(1.-smoothstep(t,t+.05,d))+.32*crest+.77*rim+.39*tooth;
+  gl_FragColor=vec4(glow,min(.95,alpha));return;
+ }
  // Radial falloff in camera space. Occluded sparks don't leak through bodies.
  if(mat>26.5){
   float d=length(N.xy);
@@ -193,7 +225,46 @@ void main(){
  }
  vec3 n=normalize(N);if(dot(n,V)<0.)n=-n;
  float occlusion=mat>0.?1.:cover(wp);
- if(mat< -7.5){
+ // UVs follow the moving body. The constant per-patch dye is packed in RGB555.
+ if(mat< -19.5){
+  float key=floor(surface.z+.5);
+  vec3 dye=mod(floor(key/vec3(1024.,32.,1.)),32.)/31.;
+  vec2 uv=surface.xy;
+  float weave=noise2D(uv*vec2(23.,31.)),grain=noise2D(uv*102.);
+  float scales=step(-20.5,mat);
+  float fur=1.-step(.45,abs(mat+21.));
+  float shell=1.-step(.45,abs(mat+22.));
+  float plate=1.-step(.45,abs(mat+23.));
+  float crystal=1.-step(.45,abs(mat+24.));
+  float wing=1.-step(.45,abs(mat+25.));
+  float bone=1.-step(.45,abs(mat+26.));
+  float feather=1.-step(.45,abs(mat+27.));
+  float veins=fb(uv*.91),streak=noise2D(uv*vec2(67.,2.)+veins*4.);
+  float u=fract(uv.x+.5*mod(floor(uv.y),2.))-.5;
+  float lip=fract(uv.y+.97*u*u);
+  float ridge=smoothstep(.48,.96,lip)*(1.-smoothstep(.96,1.,lip));
+  float border=1.-smoothstep(.006,.095,lip);
+  float bars=sin(uv.y*22.+3.*sin(uv.x*6.))+sin(uv.y*31.+uv.x*3.);
+  float groove=scales*(ridge-.67*border)*(1.-smoothstep(25.,58.,depth));
+  float filament=fur+feather;
+  vec3 tangent=cross(n,abs(n.y)>.96?vec3(1.,0.,0.):vec3(0.,1.,0.));
+  n=normalize(n+tangent*(groove*u*.84+(streak-.5)*(.08+.36*filament))+
+    cross(tangent,n)*(.22*groove+.047*(grain-.5)+.034*bone*bars));
+  float nv=clamp(dot(n,V),0.,1.),nl=dot(n,L),rim=pow(1.-nv,3.);
+  float wrap=.44+.53*max(0.,.26+nl*.74)+.21*n.y;
+  float spec=max(0.,dot(normalize(L+V),n));
+  float glint=pow(spec,12.)*.16+pow(spec,57.)*(.18+.58*plate+.3*shell);
+  vec3 sheen=mix(vec3(1.,.78,.51),vec3(.39,.82,1.),shell+crystal);
+  c=dye*(.68+.44*veins+.15*weave+.13*grain+groove*.55+
+    filament*.62*(streak-.54)+.094*bone*bars);
+  c*=vec3(.74,.81,.95)*wrap+vec3(.35,.25,.16)*max(nl,0.);
+  c+=dye*wing*(.14+.68*max(-nl,0.)+.16*bars);
+  c+=shell*vec3(.08,.22,.21)*pow(1.-nv,1.62);
+  c+=crystal*dye*(.19+.7*smoothstep(.32,.83,veins));
+  c+=sheen*(glint+rim*(.14+.26*plate+.3*crystal))*(.78+.36*grain);
+  c+=vec3(.41,.59,.94)*pow(max(0.,dot(n,normalize(vec3(.55,.6,.65)))),5.)*(.28+rim*.85);
+  c*=mix(.64,1.,occlusion)*(.65+.35*smoothstep(.0,.74,wp.y));
+ }else if(mat< -7.5){
  float part=-mat-8.;
  float role=floor(surface.z+.5);
  vec2 st=vec2((mod(role,4.)+.002+.996*clamp(surface.x,0.,1.))*.25,(floor(role*.25)+.002+.996*clamp(surface.y,0.,1.))*.25);

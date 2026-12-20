@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const read=name=>fs.readFileSync(__dirname+'/'+name+'.js','utf8');
 const r=read('render');
-new Function('assert',[read('wildlands'),read('wardens'),read('frontier'),read('atlas')+'\n;'+read('arena'),r.slice(r.indexOf('const palette'),r.indexOf('let texture=')),r.slice(r.indexOf('const quad='),r.indexOf('function arena()')),r.slice(r.indexOf('function ring('),r.indexOf('const tint=')),read('model'),read('citadel'),read('horizon'),read('mythic')].join('\n;\n')+`
+new Function('assert',[read('wildlands'),read('wardens'),read('frontier'),read('atlas')+'\n;'+read('arena'),r.slice(r.indexOf('const palette'),r.indexOf('let texture=')),r.slice(r.indexOf('const quad='),r.indexOf('function arena()')),r.slice(r.indexOf('function ring('),r.indexOf('const tint=')),read('model'),read('citadel'),read('horizon'),read('mythic'),read('impact').slice(read('impact').indexOf('function energyStrip'),read('impact').indexOf('function resonance')),read('arts').split('function gather')[0]].join('\n;\n')+`
 let geometry=new Float32Array(15000000),idx=0,time=1.3,halo=()=>{},prog,uniformFor=()=>{},bakeShadows=()=>{},arenaShadow;
 const gl={createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){},uniform1f(){},bufferData(_,v){
  assert(v.length>0&&v.length%30===0&&v.every(Number.isFinite));
@@ -18,6 +18,32 @@ for(const q of w.players.filter(q=>q.beast)){
  }
 }
 console.log("All 10 articulated meshes, two distances and enraged poses valid");
+const sub=(a,b)=>plus(a,b,-1),rt=[1,0,0],up=[0,1,0],tone=()=>{},uid=788;
+const me={id:uid,team:1,kind:0};
+let peak=0,cases=0;
+for(const q of w.players.filter(q=>q.beast)){
+ me.x=q.x+4;me.z=q.z+15;
+ w.players.push(me);
+ q.hp=q.maxHP*.21;
+ for(let i=0;i<=8;i++){
+  const a=Wilds.pattern(q,me,i,[me,{...me,id:789}],i===8);
+  q.warning={...a,end:w.time+a.span*.18};
+  const frame=()=>{
+   idx=0;mythic(q,16);omenArt();
+   assert(idx>0&&idx%30===0&&idx<1500000&&geometry.subarray(0,idx).every(Number.isFinite),q.name+' · '+a.kind);
+   peak=Math.max(peak,idx/10);
+   assert(beastSockets.get(q.id).length>0)
+  };
+  frame();q.warning=null;
+  quake({...a,from:q.id,hits:[]});
+  time+=.18;frame();time+=1;frame();cases++
+ }
+ q.dead=50+16*q.beast-.93;
+ idx=0;mythic(q,16);omenArt();
+ assert(geometry.subarray(0,idx).every(Number.isFinite));
+ q.dead=0;w.players.pop()
+}
+console.log('Animated casts, impacts, recovery and deaths OK ·',cases,'casts · peak vertices',peak);
 for(const side of [0,1,-1])for(const ratio of [1,.41,0]){
  idx=0;
  for(const q of w.players)if(q.kind===3)q.hp=ratio*q.maxHP;

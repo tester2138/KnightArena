@@ -222,7 +222,7 @@ function drawWilds(){
   const d=dist(me,q);
   if(d>117)continue;
   const b=Wilds.get(q.beast),a=w.war.lairs[q.beast-1];
-  if(!q.dead&&idx<13500000)mythic(q,d);
+  if((!q.dead||q.dead>50+16*q.beast-1.55)&&idx<13500000)mythic(q,d);
   for(let i=0;i<12;i++){
    const u=(i+.5)*TAU/12,x=a.x+22*cos(u),z=a.z+22*sin(u);
    if((x-eye[0])*fw[0]+(z-eye[2])*fw[2]>22)halo([x,i%3===1?14.5:8,z],3.2,b.light,.44)

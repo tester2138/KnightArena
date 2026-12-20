@@ -62,3 +62,5 @@
  #wildLine{font-size:10px}
  #wildLine em{font-size:13px;margin-left:2px}
 }
+#wildCast.casting{overflow:hidden;padding-bottom:8px;max-width:90vw;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px #09050f55}
+#wildCast.casting::after{content:"";position:absolute;bottom:0;left:0;width:var(--charge);height:3px;background:currentColor;box-shadow:0 0 6px currentColor;transition:width 70ms linear}

@@ -4,7 +4,7 @@ const compass41=(x,z)=>atan2(x-me.x,z-me.z)-yaw;
 const member41=q=>q.tag&&society.party?.members.some(m=>m.tag===q.tag);
 const worldCopy=(tr,en,ar)=>kpText(tr,en,ar);
 function resetAtlas(){
- marked=0;choice41=1;beastZoom=0;impacts41.length=0;
+ marked=0;choice41=1;beastZoom=beastLift=0;impacts41.length=0;beastFeet.clear();beastSockets.clear();
  $('worldBook')?.close();$('front').classList.remove('worldBar');
  $('front').replaceChildren();$('front').forts=null;lastMarkup.delete($('front'))
 }
@@ -109,7 +109,14 @@ function paintBook(){
  updateText($('track41'),marked===choice41?t('İzi sil','Unmark','مسح'):t('İşaretle','Track','تتبع'));
  const safe=!!protectedKeep(me)&&!me.dead;
  $('ride41').disabled=!safe||!!q.dead;
- updateText(d.querySelector('p'),safe?t('Kale geçidi seni avın 28 m yakınına taşır. Kırmızı halkalardan kaç.','Travel from your keep to 28 m from the lair. Dodge the red rings.','انتقل من قلعتك إلى جوار الوحش. تفاد الدوائر الحمراء.'):t('Şu an açık arazidesin. Hızlı geçiş yalnızca kendi kalenden açılır.','In the wild. Fast travel is available only from your keep.','السفر السريع متاح فقط من قلعتك.'))
+ const tactic=kaLocale==='tr'?[
+  'Kök çemberinin ortasında kal.','Ağa yakalanırsan hareketin yavaşlar.','Çekiç kalkınca örsten ve Korvak’tan uzaklaş.','Kuyruk darbesinden dik açıyla kaç.','Buz duvarlarının arasından çık.','Kanatlar kapanınca alev boşluklarına koş.','İki halkanın arasında dur.','Üç çenenin arasındaki boşlukları izle.','Nefesten yana doğru kaç.','Tutulmada iç ve dış alan arasındaki boşluğu bul.'
+ ]:[
+  'Stay in the eye of the roots.','Silk slows you. Escape the web.','Clear the anvil and the smith.','Dodge across the venom trail.','Escape between the ice walls.','Find gaps between the flares.','Stand between both rings.','Find a gap between the three jets.','Sidestep the flame cone.','Look for gaps in the eclipse.'
+ ];
+ updateText(d.querySelector('p'),kaLocale==='ar'?
+  (safe?'انتقل من قلعتك إلى جوار الوحش. تفاد الدوائر الحمراء.':'السفر السريع متاح فقط من قلعتك.'):
+  tactic[choice41-1]+' '+(safe?t('Turkuazda toplan, morda saldır.','Stack on teal, attack on violet.'):t('Geçiş için kalene dön.','Travel from your keep.')))
 }
 function worldBar(el){
  const t=worldCopy;el.hidden=false;
@@ -138,10 +145,38 @@ function worldBar(el){
   updateMarkup($('wildHolds'),bridgeStrip(w.contest))
  }
  const warn=near?.warning;
- const attack=[t('İç çember güvenli','Safe inside','الدائرة آمنة'),t('Yarma','Cleave','شق'),t('Yıldız yağmuru','Starfall','نيازك'),t('Sarsıntı','Tremor','زلزال')];
- text.classList.toggle('hot',!!warn&&Wilds.danger(me,warn));
- if(warn?.kind===4)attack.push(Wilds.specials[near.beast-1][kaLocale==='tr'?0:1]);
- updateText(text,warn?attack[warn.kind]+' · '+max(0,warn.end-w.time).toFixed(1)+' s'+(Wilds.danger(me,warn)?'  !':''):inLava(me.x,me.z)&&!me.air?'−20% HP / s':near?.hp<=near?.maxHP*.5?t('Öfke','Enraged','غضب'):'')
+ let title='',hot=false,color='';
+ if(warn){
+  const inside=Wilds.danger(me,warn);
+  hot=inside;
+  const titleByKind=[t('İçe gir','Move in','ادخل'),t('Yana kaç','Sidestep','تفادَ'),t('Dağıl','Spread','تفرقوا'),t('Geri çekil','Retreat','ابتعد'),
+   Wilds.specials[near.beast-1][kaLocale==='tr'?0:1]];
+  title=titleByKind[warn.kind]||'';
+  if(warn.kind===5){
+   const own=me.team===warn.team;
+   const marked=w.players.find(q=>q.id===warn.mark);
+   const n=w.players.filter(q=>Wilds.inside(q,warn)).length;
+   hot=own&&(me.id===warn.mark&&!inside||inside&&n<warn.need);
+   color=own?'#6affed':'#c7ccda';
+   title=own?(me.id===warn.mark?t('Merkezde kal','Hold centre','ابق في الوسط'):t('Toplan','Stack','تجمعوا'))+' · '+n+'/'+warn.need:
+    t('Rakip grubu','Enemy stack','تجمع العدو');
+   if(own&&marked&&me.id!==warn.mark&&!phone)title+=' · '+marked.name.slice(0,12)
+  }
+  if(warn.kind===6){
+   title=t('Büyüyü kır','Interrupt','اقطع')+' · '+Wilds.remaining(near,warn)+' HP';color='#e2aaff';hot=false
+  }
+  if(warn.kind===7)title='↻ '+Wilds.echoes[near.beast-1][kaLocale==='tr'?0:1];
+  const left=max(0,warn.end-w.time);
+  title+=' · '+left.toFixed(1)+' s'+(hot?'  !':'');
+  text.style.setProperty('--charge',min(100,100*left/warn.span).toFixed(1)+'%')
+ }else if(near?.lock>0){
+  title=t('Savunma kırıldı','Exposed','مكشوف')+' · +30% · '+near.lock.toFixed(1)+' s';color='#9bffbc'
+ }else if(inLava(me.x,me.z)&&!me.air)title='−20% HP / s';
+ else if(near&&near.hp<=near.maxHP*.5){
+  title=near.hp<=near.maxHP*.23?t('Son direniş','Last stand','الهجوم الأخير'):t('Öfke','Enraged','غضب');color='#ffab7e'
+ }
+ text.classList.toggle('hot',hot);text.classList.toggle('casting',!!warn);
+ text.style.color=hot?'':color;updateText(text,title)
 }
 function fieldRadar(x,y,r){
  const range=93,s=r/range;

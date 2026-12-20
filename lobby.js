@@ -13,6 +13,7 @@ const battleWords={
  id:'Pilih medan perang|Arena 1v1|Arena|PvP|Duel|Semua melawan semua|Biru|Merah|Pilih tim|World PvP · 10 ◆|Hadiah tim|Bertempur|Menunggu lawan|Gerbang biru|Gerbang merah|Pertempuran baru|Pemenang|Pemain|Penjaga|Keluar|Laga|Bentengmu'
 };
 const words=(battleWords[kaLocale]||battleWords.en).split('|');
+words[3]='World PvP';
 let battlefield='arena',allegiance=0,scouting=false;
 const teamInk=t=>t===1?'#73ccff':'#ff8276';
 const fighterName=q=>q.kind===3?words[q.team===1?13:14]:q.kind===2?kaText(q.name):q.name;

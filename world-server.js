@@ -43,7 +43,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:2,version:41,release:"41.0",worldPvP:{width:984,length:1000,bosses:10,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:42,release:"42.0",worldPvP:{encounters:2,width:984,length:1000,bosses:10,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin||(['https://knightarena.vercel.app','https://daggeronline.com'].includes(origin)&&['https://knightarena.vercel.app','https://daggeronline.com'].includes(info.origin))});

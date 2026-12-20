@@ -490,7 +490,7 @@ function clashArt(){
   if(victor)firebird(victor.x+1.6*cos(time),2.6+.24*sin(time*2),victor.z+1.6*sin(time),1.25,5,-time)
  }
 }
-let beastZoom=0;
+let beastZoom=0,beastLift=0;
 function drawBattle(dt){
  if(inTown()){townFrame(dt);return}
  let back=me.x*sin(yaw)+me.z*cos(yaw),edge=w.war?100:back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
@@ -503,14 +503,20 @@ function drawBattle(dt){
  let shoulder=(.58+pressure*.38)*(1+lock*(1.05/(1+.23*pursuit.distance)-.45))*max(0,min(1,(9-zoom)/2));
  let kick=shaking*sin(time*71);
  let distance=zoom+kick*.34+.6*pressure-push;
- const large=opponent?.kind===4&&!opponent.dead?min(1,max(0,(42-dist(me,opponent))/16)):0;
- beastZoom+=(large-beastZoom)*(1-Math.exp(-dt*4.6));
+ // Keep the mouth, weapon and warning floor in frame even at melee reach.
+ const bossRange=opponent?.kind===4&&!opponent.dead?dist(me,opponent):Infinity;
+ const large=min(1,max(0,(42-bossRange)/16));
+ const scale=large?[0,.59,.07,.57,.22,.79,.64,.27,.81,.84,1][opponent.beast]:0;
+ const close=min(1,max(0,(25-bossRange)/21));
+ const ease=1-Math.exp(-dt*4.6);
+ beastZoom+=(large-beastZoom)*ease;
+ beastLift+=(scale*close*large-beastLift)*ease;
  if(beastZoom>.003){
-  distance+=beastZoom*(7.6+pressure*2.9);
-  angle+=(max(.06,min(.39,pitch*.77))-.015-angle)*beastZoom
+  distance+=beastZoom*(7.6+pressure*1.52)+beastLift*5.87;
+  angle+=(max(.06,min(.39,pitch*.77))-.015-angle)*beastZoom+beastLift*.045
  }
  if(w.war)distance=wallDistance(distance,angle);
- camera(me.x-cos(yaw)*shoulder,1.64+beastZoom*1.67+floorY(me)+jumpY(me)*.48+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
+ camera(me.x-cos(yaw)*shoulder,1.64+beastZoom*1.67+beastLift*1.77+floorY(me)+jumpY(me)*.48+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
  const q=opponent;
  if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffcb67',.055+floorY(q),32,.082);
  let fighting=0;
