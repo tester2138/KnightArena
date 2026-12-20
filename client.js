@@ -555,7 +555,7 @@ function drawBattle(dt){
  if(w.war?.open)drawWilds();
  if(w.war){frameProbe?.crowd(fighting);if(Math.abs(me.x)<245&&(Math.abs(me.z)<284||Math.abs(Math.abs(me.z)-valley.gate)<230))warDetails(me.team)}
  if(duel)shrineField(duel.index);
- shadowCount=idx;if(w.war?.open){const firstOmen=idx;omenArt();liftSpells(firstOmen)}if(w.war&&w.contest&&hypot(me.x,me.z)<155)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
+ shadowCount=idx;if(w.war?.open){const firstOmen=idx;omenArt();liftSpells(firstOmen)}if(w.war&&w.contest&&Math.abs(me.z)<100)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}
  finish();labels();
 }

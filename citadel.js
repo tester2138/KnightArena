@@ -403,7 +403,121 @@ function distantFighter(p){
 
 // Crowned decks share the server's walkable footprint and height function.
 const mills=[];
+// Fallen sky gates stand entirely within the deep-water collision footprints.
+function skyGates(){
+ for(const [x,z,rx] of worldLand.lakes||[]){
+  const tall=rx>24,s=tall?1:.68,turn=(tall?.33:-.64)*Math.sign(z);
+  const stone=tall?'#62747a':'#846d70',metal='#bf904e',gem=tall?'#73efd9':'#ffaf73';
+  const at=(a,h,d=0)=>[x+s*(a*cos(turn)-d*sin(turn)),s*h,z+s*(a*sin(turn)+d*cos(turn))];
+  const post=(a,h,d,r,R,l,c,m=-2)=>rod(at(a,h,d),at(a,h+l,d),s*r,s*R,c,m,8);
+  for(const k of [-1,1]){
+   const a=9*k;
+   post(a,-.5,0,3.6,2.6,2.2,stone);
+   post(a,1.7,0,2.26,1.36,10,stone);
+   for(const h of [2,3,10,11.4])post(a,h,0,h<5?2.46:1.93,h<5?2.38:2,.37,metal,-3);
+   for(const d of [-1,1]){
+    rod(at(a,3.3,2*d),at(a,9.9,1.5*d),s*.16,s*.11,gem,1.23,6);
+    post(a,1.3,3*d,.86,.76,.5,metal,-3);
+    post(a,1.8,3*d,.7,0,2.4,gem,1.25)
+   }
+   post(a,11.8,0,1.52,.85,4.3,stone);
+   post(a,16.1,0,.96,0,4.5,metal,-3);
+   // Broken piers trail away from the main span.
+   for(let i=0;i<3;i++){
+    const d=(i-1)*5.1,h=2.7+3.2*(1+sin(i*7+x*k));
+    post(k*(14+i),-.3,d,1.66,1.1,h,stone);
+    post(k*(14+i),h-.3,d,1.34,1.26,.42,metal,-3)
+   }
+  }
+  for(let j=0;j<24;j++){
+   if(!tall&&j>=7&&j<14)continue;
+   const a=j*Math.PI/24+.005,b=(j+1)*Math.PI/24-.005;
+   const P=(angle,r,d)=>at(r*cos(angle),11.6+r*sin(angle),d);
+   for(const side of [-1,1]){
+    const d=side*1.24;
+    quad(P(a,8,d),P(b,8,d),P(b,10,d),P(a,10,d),j%3?stone:'#b3a993',-2);
+    quad(P(a,8.23,d*1.02),P(b,8.23,d*1.02),P(b,8.42,d*1.02),P(a,8.42,d*1.02),metal,-3);
+    quad(P(a,8,-d),P(a,8,d),P(a,10,d),P(a,10,-d),stone,-2)
+   }
+   for(const r of [8,10])quad(P(a,r,1.24),P(b,r,1.24),P(b,r,-1.24),P(a,r,-1.24),stone,-2);
+   if(j%3===1)rod(P(a,10,0),P(a,12.3,0),.47*s,0,metal,-3,5)
+  }
+  // Flowing ribbons and a pool of foam beneath the keystone.
+  if(tall){
+   for(let i=-7;i<=7;i++){
+    const P=(k,y)=>at(k*(.34+.018*(17-y)),y,.23*sin(k*2)+.003*(18-y)**2);
+    quad(P(i,19.8),P(i+1,19.8),P(i+1,.01),P(i,.01),gem,-4.25)
+   }
+   for(let j=0;j<26;j++){
+    const a=j*TAU/26;
+    post(4.5*cos(a),.03,1+2*sin(a),.93,.38,.16+.28*sin(a*4)**2,'#aedfe1',.82)
+   }
+  }
+ }
+}
+// Broken bronze zodiac above the stone crossing. The footing is in the river.
+function crownSpan(){
+ const bronze='#b77939',edge='#f2c478',slate='#384653';
+ const P=(a,r,d=0)=>[cos(a)*r,1.6+sin(a)*r,d];
+ for(const side of [-1,1]){
+  const x=side*13.5;
+  for(const [y,h,r,R,c] of [[-.6,2.1,3,2.6,slate],[1.5,.4,2.8,2.8,bronze],[1.9,4.5,2.3,1.6,slate],[6.4,.48,2,2,edge],[6.88,7,1.7,0,slate]])
+   rod([x,y,0],[x,y+h,0],r,R,c,-2,8);
+  for(const z of [-1.72,1.72])rod([x,2,z],[x,6.38,z],.18,.14,edge,1.4,6)
+ }
+ for(let i=0;i<36;i++){
+  const a=i*Math.PI/36,b=(i+1)*Math.PI/36;
+  if(i===6||i===29||i===17||i===18)continue;
+  for(const z of [-.78,.78]){
+   quad(P(a,12,z),P(a,13.6,z),P(b,13.6,z),P(b,12,z),i%3?slate:bronze,-2);
+   for(const r of [12.05,13.52])rod(P(a,r,z),P(b,r,z),.11,.11,edge,-3,5);
+   const middle=(a+b)/2;
+   rod(P(middle,12.52,z*1.13),P(middle,13.16,z*1.13),.14,.03,'#ffe6a0',1.32,5)
+  }
+  for(const r of [12,13.6])quad(P(a,r,-.78),P(a,r,.78),P(b,r,.78),P(b,r,-.78),slate,-2);
+  if(i%2===0)rod(P(a,13.52),P(a,15.5+4*sin(a)**6),.53,0,bronze,-3,6)
+ }
+ for(const k of [-1,1])for(const d of [-1,1]){
+  for(let i=0;i<14;i++){
+   const C=j=>[k*(5.7+6.2*j/14),13.2-6.8*j/14-1.47*sin(j*Math.PI/14),d*.9];
+   rod(C(i),C(i+1),.07,.07,bronze,-3,4);
+   if(i%4===1){
+    const [x,y,z]=C(i);
+    rod([x,y,z],[x,y-.84,z],.038,.038,bronze,-3,4);
+    rod([x,y-.84,z],[x,y-1.63,z],.23,.04,'#ffe28b',1.7,5)
+   }
+  }
+ }
+}
+function skyStar(){
+ const point=w.contest.find(b=>b.star);
+ if(!point)return;
+ const x=point.x,ink=point.clash?'#ff9253':bridgeInk(point.owner);
+ const y=(x?8.6:9.3)+.24*sin(time*1.58),r=x?2.35:2.96;
+ const a=time*.43;
+ for(let i=0;i<2;i++){
+  const tilt=i?-.63:.63;
+  const at=u=>[x+r*cos(u)*cos(tilt),y+r*sin(u),r*cos(u)*sin(tilt)];
+  for(let j=0;j<32;j++){
+   const u=j*TAU/32+a*(i?-1:1);
+   if(j%8<7)rod(at(u),at(u+TAU/32),.102,.102,i?'#ffd180':ink,1.12,4);
+   if(!(j%8)){
+    const p=at(u);
+    shard([p[0],p[1]-.55,p[2]],[p[0],p[1]+.55,p[2]],.37,ink,1,a)
+   }
+  }
+ }
+ shard([x,y-r*.78,0],[x,y+r*.8,0],r*.45,ink,1,a);
+ halo([x,y,0],r*2.4,ink,.72);
+ if(hypot(x-me.x,me.z)<65)for(let i=0;i<22;i++){
+  const u=(time*.28+i/22)%1,v=a*3+i*2.4,h=2+(y-2)*u,k=(x?3:5.7)*(1-u);
+  const p=[x+cos(v)*k,h,k*sin(v)];
+  rod(p,[p[0],h+.21,p[2]],.05,0,ink,1.8,3)
+ }
+}
 function riverCrossings(){
+ crownSpan();
+ skyGates();
  const wood='#78422a',brass='#d59c4f',limestone='#ada290';
  for(const x of worldLand.bridges||crossings){
   const span=x?4:7,stone=x?wood:limestone,mat=x?-3:-2;
@@ -497,7 +611,7 @@ function sails(){
 function bridgeArt(){
  for(const p of w.contest){
   const {x,owner,meter,clash}=p;
-  if(Math.abs(me.z)>96)continue;
+  if(Math.abs(me.z)>96||Math.abs(me.x-x)>120)continue;
   const ink=bridgeInk(owner),accent=clash?'#ffb347':bridgeInk(Math.sign(meter));
   const side=x?3.36:6.29;
   for(const dir of [-1,1]){

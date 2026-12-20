@@ -80,3 +80,14 @@ html.phone #hud #talk.trailTalk{bottom:max(var(--keyboard,0px),var(--b));left:ca
 html.phone #hud #talk.trailTalk.folded{width:83px}
 html.phone #hud .walkTools button{height:19px;padding:0 4px;font-size:10px}
 html.phone #hud .trailTalk #talkLog{height:47px;font-size:11px}
+
+#fieldChart #star47{display:grid;place-items:center;width:clamp(18px,4vmin,31px);aspect-ratio:1;background:#141527;border:1px solid #ffe09e;box-shadow:0 0 12px #f9b748aa,inset 0 0 7px #e0a35177;border-radius:50%;font:600 17px Georgia}
+#fieldChart #star47[hidden]{display:none}
+#front.worldBar .bridgeStrip span,#warBrief .bridgeStrip span{min-width:24px;padding-inline:3px}
+#front.worldBar .bridgeStrip .starHold,#warBrief .starHold{box-shadow:inset 0 0 8px #eabd565e;outline:1px solid #eab24e;border-color:#fff3ba}
+#front.worldBar .bridgeStrip{gap:3px}
+@media(max-width:740px),(max-height:520px){
+ #front.worldBar .bridgeStrip span,#warBrief .bridgeStrip span{min-width:16px;padding-inline:1px}
+ #front.worldBar .bridgeStrip em{padding-inline:2px}
+}
+#star47::after{content:attr(data-time);position:absolute;top:110%;font:600 10px system-ui;color:#ffe6ab;background:#101727e6;padding:1px 4px;border-radius:4px}

@@ -140,7 +140,7 @@ function rooms(store,onDeath,partyAssist){
     r.game.tick(dt,r.inputs);
     if(r.save&&send&&r.w.time>=(r.newsAt||0)){
      r.newsAt=r.w.time+1;
-     frontline={counts:[1,-1].map(t=>r.w.players.filter(p=>p.team===t&&p.kind<2).length),bridges:r.w.contest.map(b=>b.owner),health:r.game.front.gates.map(g=>Math.ceil(100*g.hp/g.maxHP))};
+     frontline={counts:[1,-1].map(t=>r.w.players.filter(p=>p.team===t&&p.kind<2).length),bridges:r.w.contest.map(b=>b.owner),star:r.w.contest.findIndex(b=>b.star),health:r.game.front.gates.map(g=>Math.ceil(100*g.hp/g.maxHP))};
      queueSignal()
     }
     if(r.save&&(winner!==r.w.war.winner||r.w.time>=(r.checkpoint||0)||r.w.dirtyHunt)){

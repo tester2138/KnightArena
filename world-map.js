@@ -57,7 +57,7 @@ function atlasSetup(){
  const list=Wilds.beasts.map(b=>'<button type="button" data-mon="'+b.id+'" style="--h:'+b.light+'"><i>'+b.id+'</i><b>'+b.name+'</b><span></span></button>').join('');
  d.innerHTML='<header><div><small>◆　WORLD PvP　 /　 400 × 400 m</small><h2>'+t('İkiz Sular','Twin Waters','المياه التوأم')+'</h2></div><button id="foldBook" aria-label="'+t('Kapat','Close','إغلاق')+'">×</button></header>'+
  '<section><div id="fieldChart" dir="ltr"><canvas width="830" height="830"></canvas>'+pins+
- '<i id="goal43" hidden>⚑</i><i class="bluefort">♜</i><i class="redfort">♜</i><i id="here41">▲</i></div><div id="index41">'+list+'</div></section>'+
+ '<i id="star47">✦</i><i id="goal43" hidden>⚑</i><i class="bluefort">♜</i><i class="redfort">♜</i><i id="here41">▲</i></div><div id="index41">'+list+'</div></section>'+
  '<footer><div id="details41"><b></b><span></span></div><div><button id="track41"></button></div></footer><p></p>';
  document.body.append(d);
  d.onkeydown=e=>{if(e.code==='KeyG'&&!e.repeat)d.close();e.stopPropagation()};
@@ -172,6 +172,14 @@ function paintBook(){
  members.forEach((q,i)=>{
   const el=old[i]||map.appendChild(document.createElement('i'));el.className='friend41';el.title=q.name;place(el,q)
  });
+ const star=w.contest.find(p=>p.star);
+ $('star47').hidden=!star;
+ if(star){
+  place($('star47'),{x:star.x,z:0});
+  $('star47').dataset.time=Math.ceil(Wilds.starPeriod-w.time%Wilds.starPeriod)+'s';
+  $('star47').style.color=bridgeInk(star.owner);
+  updateText($('star47'),star.clash?'⚔':'✦')
+ }
  place($('here41'),me);$('here41').style.rotate=(Math.PI-yaw)+'rad';
  const flag=$('goal43');flag.hidden=choice41!==-1;
  if(!flag.hidden)place(flag,trailDraft);
@@ -233,7 +241,12 @@ function worldBar(el){
   updateMarkup(line,'<b>⚑　'+trailDistance(left)+'</b>　'+(left<8?'✓':'<em style="rotate:'+(-compass41(trailMark.x,trailMark.z))+'rad">↑</em>'));
   updateMarkup($('wildHolds'),bridgeStrip(w.contest))
  }else{
-  updateMarkup(line,'<b style="color:#80caff">'+words[6]+' '+counts[0]+'</b>　⚔　<b style="color:#ff9a89">'+words[7]+' '+counts[1]+'</b>');
+  const star=w.contest.find(b=>b.star);
+  const seconds=Math.ceil(Wilds.starPeriod-w.time%Wilds.starPeriod);
+  const onStar=star&&Math.abs(me.x-star.x)<(star.x?3.3:6.6)&&Math.abs(me.z)<=5;
+  const signal=onStar?'✦ '+(star.clash?'⚔':star.owner===me.team?'+9%':Math.ceil(6-Math.abs(star.meter))+'s'):star?'✦ '+trailDistance(hypot(me.x-star.x,me.z))+'<em style="rotate:'+(-compass41(star.x,0))+'rad">↑</em> · '+seconds+'s':'⚔';
+  line.style.setProperty('--h','#ffde88');
+  updateMarkup(line,'<b style="color:#80caff">'+counts[0]+'</b>　'+signal+'　<b style="color:#ff9a89">'+counts[1]+'</b>');
   updateMarkup($('wildHolds'),bridgeStrip(w.contest))
  }
  const warn=near?.warning;
@@ -277,7 +290,9 @@ function fieldRadar(x,y,r){
  ctx.translate(-me.x*s,-me.z*s);
  ctx.strokeStyle='#a4926c77';ctx.lineWidth=3.2;
  paintWaters(ctx,s);
- for(const b of w.contest){ctx.fillStyle=bridgeInk(b.owner);ctx.fillRect((b.x-5)*s,-11*s,10*s,22*s)}
+ for(const b of w.contest){ctx.fillStyle=bridgeInk(b.owner);ctx.fillRect((b.x-5)*s,-11*s,10*s,22*s);
+  if(b.star){ctx.beginPath();ctx.arc(b.x*s,0,7,0,TAU);ctx.lineWidth=1.5;ctx.strokeStyle='#ffdc73';ctx.stroke()}
+ }
  for(const q of w.players){
   if(q===me||q.dead)continue;
   const ally=member41(q);

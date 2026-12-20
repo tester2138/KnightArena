@@ -245,7 +245,7 @@ function openMerchant(){
 }
 function updateBrief(){
  const f=w.contest?.frontline;
- const points=(f?.bridges||[0,0,0]).map(owner=>({owner}));
+ const points=(f?.bridges||[0,0,0,0,0]).map((owner,i)=>({owner,star:i===(f?.star??2)}));
  const hp='<div class="gateLife"><b>'+words[6]+' · '+(f?.counts?.[0]??10)+'</b><b>'+words[7]+' · '+(f?.counts?.[1]??10)+'</b></div>';
  updateMarkup($('warBrief'),hp+bridgeStrip(points)+'<p>'+siegeCopy[0]+'</p>')
 }

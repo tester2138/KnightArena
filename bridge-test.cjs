@@ -17,3 +17,23 @@ const arena=world();arena.w.players.length=0;
 const hunter=arena.add('Hunter',2),champ=arena.add('Crown',3);champ.streak=3;
 let award;arena.bind(hunter,'hunter');arena.onDeath(e=>award=e);arena.hit(hunter,champ,9999,1);assert.equal(hunter.score,5);assert.equal(award.rewards[0].amount,3);assert.equal(champ.streak,0);
 console.log('Contested bridge, capture, +12/36%, restore, recapture, reset and bounty OK')
+{
+ const atlas=require('./wildlands'),match=world('siege',{bridges:[1,-1,1]}),{w}=match;
+ w.players=w.players.filter(p=>p.kind===3);
+ const points=w.contest;
+ assert.deepEqual(points.map(p=>p.owner),[0,1,-1,1,0]);
+ assert.equal(atlas.huntBonus(points,-1),9);
+ assert.equal(atlas.huntBonus(points,1),6);
+ const p=Object.assign(match.add('Watch',1),{team:1,peace:0,x:-146,z:0});
+ for(let i=0;i<240;i++)match.tick(.025,{});
+ assert.equal(points[0].owner,1);
+ for(let i=0;i<5;i++){
+  w.time=i*100;match.front.capture(.025);
+  assert.equal(points.filter(b=>b.star).length,1);
+  assert.equal(points.find(b=>b.star).x,[0,-146,32,146,-32][i]);
+  if(i===1)assert.equal(atlas.huntBonus(points,1),15)
+ }
+ assert.equal(atlas.starAt(500),0);
+ assert.deepEqual(world('siege',match.front.snapshot()).w.contest.map(b=>b.owner),[1,1,-1,1,0]);
+ assert.equal(p.x,-146)
+}

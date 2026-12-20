@@ -195,6 +195,16 @@ void main(){
  if(mat< -4.5&&mat> -5.5){
  vec3 ray=normalize(vec3(-V.x,-V.y*1.06+.089,-V.z));
  c=mix(mist,texture2D(skyMap,panorama(ray)).rgb,ready);
+ // Keep the photographed valley floor out of the skydome. Wind moves only the cloud layer.
+ if(valleyPass>.5){
+  vec2 plane=ray.xz/(.24+max(0.,ray.y));
+  float vapor=fb(plane*2.8+clock*vec2(.013,.006));
+  float high=smoothstep(.04,.82,ray.y);
+  vec3 air=mix(vec3(.96,.79,.63),vec3(.17,.49,.79),smoothstep(.04,.48,ray.y));
+  air=mix(air,vec3(.065,.21,.49),high);
+  c=mix(air,vec3(1.,.93,.82),.68*smoothstep(.42,.69,vapor)*smoothstep(.08,.24,ray.y));
+  c+=vec3(1.,.69,.37)*.43*pow(shine,12.);
+ }
  float horizon=pow(1.-max(0.,ray.y),4.);
  c=mix(c*vec3(.75,.86,.94),mist,.15+horizon*.24)+sun*(.021+pow(shine,18.)*.38);
  c+=vec3(.35,.16,.045)*horizon*max(0.,-ray.z);
@@ -329,6 +339,12 @@ void main(){
  }else if(mat>0.)c*=mat;
  else if(mat< -5.5){
  c*=leaf.rgb*(.46+.61*N.z+.32*(1.-N.y))*occlusion;
+ if(valleyPass>.5&&mat< -6.5){
+  float rose=1.-smoothstep(22.,64.,length(wp.xz-vec2(90.,84.)));
+  float amber=1.-smoothstep(19.,59.,length(wp.xz-vec2(-95.,49.)));
+  c=mix(c,c.g*vec3(1.96,1.03,1.41),rose);
+  c=mix(c,c.g*vec3(1.91,1.22,.32),amber);
+ }
  if(mat< -6.5)c*=vec3(.93,1.24,.96)*(.69+.63*(1.-N.y));
  else c*=vec3(1.09,1.11,.87)*(1.03+.19*sin(.81*wp.x+wp.z));
  float autumn=smoothstep(.31,.72,fb(wp.xz*.11+wp.y*.022));
@@ -391,6 +407,13 @@ void main(){
   c=mix(c,vec3(.52,.74,.92)*(.69+land*.49)*(.71+.29*grass),ice);
   c=mix(c,earth*vec3(1.61,1.4,.94)*(.69+.31*grass),sand);
   c=mix(c,c*vec3(1.83,1.2,.51),sunfield);
+  // Worn flagstones and fine gold seams mark the approaches to the heart.
+  float court=1.-smoothstep(14.,23.,length(vec2(p.x,abs(p.y)-22.))+patch*3.);
+  vec2 slab=p*vec2(.64,.91);slab.x+=.5*mod(floor(slab.y),2.);
+  vec2 edge=abs(fract(slab)-.5);
+  float joint=smoothstep(.455,.498,max(edge.x,edge.y));
+  c=mix(c,stone*(1.32-.49*joint+.14*noise2D(floor(slab))),court*.89);
+  c+=vec3(.41,.27,.1)*court*(1.-smoothstep(.03,.12,abs(abs(p.x)-4.65)));
   float border=200.-max(abs(p.x),abs(p.y));
   c+=vec3(.28,.61,.92)*(1.-smoothstep(.1,.61,abs(border)))*(.74+.18*sin(clock*3.));
  }
@@ -456,6 +479,8 @@ void main(){
    float wave=sin(8.*surf+1.7*p.y+clock*1.8);
    float crest=pow(max(0.,wave),8.);
    vec3 pool=mix(vec3(.035,.24,.36),vec3(.08,.64,.65),surf+.17*wave);
+   float ripple=sin(6.*shore+clock*2.2+surf*4.);
+   pool+=vec3(.19,.37,.4)*(1.-smoothstep(.0,.12,abs(ripple)))*(1.-smoothstep(.1,2.2,shore));
    pool+=vec3(.25,.45,.5)*(1.-smoothstep(.1,3.3,shore));
    pool+=vec3(.79,.95,1.)*(.41*crest*smoothstep(.48,.81,surf)+.6*(1.-smoothstep(.03,.37,abs(shore+.18*wave))));
    c=mix(c,vec3(.68,.61,.42)*(.62+land),smoothstep(-2.4,-.3,shore));
@@ -469,6 +494,12 @@ void main(){
   c*=1.23-.37*smoothstep(.456,.499,max(seam.x,seam.y))+.18*noise2D(floor(tile));
  }
  c*=occlusion;
+ }else if(valleyPass>.5&&abs(mat+4.25)<.01){
+  vec2 flow=vec2(dot(wp.xz,vec2(.89,.45))*3.2,wp.y*.24+clock*2.);
+  float ribbon=fb(flow);
+  float foam=1.-smoothstep(.2,3.3,wp.y+ribbon);
+  c=mix(vec3(.055,.36,.45),vec3(.69,.96,1.),smoothstep(.21,.8,ribbon)+.28*foam);
+  c+=.16*pow(max(0.,sin(flow.x*5.+ribbon*3.)),5.);
  }else if(mat< -1.5){
  vec2 uv=vec2(abs(n.z)>abs(n.x)?wp.x:wp.z,-wp.y);
  bool deck=valleyPass>.5&&abs(wp.z)<=11.01&&abs(n.y)>.9;

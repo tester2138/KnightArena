@@ -62,7 +62,7 @@ if(worldLand.bridges){
    for(const side of [-1,1])obstacle(X+s*5.72,Z+side*3.5,.64);
    for(const x of worldLand.bridges){
     obstacle(x+s*(x?4:7),0,.28,10.28,false,3.05);
-    if(Math.abs(x)<90)obstacle(x+s*(x?3.36:6.29),0,.11);
+    obstacle(x+s*(x?3.36:6.29),0,.11,.11,false,6.8);
     obstacle(x+s*6.39,t*21,1.14);obstacle(x+s*6.39,t*19,.64)
    }
   }
@@ -203,18 +203,21 @@ function worldPatrols(w,cast){
   return {route,index:0,until:0,wait:0,plan:0,enemy:null,boss:null}
  });
  function advance(b){
-  b.index=(b.index+1)%b.route.length;b.wait=b.until=0;b.boss=b.enemy=null
+  b.index=(b.index+1)%b.route.length;b.chosen=null;b.wait=b.until=0;b.boss=b.enemy=null
  }
  function plan(b,p){
   b.plan=w.time+.28;
-  const goal=b.route[b.index],alive=w.players.filter(q=>q.squad===p.squad&&!q.dead);
+  const stop=b.route[b.index];
+  // Commit to a crossing for the entire leg, even if the star moves en route.
+  if(!stop.x&&!stop.z&&!b.chosen)b.chosen={x:worldLand.starAt(w.time),z:0};
+  const goal=b.chosen||stop,alive=w.players.filter(q=>q.squad===p.squad&&!q.dead);
   alive.sort((a,c)=>range(a,goal)-range(c,goal));
   const lead=alive[0],near=alive.filter(q=>range(q,goal)<9).length;
   if(!lead)return;
   if(!alive.includes(b.captain)||range(b.captain,goal)>range(lead,goal)+16)b.captain=lead;
-  if(near&&!b.wait)b.wait=w.time+(!goal.x&&!goal.z?9:near<3?10:5);
+  if(near&&!b.wait)b.wait=w.time+(b.chosen?12:near<3?10:5);
   b.regroup=alive.filter(q=>range(b.captain,q)<16).length<4;
-  const rendezvous=goal.x===0&&goal.z===0;
+  const rendezvous=!!b.chosen;
   const ready=(!rendezvous&&near>=4)||(b.wait&&w.time>b.wait);
   if(goal.hunt?(b.until&&w.time>b.until):ready){advance(b);return}
   b.boss=null;
@@ -238,7 +241,7 @@ function worldPatrols(w,cast){
   atlasGuide??=fieldGuide();
   const b=bands[p.squad-1],t=p.team;
   if(w.time>=b.plan)plan(b,p);
-  const goal=b.route[b.index],exit=p.exiting&&p.z*t>142;
+  const goal=b.chosen||b.route[b.index],exit=p.exiting&&p.z*t>142;
   let dest,foe;
   if(exit)dest={x:t*146+(p.slot-2)*.94,z:t*141};
   else{
@@ -300,17 +303,28 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
   const p=add(team===1?'Azure':'Crimson',0,3);
   return Object.assign(p,{team,maxHP:hp,hp:classic?restore?.health?.[i]??hp:hp,peace:classic?0:1,x:classic?0:team*worldLand.keepX,z:team*gate})
  });
- // Only the three holders persist. Capture attempts require a continuous presence.
- const points=w.contest=crossings.map((x,i)=>({x,owner:[1,-1].includes(restore?.bridges?.[i])?restore.bridges[i]:0,meter:0,clash:false}));
- const flags=[0,0,0];
+ // Migrate three legacy holders by lane coordinate. Capture attempts require a continuous presence.
+ const lanes=classic?crossings:worldLand.bridges;
+ const saved=restore?.bridges||[];
+ const points=w.contest=lanes.map((x,i)=>{
+  const owner=saved[saved.length===3?crossings.indexOf(x):i];
+  const b={x,owner:[1,-1].includes(owner)?owner:0,meter:0,clash:false};
+  if(!classic)b.star=x===worldLand.starAt(0);
+  return b
+ });
+ const flags=lanes.map(()=>0);
  function capture(dt){
+  if(!classic){
+   const star=worldLand.starAt(w.time);
+   for(const b of points)b.star=b.x===star
+  }
   flags.fill(0);
   for(const p of w.players){
    if(p.kind===3||p.dead||p.peace||p.air||!p.team||Math.abs(p.z)>5)continue;
-   const index=p.x< -16?0:p.x>16?2:1;
-   if(Math.abs(p.x-points[index].x)<(index===1?6.6:3.6))flags[index]|=p.team===1?1:2
+   const index=classic?(p.x< -16?0:p.x>16?2:1):lanes.indexOf(bridgeLane(p.x));
+   if(index>=0&&Math.abs(p.x-points[index].x)<(points[index].x?(classic?3.6:3.3):6.6))flags[index]|=p.team===1?1:2
   }
-  for(let i=0;i<3;i++){
+  for(let i=0;i<points.length;i++){
    const b=points[i],side=flags[i]===1?1:flags[i]===2?-1:0;
    b.clash=flags[i]===3;
    if(b.clash)continue;

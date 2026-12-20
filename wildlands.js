@@ -2,6 +2,9 @@
 const Wilds=(()=>{
  const halfX=200,halfZ=200,gate=152,keepX=146;
  const bridges=[-146,-32,0,32,146];
+ const starPeriod=100;
+ const starAt=time=>[0,-146,32,146,-32][Math.floor(time/starPeriod)%5];
+ const huntBonus=(points,team)=>points.reduce((sum,b)=>sum+(b.owner===team?(b.star?9:3):0),0);
  const lakes=[[-90,-84,28,20],[90,84,28,20],[-95,49,21,14],[95,-49,21,14]];
  const bank=x=>7.8+1.24*Math.sin(x*.17)+.58*Math.cos(x*.39);
  const paths=[];
@@ -156,6 +159,6 @@ const Wilds=(()=>{
  const danger=(p,warn)=>warn.zones.some(([x,z,r,h])=>{const d=Math.hypot(x-p.x,z-p.z);return d>=h&&d<=r});
  const inside=(q,a)=>!q.kind&&!q.dead&&!q.peace&&q.team===a.team&&danger(q,a);
  const remaining=(b,a)=>Math.max(0,Math.ceil(a.poise-(a.startHP-b.hp)));
- return {keepX,bridges,lakes,bank,water,paths,pillars,woods,rise,overlooks,trails,grounds,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
+ return {keepX,bridges,starPeriod,starAt,huntBonus,lakes,bank,water,paths,pillars,woods,rise,overlooks,trails,grounds,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
 })();
 if(typeof module!=='undefined')module.exports=Wilds;

@@ -68,25 +68,25 @@ function duelScore(el){
  updateMarkup(el,'<div class="duelScore"><b>'+score(own)+'</b><strong>'+esc(title)+'</strong><b>'+score(away)+'</b></div>');
 }
 const siegeCopy=({
- tr:'Tek dünya · 400 × 400 m. Haritada hedefini işaretle, yürüyerek keşfet. Bir köprüyü 6 sn tut, avlarda takımına +%6 hasar sağla.|Taç Avı|Taçlı lideri yen ve 5 ⚔ kazan.',
- en:'One world · 400 × 400 m. Mark your destination and explore on foot. Hold a bridge for 6s for +6% boss damage.|Crown Hunt|Defeat the crowned leader for 5 ⚔.',
- fr:'Un monde · 400 × 400 m. Marque ta destination et explore à pied. Tiens un pont 6 s pour +6 % de dégâts aux boss.|Chasse royale|Bats le porteur de couronne pour 5 ⚔.',
- es:'Un mundo · 400 × 400 m. Marca tu destino y explora a pie. Toma un puente 6 s para +6 % de daño a jefes.|Caza real|Derrota al líder por 5 ⚔.',
- pt:'Um mundo · 400 × 400 m. Marque seu destino e explore a pé. Domine uma ponte por 6 s para +6% de dano aos chefes.|Caçada real|Vença o líder por 5 ⚔.',
- ru:'Один мир · 400 × 400 m. Отметь цель и иди пешком. Захват моста за 6 с даёт +6% урона по боссам.|Охота за короной|Победи лидера за 5 ⚔.',
- zh:'同一世界 · 400 × 400 m。在地图上标记目的地，徒步探索。占领桥梁 6 秒可增加 6% 首领伤害。|王冠猎杀|击败戴王冠的首领获得5 ⚔。',
- ar:'عالم واحد · 400 × 400 m. حدد وجهتك واستكشف سيرًا. سيطر على الجسر ٦ ثوان لزيادة الضرر ضد الزعماء ٦٪.|صيد التاج|اهزم حامل التاج لتحصل على 5 ⚔.',
- id:'Satu dunia · 400 × 400 m. Tandai tujuan dan jelajahi dengan berjalan kaki. Kuasai jembatan 6 dtk untuk +6% kerusakan bos.|Buru Mahkota|Kalahkan pemimpin untuk 5 ⚔.',
- hi:'एक दुनिया · 400 × 400 m। लक्ष्य चिह्नित करो और पैदल घूमो। पुल पर 6 सेकंड रहने से बॉस को 6% अधिक नुकसान।|ताज का शिकार|नेता को हराकर 5 ⚔ पाएँ।',
- bn:'এক বিশ্ব · 400 × 400 m। গন্তব্য চিহ্নিত করে পায়ে হেঁটে ঘুরুন। সেতু ৬ সেকেন্ড দখলে বসের ক্ষতি +৬%।|মুকুট শিকার|নেতাকে হারিয়ে ৫ ⚔ পান।',
- ur:'ایک دنیا · 400 × 400 m۔ منزل کا نشان لگائیں اور پیدل گھومیں۔ پل پر ۶ سیکنڈ کا قبضہ باس کو ۶٪ زیادہ نقصان دیتا ہے۔|تاج کا شکار|سردار کو ہرا کر 5 ⚔ پائیں۔'
+ tr:'Tek dünya · 400 × 400 m. Haritada hedefini işaretle, yürüyerek keşfet. Köprüyü 6 sn tut. Boss hasarı +%3, yıldızlı köprüde +%9. ✦ Her 100 sn yer değiştirir.|Taç Avı|Taçlı lideri yen ve 5 ⚔ kazan.',
+ en:'One world · 400 × 400 m. Mark your destination and explore on foot. Hold for 6s. Each bridge adds 3% boss damage, the star bridge adds 9%. ✦ Moves every 100s.|Crown Hunt|Defeat the crowned leader for 5 ⚔.',
+ fr:'Un monde · 400 × 400 m. Marque ta destination et explore à pied. Tiens un pont 6 s pour +3 % (✦ 9 %) de dégâts aux boss.|Chasse royale|Bats le porteur de couronne pour 5 ⚔.',
+ es:'Un mundo · 400 × 400 m. Marca tu destino y explora a pie. Toma un puente 6 s para +3 % (✦ 9 %) de daño a jefes.|Caza real|Derrota al líder por 5 ⚔.',
+ pt:'Um mundo · 400 × 400 m. Marque seu destino e explore a pé. Domine uma ponte por 6 s para +3% (✦ 9%) de dano aos chefes.|Caçada real|Vença o líder por 5 ⚔.',
+ ru:'Один мир · 400 × 400 m. Отметь цель и иди пешком. Захват моста за 6 с даёт +3% (✦ 9%) урона по боссам.|Охота за короной|Победи лидера за 5 ⚔.',
+ zh:'同一世界 · 400 × 400 m。在地图上标记目的地，徒步探索。占领桥梁 6 秒可增加 3% (✦ 9%) 首领伤害。|王冠猎杀|击败戴王冠的首领获得5 ⚔。',
+ ar:'عالم واحد · 400 × 400 m. حدد وجهتك واستكشف سيرًا. سيطر على الجسر ٦ ثوان لزيادة الضرر ضد الزعماء ٣٪ (✦ ٩٪).|صيد التاج|اهزم حامل التاج لتحصل على 5 ⚔.',
+ id:'Satu dunia · 400 × 400 m. Tandai tujuan dan jelajahi dengan berjalan kaki. Kuasai jembatan 6 dtk untuk +3% (✦ 9%) kerusakan bos.|Buru Mahkota|Kalahkan pemimpin untuk 5 ⚔.',
+ hi:'एक दुनिया · 400 × 400 m। लक्ष्य चिह्नित करो और पैदल घूमो। पुल पर 6 सेकंड रहने से बॉस को 3% (✦ 9%) अधिक नुकसान।|ताज का शिकार|नेता को हराकर 5 ⚔ पाएँ।',
+ bn:'এক বিশ্ব · 400 × 400 m। গন্তব্য চিহ্নিত করে পায়ে হেঁটে ঘুরুন। সেতু ৬ সেকেন্ড দখলে বসের ক্ষতি +৩% (✦ ৯%)।|মুকুট শিকার|নেতাকে হারিয়ে ৫ ⚔ পান।',
+ ur:'ایک دنیا · 400 × 400 m۔ منزل کا نشان لگائیں اور پیدل گھومیں۔ پل پر ۶ سیکنڈ کا قبضہ باس کو ۳٪ (✦ ۹٪) زیادہ نقصان دیتا ہے۔|تاج کا شکار|سردار کو ہرا کر 5 ⚔ پائیں۔'
 })[kaLocale].split('|');
 const bridgeInk=t=>t?teamInk(t):'#ffe6ac';
 function bridgeStrip(points){
- const percent=t=>6*points.filter(p=>p.owner===t).length;
+ const percent=t=>points.length===5?Wilds.huntBonus(points,t):6*points.filter(p=>p.owner===t).length;
  return '<div class="bridgeStrip"><em>+'+percent(1)+'%</em>'+points.map((p,i)=>{
   const filling=Math.sign(p.meter||0);
-  return '<span style="--ink:'+bridgeInk(p.owner)+';--fill:'+bridgeInk(filling)+';--pct:'+Math.floor(Math.abs(p.meter||0)*100/6)+'%">'+(p.clash?'⚔':['Ⅰ','Ⅱ','Ⅲ'][i])+'</span>'
+  return '<span '+(p.star?'class="starHold" ':'')+'style="--ink:'+bridgeInk(p.owner)+';--fill:'+bridgeInk(filling)+';--pct:'+Math.floor(Math.abs(p.meter||0)*100/6)+'%">'+(p.clash?'⚔':p.star?'✦':['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][i])+'</span>'
  }).join('')+'<em>+'+percent(-1)+'%</em></div>'
 }
 function battleHud(){

@@ -106,13 +106,22 @@ function prepareTerritories(){
    if(u< -96||u>=96||v< -160||v>=160)quad([u,0,v],[u+4,0,v],[u+4,0,v+4],[u,0,v+4],dark,-1);
   // Give the distant boundary a mountain silhouette without closing the roads.
   if(Math.abs(x)>200||Math.abs(z)>200){
-   for(let k=0;k<11;k++){
+   // Layered ridgelines with irregular snow and shaded rock shelves.
+   for(let k=0;k<5;k++){
     const side=Math.abs(x)>200;
-    const a=side?Math.sign(x)*(247+roll()*75):X+roll()*96;
-    const v=side?Z+roll()*96:Math.sign(z)*(247+roll()*75);
-    const tip=[a+roll()*21,38+roll()*71,v+roll()*16];
-    rod([a,-1,v],tip,29,0,'#68586b',-2,9);
-    rod(mix3([a,-1,v],tip,.73),tip,8.38,0,'#cfdeeb',-2,9)
+    const a=side?Math.sign(x)*(245+roll()*37):X+roll()*96;
+    const v=side?Z+roll()*96:Math.sign(z)*(245+roll()*37);
+    const h=31+roll()*48;
+    const ridge=Array.from({length:11},(_,i)=>{
+     const t=TAU*i/11,r=31+roll()*10;
+     return [0,.46+.1*roll(),.71+.18*roll(),1].map((u,j)=>[
+      a+cos(t)*r*(1-.87*u)+u*9,h*u-2-(j===3?6*(1+sin(t)):0),v+sin(t)*r*(1-.87*u)+u*4])
+    });
+    for(let i=0;i<11;i++){
+     const p=ridge[i],q=ridge[(i+1)%11];
+     for(let j=0;j<3;j++)quad(p[j],q[j],q[j+1],p[j+1],j===2&&h>54?'#bdced2':j===0?'#344e51':i%2?'#675e6b':'#565668',-2);
+     triangle(p[3],q[3],[a+8,h-5,v+1],h>54?'#e2e6dd':'#74737d',-2)
+    }
    }
   }
   const site=sites.reduce((a,q)=>hypot(q.x-x,q.z-z)<hypot(a.x-x,a.z-z)?q:a);
@@ -187,6 +196,7 @@ function prepareTerritories(){
  realmDraw.stream=stream
 }
 function drawWilds(){
+ skyStar();
  // Signal fires flare above nearby battles without revealing individual positions.
  for(const {x,z} of Wilds.outposts){
   if(hypot(x-eye[0],z-eye[2])>138)continue;
