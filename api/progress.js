@@ -4,7 +4,7 @@ const crypto=require('node:crypto');
 module.exports=async function progress(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const fail=status=>res.status(status).json({error:'Progress unavailable'});
- const {data,sig}=req.body||{};
+ let phase='verify';const {data,sig}=req.body||{};
  if(req.method!=='POST'||req.headers.origin||typeof data!=='string'||data.length>500000||typeof sig!=='string'||sig.length!==88)return fail(403);
  try{
   const r=await fetch('https://knightarena-kul-hisari.onrender.com/progress-key',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)});
@@ -18,6 +18,7 @@ module.exports=async function progress(req,res){
   const read=pathname=>get(pathname,{access:'private',useCache:false});
   const json=blob=>new Response(blob.stream).json();
   if(journal&&campaign&&protocol==='ka3'){
+   phase=journal.op;
    const prefix='combat/pending/',{op,batch}=journal;
    const done=(rows=[])=>res.status(200).json({journal:true,rows});
    if(op==='restore'){
@@ -27,13 +28,13 @@ module.exports=async function progress(req,res){
    if(!/^[0-9a-f-]{36}$/.test(batch?.key)||!Array.isArray(batch.events)||!batch.events.length)return fail(409);
    const name=batch.key+'.json',path=prefix+name,closed='combat/settled/'+name;
    const write=async path=>{
-    const prior=await read(path);
+    phase=op+'-read';const prior=await read(path);
     if(prior){
      if(JSON.stringify(await json(prior))!==JSON.stringify(batch))throw Error('Journal conflict');
-    }else await put(path,JSON.stringify(batch),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:false})
+    }else {phase=op+'-put';await put(path,JSON.stringify(batch),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:false})}
    };
    if(op==='begin'){if(!await read(closed))await write(path)}
-   else if(op==='done'){await write(closed);await del(path)}
+   else if(op==='done'){await write(closed);phase='complete';await del(path,{access:'private'})}
    else return fail(409);
    return done()
   }
@@ -45,7 +46,7 @@ module.exports=async function progress(req,res){
    }));
    return res.status(200).json({rows:rows.filter(Boolean),cursor:page.hasMore?page.cursor:null})
   }
-  const legacy='progress/v1/'+id+'.json',path=campaign?legacy:'progress/ka3/'+id+'.json';
+  phase=save?'account-save':'account-read';const legacy='progress/v1/'+id+'.json',path=campaign?legacy:'progress/ka3/'+id+'.json';
   const current=await read(path);
   // Preserve legacy records. Once a KP record exists, an old writer cannot replace it.
   if(!campaign&&protocol!=='ka3'&&current)return fail(409);
@@ -64,5 +65,5 @@ module.exports=async function progress(req,res){
   await put(target,JSON.stringify(save),{access:'private',addRandomSuffix:false,contentType:'application/json',
    ...(existing?{allowOverwrite:true,ifMatch:etag}:{allowOverwrite:false})});
   return res.status(200).json(save)
- }catch(e){console.error('Progress operation failed',e.name);return fail(503)}
+ }catch(e){console.error('Progress operation failed',phase,e.name,String(e.message).replace(/[a-z0-9_-]{16,}/gi,'…').slice(0,150));return fail(503)}
 }
