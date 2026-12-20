@@ -13,7 +13,7 @@ module.exports=async function progress(req,res){
   if(!crypto.verify(null,Buffer.from(data),key,Buffer.from(sig,'base64')))return fail(403);
   const {id,time,save,board,journal,protocol}=JSON.parse(data);
   if(!/^[0-9a-f]{64}$/.test(id)||Math.abs(Date.now()-time)>60000)return fail(403);
-  const {get,put,list,del}=await import('@vercel/blob');
+  const {get,put,list,del,head}=await import('@vercel/blob');
   const campaign=id==='0'.repeat(64);
   const read=pathname=>get(pathname,{access:'private',useCache:false});
   const json=blob=>new Response(blob.stream).json();
@@ -47,6 +47,12 @@ module.exports=async function progress(req,res){
    return res.status(200).json({rows:rows.filter(Boolean),cursor:page.hasMore?page.cursor:null})
   }
   phase=save?'account-save':'account-read';const legacy='progress/v1/'+id+'.json',path=campaign?legacy:'progress/ka3/'+id+'.json';
+  // Take the canonical storage validator BEFORE reading the payload. A concurrent
+  // write between these calls must fail the conditional PUT, never overwrite the winner.
+  const meta=save?await head(path).catch(e=>{
+   if(!/not found|does not exist|404/i.test(e.message))throw e;
+   return null
+  }):null;
   const current=await read(path);
   // Preserve legacy records. Once a KP record exists, an old writer cannot replace it.
   if(!campaign&&protocol!=='ka3'&&current)return fail(409);
@@ -59,7 +65,8 @@ module.exports=async function progress(req,res){
   if(!save||save.change===prior.change&&save.change)return res.status(200).json(prior);
   if(save.revision!==prior.revision+1||!Number.isSafeInteger(save.np)||save.np<0||!Array.isArray(save.gear)||!Array.isArray(save.owned))return fail(409);
   const existing=target===path?current:source;
-  const etag=existing?.blob?.etag;
+  const etag=meta?.etag;
+  if(existing&&meta&&existing.blob?.etag&&String(existing.blob.etag).replace(/^W\//,'').replaceAll('"','')!==String(etag).replaceAll('"',''))throw Error('Inconsistent read validator');
   if(existing&&!etag)return fail(503);
   save.protocol='ka3';
   await put(target,JSON.stringify(save),{access:'private',addRandomSuffix:false,contentType:'application/json',
