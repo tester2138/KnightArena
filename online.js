@@ -186,7 +186,10 @@ function enterWorld(url,ticket,choice){
   }
   const prior=w,wasDead=me.dead;
   w=applySiege(packet,prior);me=find(uid);
-  if(!kaReady)wallet.wallet=me.level||0;
+  if(!kaReady){
+   wallet.wallet=me.level||0;
+   for(const p of w.players){p.level=1;p.seat=0}
+  }
   if(w.mode==='duel'&&w.contest&&!w.contest.champion&&w.players.length===2&&
      (prior.players.length!==2||prior.contest?.round!==w.contest.round)){
    clearFight();yaw=me.yaw;target=w.players.find(q=>q!==me).id;follow(target)

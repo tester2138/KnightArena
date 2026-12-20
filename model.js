@@ -259,6 +259,7 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  gem(T(1),.077,steel)
  }
 }
+const clothRows=[[],[]];
 function fabricGrid(columns,rows,sample,emit){
  let left=clothRows[0],right=clothRows[1];
  for(let j=0;j<=rows;j++)left[j]=sample(0,j);

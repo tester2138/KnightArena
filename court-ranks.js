@@ -9,7 +9,8 @@ const townTag=p=>(p.kind?'':(p.seat?office(p.seat)+'　':'')+'〔'+(p.level||1)+
 const medal=l=>['#c6c7c8','#f2ae78','#c6e2ff','#fcd879','#efffff','#8cfff5','#ccadff','#fffbc0'][[2,5,8,11,14,17,19,20].findIndex(n=>n>=(l||1))];
 let inspectId=0,rankTab='life',courtPage=0,inspectUntil=0,fallenId=0;
 function requestCourt(tab=rankTab,page=0,mine=false){
- if(!kaReady||!inTown()||touring||forgeOpen())return;
+ if(!inTown()||touring||forgeOpen())return;
+ if(!kaReady){message(kpText('Dünya sunucusu güncelleniyor','World server is updating'));return}
  stopTown();rankTab=tab;
  marketSend({ranks:{tab,page,mine}})
 }
