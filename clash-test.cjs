@@ -9,7 +9,7 @@ assert.deepEqual(one.hits[0],[b.id,0,false,true,true]);assert(b.primed&&!a.prime
 assert(two.hits[0][1]>0&&two.hits[0][3]&&!two.hits[0][4]);
 arena.tick(.3,{});arena.cast(b,6,a.id);assert(arena.w.events.at(-1).boost);
 async function series(){
- const l=rooms({}),join=(name,mode='duel')=>l.join(mode,{name,c:0},{np:10});
+ const awards=[];const l=rooms({},e=>awards.push(...e.rewards)),join=(name,mode='duel')=>l.join(mode,{name,id:name,c:0},{np:10});
  const city=await join('Spectator','city'),first=await join('A'),r=first.r,x=first.p;
  const stream=wire.siegeStream();
  const step=n=>{for(let i=0;i<n;i++)l.tick(.025,true)};
@@ -28,7 +28,7 @@ async function series(){
   assert.equal(r.w.contest.point,p.id);
   if(i<2){step(220);assert(!q.dead&&q.hp===1550&&p.cd.every(t=>!t))}
  }
- assert.equal(r.w.contest.champion,'A');assert.equal(x.np,15);assert.equal(y.np,11);
+ assert.equal(r.w.contest.champion,'A');assert.deepEqual(awards.map(v=>[v.id,v.amount]),[['A',3],['B',3],['A',3]]);
  l.leave(r,x);assert.equal(city.r.w.contest.champion,'A');
  const next=await join('C');assert.notEqual(r,next.r);
  assert.equal(city.r.w.contest.waiting,'C');

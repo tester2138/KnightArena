@@ -1,0 +1,40 @@
+'use strict';
+const {spawnSync}=require('node:child_process');
+const checks=[
+ "movement-test.cjs",
+ "realtime-test.js",
+ "siege-stream-test.js",
+ "siege-pacing-test.cjs",
+ "display-test.cjs",
+ "frame-control-test.cjs",
+ "targeting-test.js",
+ "pursuit-test.js",
+ "world-test.js",
+ "siege-test.js",
+ "citadel-test.js",
+ "arts-test.js",
+ "session-test.cjs",
+ "bridge-test.cjs",
+ "clash-test.cjs",
+ "town-test.cjs",
+ "town-geometry-test.cjs",
+ "town-route-test.cjs",
+ "settlement-test.js",
+ "siege-latency-test.js",
+ "journal-test.cjs",
+ "atlas-test.cjs",
+ "mobile-test.js",
+ "locale-test.js",
+ "loading-test.cjs",
+ "actor-stream-test.cjs",
+ "grip-test.js",
+ "economy-test.js"
+];
+const results=[];
+for(const file of checks){
+ const start=Date.now();
+ const run=spawnSync(process.execPath,[file],{cwd:__dirname,stdio:'inherit',timeout:90000});
+ results.push({file,ms:Date.now()-start,status:run.error?.code||run.signal||run.status});
+ if(run.error||run.status!==0)process.exitCode=1
+}
+console.table(results);

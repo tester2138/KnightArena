@@ -127,7 +127,7 @@ function createWorld(origin,key,store=remoteStore()){
    }
    if(b.shop)return ledger.operation(b.shop);
    if(b.ranks)return ledger.rank(b.ranks);
-   if(ledger.busy&&(b.leave||b.travel))return socket.send(JSON.stringify({declined:'pending'}));
+   // travel and leave already await the journal and the current account write.
    if(b.leave===true)return w.mode==='city'?leave():travel({mode:'city',delta:b.delta});
    if(b.travel===true)return travel(b);
    if(b.chat!==undefined)return chat(b.chat);

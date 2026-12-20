@@ -4,7 +4,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(__dirname+'/'+f+'.js','utf8');
 const client=read('client');
 const extract=(start,end)=>{const a=client.indexOf(start),b=client.indexOf(end,a+1);assert(a>=0&&b>a);return client.slice(a,b)};
-new Function('assert','kaLocale','localStorage',[read('frontier'),read('arena'),read('online'),read('pursuit'),read('targeting'),read('display'),
+new Function('assert','kaLocale','localStorage',[read('frontier'),read('atlas')+'\n;'+read('arena'),read('online'),read('pursuit'),read('targeting'),read('display'),
  extract('const playerIndex','const esc='),extract('function control()', 'function toggle(')].join('\n;\n')+`
 const phone=false,online=true,drag=false,queue=[],pad={},duel=null,panel='',time=1;
 let target=2,yaw=0,keys={},jumpQueued=false,queuedDodge=false;

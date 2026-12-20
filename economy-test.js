@@ -9,33 +9,36 @@ function kill(a,b){
  g.cast(a,0,b.id);g.tick(contactDelay(a.c,0),{});
  assert.equal(b.hp,0)
 }
-assert.equal(p.np,0);
-kill(p,other);assert.equal(other.np,0);assert.equal(p.np,3);
-kill(p,bot);assert.equal(p.np,6);
-kill(p,dummy);assert.equal(p.np,6);assert.equal(p.kills,2);
-other.dead=0;kill(other,p);assert.equal(p.np,5);assert.equal(other.np,3);
-assert(!g.buy(p,32));assert.equal(p.np,5);
-assert(g.buy(p,6));assert.equal(p.np,2);assert.equal(p.score,5);
-assert(g.buy(p,0));assert(g.buy(p,6));assert.equal(p.np,2);
-assert(!g.buy(p,-1));assert(!g.buy(p,36));assert(!g.buy(p,'6'));
-const next=g.add('Ada',3,0,JSON.parse(JSON.stringify(p)));
-assert.equal(next.np,0);assert.equal(next.score,0);assert.equal(next.gear[0],6);
+const kp=require('./kp'),deaths=[];
+g.bind(p,'Ada');g.bind(other,'Efe');g.onDeath(ev=>deaths.push(ev));
+kill(p,other);kill(p,bot);kill(p,dummy);assert.equal(p.kills,2);
+g.spawn(other);other.x=p.x;other.z=p.z;kill(other,p);assert.equal(p.score,5);assert.equal(other.score,3);
+assert.deepEqual(deaths.map(e=>e.rewards[0].id),['Ada','Ada','Efe']);
+const awards=deaths.slice(0,2).map(e=>({...e,...e.rewards[0]}));
+let a=kp.rewards(kp.open({np:0,revision:0},{name:'Ada',c:0}),awards);
+assert.equal(a.wallet,6);assert.equal(kp.rewards(a,awards),a);
+assert(!g.buy(p,6));assert.throws(()=>kp.purchase(a,kp.quote(a,{scope:'ITEM',itemId:6}),'insufficient'));
+a=kp.open({np:3,revision:0},{name:'Ada',c:0});
+const quote=kp.quote(a,{scope:'ITEM',itemId:6});a=kp.purchase(a,quote,'buy');
+assert.equal(a.wallet,0);assert.equal(kp.purchase(a,quote,'buy'),a);
+assert(!g.buy(p,-1));assert(!g.buy(p,66));assert(!g.buy(p,'6'));
+const next=g.add('Ada',0,0,a);assert.equal(next.score,0);assert.equal(next.gear[0],6);
 assert.deepEqual(wardrobe({owned:[6],gear:[30,6]}).gear,[0,1,2,3,4,5]);
-assert.equal(catalog.length,36);
+assert.equal(catalog.length,66);
 for(let c=0;c<4;c++){
  const player=g.add('Test',c);
  const before=JSON.stringify(player);
  for(const item of catalog){
-  player.np=item.price;
-  assert(g.buy(player,item.id));assert.equal(player.np,0);
+  if(item.tier)player.owned.push(item.id);
+  assert(g.buy(player,item.id));assert(!('np'in player));
   assert.equal(player.gear[item.slot],item.id)
  }
- assert.equal(new Set(player.owned).size,36);
+ assert.equal(new Set(player.owned).size,66);
  const {gear,owned,skin,...combat}=player;
  assert.deepEqual({...combat,...wardrobe()},JSON.parse(before))
 }
 const h=world();h.w.players.length=0;
 const source=h.add('S',0);
 for(let k of [0,1,2]){let t=h.add('T',1,k);t.hp=1;t.peace=0}
-h.w.players[2].guardian=true;h.cast(source,6);h.tick(contactDelay(0,6),{});assert.equal(source.np,6);assert.equal(source.kills,2);
-console.log('OK: PvP, bot, training, multiple kills, death floor, duplicate and invalid buys, gear persistence, 30 items × 4 classes')
+h.w.players[2].guardian=true;h.cast(source,6);h.tick(contactDelay(0,6),{});assert.equal(source.score,6);assert.equal(source.kills,2);
+console.log('OK: PvP, bot, training, multiple kills, death floor, duplicate and invalid buys, gear persistence, 60 items × 4 classes')

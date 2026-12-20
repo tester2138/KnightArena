@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const read=name=>fs.readFileSync(__dirname+'/'+name+'.js','utf8');
 const r=read('render');
-new Function('assert',[read('frontier'),read('arena'),r.slice(r.indexOf('const palette'),r.indexOf('let texture=')),r.slice(r.indexOf('const quad='),r.indexOf('function arena()')),read('model'),read('citadel')].join('\n;\n')+`
+new Function('assert',[read('frontier'),read('atlas')+'\n;'+read('arena'),r.slice(r.indexOf('const palette'),r.indexOf('let texture=')),r.slice(r.indexOf('const quad='),r.indexOf('function arena()')),read('model'),read('citadel')].join('\n;\n')+`
 let geometry=new Float32Array(15000000),idx=0,time=1.3,halo=()=>{},prog,uniformFor=()=>{},bakeShadows=()=>{},arenaShadow;
 const gl={createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){},uniform1f(){},bufferData(_,v){
  assert(v.length>0&&v.length%30===0&&v.every(Number.isFinite));

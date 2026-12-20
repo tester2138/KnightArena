@@ -4,7 +4,8 @@ const {session}=require('./kp-session');
 // Only the game process can open a batch. Always finish a pending batch before advancing a room cursor.
 module.exports=function journal(store,board){
  const queue=[],online=new Map(),locks=new Map(),waiters=new Map();
- let running,ready=false;
+ let running,ready=false,stamp=0;
+ let applying=Promise.resolve();
  function serial(id,fn){
   const job=(locks.get(id)||Promise.resolve()).catch(()=>{}).then(fn);
   locks.set(id,job);
@@ -19,7 +20,7 @@ module.exports=function journal(store,board){
    }
   }
  }
- const write=(op,batch)=>store.journal?retry(()=>store.journal({op,batch})):Promise.resolve({rows:[]});
+ const write=(op,batch,cursor)=>store.journal?retry(()=>store.journal({op,batch,cursor})):Promise.resolve({rows:[]});
  async function settle(batch){
   const shares=new Map();
   for(const {rewards,...entry} of batch.events){
@@ -40,18 +41,31 @@ module.exports=function journal(store,board){
  }
  async function drain(){
   if(!ready){
-   const {rows}=await write('restore');
+   // Listing order is unrelated to combat order. Read all pages before deleting
+   // pending records or advancing a participant's per-room cursor.
+   const rows=[];
+   let cursor;
+   do{
+    const page=await write('restore',undefined,cursor);
+    rows.push(...page.rows);cursor=page.cursor
+   }while(cursor);
    for(const batch of rows.sort((a,b)=>a.at-b.at))await settle(batch);
    ready=true
   }
   while(queue.length){
-   const events=queue.splice(0,40),batch={key:randomUUID(),at:Date.now(),events};
+   const events=queue.splice(0,40);
+   // Persist subsequent combat even while an earlier account is saving.
+   // A strictly ordered clock keeps replay consistent when two batches share a millisecond.
+   stamp=Math.max(stamp+1,Date.now());
+   const batch={key:randomUUID(),at:stamp,events};
    await write('begin',batch);
-   await settle(batch);
-   for(const e of events)for(const {id} of e.rewards){
-    const waiter=waiters.get(id);
-    if(!--waiter.n){waiters.delete(id);waiter.resolve()}
-   }
+   applying=applying.then(async()=>{
+    await settle(batch);
+    for(const e of events)for(const {id} of e.rewards){
+     const waiter=waiters.get(id);
+     if(!--waiter.n){waiters.delete(id);waiter.resolve()}
+    }
+   })
   }
  }
  function kick(){
@@ -78,6 +92,6 @@ module.exports=function journal(store,board){
    queue.push(event);kick()
   },
   wait:id=>waiters.get(id)?.promise,
-  flush:async()=>{while(running)await running}
+  flush:async()=>{do{while(running)await running;await applying}while(running||waiters.size)}
  }
 }

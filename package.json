@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node world-server.js",
-    "test": "node movement-test.cjs && node realtime-test.js && node siege-stream-test.js && node siege-pacing-test.cjs && node display-test.cjs && node frame-control-test.cjs && node targeting-test.js && node pursuit-test.js && node world-test.js && node siege-test.js && node citadel-test.js && node arts-test.js && node session-test.cjs && node bridge-test.cjs && node clash-test.cjs && node town-test.cjs && node town-geometry-test.cjs && node town-route-test.cjs && node settlement-test.js && node siege-latency-test.js"
+    "test": "node run-checks.cjs"
   },
   "dependencies": {
     "ws": "8.23.4",

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const {runtime,compile}=require('./locale-build.cjs'),table=require('./locales.json');
 for(const code of Object.keys(table)){
  const root={},context={document:{documentElement:root},localStorage:{getItem:()=>code}};
- vm.runInNewContext(runtime+'\n'+compile(fs.readFileSync('arena.js','utf8'))+'\nthis.labels=classes.map(c=>c[0]);this.translate=kaText',context);
+ vm.runInNewContext(runtime+'\n'+fs.readFileSync('atlas.js','utf8')+'\n'+compile(fs.readFileSync('arena.js','utf8'))+'\nthis.labels=classes.map(c=>c[0]);this.translate=kaText',context);
  assert.equal(root.dir,['ar','ur'].includes(code)?'rtl':'ltr');
  table.tr.forEach((s,i)=>assert.equal(context.translate(s),table[code][i],code+' '+s));
  assert.equal(context.labels[2],context.translate('Okçu'));

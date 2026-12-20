@@ -2,7 +2,7 @@
 // changing the simulation clock or giving the renderer any future coordinates.
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const read=f=>fs.readFileSync(f+'.js','utf8');
-new Function('assert',read('arena')+'\n;'+read('online')+`
+new Function('assert',read('atlas')+'\n;'+read('arena')+'\n;'+read('online')+`
 function replay(adapt,hz){
  const row=i=>({mode:adapt?'siege':'city',players:[{id:1,c:3,x:0,z:Math.round(i*6.9*7.5)/100,run:true}],time:i*.075,events:[]});
  let current=row(0),view,last,delay=0,previous=0,zero=0,peak=0,error=0,count=0,index=0;
@@ -38,7 +38,7 @@ for(const change of [{dead:1},{frozen:1},{root:1},{run:false},{z:5}]){
 }
 `)(assert);
 const src=read('render');
-new Function('assert',read('arena')+'\n;'+src.slice(src.indexOf('const palette'),src.indexOf('let texture='))+
+new Function('assert',read('atlas')+'\n;'+read('arena')+'\n;'+src.slice(src.indexOf('const palette'),src.indexOf('let texture='))+
  src.slice(src.indexOf('function ring('),src.indexOf('const tint='))+`
 let geometry=new Float32Array(50000),idx=0;
 for(const n of [18,24,32,40,72,144]){

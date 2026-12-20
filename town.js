@@ -77,7 +77,7 @@ const townPlan=(()=>{
 })();
 function townLife(w,add,roster,wear){
  const walks=new Map();
- const homes=[[-2.8,8.6],[3.1,7.2],[-5,5],[5.6,5.1],[-2,-4],[4,-7],[-14,-8],[17,-6],[-19,6],[20,9],
+ const homes=[[-2.8,8.6],[3.1,7.2],[-5,6.6],[5.6,5.1],[-2,-4],[4,-7],[-14,-8],[17,-6],[-19,6],[20,9],
  [-42,21],[45,8],[-6,38],[5,53],[-17,-16],[20,-15],[-5,-11],[3,-15],[-9,-3],[12,1]];
  for(const [i,{name,c,gear}] of roster.entries()){
   const p=add(name,c,1,{owned:gear,gear}),[x,z]=homes[i];

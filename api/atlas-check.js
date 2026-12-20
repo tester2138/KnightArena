@@ -147,7 +147,7 @@ module.exports=async(req,res)=>{
   return after.receipts.at(-1).lines.length===4&&after.gear.join()==='60,61,62,63,64,65'&&purchase(after,before,'r9').wallet===0
  });
  test('M12',()=>{const a=fresh();earned(a,1000);return a.wallet===1000&&quote(a,item(9)).total===500&&quote(a,item(6)).total===1000});
- const {citizens,world}=require('../arena');
+ const {citizens,world,contactDelay}=require('../arena');
  function scene(mode='arena'){
   const g=world(mode),events=[];
   g.onDeath(e=>events.push(e));
@@ -155,20 +155,60 @@ module.exports=async(req,res)=>{
   return {g,events,add}
  }
  const lines=(events,key)=>events.flatMap(({rewards,...e})=>rewards.filter(v=>v.id===key).map(v=>({...e,...v})));
- const triple=scene(),player=triple.add('Hero',3),helper=triple.add('Scout');
- for(const [i,name] of ['Dara','Bora','Talon'].entries()){
-  const target=triple.add(name);if(i<2)triple.g.hit(helper,target,1,1);
-  triple.g.hit(player,target,2000,6);triple.g.hit(player,target,2000,6)
- }
+ const triple=scene();
+ triple.g.w.players.length=0;
+ const player=triple.add('Hero',3),helper=triple.add('Scout');
+ Object.assign(player,{x:-5,z:0});Object.assign(helper,{x:-15,z:0});
+ const victims=['Dara','Bora','Talon'].map((name,i)=>{
+  const target=triple.add(name);Object.assign(target,{x:0,z:i*.35,hp:8});
+  if(i<2)triple.g.hit(helper,target,1,1);
+  return target
+ });
+ triple.g.cast(player,6,victims[0].id);
+ triple.g.tick(contactDelay(3,6)+.01,{});
+ for(const target of victims)triple.g.hit(player,target,2000,6); // late duplicates
+ test('Y01-meteor',()=>triple.g.w.events.filter(e=>e.k===6&&e.hits?.length===3).length===1&&
+  triple.g.w.events.filter(e=>e.killId).map(e=>e.victim).join()==='Dara,Bora,Talon'&&player.kills===3&&helper.assists===2);
  test('Y01',()=>triple.events.length===3&&rewards(fresh(),lines(triple.events,'Hero')).wallet===9&&rewards(fresh(),lines(triple.events,'Scout')).wallet===2);
  test('Y02',()=>{const list=lines(triple.events,'Hero'),a=rewards(fresh(),list);
-  return rewards(a,list)===a&&new Set(triple.g.w.events.map(e=>e.killId)).size===3});
+  return rewards(a,list)===a&&new Set(triple.g.w.events.filter(e=>e.killId).map(e=>e.killId)).size===3});
  test('Y03-04',()=>{
   const {g,events,add}=scene(),q=add('V'),k=add('K');
   for(let i=0;i<4;i++){const a=add('A'+i);for(let j=0;j<20;j++)g.hit(a,q,1,0);a.dead=1;g.w.players.splice(g.w.players.indexOf(a),1)}
   g.w.time+=5000;q.hp=1500;g.hit(k,q,2000,1);
   g.spawn(q);g.hit(k,q,2000,0);
   return events[0].rewards.reduce((s,v)=>s+v.amount,0)===7&&events[1].rewards.length===1&&rewards(fresh(),lines(events,'K')).wallet===6
+ });
+ test('F30-rejoin',()=>{
+  const {g,events,add}=scene(),q=add('V'),p=add('A'),k=add('K');
+  g.hit(p,q,1,0);g.w.players.splice(g.w.players.indexOf(p),1);
+  const again=add('A');g.hit(again,q,1,0);g.hit(k,q,2000,0);
+  return lines(events,'A').length===1&&again.assists===1&&lines(events,'K').length===1
+ });
+ test('F30-lava',()=>{
+  const {g,events,add}=scene('siege'),p=add('A'),q=add('V'),alone=add('B');
+  Object.assign(p,{team:-1,x:0,z:0});
+  for(const v of [q,alone])Object.assign(v,{team:1,hp:20,x:14,z:0});
+  g.hit(p,q,1,0);g.tick(.1,{});
+  return !!q.dead&&!!alone.dead&&events.length===1&&lines(events,'A')[0].amount===1&&g.w.events.filter(e=>e.lava).length===2
+ });
+ test('F30-venom',()=>{
+  const {g,events,add}=scene();g.w.players.length=0;
+  const p=add('A',2),q=add('V');
+  Object.assign(p,{x:0,z:0});Object.assign(q,{x:0,z:4});
+  g.cast(p,3,q.id);g.tick(contactDelay(2,3)+.01,{});
+  if(!q.venom)return false;
+  g.w.players.splice(g.w.players.indexOf(p),1);p.dead=2;q.hp=7;
+  g.tick(1.01,{});
+  return !!q.dead&&lines(events,'A')[0]?.amount===3
+ });
+ test('F30-parry',()=>{
+  const {g,events,add}=scene();g.w.players.length=0;
+  const p=add('A'),q=add('V'),k=add('K');
+  Object.assign(p,{x:0,z:0});Object.assign(q,{x:0,z:1});
+  g.cast(q,5,0);g.cast(p,0,q.id);g.tick(contactDelay(0,0)+.01,{});
+  g.hit(k,q,2000,0);
+  return g.w.events.some(e=>e.hits?.some(h=>h[4]))&&lines(events,'A').length===0&&lines(events,'K').length===1
  });
  test('Y05',()=>{const {g,events,add}=scene('siege'),p=add('T');p.team=1;g.w.time+=3600;
   for(const q of g.w.players.filter(v=>v.kind===3))g.hit(p,q,5,0);

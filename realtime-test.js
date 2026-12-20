@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('node:assert/strict');
 const online=fs.readFileSync('online.js','utf8');
 new Function('assert',online+`
-let now=0,interval,scheduled,stopped=false,pendingBuy=null;
+let now=0,interval,scheduled,stopped=false;
 const performance={now:()=>now},setInterval=(f,t)=>{assert.equal(t,40);interval=f},
  clearInterval=()=>stopped=true,setTimeout=(f,t)=>{scheduled={f,t};return 1},clearTimeout=()=>scheduled=null;
 let input={id:1,x:0,z:0,yaw:1,k:null},controls=0;
@@ -14,10 +14,10 @@ assert.equal(frames.length,11);
 now=1230;input.x=1;notifyInput();assert.equal(frames.at(-1).input.x,1);
 now=1233;input.k=2;notifyInput();assert.equal(scheduled.t,15);
 now=1248;scheduled.f();assert.equal(frames.at(-1).input.k,2);
-now=1288;s.bufferedAmount=4000;input.k=5;pendingBuy=0;let previous=controls;
-interval();assert.equal(controls,previous);assert.equal(pendingBuy,0);
+now=1288;s.bufferedAmount=4000;input.k=5;let previous=controls;
+interval();assert.equal(controls,previous);
 s.bufferedAmount=0;interval();assert.equal(frames.at(-1).input.k,5);
-assert.equal(frames.at(-1).buy,0);assert.equal(pendingBuy,null);
+assert.deepEqual(Object.keys(frames.at(-1)),['input']);
 close();assert(stopped&&!notifyInput&&!scheduled)
 `)(assert);
 const render=fs.readFileSync('render.js','utf8');

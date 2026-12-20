@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
 const {world,contactDelay}=require('./arena');
 const read=f=>fs.readFileSync(f+'.js','utf8');
-vm.runInNewContext(read('arena')+'\n;'+read('pursuit')+`
+vm.runInNewContext(read('atlas')+'\n;'+read('arena')+'\n;'+read('pursuit')+`
 let me={x:0,z:0},enemy={id:1,x:.01,z:-5},next={id:2,x:3,z:0},find=id=>[enemy,next].find(p=>p.id===id),drag=false,yaw=-Math.PI+.05,target=0;
 function choose(){target=next.dead?0:2}
 follow(1);track(.016);assert(Math.abs(yaw+Math.PI)<.05);
@@ -30,7 +30,7 @@ function field(c,setup=()=>{}){
  assert.equal(q.hp,before-45);assert(!q.venom&&!q.root);
 }
 {
- const {g,p,q}=field(2);q.hp=10;g.tick(1,{});assert.equal(p.np,3);assert(q.dead);
+ const {g,p,q}=field(2);g.bind(p,'A');let award;g.onDeath(e=>award=e);q.hp=10;g.tick(1,{});assert.equal(award.rewards[0].amount,3);assert(q.dead);
 }
 {
  const {g,p,q}=field(3);assert.equal(q.frozen,1.1);
@@ -42,4 +42,4 @@ for(const c of [2,3]){
   const {q}=field(c,setup);assert(!q.root&&!q.venom&&!q.frozen&&!q.slow);
  }
 }
-console.log('OK camera, lock transfer, cooldowns, shield, root, venom, NP, freeze and resistance')
+console.log('OK camera, lock transfer, cooldowns, shield, root, venom, KP, freeze and resistance')

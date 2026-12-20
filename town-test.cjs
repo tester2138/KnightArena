@@ -40,6 +40,7 @@ async function test(){
   s.close=()=>{s.readyState=3;s.emit('close');hub.clients.delete(s)};
   s.send=data=>{
    const b=JSON.parse(data);
+   if(b.privateSelf)s.self=b.privateSelf;
    if(b.w){s.w=b.w;s.id=b.id}
    else if(Array.isArray(b))s.w=applySiege(b,s.w);
    else s.log.push(b)
@@ -49,7 +50,7 @@ async function test(){
   s.input=(x=0,z=0,other={})=>s.post({input:{x,z,yaw:Math.PI,...other}});
   hub.clients.add(s);hub.emit('connection',s);
   const d=Buffer.from(JSON.stringify({name,id:name,c:1,nonce:crypto.randomUUID(),exp:Date.now()+60000})).toString('base64url');
-  s.post({mode,delta:1,ticket:d+'.'+crypto.sign(null,Buffer.from(d),pair.privateKey).toString('base64url')});
+  s.post({catalog:'ka3',mode,delta:1,ticket:d+'.'+crypto.sign(null,Buffer.from(d),pair.privateKey).toString('base64url')});
   await flush();assert.equal(s.w.mode,'city');return s
  }
  const a=await join('Ada'),b=await join('Efe'),c=await join('Tuna','arena');
@@ -59,21 +60,30 @@ async function test(){
  assert.deepEqual(b.log,[{chat:{id:a.id,name:'Ada',text:'Selam şehir!'}}]);assert(!c.log.length);
  assert(a.log.at(-1).slowChat);
  a.post({buy:6,input:{x:0,z:0,yaw:0,k:5,jump:true,id:b.id}});step(6);
- assert(a.me().air>0&&!a.me().shield&&!a.me().owned.includes(6)&&a.me().np===65);
+ assert(a.me().air>0&&!a.me().shield&&!a.self.owned.includes(6)&&a.self.wallet==='65'&&!('owned' in a.me()));
  assert.equal(b.me().hp,classes[1][2]);
  a.post({travel:true,mode:'arena'});assert.equal(a.log.at(-1).declined,'gate');
  const go=async(mode,extra={})=>{a.post({travel:true,mode,delta:1,...extra});await flush();assert.equal(a.w.mode,mode)};
  b.close();
  a.input(1,0);step(72);a.input(0,-1);step(57);a.input();step(6);
  assert(townPlan.nearVendor(a.me()),JSON.stringify([a.me().x,a.me().z]));
- const trade=(id,ok)=>{
-  a.post({buy:id,input:{x:0,z:0,yaw:0}});step(6);
-  assert.deepEqual(a.log.at(-1).trade,{id,ok})
- };
- trade(6,true);assert.equal(a.me().np,62);
+ async function trade(itemId,ok){
+  const body={scope:'ITEM',catalogVersion:'ka3',itemId,requestId:crypto.randomUUID(),expectedVersion:a.self.version};
+  const send=async op=>{a.post({shop:{...body,op}});await flush();return a.log.at(-1).shop};
+  const prior=a.self.wallet;
+  if(!a.self.owned.includes(itemId)){
+   const q=await send('quote');
+   if(q.status==='quote')body.quoteId=q.quoteId
+  }
+  const reply=await send(a.self.owned.includes(itemId)?'equip':'commit');
+  assert.equal(reply.status==='applied',ok,JSON.stringify(reply));
+  if(!ok)assert.equal(a.self.wallet,prior);
+  step(6)
+ }
+ await trade(6,true);assert.equal(a.self.wallet,'62');
  a.input(0,1);step(57);a.input(-1,0);step(72);a.input();step(6);
- assert(!townPlan.nearVendor(a.me()));trade(7,false);
- trade(0,true);assert.equal(a.me().gear[0],0);trade(6,true);
+ assert(!townPlan.nearVendor(a.me()));await trade(7,false);
+ await trade(0,true);assert.equal(a.me().gear[0],0);await trade(6,true);
 
  for(const [mode,i] of [['arena',1],['duel',0],['trial',0],['siege',2]]){
   const g=townPlan.gates[i];
@@ -83,14 +93,14 @@ async function test(){
   a.input(0,-1);step(420);a.input();step(6);
   assert.equal(townPlan.gateAt(a.me())?.mode,g.mode,JSON.stringify([a.me().x,a.me().z]));
   await go(mode,{team:1,stage:2});step(6);
-  trade(7,false);trade(0,false);assert.equal(a.me().gear[0],6);
+  await trade(7,false);await trade(0,false);assert.equal(a.me().gear[0],6);
   if(mode==='trial')assert.equal(a.w.trial.index,2);
   if(mode==='siege')assert.equal(a.me().team,1);
   if(mode==='arena'){a.post({leave:true});await flush();assert.equal(a.w.mode,'city')}
-  else await go('city');step(6);assert.equal(a.me().gear[0],6);assert.equal(a.me().np,62)
+  else await go('city');step(6);assert.equal(a.me().gear[0],6);assert.equal(a.self.wallet,'62')
  }
- a.close();await flush();assert.equal(db.get('Ada').np,62);
+ a.close();await flush();assert.equal(db.get('Ada').kp.wallet,62);
  server.emit('close');
- console.log('OK 20 citizens, 36 items, shared chat, movement, jump, gates, 4 destinations, return and NP')
+ console.log('OK 20 citizens, 36 items, shared chat, movement, jump, gates, 4 destinations, return and KP')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

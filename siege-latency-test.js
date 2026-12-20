@@ -1,13 +1,13 @@
-const createWorld=require('./world-server'),WebSocket=require('ws'),assert=require('node:assert/strict'),{once}=require('node:events');
+const {createWorld,listen,connect:openSocket}=require('./test-transport.cjs'),assert=require('node:assert/strict'),{once}=require('node:events');
 (async()=>{
  const crypto=require('node:crypto'),pair=crypto.generateKeyPairSync('ed25519');
- const records=new Map([['A',{revision:1,np:60}]]);
+ const records=new Map([['A',{revision:1,np:60,gear:[0,1,2,3,4,5],owned:[0,1,2,3,4,5]}]]);
  const store={load:async id=>records.get(id)||{np:0,revision:0},write:async(id,data)=>{records.set(id,data)}};
  let war;const arena=require('./arena'),create=arena.world;
  arena.world=(...args)=>{const g=create(...args);if(g.front)war=g;if(g.w.mode==='city'){const spawn=g.spawn;g.spawn=p=>{spawn(p);p.x=18;p.z=-23}}return g};
- const origin='http://localhost',s=createWorld(origin,pair.publicKey,store);s.listen(0,'127.0.0.1');await once(s,'listening');
+ const origin='http://localhost',s=createWorld(origin,pair.publicKey,store);await listen(s);
  const connect=async name=>{
-  let socket=new WebSocket('ws://127.0.0.1:'+s.address().port,{origin});
+  let socket=openSocket(s,origin);
   await once(socket,'open');const data=Buffer.from(JSON.stringify({id:name,name,c:1,nonce:crypto.randomUUID(),exp:Date.now()+60000})).toString('base64url');
   const ticket=data+'.'+crypto.sign(null,Buffer.from(data),pair.privateKey).toString('base64url');
   const c={socket,w:null,id:0,delta:0,deadline:0,delivery:Promise.resolve()};
@@ -26,7 +26,7 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
     if(due>Date.now())await new Promise(r=>setTimeout(r,due-Date.now()));
     if(packet.w){c.w=packet.w;c.id=packet.id}
     else if(packet.result)c.result=packet.result;
-    else if(packet.lobby)c.balance=packet.np;
+    else if(packet.lobby)c.balance=packet.wallet;
     else{
      if(typeof packet[4]==='number')c.delta++;
      if(name==='A'){
@@ -39,7 +39,7 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
     }
    })
   });
-  socket.send(JSON.stringify({ticket,mode:'siege',team:name==='A'?1:-1,delta:1}));
+  socket.send(JSON.stringify({catalog:'ka3',ticket,mode:'siege',team:name==='A'?1:-1,delta:1}));
   return c
  };
  let delay=20;
@@ -50,7 +50,7 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
   delay=[20,90,175][round-1];
   if(round>1)for(const c of [a,b]){
    c.w=null;c.ack=c.sent=0;c.result=null;c.balance=null;c.delta=0;
-   c.socket.send(JSON.stringify({mode:'siege',team:c===a?1:-1,delta:1}))
+   c.socket.send(JSON.stringify({catalog:'ka3',mode:'siege',team:c===a?1:-1,delta:1}))
   }
   await until(()=>a.w&&b.w);
   assert.equal(a.w.war.round,round);
@@ -66,9 +66,9 @@ const createWorld=require('./world-server'),WebSocket=require('ws'),assert=requi
   }
   assert(a.result,"Assault did not finish, remaining HP "+gate.hp+" player z "+p.z);
   await until(()=>a.balance!=null&&b.balance!=null);
-  assert.equal(a.balance,60+500*round);assert.equal(b.balance,0);
-  assert(a.delta&&b.delta&&a.ack>0);assert.equal(a.result.bonus,500);
-  console.log('Round',round,'simulated RTT',delay*2,'ms, patches',a.delta,b.delta,'NP',a.balance,b.balance);
+  assert.equal(a.balance,'60');assert.equal(b.balance,'0');
+  assert(a.delta&&b.delta&&a.ack>0);assert.equal(a.result.winner,1);
+  console.log('Round',round,'simulated RTT',delay*2,'ms, patches',a.delta,b.delta,'KP',a.balance,b.balance);
   await wait(550)
  }
  a.socket.close();b.socket.close();await s.shutdown()

@@ -15,5 +15,5 @@ assert.equal(wire.unpack(JSON.parse(wire(g.w,0))).contest[1].owner,-1);
 f.reset();assert(g.w.contest.every(p=>!p.owner&&!p.meter));
 const arena=world();arena.w.players.length=0;
 const hunter=arena.add('Hunter',2),champ=arena.add('Crown',3);champ.streak=3;
-arena.hit(hunter,champ,9999,1);assert.equal(hunter.np,5);assert.equal(champ.streak,0);
+let award;arena.bind(hunter,'hunter');arena.onDeath(e=>award=e);arena.hit(hunter,champ,9999,1);assert.equal(hunter.score,5);assert.equal(award.rewards[0].amount,3);assert.equal(champ.streak,0);
 console.log('Contested bridge, capture, +12/36%, restore, recapture, reset and bounty OK')

@@ -141,7 +141,7 @@ function skinActor(rig,M,c,far,falling,portrait){
 }
 function articulate(p,hero){
  let {c,x,z,id}=p;
- const variant=p.guardian?c:p.kind===2?[4,7,3,0][id%4]:p.kind===1?[[4,7,3],[5,6,2],[6,1,5],[7,0,4]][c][Math.floor((id-1)/4)%3]:c;
+ const variant=p.guardian?c:p.kind===2?[4,7,3,0][id%4]:p.kind===1?[[4,7,3],[5,6,2],[6,1,5],[7,0,4]][c][Math.floor(((Number(p.botId?.split('-')[1])||id)-1)/4)%3]:c;
  const rig=actors[variant],J=rig.joints,M=jointTransforms;
  const far=!hero&&p!==me&&hypot(x-eye[0],z-eye[2])>10.7;
  const breath=sin(time*2.14+id)*.008;

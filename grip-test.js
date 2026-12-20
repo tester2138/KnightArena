@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=n=>fs.readFileSync(__dirname+'/'+n+'.js','utf8');
 const render=read('render');
-const code=[read('arena'),render.slice(render.indexOf('const cross='),render.indexOf('function rod(')),read('motion'),read('actors'),read('model')].join('\n;\n');
+const code=[read('atlas')+'\n;'+read('arena'),render.slice(render.indexOf('const cross='),render.indexOf('function rod(')),read('motion'),read('actors'),read('model')].join('\n;\n');
 vm.runInNewContext(code+`
 let time=0,attacks={},eye=[0,0,3],me,samples=0,extension=0,lowest=2;
 actors=rigs;skinActor=()=>{};

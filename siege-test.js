@@ -36,15 +36,15 @@ function combat(t){
  const hp=gate.hp;
  step(g,450);assert.equal(gate.hp,hp);
  assert.equal(world('siege',g.front.snapshot()).front.gates.find(q=>q.team===-t).hp,hp);
- step(g,1);b.np=37;b.dead=2;a.np=25;
+ step(g,1);b.dead=2;const awards=[];g.onDeath(e=>awards.push(e));
  g.hit(a,gate,valley.hp,2);g.hit(a,gate,100,0);g.hit(c,home,valley.hp,2);
  const newcomer=player(g,t);step(g,2);
  assert.equal(gate.hp,0);assert.equal(g.w.war.winner,t);
- assert.deepEqual([a.np,b.np,c.np,d.np,newcomer.np],[525,537,0,0,0]);
+ assert.deepEqual([a,b,c,d,newcomer].map(p=>p.wonRound||0),[1,1,0,0,0]);assert.deepEqual(awards,[]);
  const copy=frame.unpack(JSON.parse(frame(g.w,0)));
  assert.equal(copy.war.winner,t);assert.equal(copy.players.find(q=>q.id===b.id).wonRound,1);
  step(g,1810);assert.equal(g.w.war.round,2);assert.equal(gate.hp,valley.hp);
- assert(g.w.players.every(q=>q.kind||protectedKeep(q)));assert.equal(a.np,525)
+ assert(g.w.players.every(q=>q.kind||protectedKeep(q)));assert.deepEqual(awards,[])
 }
 async function shared(){
  const db=new Map();
@@ -58,22 +58,22 @@ async function shared(){
  p.z=-116;r.game.hit(p,r.game.front.gates[1],200,1);await r.save();
  const reboot=await join('siege',0,rooms(store));
  assert.equal(reboot.r.game.front.gates[1].hp,299800);
- const saveReward=require('./progress').writer(store,'blue',p,0);
+ const awards=[];r.game.onDeath(e=>awards.push(e));
  r.game.hit(p,r.game.front.gates[1],300000,1);
- await Promise.all([r.save(),saveReward()]);
+ await r.save();
  const postWin=rooms(store);
- const comeback=await postWin.join('siege',{name:'test0',c:0},await store.load('blue'),-1);
- assert.equal(comeback.p.np,512);assert.equal(comeback.r.w.war.winner,0);
+ const comeback=await postWin.join('siege',{name:'test0',c:0},{np:12},-1);
+ assert(!comeback.p.wonRound);assert.equal(comeback.r.w.war.winner,0);
  assert.equal(comeback.r.game.front.gates[1].hp,valley.hp);
- postWin.tick(.025,true);assert.equal(comeback.p.np,512);
- assert.equal(users.filter(u=>u.p.np===512).length,50);assert.equal(users.filter(u=>u.p.np===12).length,50);
- assert(r.w.players.filter(q=>q.kind===1).every(q=>q.np===0));
+ postWin.tick(.025,true);assert(!comeback.p.wonRound);
+ assert.equal(users.filter(u=>u.p.wonRound===1).length,50);assert.equal(users.filter(u=>!u.p.wonRound).length,50);
+ assert(r.w.players.filter(q=>q.kind===1).every(q=>!q.wonRound));
  const [a,b,c]=await Promise.all([join('duel'),join('duel',1),join('duel',2)]);
  assert(a.r===b.r&&a.r!==c.r&&a.r.size===2&&c.r.size===1);
  l.leave(a.r,a.p);assert.equal(b.r.size,1);
  const match=await join('duel',3);assert(match.r===b.r);assert.equal(match.p.team,-b.p.team);
  const v=await join('trial',4);l.tick(.025,true);assert.equal(v.r.w.trial.index,4);
  const ordinary=await join('arena');assert.equal(ordinary.r.w.players.filter(q=>q.kind===1).length,12);
- console.log('100 simulated players in one siege, 20 bots, 50 awards. Duel pairing, trial and shared arena isolated.')
+ console.log('100 simulated players in one siege, 20 bots, 50 winners. Duel pairing, trial and shared arena isolated.')
 }
 bots();combat(1);combat(-1);shared().catch(e=>{console.error(e);process.exitCode=1})
