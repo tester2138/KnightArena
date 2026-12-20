@@ -186,6 +186,7 @@ function prepareValley(){
   }
  }
  const first=idx/10;
+ for(const {x,z} of worldLand.outposts||[])standards.push([x,z,23,Math.sign(z),1.27]);
  masonry();riverCrossings();const grassStart=wilds();
  if(idx>geometry.length)throw Error('Valley mesh overflow');
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);

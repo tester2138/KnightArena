@@ -36,7 +36,7 @@ function wardens(w,add,life,hit,event,restore,safe){
   }
   const hunters=[];
   for(const q of w.players){
-   if(q.kind||q.dead||q.peace||safe(q)||d(q,home)>49||d(p,q)>42)continue;
+   if(q.kind>=2||q.kind===1&&!q.squad||q.dead||q.peace||safe(q)||d(q,home)>49||d(p,q)>42)continue;
    hunters.push(q)
   }
   if(hunters.length)p.quiet=0;

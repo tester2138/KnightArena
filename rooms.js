@@ -136,6 +136,7 @@ function rooms(store,onDeath,partyAssist){
     }
    }else{
     const winner=r.w.war?.winner;
+    if(r.game.front)r.w.vacant=!r.size;
     r.game.tick(dt,r.inputs);
     if(r.save&&send&&r.w.time>=(r.newsAt||0)){
      r.newsAt=r.w.time+1;

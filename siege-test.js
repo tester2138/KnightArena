@@ -9,6 +9,16 @@ function player(g,team,c=0){
 function bots(){
  const game=world('siege'),army=game.w.players.filter(p=>p.kind===1);
  for(const t of [1,-1])assert.equal(army.filter(p=>p.team===t&&protectedKeep(p)).length,10);
+ const groups=new Map();
+ for(const p of army){
+  if(!groups.has(p.squad))groups.set(p.squad,[]);
+  groups.get(p.squad).push(p)
+ }
+ assert.equal(groups.size,4);
+ for(const group of groups.values()){
+  assert.equal(group.length,5);assert.equal(new Set(group.map(p=>p.team)).size,1);
+  assert.equal(new Set(group.map(p=>p.slot)).size,5)
+ }
  let detected=new Set();
  const seconds=Math.ceil(valley.gate/6.5)+45;
  for(let i=0;i<seconds*40;i++){
@@ -78,3 +88,33 @@ async function shared(){
  console.log('100 simulated players in one siege, 20 bots, 50 winners. Duel pairing, trial and shared arena isolated.')
 }
 bots();combat(1);combat(-1);shared().catch(e=>{console.error(e);process.exitCode=1})
+
+function expedition(){
+ const g=world('siege'),{w}=g,people=w.players.filter(p=>p.squad);
+ const fights=new Set(),hunts=new Set(),rallied=new Set(),kills=new Set();
+ let seq=0,retaliation=0;
+ for(let i=0;i<40*230;i++){
+  step(g);
+  for(let j=w.events.length-1;j>=0&&w.events[j].n>seq;j--){
+   const e=w.events[j],p=people.find(a=>a.id===e.from);
+   if(e.quake&&e.hits.length)retaliation++;
+   if(!p)continue;
+   if(e.kill&&g.front.wild.hosts.some(b=>b.id===e.to))kills.add(e.to);
+   if(!e.windup)for(const [id] of e.hits||[]){
+    if(g.front.wild.hosts.some(b=>b.id===id))hunts.add(p.squad);
+    if(people.some(q=>q.id===id&&q.team!==p.team))fights.add(p.squad)
+   }
+  }
+  seq=w.seq;
+  if(i%40===0)for(const p of people){
+   assert(!require('./frontier').solid(p.x,p.z,p.team));
+   if(Math.abs(p.z)<140&&people.filter(q=>q.squad===p.squad&&!q.dead&&Math.hypot(q.x-p.x,q.z-p.z)<10).length===5)rallied.add(p.squad)
+  }
+ }
+ console.log('Patrols grouped / engaged in PvP / hunting / different bosses slain / counterattacks',rallied.size,fights.size,hunts.size,kills.size,retaliation);
+ assert(rallied.size===4&&fights.size>=2&&hunts.size>=2&&kills.size>=2&&retaliation>0);
+ assert(!w.war.winner);
+ const empty=world('siege');empty.w.vacant=true;step(empty,1500);
+ assert(empty.front.wild.hosts.every(p=>!p.dead&&p.hp===p.maxHP))
+}
+expedition()

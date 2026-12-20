@@ -130,6 +130,168 @@ function siegePosition(p,oldX,oldZ){
   if(!solid(p.x,z,p.team,p.classic))p.z=z
  }
 }
+// Shared two-metre flow fields. Members can rejoin from the keep without
+// teleporting or re-planning a route for every fighter on every server tick.
+function fieldGuide(){
+ const size=201,count=size*size,edges=new Uint8Array(count),queue=new Int32Array(count);
+ const key=(x,z)=>Math.round(x/2)+100+(Math.round(z/2)+100)*size;
+ const X=i=>2*(i%size-100),Z=i=>2*(Math.floor(i/size)-100);
+ const dirs=[1,-1,size,-size],fields=new Map();
+ // Exclude both courtyards. The gate exit is handled separately.
+ const free=(x,z)=>!solid(x,z,0)&&!(Math.abs(z)>148&&Math.abs(z)<182&&Math.abs(x-Math.sign(z)*146)<32);
+ for(let i=0;i<count;i++){
+  const x=X(i),z=Z(i);
+  if(!free(x,z))continue;
+  for(const k of [0,2]){
+   const j=i-dirs[k];
+   if(j<0||(!k&&x===-200)||!free(X(j),Z(j)))continue;
+   let pass=true;
+   for(let h=.25;h<2;h+=.25)if(!free(k?x:x-h,k?z-h:z)){pass=false;break}
+   if(!pass)continue;
+   edges[i]|=2<<k;edges[j]|=1<<k
+  }
+ }
+ function field(goal){
+  const end=key(goal.x,goal.z);
+  if(fields.has(end))return fields.get(end);
+  const next=new Int32Array(count).fill(-1),cost=new Uint16Array(count);
+  let head=0,n=1;queue[0]=next[end]=end;
+  while(head<n){
+   const i=queue[head++];
+   for(let k=0;k<4;k++)if(edges[i]&(1<<k)){
+    const j=i+dirs[k];
+    if(next[j]===-1){next[j]=i;cost[j]=cost[i]+1;queue[n++]=j}
+   }
+  }
+  const flow={next,cost};fields.set(end,flow);return flow
+ }
+ function clear(p,x,z){
+  const a=x-p.x,b=z-p.z,n=Math.ceil(Math.hypot(a,b)*2.5);
+  for(let i=1;i<=n;i++)if(solid(p.x+a*i/n,p.z+b*i/n,p.team))return false;
+  return true
+ }
+ function aim(p,goal){
+  const {next,cost}=field(goal),start=key(p.x,p.z);
+  let i=start;
+  if(next[i]<0||!clear(p,X(i),Z(i))||next[i]!==i&&!clear(p,X(next[i]),Z(next[i]))){
+   let best=Infinity;
+   for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+    const j=start+a+b*size,d=Math.hypot(X(j)-p.x,Z(j)-p.z);
+    const score=cost[j]*2+d*.62;
+    if(next[j]>=0&&score<best&&clear(p,X(j),Z(j))){i=j;best=score}
+   }
+  }
+  for(let k=0;k<6&&next[i]>=0&&next[i]!==i;k++){
+   const j=next[i];if(!clear(p,X(j),Z(j)))break;i=j
+  }
+  return {x:X(i),z:Z(i)}
+ }
+ return {aim,clear}
+}
+let atlasGuide;
+function worldPatrols(w,cast){
+ const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ const targets=new WeakMap();
+ const bands=Array.from({length:4},(_,i)=>{
+  const t=i<2?1:-1;
+  const point=(x,z)=>({x:x*t,z:z*t});
+  const hunt=id=>({...worldLand.beasts[id-1],hunt:id});
+  const forest=hunt(t===1?1:2),ridge=hunt(t===1?3:4),temple=hunt(t===1?6:5);
+  const center=[point(0,28),point(0,0),point(0,-36)];
+  const flank=[point(146,26),point(146,-28),point(32,-30),point(0,0),point(32,32)];
+  const route=i%2?[forest,...flank,ridge,...center,temple]:[...center,ridge,...flank,forest,point(-32,0),point(-32,-38)];
+  return {route,index:0,until:0,wait:0,plan:0,enemy:null,boss:null}
+ });
+ function advance(b){
+  b.index=(b.index+1)%b.route.length;b.wait=b.until=0;b.boss=b.enemy=null
+ }
+ function plan(b,p){
+  b.plan=w.time+.28;
+  const goal=b.route[b.index],alive=w.players.filter(q=>q.squad===p.squad&&!q.dead);
+  alive.sort((a,c)=>range(a,goal)-range(c,goal));
+  const lead=alive[0],near=alive.filter(q=>range(q,goal)<9).length;
+  if(!lead)return;
+  if(!alive.includes(b.captain)||range(b.captain,goal)>range(lead,goal)+16)b.captain=lead;
+  if(near&&!b.wait)b.wait=w.time+(!goal.x&&!goal.z?9:near<3?10:5);
+  b.regroup=alive.filter(q=>range(b.captain,q)<16).length<4;
+  const rendezvous=goal.x===0&&goal.z===0;
+  const ready=(!rendezvous&&near>=4)||(b.wait&&w.time>b.wait);
+  if(goal.hunt?(b.until&&w.time>b.until):ready){advance(b);return}
+  b.boss=null;
+  if(goal.hunt){
+   const boss=w.players.find(q=>q.kind===4&&q.beast===goal.hunt);
+   if(!boss||boss.dead||w.vacant||!b.until&&boss.threat&&w.players.some(q=>!q.kind&&q.id===boss.threat)){advance(b);return}
+   if(range(lead,boss)<23){
+    if(!b.until)b.until=w.time+40;
+    b.boss=boss
+   }
+  }
+  b.enemy=null;
+  let best=24;
+  for(const q of w.players){
+   if(q.kind>=2||q.dead||q.peace||q.team===p.team||protectedKeep(q))continue;
+   const d=range(lead,q);
+   if(d<best&&atlasGuide.clear(lead,q.x,q.z)){best=d;b.enemy=q}
+  }
+ }
+ return function patrol(p,dt){
+  atlasGuide??=fieldGuide();
+  const b=bands[p.squad-1],t=p.team;
+  if(w.time>=b.plan)plan(b,p);
+  const goal=b.route[b.index],exit=p.exiting&&p.z*t>142;
+  let dest,foe;
+  if(exit)dest={x:t*146+(p.slot-2)*.94,z:t*141};
+  else{
+   if(w.time>=(p.think||0)||p.mark!==goal){
+    p.exiting=false;p.mark=goal;p.think=w.time+.16;
+    const c=b.captain;
+    p.stepTo=atlasGuide.aim(p,goal);
+    p.pace=1;
+    if(c===p)p.pace=b.regroup ? .68 : .86;
+    else if(c&&!c.dead&&!c.exiting&&range(p,c)<26&&atlasGuide.clear(p,c.x,c.z)){
+     const lane=(p.slot-c.slot+5)%5,side=(lane%2?1:-1)*(lane>2?2.7:1.35);
+     const back=lane>2?4.6:2.25;
+     const x=c.x-Math.sin(c.yaw)*back+Math.cos(c.yaw)*side;
+     const z=c.z-Math.cos(c.yaw)*back-Math.sin(c.yaw)*side;
+     p.stepTo=atlasGuide.clear(p,x,z)?{x,z}:{x:c.x,z:c.z}
+    }
+    targets.delete(p);
+    let best=22;
+    for(const q of w.players){
+     if(q.kind>=2||q.dead||q.peace||q.team===t||protectedKeep(q))continue;
+     const d=range(p,q),score=d-(q===b.enemy?5:0)-(p.threatTime&&p.threat===q.id?6:0);
+     if(score<best&&d<26&&atlasGuide.clear(p,q.x,q.z)){best=score;targets.set(p,q)}
+    }
+    if(!targets.has(p)&&b.boss&&range(p,b.boss)<25&&atlasGuide.clear(p,b.boss.x,b.boss.z))targets.set(p,b.boss)
+   }
+   foe=targets.get(p);
+   if(foe&&(foe.dead||foe.peace||!w.players.includes(foe)||protectedKeep(foe)))foe=null;
+   dest=p.stepTo
+  }
+  if(foe){
+   const d=range(p,foe),melee=p.c<2,alarm=foe.warning;
+   p.yaw=Math.atan2(foe.x-p.x,foe.z-p.z);
+   const guard=alarm&&alarm.end-w.time<.68&&worldLand.danger(p,alarm)&&alarm.kind!==6;
+   if(!p.lock){
+    if(!p.cd[5]&&(guard||p.hp<420))cast(p,5,p.id);
+    else if(Math.random()<dt*2.65){
+     const k=melee&&d>4&&d<8&&!p.cd[3]?3:!p.cd[6]&&d<(melee?7:22)?6:[0,1,2,4,3][Math.floor(Math.random()*5)];
+     if(d<=(melee?(k===3?8:3.55):23))cast(p,k,foe.id)
+    }
+   }
+   const gap=melee?2.05:12+p.slot*.94;
+   const angle=p.yaw+(p.slot-2)*(melee?.45:.17);
+   dest={x:foe.x-Math.sin(angle)*gap,z:foe.z-Math.cos(angle)*gap};
+   if(alarm?.kind===5&&alarm.team===t)dest={x:alarm.zones[0][0],z:alarm.zones[0][1]};
+   else if(!atlasGuide.clear(p,dest.x,dest.z))dest=d>gap+1?foe:p
+  }else if(!exit&&range(p,goal)<3.6)return [0,0];
+  const dx=dest.x-p.x,dz=dest.z-p.z,d=Math.hypot(dx,dz);
+  if(d<(foe ? .42 : .06))return [0,0];
+  if(!foe)p.yaw=Math.atan2(dx,dz);
+  const pace=exit||foe?1:Math.min(p.pace,Math.max(.26,d/1.2));
+  return [pace*dx/d,pace*dz/d]
+ }
+}
 function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
  const {hp,bonus,intermission}=valley,gate=classic?118:valley.gate;
  const war=w.war={round:restore?.round||1,winner:restore?.winner||0,remaining:restore?.winner?intermission:0};
@@ -159,11 +321,11 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
  }
  function deploy(p){
   p.x=(classic?0:p.team*worldLand.keepX)+(Math.random()-.5)*6;p.classic=classic;p.z=p.team*(gate+9+Math.random()*6);p.yaw=p.team===1?Math.PI:0;
-  p.route=-1;p.advanced=false;p.run=false;p.hit=0
+  p.exiting=true;p.mark=p.stepTo=null;p.advanced=false;p.run=false;p.hit=0
  }
  for(const [i,{name,c,gear}] of roster.entries()){
   const p=add(name,c,1,{gear,owned:gear});
-  Object.assign(p,{team:i<10?1:-1,lane:[0,-1,1,0,0,1,-1,0,0,0][i%10],squad:i%10>=5&&!classic?i%5+1:0,raider:classic&&(i%10===7||i%10===8)});
+  Object.assign(p,{team:i<10?1:-1,lane:[0,-1,1,0,0,1,-1,0,0,0][i%10],squad:classic?0:1+Math.floor(i/5),slot:i%5,raider:classic&&(i%10===7||i%10===8)});
   deploy(p)
  }
  function strike(p,q,d){
@@ -189,7 +351,9 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
    else spawn(p)
   }
  }
+ const patrol=classic?null:worldPatrols(w,cast);
  function orders(p,dt){
+  if(patrol)return patrol(p,dt);
   const home=p.z*p.team,inside=home>gate-3&&home<gate+25&&Math.abs(p.x-(classic?0:p.team*worldLand.keepX))<28;
   if(home<12)p.advanced=true;
   let q,near=Infinity;
@@ -201,17 +365,6 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
   const advance=p.advanced&&p.raider&&w.players.some(u=>!u.kind);
   let z=inside?p.team*(gate-5):advance?-p.team*gate:Math.sin(p.id*2+w.time*.22)*13;
   let x=inside?0:advance?0:p.lane*laneAt(p.z)*Math.min(1,Math.abs(p.z)/32)+Math.sin(p.id*17+w.time*.28)*6;
-  if(!classic){
-   const t=p.team,X=worldLand.keepX*t,slot=p.squad?p.squad-3:0;
-   const flank=p.squad?X:32*p.lane;
-   const way=[[X,t*120],[flank,t*120],[flank,t*26],[flank,-t*27],[flank,-t*120],[0,-t*120],[0,-t*27],[0,t*28]];
-   if(p.route<0)p.route=0;
-   if(p.route<way.length){
-    [x,z]=way[p.route];x+=slot*.83;
-    if(Math.hypot(p.x-x,p.z-z)<2.3)p.route++
-   }else{x=0;z=-t*4}
-   if(Math.abs(p.z)<14&&Math.abs(p.x)>95&&q&&Math.abs(q.x-p.x)>5&&!p.threatTime)q=null;
-  }
   if(!q&&advance&&home< -gate+25){
    q=gates[p.team===1?1:0];near=Math.hypot(q.x-p.x,q.z-p.z)
   }

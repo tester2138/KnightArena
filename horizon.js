@@ -73,12 +73,28 @@ function prepareTerritories(){
     column(u,v,h+2,1.27,.56,.48,stone,0,5);
     rod([u,1.28,v],[u,h+1,v],.16,.09,brass,-2,5)
    }
-   column(x,z,h+2,8,.108,.07,stone);
-   const f=z>0?'#276da1':'#ab4146';
+   // Lantern gallery, inset windows, copper eaves and a wind-torn standard.
+   const team=Math.sign(z),glass=team>0?'#94efff':'#ffc072';
    for(let i=0;i<8;i++){
-    const P=(j,d)=>[x+j*.67,h+9.61-.08*j-d*(2.6-.15*j),z+.55*sin(j*.89)];
-    quad(P(i,0),P(i,1),P(i+1,1),P(i+1,0),f,-3)
+    const a=(i+.5)*TAU/8;
+    const point=(r,y,w=0)=>[x+cos(a)*r-sin(a)*w,y,z+sin(a)*r+cos(a)*w];
+    for(const y of [4.1,8.9]){
+     const r=y<6?1.72:1.57;
+     const pane=(w,b,d,col,g)=>{
+      const P=(u,v)=>point(r+d,y+v,u);
+      quad(P(-w,0),P(w,0),P(w,b),P(-w,b),col,g);
+      triangle(P(-w,b),P(w,b),P(0,b+w*1.42),col,g)
+     };
+     pane(.29,1.29,0,'#312b32',-3);pane(.14,1.1,.03,glass,1.22)
+    }
+    rod(point(1.35,h+2),point(1.35,h+5),.13,.09,brass,-3,6);
+    rod(point(1.35,h+4),point(1.35,h+5,.53),.061,.08,brass,-3,4)
    }
+   icon(x,z,h+2.42,2.32,.77,glass,1.65);
+   column(x,z,h+4.93,.25,2.29,2.27,brass,-3,8);
+   column(x,z,h+5.18,2.82,2.23,.15,team>0?'#274968':'#78353c',-3,8);
+   column(x,z,h+7.9,3.28,.105,.062,brass);
+   icon(x,z,h+11.1,.75,.23,brass,.52)
   }else icon(x,z,h+2.3,2.82,.8,b.light,1.56);
 
  }
@@ -171,6 +187,18 @@ function prepareTerritories(){
  realmDraw.stream=stream
 }
 function drawWilds(){
+ // Signal fires flare above nearby battles without revealing individual positions.
+ for(const {x,z} of Wilds.outposts){
+  if(hypot(x-eye[0],z-eye[2])>138)continue;
+  const engaged=w.players.some(p=>p.kind<2&&p.threatTime&&!p.dead&&(p.x-x)**2+(p.z-z)**2<38*38);
+  const color=engaged?'#ff913b':z>0?'#8eeaff':'#ffcc79';
+  halo([x,15.6,z],engaged?5.4:2.8,color,.5+.09*sin(time*4+x));
+  if(engaged)for(let i=0;i<14;i++){
+   const u=(time*.43+i/14)%1,a=i*2.4+time;
+   const v=[x+cos(a)*(1.46+u),14.8+u*7,z+sin(a)*(1.46+u)];
+   rod(v,[v[0]+.1,v[1]+.35,v[2]],.092*(1-u),0,color,1.75,4)
+  }
+ }
  for(const q of w.players){
   if(q.kind>=4&&(q.x-eye[0])*fw[0]+(q.z-eye[2])*fw[2]<-18)continue;
   if(q.kind===5){
