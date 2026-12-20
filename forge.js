@@ -71,6 +71,14 @@ function engraving(i,c){
  }else art=sigil(c,0,gold);
  coinArt.set(key,art);return art
 }
+// The studio double has no network id. This choreography never casts a real skill.
+let rehearsal=null;
+function setRehearsal(active){
+ rehearsal=active?{start:forgeTime}:null;poses.delete(0);
+ const btn=$('rehearse');
+ btn.setAttribute('aria-pressed',String(active));
+ btn.textContent=active?'Ⅱ '+kpText('Durdur','Stop','إيقاف'):'▶ '+kpText('Savaş provası','Battle preview','معاينة القتال')
+}
 function studio(dt){
  const old=time;forgeTime+=dt;time=forgeTime;
  const p={...forecast(),id:0,x:0,z:0,yaw:angle,c:me.c};
@@ -81,9 +89,26 @@ function studio(dt){
  const tilt=Math.max(.042,Math.atan(-dy)+.045),sn=sin(tilt),cs=cos(tilt);
  const k=f/max(1,.434*ch),h=f/max(1,.433*cw);
  const frame=studioBounds?.frame===W+'x'+H?studioBounds:null;
- const d=frame?.d||Math.max(3.4,1.56*h,1.43*k),center=frame?.center||1.21;
+ let d=frame?.d||Math.max(3.4,1.56*h,1.43*k),center=frame?.center||1.21;
+ if(rehearsal&&frame){
+  const t=time-rehearsal.start;
+  if(t>=6.6)setRehearsal(false);
+  else{
+   const ease=x=>.5-.5*cos(Math.PI*min(1,max(0,x)));
+   const turn=ease((t-.35)/5.68),space=ease(t/.46)*ease((6.6-t)/.57);
+   p.yaw=angle+TAU*turn;
+   p.run=t>.5&&t<2.17;
+   const pose=poses.get(0);
+   if(pose&&p.run)pose.stride+=dt*10.8;
+   if(t>1.16&&t<1.88)p.air=1.88-t;
+   for(const [at,k] of [[2.26,0],[3.12,1],[4.49,6]])if(t>=at){
+    attacks[0]={k,t:rehearsal.start+at,yaw:p.yaw}
+   }
+   d+=space*(Math.max(d*1.1,2.14*k,2.04*h)-d);center+=space*.48
+  }
+ }
  camera(dx*d,center+dy*d*cs,-dy*d*sn,Math.PI,tilt,d);
- knight(p,0,true);
+ try{knight(p,0,true)}finally{delete attacks[0]}
  if(!frame){
   // Each horizontal slice sweeps a circle over a full turn. Solve both vertical planes
   // independently, then the side planes, including the off-axis projection.
@@ -197,7 +222,7 @@ function forgePanel(){
  const charge=!bag&&kaReady&&missing.length&&lack<=0&&townPlan.nearVendor(me)&&!saving&&!asking;
  ledger.innerHTML='<header><div><small>ARVEN　 /　'+String(tier).padStart(2,'0')+'</small><h2>'+kaText(bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>'+t('Bakiye','Balance','الرصيد')+' ◆ '+cost(wallet.wallet)+'</strong></header>'+
  '<div class="categories">'+tabs+'</div><div class="shelf">'+list+'</div>'+
- '<div class="tradeLine"><span>'+(legacy&&legacyHelp?why:legacy||note)+'</span>'+(bag?'<button id="details">◇ '+t('Koleksiyon','Collection','المجموعة')+'</button>':'<b>'+(missing.length?scope+amount:kaText('Sende'))+'</b>')+'</div>'+
+ '<div class="tradeLine"><span>'+(legacy&&legacyHelp?'<button id="legacyInfo" aria-expanded="true">'+why+' ×</button>':legacy||note)+'</span>'+(bag?'<button id="details">◇ '+t('Koleksiyon','Collection','المجموعة')+'</button>':'<b>'+(missing.length?scope+amount:kaText('Sende'))+'</b>')+'</div>'+
  '<button id="acquire" '+(saving||asking||on&&!preview&&!unavailable?'disabled':'')+'>'+action+(charge&&!whole?' · '+cost(total):'')+'</button>';
  $('legendary').innerHTML='<div class="inscription"><small>'+scope+'　 /　'+(tier?count:houseName(0))+'</small><h2>'+(whole?kpText(item.looks[me.c].classSetNameKey,outfitNames[me.c][tier-1],arHouses[tier]):skinTitle(item))+'</h2></div>'+
  (tier?'<button data-all="1">'+(whole?t('Parçaya dön','Back to piece','الرجوع للقطعة'):t('Seti dene','Try set','جرّب الطقم'))+'</button>':'')+
@@ -222,12 +247,14 @@ function restoreLook(view){
  $('ledger').querySelector('.shelf').scrollTop=view.scroll
 }
 function openForge(){
+ setRehearsal(false);
  section=0;whole=false;singleView=null;legacyHelp=false;angle=.23;forgeTime=time;poses.delete(0);shopNote='';studioBounds=null;returnBag=null;
  pick=panel==='bag'?me.gear[section]:6;
  if(panel==='bag'&&+wallet.wallet>=500){$('bag').classList.remove('available');localStorage.setItem('ka3.seen.'+me.name,'1')}
  $('ledger').dataset.key='';forgePanel()
 }
 function forgeBack(){
+ if(rehearsal){setRehearsal(false);return}
  if(confirmation){confirmation=null;forgePanel();return}
  if(whole&&singleView){restoreLook(singleView);return}
  if(returnBag){panel='bag';let v=returnBag;returnBag=null;restoreLook(v);return}
@@ -242,6 +269,8 @@ function atArven(){
 function forgeAction(e){
  const b=e.target.closest('button');if(!b)return;
  let a=b.dataset;
+ if(b.id==='rehearse'){setRehearsal(!rehearsal);return}
+ if(rehearsal)setRehearsal(false);
  if(b.id==='leaveForge'){confirmation=null;asking='';$('confirmSale').close();toggle(panel);return}
  if(b.id==='cancelSale'){forgeBack();return}
  if(saving||asking)return;
@@ -284,12 +313,13 @@ function bindForge(){
   look=5;fitting=setLook(5);wingsVisible=true;$('showWings').hidden=false;
   $('showWings').textContent=kaText('Kanatları gizle');$('legend').textContent=kaText('Kuşanılanlara dön')
  };
- $('forge').insertAdjacentHTML('afterbegin','<div id="plinth"></div><dialog id="confirmSale"></dialog>');
+ $('forge').insertAdjacentHTML('afterbegin','<button id="rehearse" type="button"></button><div id="plinth"></div><dialog id="confirmSale"></dialog>');
  $('confirmSale').oncancel=e=>{e.preventDefault();forgeBack()};
  $('forge').onclick=forgeAction;
  let lastX;
  $('forge').onpointerdown=e=>{
   if(e.target.closest('button,#ledger,dialog'))return;
+  if(rehearsal){angle=poses.get(0)?.yaw??angle;setRehearsal(false)}
   lastX=e.clientX;rotating=true;$('forge').setPointerCapture(e.pointerId)
  };
  $('forge').onpointermove=e=>{if(rotating){angle+=(e.clientX-lastX)*.012;lastX=e.clientX}};

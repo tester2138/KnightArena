@@ -60,7 +60,8 @@ function reportLine(e,all){
  return '<article>'+row+(sub?'<small>'+kpText('Asist','Assist','مساعدة')+'　'+sub+(!all&&names.length>2?' +'+(names.length-2):'')+'</small>':'')+'</article>'
 }
 function drawHistory(){
- $('chronicle').querySelector('div').innerHTML=reports.map(e=>reportLine(e,true)).join('')+'<small>⧖ '+kpText('Kaydediliyor','Saving','جارٍ الحفظ')+'</small>'
+ const pending=reports.some(e=>!receipts.has(e.killId)&&(e.from===uid||e.assists.some(a=>a.id===uid)));
+ $('chronicle').querySelector('div').innerHTML=reports.length?reports.map(e=>reportLine(e,true)).join('')+(pending?'<small>⧖ '+kpText('Kaydediliyor','Saving','جارٍ الحفظ')+'</small>':''):'<small>'+kpText('Henüz bir olay yok','No events yet','لا أحداث بعد')+'</small>'
 }
 function updateReports(){
  const now=performance.now(),limit=phone?(innerHeight<355?1:innerHeight<415?2:3):5;

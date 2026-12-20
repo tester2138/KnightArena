@@ -104,7 +104,13 @@ html.phone #ledger .shelf{min-height:0}
 #ledger header strong{font-size:clamp(11px,1.15vw,16px);white-space:nowrap}
 #legacyInfo{color:#ffe099;font:inherit;text-decoration:underline}
 #ledger .categories{padding-inline-end:15px;scroll-padding-inline:15px;box-shadow:inset -10px 0 9px -11px #f9cc7b}
-#ledger .categories:after{content:'›';position:sticky;right:0;align-self:center;color:#ffdca0;pointer-events:none}
+#ledger .categories{scrollbar-width:thin;scrollbar-color:var(--gem) transparent;padding-inline-end:4px}
+#ledger .categories:after{content:'›';align-self:center;flex:none;color:#ffdca0;pointer-events:none}
+#ledger .categories:dir(rtl):after{content:'‹'}
+#rehearse{position:absolute;z-index:2;left:calc(var(--side) + 12px);top:calc(env(safe-area-inset-top) + 9px);min-height:46px;padding:7px 14px;font:16px var(--serif);color:#fff1d2;background:linear-gradient(95deg,#061019ea,#10171ebd);border-block:1px solid var(--gem)}
+#rehearse[aria-pressed=true]{color:var(--gem);box-shadow:inset 0 -2px var(--gem)}
+@media(max-height:500px),(max-width:719px){#rehearse{top:env(safe-area-inset-top);font-size:13px;padding:4px 8px}}
+@media(orientation:portrait) and (max-width:719px){#rehearse{left:max(10px,env(safe-area-inset-left))}}
 #confirmSale[open],#courtBoard[open],#chronicle[open]{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #confirmSale .bill,#courtBoard>main,#chronicle>div{position:static;transform:none;overflow:auto;min-height:0;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;flex:1 1 auto}
 #courtBoard>main{width:100%;max-height:none}
@@ -232,9 +238,9 @@ html.phone #skills button .medal{width:100%;height:100%}
 @media(orientation:portrait) and (max-width:353px){
  html.phone{--self:88px;--space:6px;--enemy:162px}
 }
-@media(orientation:portrait) and (max-width:303px){
- html.phone #hud #skills{width:140px;height:140px;grid-template-columns:repeat(3,44px)}
- html.phone #hud #skills button:nth-child(n+4){left:24px!important}
- html.phone #hud #skills button:nth-child(6){grid-column:1}
- html.phone #hud #swapTarget{bottom:calc(var(--b) + 148px)}
+@media(orientation:portrait){
+ html.phone.tight #hud #skills{width:140px;height:140px;grid-template-columns:repeat(3,44px)}
+ html.phone.tight #hud #skills button:nth-child(n+4){left:24px!important}
+ html.phone.tight #hud #skills button:nth-child(6){grid-column:1}
+ html.phone.tight #hud #swapTarget{bottom:calc(var(--b) + 148px)}
 }

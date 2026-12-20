@@ -89,8 +89,9 @@ function setupPhone(){
  for(const event of ['pointerup','pointercancel','lostpointercapture'])addEventListener(event,endTouch,true);
  function orient(){
   releasePad();queue=[];keys={};notifyInput?.();
-  const css=getComputedStyle(document.documentElement);
-  document.documentElement.classList.toggle('tight',innerWidth-parseFloat(css.getPropertyValue('padding-left')||0)-parseFloat(css.getPropertyValue('padding-right')||0)<312)
+  const left=parseFloat(getComputedStyle($('stick')).left)||6;
+  const right=parseFloat(getComputedStyle($('quickMenu')).right)||6;
+  document.documentElement.classList.toggle('tight',innerWidth-left-right<292)
  }
  for(const event of ['resize','blur','orientationchange'])addEventListener(event,orient);
  requestAnimationFrame(orient);

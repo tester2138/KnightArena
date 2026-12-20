@@ -170,14 +170,14 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  let across=norm(cross(D,F[2])),out=norm(cross(across,D));
  const B=(t,u=0,v=0)=>offset3(G,[D,across,out],length*t,u,v);
  if(tier){
-  if(!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,col,phase);
+  if(p.id&&!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,col,phase);
   drawRelic(c,tier,s,detail,(x,y,z=0)=>B(x/length,y,z));return
  }
  if(r.far){
  let w=c===0?.094:.053;
  quad(G,B(.21,w),B(1),B(.21,-w),'#8998b0');if(tier)line(G,B(1),.012,col,shine);line(B(.11,-w*2),B(.11,w*2),.024,gold);return
  }
- if(!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,tier?col:spellTints[c][k],phase);
+ if(p.id&&!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,tier?col:spellTints[c][k],phase);
  let w=(c===0?.061:.034)*(1+tier*.075);
  let end=c===0?-.19:-.156;
  if(detail){
