@@ -2,12 +2,12 @@
 function actorPlate(node,p,self){
  const maxHP=p.maxHP||classes[p.c][2],hp=p.dead?0:Math.max(0,Math.ceil(p.hp));
  const name=fighterName(p),level=p.level||1;
- const identity=[p.id,level,name,p.c,p.botId,p.seat].join('|');
+ const identity=[p.id,level,name,p.c,p.seat].join('|');
  if(node.identity!==identity||!node.gauge?.isConnected){
   node.identity=identity;
   node.innerHTML='<div class="duelCard"><div class="effigy">'+(p.kind===3?'♜':cameo(p.c,level)+herald(level))+
    '</div><div class="vitals"><div class="cardName"><bdi>'+esc(name)+'</bdi>'+
-   (p.botId?'<i>BOT</i>':'')+'<b dir="ltr"></b></div><div class="gauge"><i></i></div>'+
+   '<b dir="ltr"></b></div><div class="gauge"><i></i></div>'+
    '<div class="status"><bdi></bdi><span></span></div></div></div>';
   node.lastWidth=null;node.gauge=node.querySelector('.gauge i');node.value=node.querySelector('.cardName b');
   node.info=node.querySelector('.status bdi');node.effects=node.querySelector('.status span');

@@ -24,7 +24,7 @@ function find(id){
  return index.get(id)
 }
 const esc=s=>s.replace(/[&<>"']/g,"");
-kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDisplay();combatSetup();
+kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDisplay();combatSetup();socialSetup();
 
 function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
@@ -59,6 +59,7 @@ function requestJump(){
  frameProbe?.intent(true);jumpQueued=true;notifyInput?.()
 }
 function control(){
+ if(typeof $==='function'&&$('company')?.open)return {x:0,z:0,yaw,k:null,id:target};
  if(w.mode==='city')return townControl();
  let t=find(target);
  if(!t||t.dead||t.peace||w.war&&dist(me,t)>42||protectedKeep(t)||t.kind===3&&(!t.hp||dist(me,t)>35)){
@@ -94,6 +95,7 @@ $('exit').onclick=()=>exitWorld?.();
 addEventListener('keydown',e=>{
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
+ if($('company')?.open)return;
  if($('courtBoard')?.open)return;
  if($('chronicle')?.open)return;
  if(e.code==='Escape'&&inspectId){inspectId=0;return}
@@ -268,7 +270,8 @@ function labelFor(q){
  return translatedNames.get(q.name)
 }
 function labels(){
- heraldLabels(false);ctx.textAlign='center';ctx.font='600 12px system-ui';
+ heraldLabels(false);drawRally();ctx.textAlign='center';ctx.font='600 12px system-ui';
+ if(!phone&&innerWidth<470)return;
  let r=H*.069,x=W-r-29,y=H-r-30;
  if(phone){
   const point=radarBounds??$('radarSpot').getBoundingClientRect();
@@ -408,6 +411,7 @@ function frame(now){
  if(!drawDue(now)){requestAnimationFrame(frame);return}
  profile(now);let dt=max(0,min(.09,(now-previous)/1000));previous=now;
  if(summary){requestAnimationFrame(frame);return}
+ if(tryingProfile){studio(dt);requestAnimationFrame(frame);return}
  if(forgeOpen()){
   if(net)time+=dt;
   studio(dt);forgePanel();requestAnimationFrame(frame);return

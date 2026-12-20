@@ -23,7 +23,9 @@ function standings(store){
   if(changed&&actors.has(king))board.onCrown?.(rows.get(king).name)
  }
  const board={
+  people:new Map(),
   set(a,p){
+   if(a.gear){board.people.set(a.publicId,{publicId:a.publicId,name:a.name,c:a.c,lifetime:a.lifetime,gear:a.gear});board.directory?.(a)}
    const key=a.publicId,r=rows.get(key);
    if(p){actors.set(key,p);p.seat=top.indexOf(key)+1;p.rankVersion=version}
    if(a.lifetime&&!a.test&&!a.blocked){
@@ -44,7 +46,7 @@ function standings(store){
    const found=query?all.findIndex(r=>canonical(r.name)===query)+1:null;
    const page=Math.max(0,Math.min(pages-1,found?Math.floor((found-1)/10):b.mine?Math.floor(index/10):b.page|0));
    return {version,tab,page,pages,total:all.length,found,mine:index+1,rows:all.slice(page*10,page*10+10).map(r=>({
-    botId:r.botId,name:r.name,c:r.c,level:require('./atlas').level(r.lifetime),seat:top.indexOf(r.publicId)+1,kp:String(tab==='life'?r.lifetime:r[tab].play)
+    tag:require('./social').code(r.publicId),botId:r.botId,name:r.name,c:r.c,level:require('./atlas').level(r.lifetime),seat:top.indexOf(r.publicId)+1,kp:String(tab==='life'?r.lifetime:r[tab].play)
    }))}
   }
  };
@@ -54,7 +56,10 @@ function standings(store){
   try{
    do{
     const page=await store.ranks(cursor);
-    for(const row of page.rows)if(!rows.has(row.publicId))rows.set(row.publicId,row);
+    for(const row of page.rows){
+     if(!board.people.has(row.publicId)&&row.gear){board.people.set(row.publicId,row);board.directory?.(row)}
+     if(!rows.has(row.publicId)&&row.lifetime&&!row.test)rows.set(row.publicId,row)
+    }
     cursor=page.cursor
    }while(cursor);
    refresh()
@@ -86,7 +91,7 @@ function session(store,board,id,profile,saved,send){
   })()
  }
  function answer(request,status,more={}){send({shop:{request,status,...more}})}
- const signature=b=>JSON.stringify([b.scope,b.itemId,b.setNo,b.expectedVersion,b.catalogVersion]);
+ const signature=b=>JSON.stringify([b.scope,b.itemId,b.setNo,b.expectedVersion,b.catalogVersion,!!b.useLegacy,!!b.useBalance]);
  function operation(b){
   const request=b.requestId;
   if(typeof request!=='string'||!/^[-\w]{8,72}$/.test(request))return;
@@ -96,9 +101,10 @@ function session(store,board,id,profile,saved,send){
    return answer(request,'applied',{self:KP.self(confirmed),spent:String(receipt.total)})
   }
   if(b.op==='status')return answer(request,busy?'pending':'unknown');
-  if(busy||world.mode!=='city'||b.catalogVersion!=='ka3'){quote=null;return answer(request,'sync')}
+  if(busy||world.mode!=='city'||b.catalogVersion!==require('./atlas').version){quote=null;return answer(request,'sync')}
   try{
    if(b.op==='quote'){
+    if(b.expectedVersion!=null&&b.expectedVersion!==a.version)throw Error('expired');
     quote=KP.quote(a,b);
     const {total,costs,missing,version,expires,quoteId}=quote;
     return answer(request,'quote',{...quote,total:String(total),costs:costs.map(String),missing,version,expires,after:String(a.wallet-total),near:townPlan.nearVendor(actor)})
@@ -106,7 +112,7 @@ function session(store,board,id,profile,saved,send){
    if(!['commit','equip'].includes(b.op)||b.expectedVersion!==a.version)throw Error('expired');
    const free=b.op==='equip';
    if(free){quote=KP.quote(a,b);if(quote.missing.length)throw Error('funds')}
-   else if(!quote||KP.item(b)!==quote.id||b.scope!==quote.scope||b.catalogVersion!==quote.catalogVersion||quote.quoteId!==b.quoteId||!townPlan.nearVendor(actor)||!quote.missing.length)throw Error('expired');
+   else if(process.env.DAGGER_SALES_OFF==='1'||!quote||quote.useLegacy!==(b.useLegacy===true)||quote.burn>quote.old&&b.useBalance!==true||KP.item(b)!==quote.id||b.scope!==quote.scope||b.catalogVersion!==quote.catalogVersion||quote.quoteId!==b.quoteId||!townPlan.nearVendor(actor)||!quote.missing.length)throw Error('expired');
    const candidate=KP.purchase(a,quote,request);
    // Keep purchases permanently. Compact no-cost wardrobe acknowledgements separately.
    const cutoff=candidate.receipts.length-100;
@@ -126,7 +132,7 @@ function session(store,board,id,profile,saved,send){
   get busy(){return busy},get state(){return confirmed},
   attach(p,w){
    actor=p;world=w;quote=null;
-   p.publicKeyId=a.publicId;expose(confirmed,true)
+   p.publicKeyId=a.publicId;p.tag=require('./social').code(a.publicId);expose(confirmed,true)
   },
   tick(){},
   async reward(entries){
@@ -142,7 +148,11 @@ function session(store,board,id,profile,saved,send){
   },
   cut(){quote=null;return writing},
   close(){closed=true;board.remove(a);return writing},
-  operation,rank:b=>send({ranks:board.page(confirmed,b)})
+  operation,rank:b=>{
+   const page=board.page(confirmed,b);
+   page.rows=page.rows.map(({botId,...r})=>r);
+   send({ranks:page})
+  }
  }
 }
 module.exports={standings,session};

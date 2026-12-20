@@ -20,12 +20,13 @@ function open(old,profile,now=Date.now()){
  if(copy.archiveMs==null){copy.archiveMs=copy.remainder;copy.remainder=0;
   copy.combatBase={play:copy.play,reached:copy.reached,day:copy.day,week:copy.week}
  }
+ if(copy.owned.length>Atlas.capacity)copy.review=true;
  if(profile.test===true)copy.test=true;
  return copy
 }
 function self(a){
  return {publicId:a.publicId,wallet:String(a.wallet),lifetime:String(a.lifetime),owned:a.owned.slice(),gear:a.gear.slice(),level:Atlas.level(a.lifetime),
-  remaining:String(a.remaining),combat:a.combat||{kills:0,assists:0},version:a.version,held:String(a.held||0),play:String(a.play)}
+  remaining:String(a.remaining),combat:a.combat||{kills:0,assists:0},recent:a.recent||[],version:a.version,held:String(a.held||0),play:String(a.play)}
 }
 function period(a,k,n){
  if(a[k]?.n!==n)a[k]={n,play:0,rivals:[],objective:0};
@@ -35,7 +36,7 @@ function period(a,k,n){
 function rewards(account,entries){
  const a=structuredClone(account),lines=[];
  a.cursors??={};a.combat??={kills:0,assists:0};
- for(const {room,order,at,killId,victim,amount,reason} of entries){
+ for(const {room,order,at,killId,victim,amount,reason,source,mode,match,killer,fallen} of entries){
   if(!Number.isSafeInteger(order)||order<1||!Number.isSafeInteger(at)||!room||!killId||
    !(reason==='assist'&&amount===1||reason==='kill'&&amount===3))throw Error('Invalid award');
   if((a.cursors[room]||0)>=order)continue;
@@ -50,10 +51,11 @@ function rewards(account,entries){
   a.play+=amount;a.lifetime+=amount;a.wallet+=amount;a.version++;a.seq++;a.reached=Math.max(a.reached,at);
   for(const threshold of [500,1000])if(a.play>=threshold&&!a.combat[threshold])
    a.combat[threshold]={kills:a.combat.kills,assists:a.combat.assists,at};
-  lines.push({killId,amount,reason,at,version:a.version})
+  if(source==='party')a.combat.party=(a.combat.party||0)+1;
+  lines.push({killId,amount,reason,at,version:a.version,room,mode,match,killer,fallen,...(source?{source}:{})})
  }
  if(!lines.length)return account;
- a.lastRewards=lines;
+ a.lastRewards=lines;a.recent=[...lines.slice().reverse(),...(a.recent||[])].slice(0,30);
  if(!valid(a))throw Error('Invalid award balance');
  return a
 }
@@ -61,7 +63,7 @@ function rewards(account,entries){
 // Never expose a cancellation or an arbitrary amount as a client command.
 function rebuild(account,baseline,history,cancelled){
  const a=structuredClone(account);
- for(const k of ['day','week','combat','cursors','lastRewards','play','reached'])a[k]=structuredClone(baseline[k]);
+ for(const k of ['day','week','combat','cursors','lastRewards','recent','play','reached'])a[k]=structuredClone(baseline[k]);
  a.wallet-=account.play-a.play;a.lifetime-=account.play-a.play;
  const next=rewards(a,history.filter(e=>!cancelled.has(e.killId)));
  if(next.wallet<(a.held||0)||next.play<(a.usedPlay||0)||!valid(next))throw Error('review');
@@ -87,21 +89,26 @@ function item(b){
 }
 function quote(a,b,now=Date.now()){
  const id=item(b),set=b.scope==='SET';
- return {...Atlas.offer(a,id,set),id,set,scope:b.scope,catalogVersion:Atlas.version,...(set?{setNo:b.setNo}:{itemId:b.itemId}),quoteId:randomUUID(),version:a.version,expires:now+60000}
+ const plan=Atlas.offer(a,id,set,b.useLegacy===true);
+ if(plan.extra)throw Error('capacity');
+ if(plan.useLegacy&&!plan.old)throw Error('legacy');
+ return {...plan,id,set,scope:b.scope,catalogVersion:Atlas.version,...(set?{setNo:b.setNo}:{itemId:b.itemId}),quoteId:randomUUID(),version:a.version,expires:now+60000}
 }
 function purchase(account,q,request,now=Date.now()){
  const found=account.receipts.find(r=>r.request===request);
  if(found){if(found.quote!==q.quoteId)throw Error('conflict');return account}
- if(q.expires<=now||q.version!==account.version)throw Error('expired');
- const a=structuredClone(account),plan=Atlas.offer(a,q.id,q.set);
+ if(q.catalogVersion!==Atlas.version||q.expires<=now||q.version!==account.version)throw Error('expired');
+ const a=structuredClone(account),plan=Atlas.offer(a,q.id,q.set,q.useLegacy);
+ if(plan.extra)throw Error('capacity');
+ if(plan.old!==q.old||plan.burn!==q.burn)throw Error('expired');
  if(plan.total!==q.total||['ids','costs','missing'].some(k=>plan[k].join()!==q[k].join())||a.wallet-(a.held||0)<plan.total)throw Error('funds');
  const lines=[];
- let reserved=plan.old;
+ let regular=plan.burn-plan.old;
  for(const [i,id] of plan.missing.entries()){
   const price=plan.costs[i],legacy=price!==Atlas.catalog[id].price;
   let gift=legacy?0:Math.min(a.gift-(a.usedGift||0),price);
-  let old=legacy?price:Math.min(a.remaining-reserved,price-gift);
-  if(legacy)reserved-=price;
+  let old=legacy?price:Math.min(regular,price-gift);
+  if(!legacy)regular-=old;
   const play=Math.min(price-gift-old,a.play-(a.usedPlay||0)),paid=[];
   let need=price-gift-old-play;
   for(const lot of a.lots){
@@ -110,12 +117,12 @@ function purchase(account,q,request,now=Date.now()){
    if(amount){lot.left-=amount;paid.push([lot.id,amount]);need-=amount}
   }
   if(need)throw Error('funds');
-  lines.push({id,price,gift,old,play,paid});
+  lines.push({id,price,list:Atlas.catalog[id].price,gift,old,play,paid});
   a.usedPlay=(a.usedPlay||0)+play;a.usedGift=(a.usedGift||0)+gift;a.remaining-=old;a.spent+=price;a.wallet-=price;a.owned.push(id)
  }
  for(let id of plan.ids)a.gear[id%6]=id;
  a.version++;a.appearance++;
- a.receipts.push({request,quote:q.quoteId,version:a.version,total:plan.total,lines,at:now});
+ a.receipts.push({request,quote:q.quoteId,version:a.version,catalog:Atlas.version,useLegacy:q.useLegacy,total:plan.total,lines,at:now});
  if(!valid(a))throw Error('invalid');
  return a
 }

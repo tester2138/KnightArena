@@ -19,7 +19,7 @@ let a=kp.rewards(kp.open({np:0,revision:0},{name:'Ada',c:0}),awards);
 assert.equal(a.wallet,6);assert.equal(kp.rewards(a,awards),a);
 assert(!g.buy(p,6));assert.throws(()=>kp.purchase(a,kp.quote(a,{scope:'ITEM',itemId:6}),'insufficient'));
 a=kp.open({np:3,revision:0},{name:'Ada',c:0});
-const quote=kp.quote(a,{scope:'ITEM',itemId:6});a=kp.purchase(a,quote,'buy');
+const quote=kp.quote(a,{scope:'ITEM',itemId:6,useLegacy:true});a=kp.purchase(a,quote,'buy');
 assert.equal(a.wallet,0);assert.equal(kp.purchase(a,quote,'buy'),a);
 assert(!g.buy(p,-1));assert(!g.buy(p,66));assert(!g.buy(p,'6'));
 const next=g.add('Ada',0,0,a);assert.equal(next.score,0);assert.equal(next.gear[0],6);

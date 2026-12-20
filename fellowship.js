@@ -1,0 +1,232 @@
+// All identity and gear data come from a server projection. Never send a local loadout.
+let society={},companyTab='friends',matches=[],visiting,tryingProfile,portraitSlot=0,tryMine=false;
+let partyHealth=[],partyLog=[],rallyMark,profileRequest='',draft='',returnCard="",returnParty=false;
+const socialSend=(op,more={})=>marketSend?.({social:{op,...more}});
+const socialLabel=(tr,en,ar)=>kpText(tr,en,ar);
+function socialSetup(){
+ const t=socialLabel;
+ $('nav').insertAdjacentHTML('beforeend','<button hidden id="socialBtn">♢ '+t('Sosyal','Social','اجتماعي')+'</button>');
+ $('hud').insertAdjacentHTML('beforeend','<button id="band" hidden></button><button id="slimMenu" aria-label="Menu">☰</button>');
+ document.body.insertAdjacentHTML('beforeend','<dialog id="company" aria-label="'+t('Sosyal','Social','اجتماعي')+'"><div id="figure"></div><section><header><img src="/dagger-32.png" alt=""><strong>Dagger Online</strong><button data-op="close" aria-label="'+t('Kapat','Close','إغلاق')+'">×</button></header><nav></nav><div id="companyBody"></div><output role="status"></output></section></dialog>');
+ const d=$('company');
+ $('slimMenu').onclick=()=>$('hud').classList.toggle('slim');
+ $('nav').addEventListener('click',()=>$('hud').classList.remove('slim'));
+ $('socialBtn').onclick=()=>showCompany(society.invite||society.party?.check?'party':'friends');
+ $('band').onclick=()=>showCompany('party');
+ d.onkeydown=e=>e.stopPropagation();
+ d.onclose=()=>{stopFitting();keys={};queue=[];if(phone)releasePad()};
+ d.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const {op,tag,tab,slot}=b.dataset;
+  if(op==='close')return d.close();
+  if(tab)return showCompany(tab);
+  if(op==='profile')return openProfile(tag);
+  if(op==='try'){tryMine=!tryMine;return showGear()}
+  if(op==='inspect'||slot!=null){portraitSlot=Number(slot||0);tryMine=false;return showGear()}
+  if(op==='store'){
+   const item=visiting.gear[portraitSlot];d.close();stopFitting();toggle('bag');
+   panel='shop';section=item%6;pick=item;whole=false;angle=catalog[item].looks[me.c].previewPose;studioBounds=null;forgePanel();
+   if(!townPlan.nearVendor(me)){
+    const view=snapshotLook();toggle('shop');walkToGate(townPlan.vendor);merchantIntent=walkRoute?view:null;notifyInput?.()
+   }
+   return
+  }
+  if(op==='disband'&&!confirm(t('Parti dağıtılsın mı?','Disband the party?','حل الفريق؟')))return;
+  if(op==='disband')return socialSend(op,{confirm:true});
+  if(op==='rally')return socialSend(op,{mode:b.dataset.mode,team:+b.dataset.team});
+  if(op==='join'||op==='decline')return socialSend(op,{token:society.invite?.token});
+  if(op==='ready'||op==='stay')return socialSend(op,{token:society.party?.check?.token});
+  if(op==='ping'){socialSend('ping');d.close();return}
+  if(op){socialSend(op,{tag});if(op==='invite')showCompany('party')}
+ };
+ d.onsubmit=e=>{
+  e.preventDefault();const field=e.target.querySelector('input'),text=field.value.trim();
+  if(!text)return;
+  if(field.id==='partyText'){socialSend('chat',{text});field.value='';draft=''}
+  else {profileRequest='';socialSend('search',{name:text})}
+ };
+ d.oninput=e=>{if(e.target.id==='partyText')draft=e.target.value};
+ let startX;
+ $('figure').onpointerdown=e=>{startX=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)};
+ $('figure').onpointermove=e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){angle+=(e.clientX-startX)*.012;startX=e.clientX}};
+ addEventListener('resize',()=>{if(tryingProfile)studioBounds=null});
+}
+function stopFitting(){
+ if(tryingProfile){tryingProfile=null;studioBounds=null;poses.delete(0);$('hud').hidden=false}
+ $('company').classList.remove('fitting')
+}
+function resetCompany(){
+ $('company')?.close();stopFitting();$('hud').classList.remove('slim');
+ $('socialBtn').hidden=!online||touring;rallyMark=null;matches=[];visiting=null;
+ if(returnCard&&inTown()){const tag=returnCard;returnCard='';requestAnimationFrame(()=>openProfile(tag))}
+}
+function openProfile(tag){
+ if(!tag||!online||touring)return;
+ profileRequest=tag;socialSend('card',{tag})
+}
+function showCompany(tab){
+ if(!me||!online||touring||forgeOpen())return;
+ const d=$('company');companyTab=tab;
+ stopFitting();if(tab!=='profile')visiting=null;
+ keys={};queue=[];jumpQueued=false;stopOrbit();if(phone)releasePad();
+ if(inTown())stopTown();notifyInput?.();
+ $('hud').classList.remove('open','slim');
+ d.querySelector('output').textContent='';
+ if(!d.open)d.showModal();
+ companyDraw();$('companyBody').scrollTop=0
+}
+function showGear(){
+ if(!visiting||!inTown()){companyTab='inspect';return companyDraw()}
+ const gear=tryMine?me.gear.slice():visiting.gear.slice();
+ gear[portraitSlot]=visiting.gear[portraitSlot];
+ const c=tryMine?me.c:visiting.c;
+ tryingProfile={gear,skin:Math.floor(gear[0]/6),c};companyTab='inspect';
+ angle=portraitSlot===3?3.3:.23;studioBounds=null;forgeTime=time;rehearsal=null;poses.delete(0);
+ $('hud').hidden=true;$('company').classList.add('fitting');companyDraw()
+}
+function socialPacket(data){
+ const t=socialLabel,d=$('company');
+ if(data.socialError){
+  const text=({full:t('Parti dolu','Party full','الفريق مكتمل'),expired:t('Süre doldu','Expired','انتهت المهلة'),pending:t('Davet bekliyor','Invite pending','الدعوة معلقة'),city:t('Önce şehre dön','Return to the city first','عد إلى المدينة أولاً'),slow:t('Biraz bekle','Please wait','انتظر قليلاً'),storage:t('Kayıt yapılamadı','Unable to save','تعذر الحفظ')})[data.socialError]||t('Şu anda davet edilemiyor','Currently unavailable','غير متاح الآن');
+  if(d.open)d.querySelector('output').textContent=text;else message(text,3);
+  return
+ }
+ if(data.profiles){
+  if(!profileRequest&&visiting&&data.profiles[0]?.tag===visiting.tag){
+   visiting=data.profiles[0];if(d.open)companyDraw();return
+  }
+  matches=data.profiles;
+  if(profileRequest&&matches[0]?.tag===profileRequest){
+   visiting=matches[0];profileRequest='';return showCompany('profile')
+  }
+  if(!d.open)showCompany('friends');
+  if(!matches.length)d.querySelector('output').textContent=t('Oyuncu bulunamadı','Player not found','لم يتم العثور على اللاعب')
+ }
+ if(data.partyHealth){partyHealth=data.partyHealth;paintBand();return}
+ if(data.partyEvent){
+  const e=data.partyEvent;
+  if(e.text){
+   partyLog.push(e);if(partyLog.length>40)partyLog.shift();
+   if(companyTab==='party'&&d.open){paintPartyChat();return}
+   message('♢ '+e.name+' · '+e.text,4)
+  }else{rallyMark={...e,end:performance.now()+5000};message('⚐ '+e.name,3)}
+  return
+ }
+ if(data.social){
+  const before=society,old=society.party?.id;
+  society=data.social;
+  if(returnParty&&inTown()){
+   const team=returnParty;returnParty=false;
+   if(society.party?.leader===society.you&&!society.party.check) socialSend('rally',{mode:'siege',team});
+   showCompany('party')
+  }
+  if(old!==society.party?.id){partyLog=[];partyHealth=[];draft='';rallyMark=null}
+  const n=society.people.filter(p=>p.pending==='in').length+Number(!!society.invite)+Number(!!society.party?.check);
+  $('socialBtn').textContent='♢ '+t('Sosyal','Social','اجتماعي')+(n?' · '+n:'');
+  $('socialBtn').classList.toggle('waiting',!!n);
+  if(society.invite&&before.invite?.token!==society.invite.token)message(society.invite.leader.name+' · '+t('Parti daveti','Party invitation','دعوة فريق'),5);
+  if(visiting&&d.open){
+   const updated=[...society.people,...(society.party?.members||[])].find(p=>p.tag===visiting.tag);
+   if(updated)visiting=updated;
+   else if(companyTab==='profile'||companyTab==='inspect')socialSend('card',{tag:visiting.tag})
+  }
+  paintBand()
+ }
+ if(d.open)companyDraw()
+}
+function drawRally(){
+ const p=rallyMark;
+ if(!p||performance.now()>p.end)return;
+ const a=project([p.x,2.9,p.z]);if(!a)return;
+ ctx.save();ctx.textAlign='center';ctx.font='bold '+Math.round(24*W/innerWidth)+'px system-ui';ctx.fillStyle='#70ffe0';ctx.fillText('⚑',a[0],a[1]);ctx.restore()
+}
+function region(m){
+ const tr=['Şehir','Arena','Kale','Düello','Sefer','Köprü','Kapı','Vadi','Yeniden doğuyor','Çevrimdışı'];
+ const en=['City','Arena','Siege','Duel','Trial','Bridge','Gate','Valley','Respawning','Offline'];
+ const ar=['المدينة','الحلبة','الحصار','مبارزة','حملة','الجسر','البوابة','الوادي','عودة','غير متصل'];
+ const i=['city','arena','siege','duel','trial','bridge','gate','valley','dead','away'].indexOf(m);
+ return i<0?'—':socialLabel(tr[i],en[i],ar[i])
+}
+function paintBand(){
+ const b=$('band'),p=society.party;
+ b.hidden=!p;if(!p)return;
+ const t=socialLabel;
+ b.innerHTML='<strong>'+t('Parti','Party','فريق')+' '+p.members.length+'/5</strong>'+p.members.map(m=>{
+  const [,hp,zone]=partyHealth.find(r=>r[0]===m.tag)||[null,0,m.mode||'away'];
+  return '<span><bdi>'+(p.leader===m.tag?'♛ ':'')+esc(m.name)+'</bdi><small>'+region(zone)+' · '+hp+'%</small><i style="--life:'+hp+'%"></i></span>'
+ }).join('')
+}
+function paintPartyChat(){
+ const body=$('partyLines');if(!body)return;
+ body.innerHTML=partyLog.map(e=>'<p><bdi>'+esc(e.name)+'</bdi> '+esc(e.text)+'</p>').join('');
+ body.scrollTop=body.scrollHeight
+}
+
+function companyDraw(){
+ const t=socialLabel,d=$('company'),body=$('companyBody'),p=society.party,self=society.you;
+ const scroll=body.scrollTop,focused=d.querySelector('input:focus')?.id,term=$('peopleTerm')?.value||'';
+ const btn=(op,label,tag='',attrs='')=>'<button type="button" data-op="'+op+'" data-tag="'+tag+'" '+attrs+'>'+label+'</button>';
+ const tabs={friends:t('Arkadaşlar','Friends','الأصدقاء'),party:t('Parti','Party','الفريق')+(p?' '+p.members.length+'/5':''),recent:t('Son oyuncular','Recent','مؤخراً')};
+ d.querySelector('nav').innerHTML=Object.entries(tabs).map(([k,v])=>btn('',v,'','data-tab="'+k+'" aria-pressed="'+(companyTab===k)+'"')).join('');
+ const identity=m=>herald(m.level)+'<span><bdi>'+esc(m.name)+'</bdi><small>'+classes[m.c][0]+' · '+(m.mode?region(m.mode):m.friend?region('away'):'#'+m.tag)+'</small></span>';
+ const row=m=>btn('profile',identity(m)+'<em>'+(m.pending==='in'?t('İstek','Request','طلب'):m.pending==='out'?t('Gönderildi','Sent','أرسل'):'›')+'</em>',m.tag,'class="profileRow"');
+ let html='';
+ if(companyTab==='friends'){
+  html='<form><input type="search" autocomplete="off" id="peopleTerm" maxlength="32" placeholder="'+t('İsim veya kısa kimlik','Name or short ID','الاسم أو المعرّف')+'"><button>'+t('Ara','Search','بحث')+'</button></form>';
+  if(matches.length)html+=matches.map(row).join('')+'<hr>';
+  const people=society.people||[];
+  html+='<h3>'+tabs.friends+' · '+people.filter(v=>v.friend).length+'</h3>'+people.map(row).join('');
+  if(!people.length)html+='<p>'+t('Şehirde bir isme dokun ya da yukarıdan ara.','Select a name in town or search above.','اختر اسماً في المدينة أو ابحث أعلاه.')+'</p>';
+  html+=btn('privacy',(society.only?'✓ ':'○ ')+t('Davetler yalnız arkadaşlardan','Invitations from friends only','دعوات من الأصدقاء فقط'));
+  if(self)html+='<p dir="ltr">#'+self+'</p>'
+ }else if(companyTab==='recent'){
+  html=(society.recent||[]).map(m=>'<div class="member">'+row(m)+(m.invite&&(!p||p.leader===self)?btn('invite',t('Davet et','Invite','دعوة'),m.tag):'')+'</div>').join('')||'<p>'+t('Son 20 savaş arkadaşın burada görünür.','Your last 20 fellow players appear here.','يظهر هنا آخر 20 لاعباً.')+'</p>'
+ }else if(companyTab==='party'){
+  const i=society.invite;
+  if(i)html+='<h3>'+esc(i.leader.name)+' · '+t('Parti daveti','Invitation','دعوة')+'</h3>'+btn('join',t('Katıl','Join','انضم'))+btn('decline',t('Reddet','Decline','رفض'));
+  if(!p)html+='<p>'+t('Aynı savaşa katıl. Aynı savaşta her geçerli parti öldürmesinden mesafe sınırı olmadan +1 KP asist kazan.','Fight together. Each eligible party kill earns +1 KP anywhere in the same battle.','قاتلوا معاً واحصلوا على نقطة مساعدة في المعركة نفسها.')+'</p>'+btn('create',t('Parti kur','Create party','إنشاء فريق'),'','class="primary"');
+  else{
+   const lead=p.leader===self,c=p.check;
+   if(c){
+    html+='<h3>'+region(c.mode)+(c.mode==='siege'?' · '+(c.team===1?t('Mavi','Blue','أزرق'):t('Kırmızı','Red','أحمر')):'')+' · '+(c.waiting?c.waiting+t(' yer bekleniyor',' seats needed',' مقاعد مطلوبة'):c.ready.length+'/'+p.members.length)+'</h3>';
+    if(!c.ready.includes(self)&&!c.no.includes(self))html+=btn('ready',t('Hazırım','Ready','جاهز'))+btn('stay',t('Şehirde kal','Stay in city','البقاء في المدينة'));
+    if(lead)html+=btn('abort',t('İptal','Cancel','إلغاء'))
+   }else if(lead&&inTown()){
+    html+='<h3>'+t('Birlikte gir','Enter together','دخول معاً')+'</h3>'+btn('rally','Arena','','data-mode="arena"')+btn('rally',t('Mavi Kale','Blue keep','الحصن الأزرق'),'','data-mode="siege" data-team="1"')+btn('rally',t('Kırmızı Kale','Red keep','الحصن الأحمر'),'','data-mode="siege" data-team="-1"')
+   }
+   html+='<h3>'+tabs.party+'</h3>'+p.members.map(m=>'<div class="member">'+row(m)+(m.tag===p.leader?'♛':lead?btn('transfer',t('Lider yap','Lead','قيادة'),m.tag)+btn('kick',t('Çıkar','Kick','إزالة'),m.tag):'')+'</div>').join('');
+   html+=btn('ping','⚐ '+t('Konumumu işaretle','Mark my position','حدد موقعي'))+'<div id="partyLines"></div><form><input id="partyText" maxlength="160" autocomplete="off" placeholder="'+t('Parti sohbeti','Party chat','دردشة الفريق')+'"><button>'+t('Gönder','Send','أرسل')+'</button></form>';
+   html+=btn('leave',t('Partiden ayrıl','Leave party','مغادرة'))+(lead?btn('disband',t('Partiyi dağıt','Disband','حل الفريق')):'')
+  }
+ }else if(visiting){
+  const m=visiting,id=m.tag;
+  html='<div class="heroCard">'+identity(m)+'<small dir="ltr">#'+id+'</small></div>';
+  if(companyTab==='profile'){
+   html+=btn('inspect',t('Ekipmanı incele','Inspect equipment','فحص المعدات'),'','class="primary"');
+   if(!m.self){
+    if(m.blocked)html+=btn('unblock',t('Engeli kaldır','Unblock','رفع الحظر'),id);
+    else{
+     if(m.friend)html+=btn('unfriend',t('Arkadaşlıktan çıkar','Remove friend','إزالة الصديق'),id);
+     else if(m.pending==='in')html+=btn('accept',t('Kabul et','Accept','قبول'),id)+btn('reject',t('Reddet','Decline','رفض'),id);
+     else if(m.pending==='out')html+=btn('cancel',t('Gönderildi · Geri al','Sent · Cancel','إلغاء الطلب'),id);
+     else if(m.available)html+=btn('request',t('Arkadaş ekle','Add friend','إضافة صديق'),id);
+     if(m.invite&&(!p||p.leader===self))html+=btn('invite',t('Partiye davet et','Invite to party','دعوة للفريق'),id);
+     else html+='<p>'+t('Şu anda davet edilemiyor','Currently unavailable','غير متاح الآن')+'</p>';
+     html+=btn(m.muted?'unmute':'mute',m.muted?t('Sesi aç','Unmute','إلغاء الكتم'):t('Sessize al','Mute','كتم'),id)+btn('block',t('Engelle','Block','حظر'),id)
+    }
+   }
+  }else{
+   const active=m.gear[portraitSlot];
+   html+=m.gear.map((id,i)=>{
+    const item=catalog[id];
+    return btn('slot',engraving(item,m.c)+'<span>'+slots[i]+' · '+(id<6&&i>=2?t('Kuşanılmadı','Empty','فارغ'):skinTitle(item,m.c))+'<small>'+houseName(item.tier)+'</small></span>','','class="gearSlot" data-slot="'+i+'" aria-pressed="'+(portraitSlot===i)+'"')
+   }).join('');
+   if(!m.mode)html+='<p>'+t('Son kaydedilen görünüm','Last saved appearance','آخر مظهر محفوظ')+'</p>';
+   if(inTown())html+=btn('try',tryMine?t('Geri dön','Back','عودة'):t('Bende dene','Try on me','جرّب عليّ'))+(active>=6?btn('store',t('Arven’e git','Visit Arven','زيارة التاجر')):'')
+  }
+ }
+ body.innerHTML=html;
+ if($('peopleTerm'))$('peopleTerm').value=term;
+ if($('partyText'))$('partyText').value=draft;
+ paintPartyChat();if(focused)$(focused)?.focus({preventScroll:true});body.scrollTop=scroll
+}

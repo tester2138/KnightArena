@@ -1,4 +1,12 @@
-# KnightArena · Kül Hisarı
+# Dagger Online · Kül Hisarı
+
+**V40 · 20 Aralık 2026**
+
+[Oyuna gir](https://daggeronline.com). Şehirde bir isme dokun veya Sosyal bölümünde adla ara. Parti lideri Arena veya Kale için hazır kontrolünü başlatır. Beş kişilik partide aynı savaştaki uygun üyeler, mesafeden bağımsız olarak, son vuruş başına birer asist kazanır. Aynı kişiye iki asist yazılmaz. Arven'de bir parçayı denemek, satın almak ve eksik seti tamamlamak ayrı seçimlerdir.
+
+Node 24 ile `npm test` ve `node web-build.js`. Canlı katalog ka4, ilerleme protokolü ka3. Üretim geri dönüşünde kayıtları koruyun. Satışları durdurmak için dünya servisinde `DAGGER_SALES_OFF=1` kullanılabilir.
+
+## Geçmiş sürümler
 
 **V21 · Kale Savaşları**
 

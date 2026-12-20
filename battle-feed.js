@@ -1,13 +1,13 @@
 // Death messages are public. Only a matching durable private receipt removes the pending mark.
 const reports=[],receipts=new Set(),knownDeaths=new Set(),salutes=[],streaks=[];
-let saluteTimer,streakTimer;
+let saluteTimer,streakTimer,accountHistory=false;
 function clearReports(){
  for(const id of ['salute','streakRibbon','feed'])if($(id))$(id).replaceChildren();
  if(!$('salute')){
   $('hud').insertAdjacentHTML('beforeend','<div id="salute" aria-live="polite"></div><div id="streakRibbon"></div>');
   $('nav').insertAdjacentHTML('beforeend','<button id="chronicleBtn">⚔ '+kpText('Geçmiş','History','السجل')+'</button>');
   document.body.insertAdjacentHTML('beforeend','<dialog id="chronicle"><button>×</button><h2>'+kpText('Savaş kaydı','Battle history','سجل القتال')+'</h2><section></section><div></div></dialog>');
-  $('chronicleBtn').onclick=()=>{keys={};queue=[];if(phone)releasePad();notifyInput?.();drawHistory();$('chronicle').showModal()};
+  $('chronicleBtn').onclick=()=>{keys={};queue=[];if(phone)releasePad();notifyInput?.();accountHistory=inTown();drawHistory();$('chronicle').showModal()};
   $('chronicle').querySelector('button').onclick=()=>$('chronicle').close()
  }
  $('chronicle').close();knownDeaths.clear();receipts.clear();reports.length=salutes.length=streaks.length=0;
@@ -16,6 +16,9 @@ function clearReports(){
 }
 function awardReceipts(rows){
  for(const {killId} of rows)receipts.add(killId);
+ if(typeof wallet!=='undefined'&&Array.isArray(wallet.recent)){
+  for(const e of wallet.recent)receipts.add(e.killId)
+ }
  while(receipts.size>128)receipts.delete(receipts.values().next().value);
  if($('chronicle')?.open)drawHistory()
 }
@@ -55,7 +58,7 @@ function shareOf(e){
 }
 function reportLine(e,all){
  const t=kpText,share=shareOf(e),own=e.from===uid;
- const role=own?t('Son vuruş','Final hit','الضربة الأخيرة'):t('Asist','Assist','مساعدة');
+ const role=e.assists.some(a=>a.id===uid&&a.party)?t('Parti asisti','Party assist','مساعدة الفريق'):own?t('Son vuruş','Final hit','الضربة الأخيرة'):t('Asist','Assist','مساعدة');
  const pending=share&&!receipts.has(e.killId);
  const reward=share?'<strong>'+role+' <bdi dir="ltr">+'+share+' KP</bdi>'+(pending?' ⧖':'')+'</strong>':'';
  const killer=e.lava?'🔥':own?t('Sen','You','أنت'):esc(e.killer);
@@ -72,10 +75,27 @@ function drawHistory(){
  const d=$('chronicle'),list=d.querySelector('div'),scroll=list.scrollTop;
  let earned=0,pending=0;
  for(const e of reports){if(receipts.has(e.killId))earned+=shareOf(e);else pending+=shareOf(e)}
- d.querySelector('section').innerHTML=t('Son olaylar','Recent events','الأحداث الأخيرة')+' · <bdi dir="ltr">+'+cost(earned)+'</bdi>'+
+ d.querySelector('section').innerHTML=t('Bu oda','This room','هذه الغرفة')+' · <bdi dir="ltr">+'+cost(earned)+'</bdi>'+
  (pending?' · ⧖ <bdi dir="ltr">+'+cost(pending)+'</bdi>':'')+
- '<br>'+[me.kills+' '+t('son vuruş','kills','قتل'),(me.assists||0)+' '+t('asist','assists','مساعدة'),me.deaths+' '+t('ölüm','deaths','وفاة')].join(' · ');
+ '<br>'+[me.kills+' '+t('son vuruş',me.kills===1?'kill':'kills','قتل'),(me.assists||0)+' '+t('asist',me.assists===1?'assist':'assists','مساعدة'),me.deaths+' '+t('ölüm',me.deaths===1?'death':'deaths','وفاة')].join(' · ');
  list.innerHTML=reports.length?reports.map(e=>reportLine(e,true)).join(''):'<small>'+t('Henüz bir olay yok','No events yet','لا أحداث بعد')+'</small>';
+ const history=typeof wallet==='undefined'?[]:wallet.recent||[];
+ if(history.length){
+  const title=t('Son 30 kazanç','Last 30 awards','آخر 30 مكافأة');
+  const sum=history.reduce((a,r)=>a+r.amount,0);
+  const header=d.querySelector('section');
+  const local=header.innerHTML;
+  header.innerHTML='<button type="button" aria-pressed="'+!accountHistory+'">'+t('Bu oda','This room','هذه الغرفة')+'</button><button type="button" aria-pressed="'+accountHistory+'">'+title+'</button><br>'+
+   (accountHistory?title+' · <bdi dir="ltr">+'+cost(sum)+'</bdi>':local);
+  header.onclick=e=>{
+   if(e.target.tagName!=='BUTTON')return;
+   accountHistory=e.target!==header.firstElementChild;list.scrollTop=0;drawHistory()
+  };
+  const rows=history.map(r=>'<article><time dir="ltr">'+new Date(r.at).toLocaleTimeString(kaLocale)+'</time>'+
+   '<bdi>'+esc(r.killer||'—')+'</bdi> ⚔ <bdi>'+esc(r.fallen||'—')+'</bdi><small>'+region(r.mode)+' · '+(r.match||1)+' · '+esc((r.room||'').slice(0,6))+'</small><strong>'+
+   (r.source==='party'?t('Parti asisti','Party assist','مساعدة الفريق'):r.amount===3?t('Son vuruş','Final hit','الضربة الأخيرة'):t('Asist','Assist','مساعدة'))+' <bdi dir="ltr">+'+cost(r.amount)+'</bdi> ✓</strong></article>').join('');
+  if(accountHistory)list.innerHTML=rows
+ }
  list.scrollTop=scroll
 }
 const feedLines=new WeakMap();

@@ -171,6 +171,20 @@ function showSiegeResult(r){
  pane.style.setProperty('--side',teamInk(r.winner));
  pane.innerHTML='<article><small>'+words[3]+'　 /　 '+r.round+'</small><h2>'+copy[r.team===r.winner?0:1]+'</h2><strong>'+words[16]+' · '+words[r.winner===1?6:7]+'</strong><p>'+rankName(wallet.level)+' · '+wallet.level+'</p><div>'+copy[2]+'</div><footer></footer></article>';
  document.body.append(pane);
+ const stats=document.createElement('p');
+ stats.textContent=r.kills+' '+kpText('son vuruş',r.kills===1?'kill':'kills','قتل')+' · '+(r.assists||0)+' '+kpText('asist',r.assists===1?'assist':'assists','مساعدة')+' · '+r.deaths+' '+kpText('ölüm',r.deaths===1?'death':'deaths','وفاة');
+ pane.querySelector('footer').before(stats);
+ const roster=document.createElement('nav');
+ for(const {tag,name} of r.recent||[]){
+  const card=document.createElement('button');card.textContent=name;card.dir='auto';
+  card.onclick=()=>{returnCard=tag;returnParty=false;for(const b of pane.querySelectorAll('button'))b.setAttribute('aria-pressed',b===card)};
+  roster.append(card)
+ }
+ if(roster.childElementCount)pane.querySelector('article').append(roster);
+ if(society.party){
+  const again=document.createElement('button');again.textContent=kpText('Aynı partiyle tekrar gir','Play again with party','العب مجدداً مع الفريق');
+  again.onclick=()=>{returnParty=r.team;returnCard='';for(const b of pane.querySelectorAll('button'))b.setAttribute('aria-pressed',b===again)};pane.querySelector('article').append(again)
+ }
  summary=true;panel='';keys={};queue=[];drag=false;
  for(const id of ['hud','panel','forge'])$(id).hidden=true;
  if(phone)releasePad();

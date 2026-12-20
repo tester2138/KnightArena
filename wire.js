@@ -1,5 +1,5 @@
 // The order is shared by server and browser. Quantize positions to centimetres.
-const wireKeys='id x z yaw hp run dead shield slow root frozen resist peace hit lock cd score kills deaths name c kind level gear seat skin chain chainLeft primed streak threat threatTime venom blow force team maxHP wonRound guardian air appearanceVersion rankVersion botId assists'.split(' ');
+const wireKeys='id x z yaw hp run dead shield slow root frozen resist peace hit lock cd score kills deaths name c kind level gear seat skin chain chainLeft primed streak threat threatTime venom blow force team maxHP wonRound guardian air appearanceVersion rankVersion tag assists'.split(' ');
 function wireRows(w){
  return w.players.map(p=>wireKeys.map((k,i)=>{
   const v=p[k];

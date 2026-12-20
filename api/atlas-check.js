@@ -1,6 +1,7 @@
 // Deterministic, read-only diagnostics. No request body, accounts, tickets or storage.
 const {open,rewards,rebuild,quote,purchase,settlement,rankings,self}=require('../kp');
 const Atlas=require('../atlas'),wire=require('../wire'),{townPlan}=require('../town');
+const maxCost=Atlas.totals[10],starter=Atlas.catalog[6].price,cape=Atlas.catalog[9].price;
 const profile={name:'Fixture',c:3},fresh=(np=0)=>open({revision:0,np},profile,1);
 const set=setNo=>({scope:'SET',setNo}),item=itemId=>({scope:'ITEM',itemId});
 const award=(a,n=1,t=Date.now())=>rewards(a,[{room:'fixture',order:a.seq+1,at:t,killId:'k'+a.seq,reason:n===3?'kill':'assist',amount:n}]);
@@ -14,17 +15,17 @@ module.exports=async(req,res)=>{
  test('K02',()=>{let a=fresh();for(let i=0;i<11;i++)a=award(a,i<7?3:1);return a.wallet===25&&a.remainder===0});
  test('K04',()=>{let a=fresh();a=award(a);const b=open({kp:JSON.parse(JSON.stringify(a))},profile);a=rewards(b,[{...a.lastRewards[0],room:"fixture",order:1}]);return a.wallet===1&&a.remainder===0});
  test('K05',()=>self(grant(fresh(),1e6)).level===20);
- test('K06',()=>{let a=grant(fresh(),1e6);a=purchase(a,quote(a,set(10)),'a');return a.wallet===0&&a.gear.join()==='60,61,62,63,64,65'&&a.lifetime===1e6});
- test('K07',()=>{let a=grant(fresh(),1e6);for(let id of [60,62])a=purchase(a,quote(a,item(id)),String(id));return quote(a,set(10)).total===580000});
+ test('K06',()=>{let a=grant(fresh(),maxCost);a=purchase(a,quote(a,set(10)),'a');return a.wallet===0&&a.gear.join()==='60,61,62,63,64,65'&&a.lifetime===maxCost});
+ test('K07',()=>{let a=grant(fresh(),1e6);for(let id of [60,62])a=purchase(a,quote(a,item(id)),String(id));return quote(a,set(10)).total===maxCost*.58});
  test('K08',()=>{let a=settlement(fresh(),{status:'pending'});return a.wallet===0&&grant(grant(a,10),10).wallet===10});
- test('K09',()=>{let a=grant(fresh(),1000),q=quote(a,item(6));a=purchase(a,q,'first');try{purchase(a,q,'second');return false}catch{return a.wallet===0}});
- test('K10',()=>{let a=grant(fresh(),60000);earned(a,40000);a=purchase(a,quote(a,item(63)),'cape');
-  a=settlement(a,{status:'refund',id:'test',original:6000,refunded:6000,event:'refund'});return a.wallet===40000&&a.lifetime===40000&&a.gear[3]===3});
- test('K11',()=>{let a=fresh(34);a=purchase(a,quote(a,set(1)),'legacy');let b=open({kp:a},profile);return b.wallet===0&&!b.remaining&&b.lifetime===34});
+ test('K09',()=>{let a=grant(fresh(),starter),q=quote(a,item(6));a=purchase(a,q,'first');try{purchase(a,q,'second');return false}catch{return a.wallet===0}});
+ test('K10',()=>{let a=grant(fresh(),Atlas.catalog[63].price-1000);earned(a,1000);a=purchase(a,quote(a,item(63)),'cape');
+  a=settlement(a,{status:'refund',id:'test',original:6000,refunded:6000,event:'refund'});return a.wallet===1000&&a.lifetime===1000&&a.gear[3]===3});
+ test('K11',()=>{let a=fresh(34);a=purchase(a,quote(a,{...set(1),useLegacy:true}),'legacy');let b=open({kp:a},profile);return b.wallet===0&&!b.remaining&&b.lifetime===34});
  test('M03',()=>{const v=townPlan.vendor;return townPlan.nearVendor({...v,x:v.x-2.65})&&!townPlan.nearVendor({...v,x:v.x-2.66})});
- test('M04',()=>{let a=grant(fresh(),1200);return quote(a,item(6)).total===1000&&quote(a,set(1)).total-a.wallet===4800});
+ test('M04',()=>{let a=grant(fresh(),1200);return quote(a,item(6)).total===starter&&quote(a,set(1)).total-a.wallet===Atlas.totals[1]-1200});
  test('M05',()=>{let a=fresh();earned(a,499);a=award(a);let q=quote(a,item(9));a=purchase(purchase(a,q,'p'),q,'p');
-  const b=open({kp:a},profile);return b.gear[3]===9&&b.wallet===0&&b.lifetime===500&&self(b).level===4&&b.receipts.length===1});
+  const b=open({kp:a},profile);return b.gear[3]===9&&b.wallet===500-cape&&b.lifetime===500&&self(b).level===4&&b.receipts.length===1});
  test('M07',()=>{let a=fresh(34),q=quote(a,set(1),0);try{purchase(a,q,'x',60000);return false}catch{return a.wallet===34}});
  test('M11',()=>{const w={players:[{id:1,x:0,z:0,yaw:0,cd:[0],owned:[46],gear:[0,1,2,3,4,5],np:900,wallet:500}],events:[],time:0};
   return !/owned|wallet|np|900|500/.test(JSON.stringify(wire.publicWorld(w))+wire(w,0))});
@@ -47,7 +48,7 @@ module.exports=async(req,res)=>{
   const db={write:async()=>{db.writes=(db.writes||0)+1}};
   const npc={...townPlan.vendor},s=session(db,standings({}),'fx',{...profile,test:true},{kp:snap,revision:0},x=>out.push(x.shop));
   s.attach(npc,{mode:'city'});
-  const payload={op:'quote',requestId:'quote-001',catalogVersion:'ka3',...item(6)};
+  const payload={op:'quote',requestId:'quote-001',catalogVersion:Atlas.version,...item(6)};
   s.operation(payload);
   const offer=out.at(-1);
   if(far)npc.x+=4;
@@ -62,7 +63,7 @@ module.exports=async(req,res)=>{
  }))result['F01-'+id]=await firstCommit(change,id==='far');
  const responses=[],store={write:async(id,row)=>{store.row=structuredClone(row);return store.row}};
  const board=standings(store),user={...profile,test:true},initial=fresh();
- earned(initial,500);
+ earned(initial,cape);
  const p={x:townPlan.vendor.x,z:townPlan.vendor.z},city={mode:'city'};
  const sess=session(store,board,'fixture',user,{revision:0,kp:initial},m=>responses.push(m));
  sess.attach(p,city);
@@ -74,31 +75,31 @@ module.exports=async(req,res)=>{
  test('K12-replay',()=>{const a=award(fresh()),b=open({kp:structuredClone(a)},profile);return rewards(b,[{...a.lastRewards[0],room:'fixture',order:1}])===b});
  test('archive',()=>{const a=fresh();delete a.archiveMs;a.remainder=23999;const b=award(open({kp:a},profile));return b.archiveMs===23999&&b.wallet===1});
  const publicGear=actor=>wire.unpack(JSON.parse(wire({mode:'city',seq:1,time:1,players:[{id:1,x:0,z:0,yaw:0,cd:[0],...actor}],events:[]},0))).players[0].gear[3];
- const sale={catalogVersion:'ka3',...item(9)};
+ const sale={catalogVersion:Atlas.version,...item(9)};
  sess.operation({...sale,op:'quote',requestId:'request01'});
  const q=responses.at(-1)?.shop,commit={...sale,op:'commit',requestId:'request02',quoteId:q?.quoteId,expectedVersion:q?.version};
  sess.operation(commit);sess.operation(commit);
  test('M08',()=>p.gear[3]===3);
  await sess.close();
  // A disconnect before acknowledgement detaches the avatar. Check its replacement on rejoin.
- test('detached',()=>publicGear(p)===3&&store.row.kp.gear[3]===9&&store.row.kp.spent===500);
+ test('detached',()=>publicGear(p)===3&&store.row.kp.gear[3]===9&&store.row.kp.spent===cape);
  const peer=session(store,board,'fixture',user,store.row||{revision:0,np:0},m=>responses.push(m));
  const avatar={x:0,z:0};
  peer.attach(avatar,city);
  test('publishedCape',()=>publicGear(avatar)===9&&wire.publicWorld({players:[avatar]}).players[0].gear[3]===9);
  peer.operation({op:'status',requestId:'request02'});
- test('receipt',()=>responses.at(-1).shop.status==='applied'&&avatar.gear[3]===9&&store.row.revision===1&&peer.state.wallet===0&&peer.state.lifetime===500);
+ test('receipt',()=>responses.at(-1).shop.status==='applied'&&avatar.gear[3]===9&&store.row.revision===1&&peer.state.wallet===0&&peer.state.lifetime===cape);
  test('U12',()=>board.page(peer.state,{tab:'life'}).rows.every(r=>!!r.botId));
- peer.operation({...item(3),op:'equip',requestId:'request03',expectedVersion:peer.state.version,catalogVersion:'ka3'});
+ peer.operation({...item(3),op:'equip',requestId:'request03',expectedVersion:peer.state.version,catalogVersion:Atlas.version});
  // Stay in the room until the write is acknowledged, then check both full and streamed gear.
  await peer.cut();
  test('unequipLive',()=>publicGear(avatar)===3&&avatar.appearanceVersion===2);
- peer.operation({...item(9),op:'equip',requestId:'request04',expectedVersion:peer.state.version,catalogVersion:'ka3'});
+ peer.operation({...item(9),op:'equip',requestId:'request04',expectedVersion:peer.state.version,catalogVersion:Atlas.version});
  await peer.cut();
- test('reequipLive',()=>publicGear(avatar)===9&&wire.publicWorld({players:[avatar]}).players[0].gear[3]===9&&peer.state.spent===500);
- peer.operation({...item(3),op:'equip',requestId:'request05',expectedVersion:peer.state.version,catalogVersion:'ka3'});
+ test('reequipLive',()=>publicGear(avatar)===9&&wire.publicWorld({players:[avatar]}).players[0].gear[3]===9&&peer.state.spent===cape);
+ peer.operation({...item(3),op:'equip',requestId:'request05',expectedVersion:peer.state.version,catalogVersion:Atlas.version});
  await peer.close();
- test('equip',()=>store.row.kp.gear[3]===3&&store.row.kp.spent===500);
+ test('equip',()=>store.row.kp.gear[3]===3&&store.row.kp.spent===cape);
  test('U05',()=>{
   const table=standings({}),players=Array.from({length:37},(_,i)=>({...fresh(i+1),name:String(i)}));
   for(const a of players)table.set(a,{});
@@ -141,12 +142,12 @@ module.exports=async(req,res)=>{
   apply('b',100);apply('b',100);return a.wallet===0&&a.lifetime===0&&a.refunds.length===2
  });
  test('M06',()=>{
-  let a=grant(fresh(),1000000);
+  let a=grant(fresh(),maxCost);
   for(const n of [60,62])a=purchase(a,quote(a,item(n)),String(n));
   const before=quote(a,set(10));const after=purchase(a,before,'r9');
   return after.receipts.at(-1).lines.length===4&&after.gear.join()==='60,61,62,63,64,65'&&purchase(after,before,'r9').wallet===0
  });
- test('M12',()=>{const a=fresh();earned(a,1000);return a.wallet===1000&&quote(a,item(9)).total===500&&quote(a,item(6)).total===1000});
+ test('M12',()=>{const a=fresh();earned(a,1000);return a.wallet===1000&&quote(a,item(9)).total===cape&&quote(a,item(6)).total===starter});
  const {citizens,world,contactDelay}=require('../arena');
  function scene(mode='arena'){
   const g=world(mode),events=[];
@@ -222,13 +223,13 @@ module.exports=async(req,res)=>{
   return r.pages===2&&r.rows.every(b=>b.botId&&!b.seat)&&t.page(a,{mine:true}).mine===19&&p.seat===1&&t.page(a,{tab:'week'}).rows.length===0});
  test('Y09',()=>['city','arena','siege'].every(m=>{
   const w=world(m).w,actors=wire.unpack(JSON.parse(wire(w,0))).players.filter(p=>p.kind===1);
-  return actors.length===(m==='arena'?12:20)&&actors.every(p=>citizens.some(b=>b.botId===p.botId&&b.c===p.c&&b.level===p.level&&b.name===p.name&&b.gear.join()===p.gear.join()))
+  return actors.length===(m==='arena'?12:20)&&actors.every(p=>citizens.some(b=>b.c===p.c&&b.level===p.level&&b.name===p.name&&b.gear.join()===p.gear.join()))
  }));
  test('F14-rebuild',()=>{
   const list=lines(triple.events,'Hero'),b=fresh(45),a=rewards(b,list),c=rebuild(a,b,list,new Set([list[0].killId]));
   return c.play===6&&c.week.play===6&&c.day.play===6&&self(c).level===2&&rewards(c,list)===c
  });
- test('F06',()=>[1,2,3,4,5].map(n=>quote(fresh(85),set(n)).total).join()==='34,68,7760,22463,49077');
+ test('F06',()=>[1,2,3,4,5].map(n=>quote(fresh(85),{...set(n),useLegacy:true}).total).join()===(Atlas.reduced?'34,68,880,2303,4487':'34,68,7760,22463,49077'));
  test('score5-kp3',()=>{const {g,events,add}=scene(),p=add('A'),q=add('B');q.streak=4;
   g.hit(p,q,2000,0);return p.score===5&&events[0].rewards[0].amount===3});
  test('F30-self-trial-dummy',()=>{
@@ -244,5 +245,5 @@ module.exports=async(req,res)=>{
   await j.flush();return row.kp.wallet===(phase===0?0:9)&&row.revision===(phase===0?0:1)&&!pending
  };
  for(let i=0;i<3;i++)result['recovery'+i]=await recover(i);
- res.status(200).json({version:38,scope:'isolated',result})
+ res.status(200).json({version:40,catalog:Atlas.version,scope:'isolated',result})
 }

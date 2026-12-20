@@ -21,7 +21,7 @@ const {createWorld,listen,connect:openSocket}=require('./test-transport.cjs'),as
   a.socket.send(JSON.stringify({shop:body}));
   for(;;){const m=JSON.parse((await once(a.socket,'message'))[0]);if(m.shop)return m.shop}
  };
- const item={catalogVersion:'ka3',scope:'ITEM',itemId:6,requestId:crypto.randomUUID()};
+ const item={catalogVersion:require('./atlas').version,useLegacy:true,scope:'ITEM',itemId:6,requestId:crypto.randomUUID()};
  const quote=await shop({...item,op:'quote'});
  assert.equal(quote.total,'3');
  const commit={...item,op:'commit',expectedVersion:quote.version,quoteId:quote.quoteId};

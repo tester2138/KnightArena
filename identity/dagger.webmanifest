@@ -1,0 +1,21 @@
+{
+  "name": "Dagger Online",
+  "short_name": "Dagger Online",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#08121f",
+  "background_color": "#060c19",
+  "icons": [
+    {
+      "src": "/dagger-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/dagger-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

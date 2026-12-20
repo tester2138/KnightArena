@@ -86,7 +86,7 @@ function world(mode='arena',restore){
  const w={players:[],events:[],seq:0,time:0};let uid=0,pending=[];w.mode=mode;let front;
  const lives=new WeakMap(),sources=new WeakMap(),owners=new WeakMap();
  const room=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+random().toString(36).slice(2);
- let onDeath,serial=0;
+ let onDeath,shareParty,serial=0;
  function life(q){
   const state={n:1+(lives.get(q)?.n||0),hits:new Map(),closed:false};lives.set(q,state);return state
  }
@@ -142,13 +142,22 @@ function world(mode='arena',restore){
  const match=w.war?.round||w.contest?.round||1,killId=[room,match,q.botId||q.id,state.n].join('/');
  const rewards=[],at=Date.now(),order=++serial;
  if(winner&&killer.account)rewards.push({id:killer.account,amount:3,reason:'kill'});
+ // Freeze eligible accounts now. Later party changes must never affect a replay.
+ if(winner&&killer.account&&shareParty&&['arena','siege'].includes(mode)){
+  const seen=new Set([killer.key,identity(q).key,...contributors.map(c=>c.key)]);
+  for(const member of shareParty(p,q,w)){
+   const who=identity(member);
+   if(!who.account||seen.has(who.key))continue;
+   seen.add(who.key);contributors.push({...who,party:true})
+  }
+ }
  const assists=contributors.map(v=>{
   const live=w.players.find(x=>identity(x).key===v.key);
   if(live)live.assists++;
-  if(v.account)rewards.push({id:v.account,amount:1,reason:'assist'});
-  return {id:live?.id||v.id,name:v.name}
+  if(v.account)rewards.push({id:v.account,amount:1,reason:'assist',...(v.party?{source:'party'}:{})});
+  return {id:live?.id||v.id,name:v.name,...(v.party?{party:true}:{})}
  });
- if(rewards.length)onDeath?.({killId,room,order,at,mode,victim:q.publicKeyId||q.botId||String(q.id),rewards});
+ if(rewards.length)onDeath?.({killId,room,order,at,mode,match,killer:p?.name,fallen:q.name,victim:q.publicKeyId||q.botId||String(q.id),rewards});
  event({kill:true,killId,from:p?.id??0,to:q.id,killer:p?.name,victim:q.name,assists,step:Math.round(w.time*1000),points,bounty,score:p?.score||0,streak:current&&!p?.dead?p?.streak||0:0,...(!p?{lava:true}:{})})
  }
  const buy=wear;
@@ -287,6 +296,6 @@ function world(mode='arena',restore){
  pending=pending.filter(a=>a.due>w.time+1e-8);
  for(let a of ready.sort((a,b)=>a.due-b.due))resolve(a)
  }
- return {w,add,spawn,buy,tick,cast,hit,front,clearPending,bind:(p,id)=>owners.set(p,id),onDeath:fn=>onDeath=fn}
+ return {w,add,spawn,buy,tick,cast,hit,front,clearPending,bind:(p,id)=>owners.set(p,id),onDeath:fn=>onDeath=fn,onParty:fn=>shareParty=fn}
 }
 if(typeof module!=='undefined')module.exports={citizens,world,classes,catalog,wardrobe,wear,contactDelay,damage,chainWindow};

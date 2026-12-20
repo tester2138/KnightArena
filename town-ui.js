@@ -116,7 +116,7 @@ function townBusy(on){
  if(on)stopTown()
 }
 function resetRoom(){
- clearReports();$('guideBook')?.close();
+ resetCompany();clearReports();$('guideBook')?.close();
  if(!$('town'))townSetup();
  clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
  duel=null;panel='';atGate=walkRoute=null;walkView=radarBounds=null;inspectId=fallenId=0;merchantIntent=null;courtSetup();
@@ -155,7 +155,7 @@ function townKey(e){
  if(/^Key[WASDQE]$/.test(k)){keys[k]=true;notifyInput?.()}
 }
 function townControl(){
- const paused=$('courtBoard')?.open||displayDialog?.open||forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
+ const paused=$('company')?.open||$('courtBoard')?.open||displayDialog?.open||forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
  const x=paused?0:+!!keys.KeyD-!!keys.KeyA+pad.x,z=paused?0:+!!keys.KeyW-!!keys.KeyS+pad.z;
  const jump=!paused&&jumpQueued;jumpQueued=false;
  if(paused||x||z||keys.KeyQ||keys.KeyE||drag){walkRoute=null;merchantIntent=null}
@@ -201,6 +201,11 @@ function openGate(g){
   team=+b.dataset.team;submit.disabled=false;
   for(const el of d.querySelectorAll('[data-team]'))el.setAttribute('aria-pressed',el===b)
  };
+ if(i>0&&!touring&&society.party?.leader===society.you&&society.party){
+  const together=document.createElement('button');together.textContent=kpText('Partiyle gir','Enter with party','دخول مع الفريق');
+  together.onclick=()=>{if(i===2&&!team)return;d.close();socialSend('rally',{mode:g.mode,team});showCompany('party')};
+  submit.after(together)
+ }
  $('stay').onclick=()=>d.close();
  submit.onclick=()=>{
   if(touring){exitWorld();return}
@@ -235,7 +240,7 @@ function townHud(){
  updateText($('districtName'),zone?cityLabels[zone]:townCopy[0]);
  if(!touring)updateText($('identity'),(isLaureate(me)?'⚔ ':'')+townTag(me)+'　·　'+cost(wallet.wallet));
  if(atGate===townPlan.vendor?!townPlan.nearVendor(me,.65):!townPlan.gateAt(me,.65))atGate=null;
- if(crossingGate||forgeOpen()||$('passage').open||displayDialog?.open)return;
+ if($('company')?.open||crossingGate||forgeOpen()||$('passage').open||displayDialog?.open)return;
  const g=townPlan.gateAt(me);
  if(g&&atGate!==g&&(!walkRoute||walkRoute.gate===g)){
   atGate=g;openGate(g)
@@ -313,7 +318,7 @@ function placeWaymarks(){
 function townLabels(){
  const now=performance.now();
  for(const [id,b] of bubbles)if(now>b.end||!find(id))bubbles.delete(id);
- heraldLabels(true)
+ heraldLabels(true);drawRally()
 }
 let radarHit;
 function walkMap(e){

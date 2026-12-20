@@ -3,10 +3,11 @@ const trial=require('./trials');
 const {writer}=require('./progress');
 // Reserved server record, distinct from all nickname-derived account records.
 const campaignId='0'.repeat(64);
-function rooms(store,onDeath){
+function rooms(store,onDeath,partyAssist){
  const all=new Set();
  function make(mode,restore){
-  const game=world(mode,restore);game.onDeath?.(onDeath);
+  const game=world(mode,restore);game.onDeath?.(onDeath);game.onParty?.(partyAssist);
+  for(const p of game.w.players)if(p.botId)p.tag=require('./social').code(p.botId);
   const r={game,w:game.w,inputs:{},cache:new Map(),size:0};
   all.add(r);return r
  }
@@ -80,7 +81,10 @@ function rooms(store,onDeath){
   // Pair and insert synchronously, including simultaneous arrivals.
   const r=mode==='duel'?([...all].find(o=>o.w.mode==='duel'&&o.size===1&&!o.w.contest?.champion)||make(mode)):await select(mode);
   if(r.settling)await r.settling;
-  if(mode==='arena'&&r.size>=20)return null;
+  if(!fits(r,mode,team,1))return null;
+  return insert(r,mode,profile,saved,team,index)
+ }
+ function insert(r,mode,profile,saved,team,index){
   const p=r.game.add(profile.name,profile.c,0,saved);
   r.game.bind?.(p,profile.id);r.size++;
   if(mode==='siege')p.team=team;
@@ -90,6 +94,21 @@ function rooms(store,onDeath){
   }else if(mode==='trial')guardian(r,p,index);
   else r.game.spawn(p);
   r.cache.clear();return {r,p}
+ }
+ function fits(r,mode,team,n){
+  if(mode==='arena')return r.size+n<=20;
+  if(mode==='siege')return !r.w.war.winner&&r.w.players.filter(p=>p.kind===0&&p.team===team).length+n<=(Number(process.env.SIEGE_SIDE_LIMIT)||Infinity);
+  return true
+ }
+ async function group(mode,team,rows,valid){
+  if(!['arena','siege'].includes(mode)||rows.length<1||rows.length>5)return null;
+  const r=await select(mode);
+  if(r.settling)await r.settling;
+  if(!valid()||!fits(r,mode,team,rows.length))return null;
+  // No async boundary between the capacity check and the last insertion.
+  const added=[];
+  try{for(const {profile,saved} of rows)added.push(insert(r,mode,profile,saved,team));return added}
+  catch(e){for(const {p} of added)leave(r,p);throw e}
  }
  function leave(r,p){
   r.size--;delete r.inputs[p.id];r.w.players=r.w.players.filter(q=>q!==p);r.cache.clear();
@@ -129,6 +148,6 @@ function rooms(store,onDeath){
    }
   }
  }
- return {join,leave,tick,guardian,all,arena,city}
+ return {join,group,leave,tick,guardian,all,arena,city}
 }
 module.exports=rooms

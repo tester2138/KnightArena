@@ -104,13 +104,15 @@ function enterWorld(url,ticket,choice){
  const socket=new WebSocket(url);
  const protocol=location.hash==='#sample'?0:location.hash==='#baseline'?1:2;
  const predict=protocol===2&&location.hash!=='#stream';
- const capabilities={catalog:Atlas.version,delta:1,net:protocol,trace:frameProbe?1:0};
+ const capabilities={socialVersion:1,catalog:Atlas.version,delta:1,net:protocol,trace:frameProbe?1:0};
  let jitter=0,lastArrival;
  let destination,stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,...capabilities}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
+  if(packet.social||packet.profiles||packet.socialError||packet.partyEvent||packet.partyHealth){socialPacket(packet);return}
+  if(packet.group&&packet.w)destination={mode:packet.w.mode};
   if(packet.awards){awardReceipts(packet.awards);return}
   if(packet.shop){shopReply(packet.shop);return}
   if(packet.ranks){renderCourt(packet.ranks);return}
@@ -152,7 +154,7 @@ function enterWorld(url,ticket,choice){
    marketSend=b=>{if(socket.readyState===1)socket.send(JSON.stringify(b))};
    if(kaReady)syncWallet(packet.privateSelf);
    else wallet={wallet:me.np||0,owned:me.owned||[0,1,2,3,4,5],remaining:0,version:0};
-   resetRoom();if(kaReady)recoverSale();
+   resetRoom();if(kaReady){awardReceipts(wallet.recent||[]);recoverSale()}
    if(w.war)prepareValley();
    if(inTown())prepareTown();
    yaw=me.yaw;

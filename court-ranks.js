@@ -5,7 +5,7 @@ const officesEN='|King|Vizier|Grand Captain|High Lord|High Warden|Standard Beare
 const badges=['','♛','◈','⚔','♜','⛨','⚑','➶','♖','✦','†'];
 const rankName=l=>(kaLocale==='tr'?titlesTR:kaLocale==='ar'?arTitles:titlesEN)[(l||1)-1];
 const office=n=>n?badges[n]+' '+(kaLocale==='tr'?officesTR:kaLocale==='ar'?arOffices:officesEN)[n]:'';
-const townTag=p=>(p.kind?'〔'+(p.level||1)+'〕BOT · ':(p.seat?office(p.seat)+'　':'')+'〔'+(p.level||1)+'〕')+p.name;
+const townTag=p=>(p.seat?office(p.seat)+'　':'')+'〔'+(p.level||1)+'〕'+p.name;
 const medal=l=>['#c6c7c8','#f2ae78','#c6e2ff','#fcd879','#efffff','#8cfff5','#ccadff','#fffbc0'][[2,5,8,11,14,17,19,20].findIndex(n=>n>=(l||1))];
 let inspectId=0,rankTab='life',courtPage=0,inspectUntil=0,fallenId=0;
 function nextReset(tab){
@@ -27,12 +27,14 @@ function courtSetup(){
  document.body.insertAdjacentHTML('beforeend','<dialog id="courtBoard"></dialog><section id="inspectCard" hidden></section>');
  const dlg=$('courtBoard');
  dlg.onclick=e=>{
+  const row=e.target.closest('[data-profile]');if(row){dlg.close();return openProfile(row.dataset.profile)}
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tab)return requestCourt(b.dataset.tab);
   if(b.id==='myRank'){dlg.locating=true;return requestCourt(rankTab,0,true)}
   if(b.dataset.step)return requestCourt(rankTab,courtPage+Number(b.dataset.step));
   if(b.id==='rankClose')dlg.close()
  };
+ dlg.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.profile)e.target.click()};
  dlg.onchange=e=>{if(e.target.tagName==='SELECT')requestCourt(rankTab,+e.target.value)};
  dlg.onsubmit=e=>{
   e.preventDefault();
@@ -59,10 +61,10 @@ function renderCourt({rows,tab,page,pages,mine,found,total}){
  d.innerHTML='<header><div><small>'+t('DÜNYA SIRALAMASI','WORLD RANKINGS','الترتيب العالمي')+'</small><h2>'+herald(l)+rankName(l)+' · '+t('Sv.','Lv.','م.')+l+'</h2></div><button id="rankClose">×</button></header>'+
  '<p class="rise"><b>'+next+'</b><span>'+progress+'%</span><progress value="'+progress+'" max="100"></progress></p>'+
  '<nav>'+['life','day','week'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(v===tab)+'">'+[t('Tüm zamanlar','All time','كل الأوقات'),t('Bugün','Today','اليوم'),t('Bu hafta','This week','الأسبوع')][i]+'</button>').join('')+'</nav>'+
- '<small class="rankScope">'+(tab==='life'?t('Kariyer','Career','المسيرة')+' · '+cost(wallet.lifetime)+'　|　'+Math.max(0,(total||20)-20)+' '+t('oyuncu','players','لاعب')+' · 20 BOT':t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+' <bdi>'+t('Bakiye','Spendable','الرصيد')+' <bdi dir="ltr">'+cost(wallet.wallet)+'</bdi></bdi></small>'+
+ '<small class="rankScope">'+(tab==='life'?t('Kariyer','Career','المسيرة')+' · '+cost(wallet.lifetime)+'　·　'+t('Genel','Overall','العام')+' '+(mine||'—')+' / '+(total||0):t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+' <bdi>'+t('Bakiye','Spendable','الرصيد')+' <bdi dir="ltr">'+cost(wallet.wallet)+'</bdi></bdi></small>'+
  (found===undefined?'':'<form class="courtSearch"><input id="lookup" type="search" placeholder="'+kaText('Nick')+'" aria-label="'+kaText('Nick')+'" maxlength="32" autocomplete="off"><button type="submit">'+t('Ara','Search','بحث')+'</button></form>')+
  (found===0?'<div role="status">'+t('Bu listede bulunamadı','No match on this board','لا يوجد تطابق في هذه القائمة')+'</div>':'')+'<main>'+
- (rows.map((r,i)=>'<div class="courtRow" '+(found===page*10+i+1?'aria-current="true"':'')+' style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+herald(r.level)+'<span><bdi>'+esc(r.name)+'</bdi>'+(r.botId?' <i>BOT</i>':'')+'<small>'+(r.seat?office(r.seat)+' · ':'')+rankName(r.level)+'</small></span><b dir="ltr">'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+
+ (rows.map((r,i)=>'<div class="courtRow" role="button" tabindex="0" data-profile="'+esc(r.tag||'')+'" '+(found===page*10+i+1?'aria-current="true"':'')+' style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+herald(r.level)+'<span><bdi>'+esc(r.name)+'</bdi>'+'<small>'+(r.seat?office(r.seat)+' · ':'')+rankName(r.level)+'</small></span><b dir="ltr">'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+
  '</main><footer><button id="myRank">'+t('Sıram','My rank','ترتيبي')+' · '+(mine||'—')+'</button><button data-step="-1" '+(!page?'disabled':'')+'>‹</button><select aria-label="Page">'+Array.from({length:pages},(_,i)=>'<option value="'+i+'" '+(page===i?'selected':'')+'>'+(i+1)+' / '+pages+'</option>').join('')+'</select><button data-step="1" '+(page+1>=pages?'disabled':'')+'>›</button></footer>';
  if(!d.open)d.showModal();
  const pos=found||(d.locating?mine:0);d.locating=false;
@@ -77,7 +79,7 @@ function inspectAt(x,y){
  const box=nameBoxes.find(b=>Math.abs(b.x-x*W/innerWidth)<=b.w/2&&b.y>=y*H/innerHeight&&b.y-b.h<=y*H/innerHeight);
  if(box){
   const q=find(box.id);
-  if(q&&!q.dead){if(!inTown()&&(!me.team||q.team!==me.team)){target=q.id;follow(target)}else inspectId=q.id;return true}
+  if(q&&!q.dead){if(!inTown()&&(!me.team||q.team!==me.team)){target=q.id;follow(target)}else{inspectId=q.id;if(inTown()&&q.tag)openProfile(q.tag)}return true}
  }
  for(const q of w.players){
   if(q===me||q.dead||q.kind===3||!inTown()&&(!me.team||q.team!==me.team))continue;
@@ -89,6 +91,7 @@ function inspectAt(x,y){
    best=hypot(dx,dy);inspectId=q.id
   }
  }
+ if(inspectId&&inTown()&&find(inspectId)?.tag)openProfile(find(inspectId).tag);
  return !!inspectId
 }
 function portraitLine(q){
@@ -98,7 +101,7 @@ function portraitLine(q){
  const state=q.dead?kpText('Yenildi','Defeated','هُزم'):statusText(q).split(' · ')[0];
  const title=office(q.seat);
  return '<div class="duelCard"><div class="effigy">'+icon+'</div><div class="vitals"><div class="cardName"><bdi>'+esc(fighterName(q))+'</bdi>'+
- (q.botId?'<i>BOT</i>':'')+'<b dir="ltr">'+(pct===null?'—':hp+' / '+limit+' <em>'+pct+'%</em>')+'</b></div>'+
+ '<b dir="ltr">'+(pct===null?'—':hp+' / '+limit+' <em>'+pct+'%</em>')+'</b></div>'+
  '<div class="gauge"><i style="width:'+(pct||0)+'%"></i></div><div class="status">'+
  [title,'<bdi dir="ltr">'+Math.round(dist(me,q))+' m</bdi>',state].filter(Boolean).join(' · ')+'</div></div></div>'
 }

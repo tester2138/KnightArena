@@ -68,7 +68,7 @@ async function test(){
  a.input(1,0);step(72);a.input(0,-1);step(57);a.input();step(6);
  assert(townPlan.nearVendor(a.me()),JSON.stringify([a.me().x,a.me().z]));
  async function trade(itemId,ok){
-  const body={scope:'ITEM',catalogVersion:'ka3',itemId,requestId:crypto.randomUUID(),expectedVersion:a.self.version};
+  const body={scope:'ITEM',catalogVersion:require('./atlas').version,useLegacy:!a.self.owned.includes(itemId),itemId,requestId:crypto.randomUUID(),expectedVersion:a.self.version};
   const send=async op=>{a.post({shop:{...body,op}});await flush();return a.log.at(-1).shop};
   const prior=a.self.wallet;
   if(!a.self.owned.includes(itemId)){

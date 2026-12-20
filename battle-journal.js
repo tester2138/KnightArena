@@ -24,9 +24,9 @@ module.exports=function journal(store,board){
  async function settle(batch){
   const shares=new Map();
   for(const {rewards,...entry} of batch.events){
-   for(const {id,amount,reason} of rewards){
+   for(const {id,amount,reason,source} of rewards){
     if(!shares.has(id))shares.set(id,[]);
-    shares.get(id).push({...entry,amount,reason})
+    shares.get(id).push({...entry,amount,reason,...(source?{source}:{})})
    }
   }
   await Promise.all([...shares].map(([id,entries])=>retry(()=>serial(id,async()=>{

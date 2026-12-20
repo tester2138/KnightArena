@@ -1,7 +1,7 @@
 const profileKey=name=>'ka.forge.1.'+name.normalize('NFC').toLocaleLowerCase('tr-TR');
 let fitting=wardrobe(),look=0,section=0,pick=6,whole=false,angle=.23,rotating=false,forgeTime=0;
 let wallet={wallet:'0',lifetime:'0',owned:[0,1,2,3,4,5],remaining:'0'},marketSend,kaReady=false;
-let singleView,legacyHelp=false;
+let singleView,buySet=false,useLegacy=false;
 let saving='',asking='',confirmation,returnBag,merchantIntent,soloAngle=.23,shopNote='',studioBounds;
 const forgeOpen=()=>panel==='shop'||panel==='bag';
 const kpText=(tr,en,ar)=>kaLocale==='tr'?tr:kaLocale==='ar'&&ar?ar:marketWords.get(en)||en;
@@ -24,8 +24,8 @@ const enRelics=[
 const enParts=['Field Armour|No wings|No cape|No crown|No aura','Copper Watch|Swallow|Crimson Banner|Spark|First Fire','Iceguard|Snow Falcon|Northern Mist|Moon Crown|Aurora','Rootplate|Wood Spirit|Ivy|Laurel|Ancient Breath','Night Veil|Raven|Twilight|Eclipse|Violet Orbit','Emperor|Phoenix|Dynasty|Daystar|First Light','Thunder|Sailbreaker|Downpour|Lightning Crest|Eye of the Storm','Coral Citadel|Tide|Undercurrent|Pearl Circlet|Crimson Tide','Sky Atlas|Milky Way|Night Chart|North Star|Seven Lights','Clock Tower|Twin Horizons|Forgotten Age|Clock Hands|Last Second','Eternal Plate|Endless Dawn|First Dynasty|Eternal Laurel|Silent Sun'].map(s=>s.split('|'));
 const enHouse='Sentinel|Ember Forge|Frost|Emerald Oath|Seal of Night|Sun Throne|Storm Pact|Red Coral|Starweave|Time Rift|Eternal Crown'.split('|');
 function houseName(t){if(kaLocale==='ar')return arHouses[t];return kaLocale==='tr'?houses[t][0]:t<6&&kaLocale!=='en'?kaText(houses[t][0]):enHouse[t]}
-function skinTitle(i){
- return kpText(i.looks[me.c].displayNameKey,i.slot?enParts[i.tier][i.slot-1]:enRelics[me.c][i.tier],i.slot?arParts[i.tier][i.slot-1]:arRelics[me.c][i.tier])
+function skinTitle(i,c=me.c){
+ return kpText(i.looks[c].displayNameKey,i.slot?enParts[i.tier][i.slot-1]:enRelics[c][i.tier],i.slot?arParts[i.tier][i.slot-1]:arRelics[c][i.tier])
 }
 function forecast(){
  const gear=whole?setLook(catalog[pick].tier).gear:me.gear.slice();
@@ -81,8 +81,8 @@ function setRehearsal(active){
 }
 function studio(dt){
  const old=time;forgeTime+=dt;time=forgeTime;
- const p={...forecast(),id:0,x:0,z:0,yaw:angle,c:me.c};
- const rect=$('plinth').getBoundingClientRect(),cw=rect.width/innerWidth*W,ch=rect.height/innerHeight*H;
+ const p={c:me.c,...(tryingProfile||forecast()),id:0,x:0,z:0,yaw:angle};
+ const rect=$(tryingProfile?'figure':'plinth').getBoundingClientRect(),cw=rect.width/innerWidth*W,ch=rect.height/innerHeight*H;
  const cx=(rect.left+rect.width/2)/innerWidth,cy=(rect.top+rect.height/2)/innerHeight;
  const f=H*1.02,dx=(.5-cx)*W/f,dy=(cy-.5)*H/f;
  // Aim through the clear area. In portrait, moving the eye alone puts it under the floor.
@@ -130,11 +130,12 @@ function studio(dt){
  }
  shadowCount=idx;atmosphere(true);finish();time=old
 }
-const planNow=()=>Atlas.offer(wallet,pick,whole);
+const planNow=()=>Atlas.offer(wallet,pick,buySet,useLegacy);
 const pendingKey=()=>'ka3.pending.'+me.name;
 function syncWallet(a){
  const last=wallet;
  wallet=a;
+ if(a.recent)awardReceipts(a.recent);
  if(me&&online&&a.level>last.level&&a.publicId===last.publicId&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const id of ['stats','identity'])$(id)?.animate([{filter:'brightness(1)'},{filter:'brightness(2.4)'},{filter:'brightness(1)'}],600);
  if(me&&online&&+a.play>0&&last.play==='0')message(kpText('Savaşarak KP (Kill Points) kazanırsın','Earn KP (Kill Points) in battle','اكسب KP في القتال'),3);
  if(me&&+last.wallet<500&&+a.wallet>=500&&!localStorage.getItem('ka3.seen.'+me.name))$('bag').classList.add('available')
@@ -142,7 +143,8 @@ function syncWallet(a){
 function validOffer(q){
  const plan=planNow();
  return q?.near&&q.version===wallet.version&&q.catalogVersion===Atlas.version&&q.expires>Date.now()&&
-  (whole?q.scope==='SET'&&q.setNo===catalog[pick].tier&&!('itemId'in q):q.scope==='ITEM'&&q.itemId===pick&&!('setNo'in q))&&
+  q.useLegacy===useLegacy&&q.burn===plan.burn&&
+  (buySet?q.scope==='SET'&&q.setNo===catalog[pick].tier&&!('itemId'in q):q.scope==='ITEM'&&q.itemId===pick&&!('setNo'in q))&&
   +q.total===plan.total&&+q.after===Number(wallet.wallet)-plan.total&&
   ['ids','costs','missing'].every(k=>Array.isArray(q[k])&&q[k].length===plan[k].length&&q[k].every((v,j)=>String(v)===String(plan[k][j])))
 }
@@ -163,8 +165,8 @@ function shopReply({status,request,self,...data}){
    saving='';sessionStorage.removeItem(pendingKey());
    if(status==='applied'){
     if(self.gear[2]>2)wingsVisible=true;
-    shopNote=(whole?houseName(catalog[pick].tier):skinTitle(catalog[pick]))+' · '+kaText('Kuşanıldı');
-    tone(410,.35,.07,'sine',820)
+    shopNote=(buySet?houseName(catalog[pick].tier):skinTitle(catalog[pick]))+' · '+kaText('Kuşanıldı');
+    useLegacy=false; tone(410,.35,.07,'sine',820)
    }else shopNote=kpText('Teklif yenilendi. Tekrar kontrol et.','Offer refreshed. Review again.')
   }
  }else if(request===asking){asking='';shopNote=kpText('Teklif yenilendi','Offer refreshed')}
@@ -176,7 +178,7 @@ function recoverSale(){
 }
 function shopRequest(op){
  const requestId=crypto.randomUUID(),item=catalog[pick];
- let scope=whole?{scope:'SET',setNo:item.tier}:{scope:'ITEM',itemId:pick};
+ let scope=buySet?{scope:'SET',setNo:item.tier}:{scope:'ITEM',itemId:pick};
  if(op==='commit'){
   if(!validOffer(confirmation)){confirmation=null;shopNote=kpText('Teklifi tekrar al','Request a new quote','اطلب عرضاً جديداً');return}
   const q=confirmation;
@@ -184,72 +186,79 @@ function shopRequest(op){
  }
  if(op==='quote')asking=requestId;
  else{saving=requestId;sessionStorage.setItem(pendingKey(),requestId)}
- marketSend({shop:{op,requestId,catalogVersion:Atlas.version,expectedVersion:wallet.version,...scope,quoteId:confirmation?.quoteId}});
+ marketSend({shop:{op,requestId,useLegacy,useBalance:op==='commit'&&!!$('spendCarry')?.checked,catalogVersion:Atlas.version,expectedVersion:wallet.version,...scope,quoteId:confirmation?.quoteId}});
  confirmation=null
 }
 function forgePanel(){
  const ledger=$('ledger'),bag=panel==='bag',item=catalog[pick],tier=item.tier;
  if(confirmation&&!validOffer(confirmation)){confirmation=null;shopNote=kpText('Teklifi tekrar al','Request a new quote','اطلب عرضاً جديداً')}
- const key=[legacyHelp,panel,pick,whole,wallet.version,asking,saving,shopNote,confirmation?.quoteId,kaReady,townPlan.nearVendor(me),me.gear.join('.')].join('/');
+ const key=[useLegacy,buySet,panel,pick,whole,wallet.version,asking,saving,shopNote,confirmation?.quoteId,kaReady,townPlan.nearVendor(me),me.gear.join('.')].join('/');
  if(ledger.dataset.key===key)return;
  const same=ledger.dataset.slot===panel+section,scroll=same?ledger.querySelector('.shelf')?.scrollTop:0;
  ledger.dataset.key=key;ledger.dataset.slot=panel+section;
- const {ids,missing,total,old}=planNow(),on=ids.every(id=>me.gear[id%6]===id),lack=total-Number(wallet.wallet)+Number(wallet.held||0);
+ const regular=Atlas.offer(wallet,pick,buySet),discount=Atlas.offer(wallet,pick,buySet,true);
+ if(!discount.old)useLegacy=false;
+ const {ids,missing,total,old,extra}=planNow(),on=ids.every(id=>me.gear[id%6]===id),lack=total-Number(wallet.wallet)+Number(wallet.held||0);
  const preview=bag&&(!tier&&wallet.owned.filter(id=>id%6===section).length===1||!!missing.length);
  const unavailable=!kaReady&&!bag;
  const t=kpText,go=t('Şehre dön','Return to city','العودة إلى المدينة'),trying=t('Mağazada dene','Try in shop','جرّب في المتجر');
  let action=saving?t('Kaydediliyor…','Saving…','جارٍ الحفظ'):asking?t('Teklif alınıyor…','Checking…','جارٍ التحقق…'):preview?trying:unavailable?t('Güncellemek için yenile','Reload to update','أعد التحميل للتحديث'):
- on?kaText('Kuşanıldı'):!missing.length?whole?t('Seti kuşan','Equip set','تجهيز الطقم'):!tier&&section>=2?t('Çıkar','Remove','إزالة'):kaText('Kuşan'):
- lack>0?go:!townPlan.nearVendor(me)?t('Arven’e git','Walk to Arven','اذهب إلى آرفن'):whole?t('Seti tamamla ve kuşan','Complete & equip','إكمال وتجهيز'):t('Al ve kuşan','Buy & equip','شراء وتجهيز');
- const part=t('Parça','Piece','قطعة'),set=t('Set','Set','طقم'),scope=whole?set:part;
+ on?kaText('Kuşanıldı'):!missing.length?buySet?t('Seti kuşan','Equip set','تجهيز الطقم'):!tier&&section>=2?t('Çıkar','Remove','إزالة'):kaText('Kuşan'):
+ extra?t('Envanter dolu','Inventory full','الحقيبة ممتلئة'):lack>0?t('Yetersiz bakiye','Insufficient KP','رصيد غير كافٍ'):!townPlan.nearVendor(me)?t('Arven’e git','Walk to Arven','اذهب إلى آرفن'):buySet?t('Seti tamamla ve kuşan','Complete & equip','إكمال وتجهيز'):t('Al ve kuşan','Buy & equip','شراء وتجهيز');
+ const part=t('Parça','Piece','قطعة'),set=t('Set','Set','طقم'),scope=buySet?set:part;
  const parts=wallet.owned.filter(id=>catalog[id].tier===tier).length;
  const tabs=slots.map((slot,j)=>'<button data-slot="'+j+'" aria-pressed="'+(section===j)+'">'+slot+'</button>').join('');
  const items=catalog.filter(i=>i.enabled&&i.slot===section&&(bag?wallet.owned.includes(i.id):i.tier));
  const list=items.map(i=>{
   const active=me.gear[section]===i.id,got=wallet.owned.includes(i.id);
-  const offer=Atlas.offer(wallet,i.id,whole),price=offer.total;
-  const label=!offer.missing.length?(active&&(!whole||offer.ids.every(n=>me.gear[n%6]===n))?kaText('Kuşanıldı'):kaText('Sende')):(whole?set+' · ':'')+cost(price);
+  const offer=Atlas.offer(wallet,i.id,false),price=i.price;
+  const label=!offer.missing.length?(active?kaText('Kuşanıldı'):kaText('Sende')):cost(price);
   return '<button class="ware" style="--tone:'+houses[i.tier][1]+'" data-id="'+i.id+'" aria-pressed="'+(pick===i.id)+'">'+
    engraving(i,me.c)+'<span><span class="piece">'+skinTitle(i)+'</span><small>'+houseName(i.tier)+'</small></span><b>'+
    (bag?active?kaText('Kuşanıldı'):'':label)+'</b></button>'
  }).join('');
  $('forge').style.setProperty('--gem',houses[tier][1]);
- const note=shopNote||(!bag&&lack>0?cost(lack)+t(' eksik',' short',' مطلوبة'):preview?t('Görünümü karakterinde dene','Preview on your character','عاين على شخصيتك'):t('Yalnız görünüm değişir','Cosmetic only','مظهر فقط'));
+ const note=extra?extra+t(' yer daha gerekiyor',' more slots needed',' أماكن إضافية'):shopNote||(!bag&&lack>0?cost(lack)+t(' eksik',' short',' مطلوبة'):preview?t('Görünümü karakterinde dene','Preview on your character','عاين على شخصيتك'):t('Yalnız görünüm değişir','Cosmetic only','مظهر فقط'));
  const amount=bag||!missing.length?'':' · '+cost(total);
  const count=parts===6?t('Set tamamlandı','Set complete','اكتمل الطقم'):t(parts+' parça sende · '+(6-parts)+' parça eksik',parts+' owned · '+(6-parts)+' missing',parts+' لديك · '+(6-parts)+' متبقية');
- const legacy=old?'<button id="legacyInfo" aria-expanded="'+legacyHelp+'">'+t('Devir fiyatı','Legacy price','سعر التحويل')+' ⓘ</button>':'';
- const why=t('Eski NP bakiyenle indirimli. Kalan hak ','Discount from your old NP. Remaining ','خصم الرصيد السابق. المتبقي ')+cost(wallet.remaining);
+ const options=bag?'':'<div class="purchaseMode"><button data-buy="piece" aria-pressed="'+!buySet+'">'+t('Parça al','Piece','قطعة')+'</button><button data-buy="set" aria-pressed="'+buySet+'">'+t('Eksik seti tamamla','Complete set','إكمال الطقم')+'</button></div>';
+ const legacy=discount.old&&!bag?'<button id="legacyInfo" aria-pressed="'+useLegacy+'">'+(useLegacy?'✓ ':'')+t('Devir hakkı','Legacy price','حق سابق')+' · '+cost(discount.total)+'</button>':'';
  const charge=!bag&&kaReady&&missing.length&&lack<=0&&townPlan.nearVendor(me)&&!saving&&!asking;
- ledger.innerHTML='<header><div><small>ARVEN　 /　'+String(tier).padStart(2,'0')+'</small><h2>'+kaText(bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>'+t('Bakiye','Balance','الرصيد')+' ◆ '+cost(wallet.wallet)+'</strong></header>'+
+ ledger.innerHTML='<header><div><small>ARVEN　 /　'+String(tier).padStart(2,'0')+'</small><h2>'+kaText(bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>'+t('Bakiye','Balance','الرصيد')+' ◆ '+cost(wallet.wallet)+'<span class="capacity" dir="ltr">'+wallet.owned.length+' / '+Atlas.capacity+'</span></strong></header>'+
  '<div class="categories">'+tabs+'</div><div class="shelf">'+list+'</div>'+
- '<div class="tradeLine"><span>'+(legacy&&legacyHelp?'<button id="legacyInfo" aria-expanded="true">'+why+' ×</button>':legacy||note)+'</span>'+(bag?'<button id="details">◇ '+t('Koleksiyon','Collection','المجموعة')+'</button>':'<b>'+(missing.length?scope+amount:kaText('Sende'))+'</b>')+'</div>'+
- '<button id="acquire" '+(saving||asking||on&&!preview&&!unavailable?'disabled':'')+'>'+action+(charge&&!whole?' · '+cost(total):'')+'</button>';
- $('legendary').innerHTML='<div class="inscription"><small>'+scope+'　 /　'+(tier?count:houseName(0))+'</small><h2>'+(whole?kpText(item.looks[me.c].classSetNameKey,outfitNames[me.c][tier-1],arHouses[tier]):skinTitle(item))+'</h2></div>'+
+ options+legacy+'<div class="tradeLine"><span>'+note+'</span>'+(bag?'<button id="details">◇ '+t('Koleksiyon','Collection','المجموعة')+'</button>':'<b>'+(missing.length?(old?'<s>'+cost(regular.total)+'</s> ':scope+' ')+cost(total):kaText('Sende'))+'</b>')+'</div>'+
+ '<button id="acquire" '+(saving||asking||!preview&&!unavailable&&(on||extra||lack>0)?'disabled':'')+'>'+action+'</button>';
+ $('legendary').innerHTML='<div class="inscription"><small>'+(whole?set:part)+'　 /　'+(tier?count:houseName(0))+'</small><h2>'+(whole?kpText(item.looks[me.c].classSetNameKey,outfitNames[me.c][tier-1],arHouses[tier]):skinTitle(item))+'</h2></div>'+
  (tier?'<button data-all="1">'+(whole?t('Parçaya dön','Back to piece','الرجوع للقطعة'):t('Seti dene','Try set','جرّب الطقم'))+'</button>':'')+
  (returnBag?'<button id="backBag">'+kaText('Envanter')+'</button>':'');
  const shelf=ledger.querySelector('.shelf'),row=shelf.querySelector('[aria-pressed=true]');
  shelf.scrollTop=scroll||0;
  shelf.onscroll=()=>{if(!shelf.resizing)shelf.savedOffset=shelf.scrollTop};
- if(row)row.scrollIntoView({block:'nearest',inline:'nearest'});
+ revealWare(shelf);
  ledger.querySelector('.categories [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
  const dlg=$('confirmSale');
  if(confirmation){
   const q=confirmation;
+  const spend=q.burn-q.old;
   dlg.innerHTML='<small>'+scope+'　 /　'+q.missing.length+(q.old?' · '+t('Devir fiyatı','Legacy price','سعر التحويل'):'')+'</small><h2>'+(q.scope==='SET'?houseName(q.setNo):skinTitle(catalog[q.itemId]))+'</h2><div class="bill">'+
-  q.missing.map((id,j)=>'<p>'+skinTitle(catalog[id])+'<b>'+cost(q.costs[j])+'</b></p>').join('')+
+  q.missing.map((id,j)=>'<p>'+skinTitle(catalog[id])+'<b dir="ltr">'+cost(q.list[j])+(q.list[j]>+q.costs[j]?' − '+cost(q.list[j]-q.costs[j])+' = '+cost(q.costs[j]):'')+'</b></p>').join('')+
+  (q.old&&buySet?'<small>'+t('Tek ürün teklifleri birlikte kullanılamaz.','Individual offers cannot be combined.','لا يمكن جمع العروض الفردية.')+'</small>':'')+
+  (+wallet.remaining?'<p>'+t('Kalan devir hakkı','Legacy balance left','الرصيد السابق المتبقي')+'<b>'+cost(Number(wallet.remaining)-q.burn)+'</b></p>':'')+
+  (spend?'<label><input id="spendCarry" type="checkbox"> '+cost(spend)+t(' devir hakkını normal fiyatta kullan',' of legacy balance at standard price',' من الرصيد السابق بالسعر العادي')+'</label>':'')+
   '</div><p>'+t('Toplam','Total','المجموع')+'<b>'+cost(q.total)+'</b></p><p>'+t('Kalan','Remaining','المتبقي')+'<b>'+cost(confirmation.after)+'</b></p>'+
   '<footer><button id="cancelSale">'+t('Vazgeç','Cancel','إلغاء')+'</button><button id="signSale">'+t('Onayla','Confirm','تأكيد')+'</button></footer>';
+  if(spend){$('signSale').disabled=true;$('spendCarry').onchange=e=>$('signSale').disabled=!e.target.checked}
   if(!dlg.open)dlg.showModal()
  }else dlg.close()
 }
-function snapshotLook(){return {pick,section,angle,whole,soloAngle,singleView,scroll:$('ledger').querySelector('.shelf')?.scrollTop||0}}
+function snapshotLook(){return {pick,section,angle,whole,soloAngle,singleView,useLegacy,buySet,scroll:$('ledger').querySelector('.shelf')?.scrollTop||0}}
 function restoreLook(view){
- ({pick,section,angle,whole,soloAngle,singleView}=view);studioBounds=null;shopNote='';forgePanel();
+ ({pick,section,angle,whole,soloAngle,singleView,useLegacy=false,buySet=false}=view);studioBounds=null;shopNote='';forgePanel();
  $('ledger').querySelector('.shelf').scrollTop=view.scroll
 }
 function openForge(){
  setRehearsal(false);
- section=0;whole=false;singleView=null;legacyHelp=false;angle=.23;forgeTime=time;poses.delete(0);shopNote='';studioBounds=null;returnBag=null;
+ section=0;whole=false;singleView=null;useLegacy=buySet=false;angle=.23;forgeTime=time;poses.delete(0);shopNote='';studioBounds=null;returnBag=null;
  pick=panel==='bag'?me.gear[section]:6;
  if(panel==='bag'&&+wallet.wallet>=500){$('bag').classList.remove('available');localStorage.setItem('ka3.seen.'+me.name,'1')}
  $('ledger').dataset.key='';forgePanel()
@@ -276,7 +285,9 @@ function forgeAction(e){
  if(b.id==='cancelSale'){forgeBack();return}
  if(saving||asking)return;
  shopNote='';studioBounds=null;
- legacyHelp=b.id==='legacyInfo'&&!legacyHelp;
+ if(b.id==='legacyInfo'){useLegacy=!useLegacy;forgePanel();return}
+ if(a.buy){buySet=a.buy==='set';useLegacy=false;forgePanel();return}
+ if(a.id!==undefined||a.slot!==undefined||b.id==='backBag')useLegacy=buySet=false;
  if(b.id==='signSale'&&confirmation){shopRequest('commit')}
  else if(b.id==='backBag'){whole=false;forgeBack();return}
  else if(b.id==='details'){shopNote=(wallet.owned.length-6)+' / 60 · '+classes[me.c][0]}
@@ -293,14 +304,27 @@ function forgeAction(e){
    returnBag=snapshotLook();panel='shop';if(pick<6)pick+=6
   }else if(!kaReady){location.reload();return}
   else if(!plan.missing.length)shopRequest('equip');
-  else if(plan.total>Number(wallet.wallet)-Number(wallet.held||0)){toggle(panel);return}
+  else if(plan.extra||plan.total>Number(wallet.wallet)-Number(wallet.held||0))return;
   else if(!townPlan.nearVendor(me)){
    const view=snapshotLook();toggle(panel);walkToGate(townPlan.vendor);merchantIntent=walkRoute?view:null;notifyInput?.();return
   }else shopRequest('quote')
  }
  forgePanel()
 }
+function revealWare(shelf){
+ requestAnimationFrame(()=>{
+  if(!shelf?.isConnected)return;
+  const row=shelf.querySelector('[aria-pressed=true]');if(!row)return;
+  const a=shelf.getBoundingClientRect(),b=row.getBoundingClientRect();
+  if(b.top<a.top)shelf.scrollTop+=b.top-a.top;
+  else if(b.bottom>a.bottom)shelf.scrollTop+=b.bottom-a.bottom
+ })
+}
 function bindForge(){
+ if(typeof ResizeObserver==='function'){
+  const resize=new ResizeObserver(()=>revealWare($('ledger').querySelector('.shelf')));
+  resize.observe($('ledger'))
+ }
  addEventListener('resize',()=>{
   if(!forgeOpen())return;
   rotating=false;
@@ -308,7 +332,7 @@ function bindForge(){
   if(shelf)shelf.resizing=true;
   requestAnimationFrame(()=>{
    studioBounds=null;
-   if(shelf){shelf.scrollTop=shelf.savedOffset??shelf.scrollTop;shelf.resizing=false}
+   if(shelf){shelf.scrollTop=shelf.savedOffset??shelf.scrollTop;shelf.resizing=false;revealWare(shelf)}
    $('ledger').querySelector('.categories [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   })
  });

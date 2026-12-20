@@ -1,0 +1,131 @@
+/* Dagger Online • Gündoğumu */
+.brand img{display:block;width:clamp(42px,5.5vw,78px);border-radius:23%;box-shadow:0 0 0 1px #ffd17b69,0 5px 24px #0009}
+.brand h1{white-space:nowrap;font:normal clamp(31px,3.6vw,66px)/.99 Georgia;letter-spacing:-.055em;color:#ffdc92}
+.brand h1 em{color:#fff2da}
+#menu .brand small{font:600 10px/1.5 system-ui;color:#b0dacd;letter-spacing:.17em}
+#socialBtn,#band,#slimMenu{border:1px solid #ceaa6c88;background:linear-gradient(110deg,#193448,#091222);color:#fae0a7;border-radius:4px;font:600 13px system-ui;padding:6px 11px;min-height:36px}
+#hud #socialBtn.waiting{border-color:#81ffe0;color:#92ffe3}
+#band{position:absolute;inset:146px auto auto 16px;z-index:3;text-align:start;width:213px;background:#071324de;padding:9px 10px}
+.peace #band{top:98px}
+#band span{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;margin-top:6px}
+#band bdi{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#band small{font:500 10px system-ui;color:#c5d9e9;letter-spacing:0}
+#band i{height:3px;grid-column:1/-1;background:linear-gradient(90deg,#67e9d7 var(--life),#233146 var(--life))}
+#slimMenu{display:none}
+#company{color-scheme:dark;position:fixed;inset:0;width:min(442px,96vw);max-width:none;height:min(670px,94dvh);max-height:94dvh;margin:auto;padding:0;border:none;border-radius:8px;background:none;color:#f6ecdb;overscroll-behavior:contain;font:14px/1.45 system-ui;overflow:hidden}
+#company::backdrop{background:#0208149c}
+#company.fitting::backdrop{background:none}
+#company[open]{display:flex}
+#company.fitting{width:100%;height:100dvh;max-height:100dvh;flex-direction:row-reverse}
+#company section{width:100%;min-height:0;padding:14px;display:flex;flex-direction:column;gap:10px;border:1px solid #c6a36b;border-radius:7px;background:radial-gradient(ellipse at top left,#253c51,#0d1928 55%,#070d16);box-shadow:inset 0 0 0 3px #07121d,inset 0 0 0 4px #dfbc7345}
+#company.fitting section{width:clamp(285px,35vw,430px);padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#figure{flex:1;touch-action:none;cursor:grab}
+#company header,#company form,#company nav,#company .member,#company .heroCard,#company .profileRow,#company .gearSlot{display:flex;align-items:center;gap:6px}
+#company header{font:22px Georgia;color:#f6d28d;gap:12px}
+#company header strong{flex:1;font-weight:400}
+#company header img{border-radius:8px}
+#company button,#company input{background:#0a1423c7;border:1px solid #d5bd874f;border-radius:4px;color:#f3deb8;padding:9px 12px;min-height:44px;font:600 13px system-ui;letter-spacing:0;text-transform:none}
+#company button:hover,#company button[aria-pressed=true]{background:#324152;border-color:#f8cf81;color:#fff5da}
+#company header button{font-size:22px;width:44px;padding:3px}
+#company nav button{flex:1;padding:5px}
+#company input{flex:1;min-width:0;font-size:16px;color:white}
+#company .primary{background:linear-gradient(120deg,#c99555,#ffdea1);color:#1e1b1a;width:100%}
+#companyBody{overflow:auto;min-height:0;flex:1;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+#companyBody>*{margin:3px 3px 5px 0}
+#companyBody h3{font:normal 20px Georgia;color:#f5d89d;margin-top:17px}
+#companyBody .profileRow,#companyBody .gearSlot,#company .heroCard{width:100%;gap:10px;text-align:start;background:#07101b85;padding:8px;min-width:0}
+#companyBody .profileRow span,#companyBody .gearSlot span,#company .heroCard span{flex:1;min-width:0;overflow-wrap:anywhere;color:#fff4da}
+#companyBody small{display:block;font:500 11px system-ui;letter-spacing:0;color:#9fc9d9}
+#companyBody em,#company output{color:#84ead1;font-style:normal}
+#company output:empty{display:none}
+#companyBody .crest,#companyBody svg{width:38px;height:33px;flex:none}
+#companyBody .member button{padding:5px}
+#partyLines{max-height:140px;overflow:auto;overflow-wrap:anywhere}
+#partyLines bdi{color:#80e9ce}
+#company hr{border:0;border-top:1px solid #d2a15c50}
+#courtBoard .courtRow{cursor:pointer}
+#courtBoard .courtRow:hover{background-color:#214059}
+#ledger .capacity{display:block;text-align:end;font:600 11px system-ui;color:#8cead9}
+#ledger .purchaseMode{display:flex;gap:4px;flex:none}
+#ledger .purchaseMode button,#ledger #legacyInfo{font:600 13px system-ui;min-height:44px;color:#f8e8ca;background:#091422;border:1px solid #baa47666;border-radius:4px;flex:none;padding:4px 8px}
+#ledger .purchaseMode button{flex:1}
+#ledger .purchaseMode button[aria-pressed=true],#ledger #legacyInfo[aria-pressed=true]{color:#88ffde;background:#183c42;border-color:#79dec3}
+#ledger .tradeLine b{white-space:normal}
+#confirmSale .bill p{flex-wrap:wrap}
+#confirmSale label{display:flex;align-items:center;gap:8px;min-height:44px}
+#confirmSale input{width:20px;height:20px}
+#confirmSale #signSale:disabled{opacity:.45}
+#hud.peace #chronicleBtn{display:block}
+@media(max-width:1100px){
+ #hud #nav button{font-size:12px;padding:4px}
+}
+@media(max-width:950px),(max-height:525px),(pointer:coarse){
+ #hud #band{inset:calc(var(--t,6px) + 54px) auto auto var(--l,10px);width:92px;padding:4px;min-height:44px;text-align:center;font-size:11px}
+ #band span{display:inline-block;width:15%;margin:0 1px}
+ #band span :is(bdi,small){display:none}
+ #band i{display:block;height:8px}
+ #band strong{display:block}
+ #ledger .purchaseMode button,#ledger #legacyInfo{font-size:11px;padding:2px}
+ html #ledger .categories button{min-height:44px}
+ #company.fitting section{width:47vw}
+ #company section{gap:5px;padding:9px}
+ #company header{font-size:18px}
+}
+@media(max-width:950px){
+ html:not(.phone) #hud #slimMenu{display:block;position:absolute;top:8px;right:8px;width:44px;height:44px;z-index:10}
+ html:not(.phone) #hud:not(.slim) #nav{display:none}
+ html:not(.phone) #hud.slim #nav{display:flex;flex-wrap:wrap;inset:56px 8px auto auto;width:min(260px,94vw);background:#081324f7;padding:8px;z-index:9}
+ html:not(.phone) #hud.slim #nav button{min-height:44px;flex:auto}
+ html:not(.phone) #hud #feed{top:108px}
+ html:not(.phone) #hud #band{top:150px}
+}
+@media(max-width:765px){
+ html:not(.phone) #hud:not(.peace) :is(#stats,#victim){left:6px;top:6px;width:min(239px,calc((100vw - 66px)/2));height:48px}
+ html:not(.phone) #hud:not(.peace) #victim{left:min(250px,calc((100vw - 66px)/2 + 10px))}
+ html:not(.phone) #hud.warring #front{top:59px;left:50%;transform:translateX(-50%);max-width:94vw}
+ html:not(.phone) #hud:not(.peace) #band{top:110px}
+ html:not(.phone) #hud:not(.peace) #feed{top:108px;right:6px;max-width:43vw}
+ html:not(.phone) #hud #feed article{font-size:11px;padding:2px}
+ html:not(.phone) #hud #feed small{display:none}
+ html:not(.phone) #hud :is(#stats,#victim) .effigy{display:none}
+ html:not(.phone) #hud .duelCard{padding:3px}
+ html:not(.phone) #hud .cardName b,html:not(.phone) #hud #victim .cardName{font-size:10px}
+}
+@media(max-width:470px){
+ html #hud #band{top:calc(var(--t,6px) + 105px)}
+ html #hud.peace #band{top:calc(var(--t,6px) + 50px)}
+ html:not(.phone) #hud #dock{width:244px;bottom:8px}
+ html:not(.phone) #hud #skills{display:flex;flex-wrap:wrap;justify-content:center;height:104px;gap:8px}
+ html:not(.phone) #hud:not(.peace) #notice{bottom:136px;max-width:92%}
+ html:not(.phone) #hud #sequence{bottom:123px}
+ html:not(.phone) #hud #casting{bottom:154px}
+ html:not(.phone) #hud #salute{display:none}
+ html:not(.phone) #hud .status bdi{font-size:10px}
+ html:not(.phone) #hud .status span:not(.effect){display:none}
+ html.phone #hud .cardName b,html.phone #hud .status bdi{font-size:10px}
+}
+@media(orientation:portrait) and (max-width:719px){
+ #company.fitting{flex-direction:column}
+ #company.fitting section{width:100%;height:59dvh}
+ #companyBody .member{flex-wrap:wrap}
+ #menu .brand h1{font-size:clamp(25px,8.3vw,39px)}
+ html #ledger .categories{gap:1px;padding:0}
+ html #ledger .categories button{font-size:12px;padding:2px;min-width:44px}
+ html #ledger .categories:after{display:none}
+}
+@media(max-height:420px),(max-width:470px) and (max-height:680px){
+ html body #ledger{gap:2px;padding-top:5px;padding-bottom:max(5px,env(safe-area-inset-bottom))}
+ html #ledger header{gap:3px}
+ html #ledger header h2{font-size:15px}
+ html #ledger .capacity{font-size:10px}
+ html #ledger .tradeLine{min-height:22px;line-height:1.15;white-space:normal}
+ html #ledger .ware{min-height:49px;padding-block:3px}
+ html #ledger #acquire{min-height:44px;font-size:14px}
+}
+
+#chronicle section button{position:static;width:auto;height:auto;min-height:44px;padding:6px 10px;margin-inline-end:4px;font:600 12px system-ui}
+#chronicle section button[aria-pressed=true]{color:#fff5d2;background:#304156;border-color:#dbb565}
+#warEnd article{max-height:96dvh;overflow:auto;touch-action:pan-y}
+#warEnd nav{display:flex;flex-wrap:wrap;gap:4px;max-height:100px;overflow:auto;justify-content:center;margin:10px 0}
+#warEnd button{min-height:44px;padding:6px 12px;color:#ffe6a9;background:#142337;border:1px solid #9c7a4e}
+#warEnd button[aria-pressed=true]{background:#165451;color:#ffefbd}

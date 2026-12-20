@@ -1,5 +1,5 @@
 // Keep desktop and tablets on the keyboard layout.
-const phone=!!(navigator.userAgentData?.mobile||/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)||
+const phone=!!(typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px)').matches||navigator.userAgentData?.mobile||/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)||
  (navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=600&&!/iPad|Macintosh|Android/i.test(navigator.userAgent)));
 const pad={x:0,z:0,attack:false,stick:null,fire:null,look:null};
 function releasePad(keepMenu=false){
@@ -55,7 +55,7 @@ function endTouch(e){
 function setupPhone(){
  document.documentElement.classList.add('phone');
  const rotate={tr:'Telefonunu yatay çevir',en:'Rotate your phone to landscape',ar:'أدِر هاتفك أفقيًا',zh:'请横屏游玩',hi:'फ़ोन को क्षैतिज घुमाएँ',es:'Gira tu teléfono en horizontal',fr:'Tournez le téléphone à l’horizontale',bn:'ফোনটি আড়াআড়ি করুন',pt:'Gire o celular na horizontal',ru:'Поверните телефон горизонтально',ur:'فون کو افقی کریں',id:'Putar ponsel ke posisi mendatar'};
- document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>KnightArena<small>'+rotate[kaLocale]+'</small></button>');
+ document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>Dagger Online<small>'+rotate[kaLocale]+'</small></button>');
  $('portrait').onclick=()=>$('portrait').remove();
  $('hud').insertAdjacentHTML('beforeend','<button id="quickMenu" aria-label="Menu" aria-expanded="false">☰</button>');
  $('quickMenu').onclick=()=>$('quickMenu').setAttribute('aria-expanded',String($('hud').classList.toggle('open')));

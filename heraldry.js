@@ -94,7 +94,7 @@ function heraldLabels(city){
   if(d>21&&!chosen&&!bubble)continue;
   const a=project([q.x,2.66+floorY(q)+jumpY(q),q.z]);
   if(!a||a[0]<0||a[0]>W||a[1]<0||a[1]>H||obscured(q))continue;
-  const large=d<=12||chosen,sz=scale*(phone?(large?25:21):(large?36:32)),bot=q.kind===1?' BOT':'',title=office(q.seat);
+  const large=d<=12||chosen,sz=scale*(phone?(large?25:21):(large?36:32)),title=office(q.seat);
   const color=chosen?'#ffcb67':city?'#8adbb7':w.war?teamInk(q.team):'#f25a6b';
   const full=labelFor(q),width=cachedLabelWidth;
   const bh=bubble?h*(1.4+1.25*Math.ceil(width(bubble.text)/(h*15))):0;
@@ -104,7 +104,7 @@ function heraldLabels(city){
   const letters=full.length>6?Array.from(full):null;
   const short=letters?.length>6?letters.slice(0,5).join('')+'…':full;
   for(const option of chosen||city||!target?[full,short,'']:[short,'']){
-   text=extra+option+bot;show=!!option;
+   text=extra+option;show=!!option;
    tw=show?Math.min(width(text),h*14):0;
    const bw=Math.max(sz+tw+h,title?width(title)+h:0,bubble?17*h:0),height=sz*.78+th+bh;
    const x=Math.min(W-bw/2,Math.max(bw/2,a[0]));
