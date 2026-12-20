@@ -116,7 +116,7 @@ function townBusy(on){
  if(on)stopTown()
 }
 function resetRoom(){
- resetCompany();clearReports();$('guideBook')?.close();
+ resetCompany();clearReports();resetAtlas();$('guideBook')?.close();
  if(!$('town'))townSetup();
  clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
  duel=null;panel='';atGate=walkRoute=null;walkView=radarBounds=null;inspectId=fallenId=0;merchantIntent=null;courtSetup();
@@ -227,7 +227,7 @@ function openMerchant(){
 function updateBrief(){
  const f=w.contest?.frontline;
  const points=(f?.bridges||[0,0,0]).map(owner=>({owner}));
- const hp=f?'<div class="gateLife"><b>'+words[6]+'　'+f.health[0]+'%</b><b>'+words[7]+'　'+f.health[1]+'%</b></div>':'';
+ const hp='<div class="gateLife"><b>'+words[6]+' · '+(f?.counts?.[0]??10)+'</b><b>'+words[7]+' · '+(f?.counts?.[1]??10)+'</b></div>';
  updateMarkup($('warBrief'),hp+bridgeStrip(points)+'<p>'+siegeCopy[0]+'</p>')
 }
 function townHud(){

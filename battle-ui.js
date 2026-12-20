@@ -5,13 +5,13 @@ function actorPlate(node,p,self){
  const identity=[p.id,level,name,p.c,p.seat].join('|');
  if(node.identity!==identity||!node.gauge?.isConnected){
   node.identity=identity;
-  node.innerHTML='<div class="duelCard"><div class="effigy">'+(p.kind===3?'♜':cameo(p.c,level)+herald(level))+
+  node.innerHTML='<div class="duelCard"><div class="effigy">'+(p.kind===4?'◆ '+p.beast:p.kind===3?'♜':cameo(p.c,level)+herald(level))+
    '</div><div class="vitals"><div class="cardName"><bdi>'+esc(name)+'</bdi>'+
    '<b dir="ltr"></b></div><div class="gauge"><i></i></div>'+
    '<div class="status"><bdi></bdi><span></span></div></div></div>';
   node.lastWidth=null;node.gauge=node.querySelector('.gauge i');node.value=node.querySelector('.cardName b');
   node.info=node.querySelector('.status bdi');node.effects=node.querySelector('.status span');
-  node.title=[name,rankName(level),office(p.seat)].filter(Boolean).join(' · ')
+  node.title=p.kind===4?name+' · +'+Wilds.get(p.beast).kp+' KP':[name,rankName(level),office(p.seat)].filter(Boolean).join(' · ')
  }
  const pct=Math.max(0,Math.min(100,hp*100/maxHP));
  updateText(node.value,hp+' / '+maxHP);
@@ -22,7 +22,7 @@ function actorPlate(node,p,self){
  updateText(node.info,self?classes[p.c][0]:Math.round(dist(me,p))+' m');
  const state=p.dead?kpText('Yenildi','Defeated','هُزم'):[p.shield?'⛨ '+Math.ceil(p.shield):'',statusText(p)].filter(Boolean).join(' · ');
  node.effects.classList.toggle('effect',!!state);
- updateText(node.effects,state||(self?cost(wallet.wallet):office(p.seat)))
+ updateText(node.effects,state||(p.kind===4?'+'+Wilds.get(p.beast).kp+' KP':self?cost(wallet.wallet):office(p.seat)))
 }
 let chainTaught=false;
 function castingBar(){

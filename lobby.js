@@ -1,16 +1,16 @@
 const battleWords={
- tr:'Savaş alanını seç|1v1 Arena|Arena|Kale Savaşları|Düello|Serbest savaş|Mavi|Kırmızı|Takımını seç|Düşman kapısını yık|Takım ödülü|Savaşa katıl|Rakip bekleniyor|Mavi Kapı|Kırmızı Kapı|Yeni savaş|Kazanan|Oyuncu|Muhafız|Çık|Karşılaşma|Kendi kalen',
- en:'Choose your battlefield|1v1 Arena|Arena|Castle Wars|Duel|Free for all|Blue|Red|Choose your side|Break the enemy gate|Team reward|Join battle|Waiting for an opponent|Blue Gate|Red Gate|Next battle|Winner|Player|Guardian|Exit|Match|Your stronghold',
- ar:'اختر ساحة القتال|مبارزة فردية|الحلبة|حروب القلاع|مبارزة|الكل ضد الكل|الأزرق|الأحمر|اختر فريقك|حطم بوابة العدو|مكافأة الفريق|انضم للقتال|بانتظار خصم|بوابة الأزرق|بوابة الأحمر|المعركة التالية|الفائز|لاعب|حارس|خروج|مباراة|قلعتك',
- zh:'选择战场|单挑竞技场|竞技场|城堡战争|决斗|自由混战|蓝队|红队|选择阵营|攻破敌方城门|团队奖励|加入战斗|等待对手|蓝方城门|红方城门|下一场|胜者|玩家|守卫|退出|对局|己方城堡',
- hi:'युद्धभूमि चुनें|1v1 अखाड़ा|अखाड़ा|किला युद्ध|द्वंद्व|मुक्त युद्ध|नीला|लाल|दल चुनें|शत्रु का द्वार तोड़ें|दल का इनाम|युद्ध में जाएँ|प्रतिद्वंद्वी की प्रतीक्षा|नीला द्वार|लाल द्वार|अगला युद्ध|विजेता|खिलाड़ी|रक्षक|बाहर|मुकाबला|अपना किला',
- es:'Elige el campo de batalla|Arena 1v1|Arena|Guerra de castillos|Duelo|Todos contra todos|Azul|Rojo|Elige tu bando|Destruye la puerta enemiga|Premio de equipo|Combatir|Esperando rival|Puerta azul|Puerta roja|Próxima batalla|Victoria|Jugador|Guardián|Salir|Partida|Tu castillo',
- fr:'Choisir le champ de bataille|Arène 1v1|Arène|Guerre des châteaux|Duel|Chacun pour soi|Bleu|Rouge|Choisir son camp|Détruisez la porte adverse|Gain par allié|Combattre|En attente d’un rival|Porte bleue|Porte rouge|Prochain combat|Victoire|Joueur|Gardien|Quitter|Manche|Votre château',
- bn:'যুদ্ধক্ষেত্র বাছুন|১v১ এরিনা|এরিনা|দুর্গ যুদ্ধ|দ্বৈরথ|মুক্ত যুদ্ধ|নীল|লাল|দল বাছুন|শত্রুর ফটক ভাঙুন|দলীয় পুরস্কার|যোগ দিন|প্রতিপক্ষের অপেক্ষা|নীল ফটক|লাল ফটক|পরের যুদ্ধ|বিজয়ী|খেলোয়াড়|রক্ষী|প্রস্থান|ম্যাচ|নিজের দুর্গ',
- pt:'Escolha o campo de batalha|Arena 1v1|Arena|Guerra de castelos|Duelo|Todos contra todos|Azul|Vermelho|Escolha seu lado|Destrua o portão inimigo|Prêmio da equipe|Lutar|Aguardando adversário|Portão azul|Portão vermelho|Próxima batalha|Vitória|Jogador|Guardião|Sair|Partida|Seu castelo',
- ru:'Выберите поле боя|Арена 1 на 1|Арена|Война замков|Дуэль|Все против всех|Синие|Красные|Выберите сторону|Разрушьте вражеские ворота|Награда команды|В бой|Ожидание соперника|Синие ворота|Красные ворота|Новый бой|Победа|Игрок|Страж|Выход|Матч|Ваша крепость',
- ur:'میدان چنیں|ایک بمقابلہ ایک|میدان|قلعوں کی جنگ|مقابلہ|آزاد جنگ|نیلا|سرخ|ٹیم چنیں|دشمن کا دروازہ توڑیں|ٹیم کا انعام|جنگ میں شامل ہوں|حریف کا انتظار|نیلا دروازہ|سرخ دروازہ|اگلی جنگ|فاتح|کھلاڑی|محافظ|باہر|میچ|اپنا قلعہ',
- id:'Pilih medan perang|Arena 1v1|Arena|Perang Benteng|Duel|Semua melawan semua|Biru|Merah|Pilih tim|Hancurkan gerbang lawan|Hadiah tim|Bertempur|Menunggu lawan|Gerbang biru|Gerbang merah|Pertempuran baru|Pemenang|Pemain|Penjaga|Keluar|Laga|Bentengmu'
+ tr:'Savaş alanını seç|1v1 Arena|Arena|PvP|Düello|Serbest savaş|Mavi|Kırmızı|Takımını seç|World PvP · 10 ◆|Takım ödülü|Savaşa katıl|Rakip bekleniyor|Mavi Kapı|Kırmızı Kapı|Yeni savaş|Kazanan|Oyuncu|Muhafız|Çık|Karşılaşma|Kendi kalen',
+ en:'Choose your battlefield|1v1 Arena|Arena|PvP|Duel|Free for all|Blue|Red|Choose your side|World PvP · 10 ◆|Team reward|Join battle|Waiting for an opponent|Blue Gate|Red Gate|Next battle|Winner|Player|Guardian|Exit|Match|Your stronghold',
+ ar:'اختر ساحة القتال|مبارزة فردية|الحلبة|PvP|مبارزة|الكل ضد الكل|الأزرق|الأحمر|اختر فريقك|World PvP · 10 ◆|مكافأة الفريق|انضم للقتال|بانتظار خصم|بوابة الأزرق|بوابة الأحمر|المعركة التالية|الفائز|لاعب|حارس|خروج|مباراة|قلعتك',
+ zh:'选择战场|单挑竞技场|竞技场|PvP|决斗|自由混战|蓝队|红队|选择阵营|World PvP · 10 ◆|团队奖励|加入战斗|等待对手|蓝方城门|红方城门|下一场|胜者|玩家|守卫|退出|对局|己方城堡',
+ hi:'युद्धभूमि चुनें|1v1 अखाड़ा|अखाड़ा|PvP|द्वंद्व|मुक्त युद्ध|नीला|लाल|दल चुनें|World PvP · 10 ◆|दल का इनाम|युद्ध में जाएँ|प्रतिद्वंद्वी की प्रतीक्षा|नीला द्वार|लाल द्वार|अगला युद्ध|विजेता|खिलाड़ी|रक्षक|बाहर|मुकाबला|अपना किला',
+ es:'Elige el campo de batalla|Arena 1v1|Arena|PvP|Duelo|Todos contra todos|Azul|Rojo|Elige tu bando|World PvP · 10 ◆|Premio de equipo|Combatir|Esperando rival|Puerta azul|Puerta roja|Próxima batalla|Victoria|Jugador|Guardián|Salir|Partida|Tu castillo',
+ fr:'Choisir le champ de bataille|Arène 1v1|Arène|PvP|Duel|Chacun pour soi|Bleu|Rouge|Choisir son camp|World PvP · 10 ◆|Gain par allié|Combattre|En attente d’un rival|Porte bleue|Porte rouge|Prochain combat|Victoire|Joueur|Gardien|Quitter|Manche|Votre château',
+ bn:'যুদ্ধক্ষেত্র বাছুন|১v১ এরিনা|এরিনা|PvP|দ্বৈরথ|মুক্ত যুদ্ধ|নীল|লাল|দল বাছুন|World PvP · 10 ◆|দলীয় পুরস্কার|যোগ দিন|প্রতিপক্ষের অপেক্ষা|নীল ফটক|লাল ফটক|পরের যুদ্ধ|বিজয়ী|খেলোয়াড়|রক্ষী|প্রস্থান|ম্যাচ|নিজের দুর্গ',
+ pt:'Escolha o campo de batalha|Arena 1v1|Arena|PvP|Duelo|Todos contra todos|Azul|Vermelho|Escolha seu lado|World PvP · 10 ◆|Prêmio da equipe|Lutar|Aguardando adversário|Portão azul|Portão vermelho|Próxima batalha|Vitória|Jogador|Guardião|Sair|Partida|Seu castelo',
+ ru:'Выберите поле боя|Арена 1 на 1|Арена|PvP|Дуэль|Все против всех|Синие|Красные|Выберите сторону|World PvP · 10 ◆|Награда команды|В бой|Ожидание соперника|Синие ворота|Красные ворота|Новый бой|Победа|Игрок|Страж|Выход|Матч|Ваша крепость',
+ ur:'میدان چنیں|ایک بمقابلہ ایک|میدان|PvP|مقابلہ|آزاد جنگ|نیلا|سرخ|ٹیم چنیں|World PvP · 10 ◆|ٹیم کا انعام|جنگ میں شامل ہوں|حریف کا انتظار|نیلا دروازہ|سرخ دروازہ|اگلی جنگ|فاتح|کھلاڑی|محافظ|باہر|میچ|اپنا قلعہ',
+ id:'Pilih medan perang|Arena 1v1|Arena|PvP|Duel|Semua melawan semua|Biru|Merah|Pilih tim|World PvP · 10 ◆|Hadiah tim|Bertempur|Menunggu lawan|Gerbang biru|Gerbang merah|Pertempuran baru|Pemenang|Pemain|Penjaga|Keluar|Laga|Bentengmu'
 };
 const words=(battleWords[kaLocale]||battleWords.en).split('|');
 let battlefield='arena',allegiance=0,scouting=false;
@@ -67,22 +67,22 @@ function duelScore(el){
  updateMarkup(el,'<div class="duelScore"><b>'+score(own)+'</b><strong>'+esc(title)+'</strong><b>'+score(away)+'</b></div>');
 }
 const siegeCopy=({
- tr:'Köprüde 6 sn kal. Her köprü düşman kapısına +%12 hasar verir.|Taç Avı|Taçlı lideri yen ve 5 ⚔ kazan.',
- en:'Hold a bridge for 6s. Each adds 12% gate damage.|Crown Hunt|Defeat the crowned leader for 5 ⚔.',
- fr:'Tiens le pont 6 s. +12 % de dégâts aux portes par pont.|Chasse royale|Bats le porteur de couronne pour 5 ⚔.',
- es:'Domina el puente 6 s. +12 % de daño a puertas por puente.|Caza real|Derrota al líder por 5 ⚔.',
- pt:'Domine a ponte por 6 s. +12% de dano ao portão por ponte.|Caçada real|Vença o líder por 5 ⚔.',
- ru:'Удерживай мост 6 с. Каждый мост даёт +12% урона воротам.|Охота за короной|Победи лидера за 5 ⚔.',
- zh:'占领桥梁6秒。每座桥对城门伤害增加12%。|王冠猎杀|击败戴王冠的首领获得5 ⚔。',
- ar:'سيطر على الجسر 6 ثوان. يزيد كل جسر ضرر البوابة 12٪.|صيد التاج|اهزم حامل التاج لتحصل على 5 ⚔.',
- id:'Kuasai jembatan 6 dtk. +12% kerusakan gerbang per jembatan.|Buru Mahkota|Kalahkan pemimpin untuk 5 ⚔.',
- hi:'पुल को 6 सेकंड पकड़ें। प्रति पुल फाटक को 12% अधिक क्षति।|ताज का शिकार|नेता को हराकर 5 ⚔ पाएँ।',
- bn:'৬ সেকেন্ড সেতু দখল করুন। প্রতি সেতুতে ফটকে আরও ১২% ক্ষতি।|মুকুট শিকার|নেতাকে হারিয়ে ৫ ⚔ পান।',
- ur:'پل پر ۶ سیکنڈ رکیں۔ ہر پل سے دروازے کو ۱۲٪ زیادہ نقصان۔|تاج کا شکار|سردار کو ہرا کر 5 ⚔ پائیں۔'
+ tr:'Süresiz dünya · 10 dev av. Kalede haritayı açıp yola çık. Köprüde 6 sn kal, avlarda takımına +%6 hasar sağla.|Taç Avı|Taçlı lideri yen ve 5 ⚔ kazan.',
+ en:'Endless world · 10 bosses. Open the map in your keep to travel. Hold a bridge for 6s for +6% boss damage.|Crown Hunt|Defeat the crowned leader for 5 ⚔.',
+ fr:'Monde permanent · 10 boss. Voyage depuis le fort via la carte. Tiens un pont 6 s pour +6 % de dégâts aux boss.|Chasse royale|Bats le porteur de couronne pour 5 ⚔.',
+ es:'Mundo sin fin · 10 jefes. Viaja con el mapa desde el castillo. Toma un puente en 6 s para +6% de daño a jefes.|Caza real|Derrota al líder por 5 ⚔.',
+ pt:'Mundo sem fim · 10 chefes. Viaje pelo mapa no forte. Domine uma ponte por 6 s para +6% de dano aos chefes.|Caçada real|Vença o líder por 5 ⚔.',
+ ru:'Вечный мир · 10 боссов. Переходы на карте в крепости. Захват моста за 6 с даёт +6% урона по боссам.|Охота за короной|Победи лидера за 5 ⚔.',
+ zh:'无尽世界 · 10 个首领。在城堡打开地图传送。占领桥梁 6 秒，对首领伤害增加 6%。|王冠猎杀|击败戴王冠的首领获得5 ⚔。',
+ ar:'عالم دائم · ١٠ زعماء. افتح الخريطة في القلعة للسفر. سيطر على الجسر ٦ ثوان لزيادة الضرر ضد الزعماء ٦٪.|صيد التاج|اهزم حامل التاج لتحصل على 5 ⚔.',
+ id:'Dunia abadi · 10 bos. Buka peta di benteng untuk bepergian. Kuasai jembatan 6 dtk untuk +6% kerusakan bos.|Buru Mahkota|Kalahkan pemimpin untuk 5 ⚔.',
+ hi:'अनंत दुनिया · 10 बॉस। किले से नक्शे पर यात्रा करें। पुल पर 6 सेकंड रहने से बॉस को 6% अधिक नुकसान।|ताज का शिकार|नेता को हराकर 5 ⚔ पाएँ।',
+ bn:'অনন্ত বিশ্ব · ১০ বস। দুর্গে মানচিত্র খুলে যাত্রা করুন। সেতু ৬ সেকেন্ড দখলে বসের ৬% বেশি ক্ষতি।|মুকুট শিকার|নেতাকে হারিয়ে ৫ ⚔ পান।',
+ ur:'دائمی دنیا · ۱۰ باس۔ قلعے سے نقشے پر سفر کریں۔ پل پر ۶ سیکنڈ کا قبضہ باس کو ۶٪ زیادہ نقصان دیتا ہے۔|تاج کا شکار|سردار کو ہرا کر 5 ⚔ پائیں۔'
 })[kaLocale].split('|');
 const bridgeInk=t=>t?teamInk(t):'#ffe6ac';
 function bridgeStrip(points){
- const percent=t=>12*points.filter(p=>p.owner===t).length;
+ const percent=t=>6*points.filter(p=>p.owner===t).length;
  return '<div class="bridgeStrip"><em>+'+percent(1)+'%</em>'+points.map((p,i)=>{
   const filling=Math.sign(p.meter||0);
   return '<span style="--ink:'+bridgeInk(p.owner)+';--fill:'+bridgeInk(filling)+';--pct:'+Math.floor(Math.abs(p.meter||0)*100/6)+'%">'+(p.clash?'⚔':['Ⅰ','Ⅱ','Ⅲ'][i])+'</span>'
@@ -97,6 +97,7 @@ function battleHud(){
  if(!w.war)return;
  lastMarkup.delete(el);
  const war=w.war;
+ if(war.open)return worldBar(el);
  if(!el.forts||!el.forts[0].isConnected){
   el.innerHTML='<div class="forts"><span><i><b></b></i></span><span><i><b></b></i></span></div><div class="holds"></div><strong></strong>';
   el.forts=[...el.querySelectorAll('span')];
@@ -127,6 +128,7 @@ function battleHud(){
 }
 let radarLanes,radarScale;
 function warRadar(x,y,r){
+ if(w.war.open)return fieldRadar(x,y,r);
  ctx.save();ctx.translate(x,y);
  const scale=r/146;
  ctx.fillStyle='#091725e6';ctx.strokeStyle='#e3bd7d';

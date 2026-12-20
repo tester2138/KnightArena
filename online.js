@@ -156,6 +156,7 @@ function enterWorld(url,ticket,choice){
    else wallet={wallet:me.np||0,owned:me.owned||[0,1,2,3,4,5],remaining:0,version:0};
    resetRoom();if(kaReady){awardReceipts(wallet.recent||[]);recoverSale()}
    if(w.war)prepareValley();
+   if(w.war?.open)prepareTerritories();
    if(inTown())prepareTown();
    yaw=me.yaw;
    travelTo=next=>{
@@ -200,7 +201,7 @@ function enterWorld(url,ticket,choice){
   if(w.trial)syncTrial();
   // The first snapshot after spawn may already echo the camera sent before death.
   // Face the gate, clear stale casts and discard the previous life's prediction.
-  const respawn=w.war&&wasDead&&!me.dead;
+  const respawn=w.war&&(wasDead&&!me.dead||w.war.open&&dist(me,prior.players.find(p=>p.id===uid)||me)>48);
   if(respawn||w.war&&prior.war?.round!==w.war.round){
    yaw=me.team===1?Math.PI:0;follow(0);target=0;queue=[];jumpQueued=false;
    if(!respawn){fx=[];attacks={}}

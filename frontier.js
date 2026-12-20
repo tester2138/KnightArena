@@ -1,14 +1,14 @@
 // Blue defends +Z. Both gates and all hit tests use metres in world space.
 const valley={width:82,length:150,gate:118,opening:5.4,hp:300000,bonus:0,intermission:45};
 const laneAt=z=>32*Math.max(0,Math.min(1,(111-Math.abs(z))/52));
-function protectedKeep(p){return p.kind!==3&&p.team&&p.z*p.team>valley.gate}
+function protectedKeep(p){return p.kind!==3&&p.team&&Math.abs(p.x)<28&&p.z*p.team>valley.gate&&p.z*p.team<142}
 const crossings=[-32,0,32];
 function bridgeLane(x){return x<-16?-32:x>16?32:0}
 function onDeck(x,z){const lane=bridgeLane(x);return Math.abs(z)<=11&&Math.abs(x-lane)<=(lane?4:7)}
 function deckHeight(z){return Math.max(0,1-z*z/121)*1.55}
 function floorY(p){return p.team&&typeof w!=='undefined'&&w?.war&&onDeck(p.x,p.z)?deckHeight(p.z):0}
 function jumpY(p){const t=(p.air||0)/.72;return 5.6*t*(1-t)}
-function inLava(x,z){return Math.abs(z)<6.8+1.15*Math.sin(.22*x)&&!onDeck(x,z)}
+function inLava(x,z){return Math.abs(x)<=81&&Math.abs(z)<6.8+1.15*Math.sin(.22*x)&&!onDeck(x,z)}
 // Obstacles expanded by the player's radius. Bucket by depth for the movement loop.
 const barriers=Array.from({length:40},()=>[]);
 function barrier(x,z,w,d=w){
@@ -39,8 +39,12 @@ for(const t of [-1,1]){
  }
 }
 function solid(x,z,team){
- if(Math.abs(x)>82||Math.abs(z)>140||team*z< -115.65||team*z>118&&Math.abs(x)>27)return true;
+ if(Math.abs(x)>492||Math.abs(z)>500)return true;
+ if(Math.abs(x)<28&&Math.abs(z)<142&&team*z< -115.65)return true;
+ if(Math.abs(x)<28&&Math.abs(z)>140&&Math.abs(z)<143)return true;
+ if(Math.abs(x)>26&&Math.abs(x)<28&&Math.abs(z)>118&&Math.abs(z)<143)return true;
  const row=barriers[Math.floor((z+160)/8)];
+ if(!row)return false;
  for(let i=0;i<row.length;i++){
   const b=row[i];if(x>b[0]&&x<b[1]&&z>b[2]&&z<b[3])return true
  }
@@ -53,16 +57,17 @@ function siegePosition(p,oldX,oldZ){
  p.x=oldX;p.z=oldZ;
  for(let i=0;i<n;i++){
   if(!solid(p.x+dx,p.z,p.team))p.x+=dx;
-  const z=Math.max(-115.65,Math.min(140,p.team*(p.z+dz)))*p.team;
+  const z=Math.abs(p.x)<28&&p.z*p.team>=-115.65&&p.z*p.team<=140?Math.max(-115.65,Math.min(140,p.team*(p.z+dz)))*p.team:p.z+dz;
   if(!solid(p.x,z,p.team))p.z=z
  }
 }
-function siegeWorld(w,add,spawn,cast,restore,roster){
+function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
  const {hp,gate,bonus,intermission}=valley;
  const war=w.war={round:restore?.round||1,winner:restore?.winner||0,remaining:restore?.winner?intermission:0};
+ if(!classic)Object.assign(war,{open:true,winner:0,remaining:0});
  const gates=[1,-1].map((team,i)=>{
   const p=add(team===1?'Azure':'Crimson',0,3);
-  return Object.assign(p,{team,maxHP:hp,hp:restore?.health?.[i]??hp,peace:0,x:0,z:team*gate})
+  return Object.assign(p,{team,maxHP:hp,hp:classic?restore?.health?.[i]??hp:hp,peace:classic?0:1,x:0,z:team*gate})
  });
  // Only the three holders persist. Capture attempts require a continuous presence.
  const points=w.contest=crossings.map((x,i)=>({x,owner:[1,-1].includes(restore?.bridges?.[i])?restore.bridges[i]:0,meter:0,clash:false}));
@@ -85,15 +90,15 @@ function siegeWorld(w,add,spawn,cast,restore,roster){
  }
  function deploy(p){
   p.x=(Math.random()-.5)*6;p.z=p.team*(127+Math.random()*6);p.yaw=p.team===1?Math.PI:0;
-  p.advanced=false;p.run=false;p.hit=0
+  p.route=-1;p.advanced=false;p.run=false;p.hit=0
  }
  for(const [i,{name,c,gear}] of roster.entries()){
   const p=add(name,c,1,{gear,owned:gear});
-  Object.assign(p,{team:i<10?1:-1,lane:[0,-1,1,0,0,1,-1,0,0,0][i%10],raider:i%10===7||i%10===8});
+  Object.assign(p,{team:i<10?1:-1,lane:[0,-1,1,0,0,1,-1,0,0,0][i%10],squad:i%10>=5&&!classic?i%5+1:0,raider:classic&&(i%10===7||i%10===8)});
   deploy(p)
  }
  function strike(p,q,d){
-  if(war.winner||q.team===p.team||q.hp<=0)return;
+  if(!classic||war.winner||q.team===p.team||q.hp<=0)return;
   const held=points.filter(b=>b.owner===p.team).length;
   const dealt=Math.round(d*(1+held*.12));
   q.hp=Math.max(0,q.hp-dealt);q.hit=.14;
@@ -106,6 +111,7 @@ function siegeWorld(w,add,spawn,cast,restore,roster){
   return dealt
  }
  function reset(){
+  if(!classic)return;
   for(const b of points){b.owner=b.meter=0;b.clash=false}
   w.events.length=0;
   war.winner=0;war.round++;war.remaining=0;
@@ -114,24 +120,54 @@ function siegeWorld(w,add,spawn,cast,restore,roster){
    else spawn(p)
   }
  }
+ const patrols=new Map();
+ function patrolRoute(team){
+  if(!patrols.has(team)){
+   const [a,b,c,d]=war.lairs;
+   // Stay on the same bank until clear of the keep or the lava channel.
+   const road=[[-107,99],[a.x,a.z],[-239,73],[-245,-111],[d.x,d.z],[-112,-105],[108,-99],[b.x,b.z],[265,-66],[255,116],[c.x,c.z],[123,106]];
+   const start=team===1?0:6;
+   patrols.set(team,{road,stage:start,changed:w.time})
+  }
+  return patrols.get(team)
+ }
  function orders(p,dt){
-  const home=p.z*p.team,inside=home>gate-3;
+  const home=p.z*p.team,inside=home>gate-3&&Math.abs(p.x)<28;
   if(home<12)p.advanced=true;
   let q,near=Infinity;
   if(!inside)for(const b of w.players){
-   if(b.team===p.team||b.kind===3||b.dead||b.peace||protectedKeep(b))continue;
+   if(b.team===p.team||b.kind>=3||b.dead||b.peace||protectedKeep(b))continue;
    const d=Math.hypot(b.x-p.x,b.z-p.z);
    if(d<near&&d<32){q=b;near=d}
   }
   const advance=p.advanced&&p.raider&&w.players.some(u=>!u.kind);
-  const z=inside?p.team*(gate-5):advance?-p.team*gate:Math.sin(p.id*2+w.time*.22)*13;
-  const x=inside?0:advance?0:p.lane*laneAt(p.z)*Math.min(1,Math.abs(p.z)/32)+Math.sin(p.id*17+w.time*.28)*6;
+  let z=inside?p.team*(gate-5):advance?-p.team*gate:Math.sin(p.id*2+w.time*.22)*13;
+  let x=inside?0:advance?0:p.lane*laneAt(p.z)*Math.min(1,Math.abs(p.z)/32)+Math.sin(p.id*17+w.time*.28)*6;
+  if(p.squad&&!inside){
+   const slot=p.squad-3,group=patrolRoute(p.team);
+   if(p.route<0&&home<103)p.route=0;
+   if(p.route<0){x=0;z=p.team*99}
+   else{
+    const [u,v]=group.road[group.stage];
+    // Regroup on the outer road after respawning before crossing either bank.
+    const side=Math.sign(u);
+    const exit=Math.abs(p.x)<94&&p.z*v<0;
+    x=(exit?side*106:u)+slot*2.2;z=(exit?Math.sign(p.z)*99:v)+slot*1.6;
+    if(!q&&Math.hypot(u-p.x,v-p.z)<9&&w.time-group.changed>3){
+     let count=0;
+     for(const a of w.players)if(a.squad&&a.team===p.team&&!a.dead&&Math.hypot(u-a.x,v-a.z)<14)count++;
+     if(count>=4||w.time-group.changed>28){
+      group.stage=(group.stage+1)%group.road.length;group.changed=w.time
+     }
+    }
+   }
+  }
   if(!q&&advance&&home< -gate+25){
    q=gates[p.team===1?1:0];near=Math.hypot(q.x-p.x,q.z-p.z)
   }
   let dx=(q?q.x:x)-p.x,dz=(q?q.z:z)-p.z;
   // Acquire a bridge before passing the arches. Stay in that lane until clear.
-  if(Math.abs(p.z)<33){
+  if(Math.abs(p.z)<33&&Math.abs(p.x)<85){
    const lane=bridgeLane(p.x),edge=lane?2.75:4;
    if(Math.abs(p.z)>11&&Math.abs(p.x-lane)>edge){
     dx=lane-p.x;dz=Math.sign(p.z)*23-p.z

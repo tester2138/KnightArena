@@ -160,14 +160,6 @@ function wilds(){
    for(let j=0;j<6;j++)spray(tip[0]+noise()-.5,tip[1]-h*.17+noise(),tip[2]+noise()-.5,h*.62,h*.53,a+j*1.24,0,.21+.56*noise())
   }
  }
- for(let s of [-1,1])for(let j=-14;j<15;j++){
-  let z=j*11;
-  for(let i=0;i<4;i++){
-   const x=s*(89+noise()*17),h=5+noise()*23;
-   rod([x,-2,z],[x+s*3,h,z+4],11,3+noise()*4,'#777472',-2,8);
-   oak(s*(83+noise()*9),z+noise()*9,10+noise()*13)
-  }
- }
  for(let j=-11;j<=11;j++)for(const s of [-1,1]){
   const z=j*10;
   for(let k=0;k<4;k++){
@@ -199,8 +191,8 @@ function prepareValley(){
   triangle(P(i,d),P(i+1,d),[0,d,0],dark,-5)
  }
  // Tessellate the ground so near-plane clipping stays stable at the two ends.
- for(let z=-168;z<168;z+=12)for(let x=-108;x<108;x+=12)
-  quad([x,0,z],[x+12,0,z],[x+12,0,z+12],[x,0,z+12],dark,-1);
+ for(let z=-160;z<160;z+=16)for(let x=-96;x<96;x+=16)
+  quad([x,0,z],[x+16,0,z],[x+16,0,z+16],[x,0,z+16],dark,-1);
  const first=idx/10;
  masonry();riverCrossings();const grassStart=wilds();
  if(idx>geometry.length)throw Error('Valley mesh overflow');
@@ -210,7 +202,7 @@ function prepareValley(){
  passShadow=bakeShadows(buffer,first,idx/10);
  gl.uniform1f(uniformFor(prog,'valleyPass'),0);
  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,arenaShadow);
- drawValley=()=>{scene()};
+ drawValley=()=>{scene();if(!scouting&&w.war?.open)realmDraw?.()};
  idx=0
 }
 // Keep all geometry needed by either pass. Project bounds in light space
@@ -399,7 +391,7 @@ function wallDistance(d,a){
   const hit=(t*valley.gate-me.z)/dz;
   if(hit<0||hit>d+2)continue;
   const x=me.x-hit*sin(yaw)*cos(a);
-  if(t!==me.team||Math.abs(x)>4.9)d=min(d,max(1.35,hit-2.15))
+  if(Math.abs(x)<85&&(t!==me.team||Math.abs(x)>4.9))d=min(d,max(1.35,hit-2.15))
  }
  return d
 }

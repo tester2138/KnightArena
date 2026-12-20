@@ -6,7 +6,7 @@ const campaignId='0'.repeat(64);
 function rooms(store,onDeath,partyAssist){
  const all=new Set();
  function make(mode,restore){
-  const game=world(mode,restore);game.onDeath?.(onDeath);game.onParty?.(partyAssist);
+  const game=world(mode,restore,store.classicFixture===true);game.onDeath?.(onDeath);game.onParty?.(partyAssist);
   for(const p of game.w.players)if(p.botId)p.tag=require('./social').code(p.botId);
   const r={game,w:game.w,inputs:{},cache:new Map(),size:0};
   all.add(r);return r
@@ -139,11 +139,11 @@ function rooms(store,onDeath,partyAssist){
     r.game.tick(dt,r.inputs);
     if(r.save&&send&&r.w.time>=(r.newsAt||0)){
      r.newsAt=r.w.time+1;
-     frontline={bridges:r.w.contest.map(b=>b.owner),health:r.game.front.gates.map(g=>Math.ceil(100*g.hp/g.maxHP))};
+     frontline={counts:[1,-1].map(t=>r.w.players.filter(p=>p.team===t&&p.kind<2).length),bridges:r.w.contest.map(b=>b.owner),health:r.game.front.gates.map(g=>Math.ceil(100*g.hp/g.maxHP))};
      queueSignal()
     }
-    if(r.save&&(winner!==r.w.war.winner||r.w.time>=(r.checkpoint||0))){
-     r.save();r.checkpoint=r.w.time+2
+    if(r.save&&(winner!==r.w.war.winner||r.w.time>=(r.checkpoint||0)||r.w.dirtyHunt)){
+     r.save();r.w.dirtyHunt=false;r.checkpoint=r.w.time+2
     }
    }
   }

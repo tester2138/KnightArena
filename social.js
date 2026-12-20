@@ -250,7 +250,7 @@ function social(store,board,join,now=Date.now){
    }
    const health=party.members.map(k=>{
     const a=peers.get(k),p=a?.player();
-    return p?[code(k),Math.ceil(p.hp*100/(p.maxHP||classes[p.c][2])),p.dead?'dead':a.mode()==='siege'?Math.abs(p.z)<12?'bridge':Math.abs(p.z)>95?'gate':'valley':a.mode()]:[code(k),0,'away']
+    return p?[code(k),Math.ceil(p.hp*100/(p.maxHP||classes[p.c][2])),p.dead?'dead':a.mode()==='siege'?Math.abs(p.x)<82&&Math.abs(p.z)<12?'bridge':Math.abs(p.x)<84&&Math.abs(Math.abs(p.z)-118)<23?'gate':'valley':a.mode()]:[code(k),0,'away']
    });
    const next=JSON.stringify(health);
    if(next!==party.last){party.last=next;for(const id of party.members)send(id,{partyHealth:health})}

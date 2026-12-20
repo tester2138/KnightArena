@@ -86,6 +86,7 @@ vec3 tex(sampler2D m,vec2 p,vec2 offset){
 }
 float cover(vec3 p){
  vec2 q=(p.xz+vec2(.88,.64)*p.y)/(valleyPass>.5?380.:cityPass>.5?196.:144.)+.5;
+ if(valleyPass>.5&&max(abs(q.x-.5),abs(q.y-.5))>.497)return 1.;
  vec2 x=vec2(.00039,0.);
  vec4 heights=vec4(texture2D(shade,q+x).r,texture2D(shade,q-x).r,texture2D(shade,q+x.yx).r,texture2D(shade,q-x.yx).r);
  vec4 s=step(vec4((p.y+.24)/40.),heights);
@@ -146,8 +147,15 @@ void main(){
  float shine=max(0.,dot(-V,L));
  vec3 mist=mix(vec3(.41,.51,.56),vec3(1.,.83,.57),pow(shine,5.));
  float twilight=eclipse.w;
+ float frostvale=valleyPass*smoothstep(244.,360.,-eye.z)*(1.-smoothstep(96.,210.,abs(eye.x)));
+ float cinder=valleyPass*smoothstep(244.,350.,eye.x)*smoothstep(220.,330.,-eye.z);
+ float voidsky=valleyPass*smoothstep(230.,359.,-eye.x)*smoothstep(216.,333.,eye.z);
+ twilight=max(twilight,max(.9*voidsky,.79*frostvale));
  mist=mix(mist,vec3(.098,.118,.195)+.18*eclipse.rgb,twilight);
  sun=mix(sun,vec3(.57,.63,.86)+.23*eclipse.rgb,twilight);
+ mist=mix(mist,vec3(.28,.17,.39),voidsky);
+ mist=mix(mist,vec3(.64,.27,.19),cinder);
+ mist=mix(mist,vec3(.31,.55,.67),frostvale);
  vec3 c=surface;float alpha=1.;
  if(mat< -4.5&&mat> -5.5){
  vec3 ray=normalize(vec3(-V.x,-V.y*1.06+.089,-V.z));
@@ -163,7 +171,7 @@ void main(){
   dusk+=eclipse.rgb*(.27*exp(-6.*d)+.65*exp(-50.*abs(d-.074)));
   dusk=mix(vec3(.021,.018,.049),dusk,smoothstep(.069,.073,d));
   dusk+=vec3(1.,.84,.56)*exp(-480.*abs(d-.073));
-  if(winter>.5){
+  if(winter>.5||frostvale>.4){
    // Sample curtains in cylindrical coordinates so the sky stays fixed during camera orbit.
    float az=atan(ray.x,-ray.z),y=ray.y;
    vec3 aurora=vec3(0.);
@@ -179,6 +187,8 @@ void main(){
   }
   c=mix(c,dusk,twilight);
  }
+ c=mix(c,c*vec3(1.08,.51,.35)+vec3(.45,.10,.017)*horizon,cinder);
+ c+=vec3(.36,.12,.69)*voidsky*pow(horizon,1.36);
  gl_FragColor=vec4(c,1.);return;
  }
  vec3 n=normalize(N);if(dot(n,V)<0.)n=-n;
@@ -267,7 +277,12 @@ void main(){
  if(valleyPass>.5){float lane=32.*clamp((111.-abs(p.y))/52.,0.,1.);path=min(abs(p.x)-1.,abs(abs(p.x)-lane))+.48*sin(r*.68)+2.7*(land-.5);}
  float grass=smoothstep(1.15,2.95,path+1.45*(patch-.5));
  float plaza=1.-smoothstep(8.9,10.4,r+land*.92);
- if(valleyPass>.5)plaza=max(plaza,smoothstep(103.,119.,abs(p.y)));
+ if(valleyPass>.5){
+  plaza=max(plaza,(1.-smoothstep(66.,86.,abs(p.x)))*(1.-smoothstep(9.,25.,abs(abs(p.y)-125.))));
+  float road=min(abs(abs(p.y)-99.),abs(abs(p.x)-163.));
+  road=min(road,abs(length(p)-389.+9.*sin(p.y*.035)));
+  grass*=smoothstep(1.68,3.77,road+land+patch);
+ }
  if(cityPass>.5){
   float street=min(abs(p.x),abs(abs(p.x)-18.));
   street=min(street,abs(abs(p.x)-max(0.,(13.-p.y)*.49)));
@@ -284,6 +299,21 @@ void main(){
  vec3 moss=tex(groundMap,b,off)*vec3(1.01,1.14,.85);
  vec3 stone=tex(groundMap,d,upoff)*vec3(.93,.97,1.02);
  c=mix(mix(earth,moss,grass),stone,plaza);
+ if(valleyPass>.5){
+  float rim=smoothstep(90.,148.,max(abs(p.x),abs(p.y)*.68)+patch*21.);
+  vec3 tint=mix(vec3(.72,1.19,1.07),vec3(1.18,.67,.67),smoothstep(-110.,154.,p.x));
+  float ash=smoothstep(244.,344.,abs(p.x)+land*31.);
+  vec3 biome=mix(tint,mix(vec3(.54,.39,.89),vec3(.82,.55,.51),step(0.,p.x)),ash);
+  c=mix(c,c*biome+vec3(.018,.024,.054),rim);
+  float ice=1.-smoothstep(103.,241.,length(p-vec2(7.,-388.))+patch*47.);
+  float sand=1.-smoothstep(121.,207.,length(p-vec2(-215.,-232.))+patch*45.);
+  float sunfield=1.-smoothstep(121.,256.,length(p-vec2(-18.,388.))+patch*45.);
+  c=mix(c,vec3(.52,.74,.92)*(.69+land*.49),ice);
+  c=mix(c,earth*vec3(1.61,1.4,.94),sand);
+  c=mix(c,c*vec3(1.83,1.2,.51),sunfield);
+  float border=min(492.-abs(p.x),500.-abs(p.y));
+  c+=vec3(.28,.61,.92)*(1.-smoothstep(.1,.61,abs(border)))*(.74+.18*sin(clock*3.));
+ }
  vec3 B=mix(mix(tex(bumpMap,a,vec2(0.)),tex(bumpMap,b,off),grass),tex(bumpMap,d,upoff),plaza)*2.-1.;
  n=normalize(vec3(B.x,max(.3,B.z),-B.y));
  float circle=min(abs(r-9.),abs(r-9.32));
@@ -334,7 +364,7 @@ void main(){
   c=mix(c*vec3(.78,.89,1.),vec3(.77,.88,1.02)*(.74+.37*n.y+.13*patch),bank);
   c+=vec3(.32,.59,.86)*bank*pow(noise2D(p*142.),21.);
  }
- if(valleyPass>.5&&abs(p.y)<10.){
+ if(valleyPass>.5&&abs(p.y)<10.&&abs(p.x)<=81.){
   float bank=6.8+1.15*sin(.22*p.x)-abs(p.y);
   vec2 flow=p*vec2(.58,1.08)-vec2(clock*.36,0.);
   float churn=fb(flow*.65+land*.38);
@@ -435,7 +465,7 @@ void main(){
  c*=mix(vec3(.94,1.,1.08),vec3(1.),sh)*sh;
  }
  #endif
- if(valleyPass>.5&&abs(wp.z)<13.&&wp.y<5.){
+ if(valleyPass>.5&&abs(wp.x)<82.&&abs(wp.z)<13.&&wp.y<5.){
   float heat=(1.-smoothstep(5.,13.,abs(wp.z)))*(1.-smoothstep(.0,5.,wp.y));
   c+=vec3(.29,.053,.006)*heat*(.86+.14*sin(clock*3.+wp.x))*(.56+.44*max(0.,-n.y));
  }

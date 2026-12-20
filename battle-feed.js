@@ -43,7 +43,7 @@ function playSalute(){
  const bar=$('salute');bar.replaceChildren();saluteTimer=0;
  if(!salutes.length)return;
  const {list}=salutes.shift(),names=list.map(e=>esc(e.victim)).join(', ');
- bar.innerHTML='<span>'+kpText('Öldürdün','Defeated','هزمت')+' · <bdi>'+names+'</bdi>　<b>+'+3*list.length+' KP</b>'+(list.every(e=>receipts.has(e.killId))?'':' ⧖')+'</span>';
+ bar.innerHTML='<span>'+kpText('Öldürdün','Defeated','هزمت')+' · <bdi>'+names+'</bdi>　<b>+'+list.reduce((sum,e)=>sum+shareOf(e),0)+' KP</b>'+(list.every(e=>receipts.has(e.killId))?'':' ⧖')+'</span>';
  tone(430,.24,.075,'sine',860);saluteTimer=setTimeout(playSalute,780)
 }
 function nextStreak(){
@@ -54,7 +54,7 @@ function nextStreak(){
  streakTimer=setTimeout(nextStreak,2000)
 }
 function shareOf(e){
- return e.from===uid?3:e.assists.some(a=>a.id===uid)?1:0
+ return e.from===uid?(e.hunt||3):e.assists.some(a=>a.id===uid)?1:0
 }
 function reportLine(e,all){
  const t=kpText,share=shareOf(e),own=e.from===uid;
@@ -93,7 +93,7 @@ function drawHistory(){
   };
   const rows=history.map(r=>'<article><time dir="ltr">'+new Date(r.at).toLocaleTimeString(kaLocale)+'</time>'+
    '<bdi>'+esc(r.killer||'—')+'</bdi> ⚔ <bdi>'+esc(r.fallen||'—')+'</bdi><small>'+region(r.mode)+' · '+(r.match||1)+' · '+esc((r.room||'').slice(0,6))+'</small><strong>'+
-   (r.source==='party'?t('Parti asisti','Party assist','مساعدة الفريق'):r.amount===3?t('Son vuruş','Final hit','الضربة الأخيرة'):t('Asist','Assist','مساعدة'))+' <bdi dir="ltr">+'+cost(r.amount)+'</bdi> ✓</strong></article>').join('');
+   (r.source==='party'?t('Parti asisti','Party assist','مساعدة الفريق'):r.reason==='hunt'?t('Av','Hunt','صيد'):r.amount===3?t('Son vuruş','Final hit','الضربة الأخيرة'):t('Asist','Assist','مساعدة'))+' <bdi dir="ltr">+'+cost(r.amount)+'</bdi> ✓</strong></article>').join('');
   if(accountHistory)list.innerHTML=rows
  }
  list.scrollTop=scroll

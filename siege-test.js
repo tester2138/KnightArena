@@ -18,7 +18,7 @@ function bots(){
  console.log('Both armies reached midfield. Kills in 60s',army.reduce((s,p)=>s+p.kills,0))
 }
 function combat(t){
- const g=world('siege');
+ const g=world('siege',null,true);
  g.w.players=g.w.players.filter(p=>p.kind===3);
  const a=player(g,t,2),b=player(g,t),c=player(g,-t),d=player(g,-t);
  const home=g.front.gates.find(q=>q.team===t),gate=g.front.gates.find(q=>q.team!==t);
@@ -35,7 +35,7 @@ function combat(t){
  b.x=4.95;const before=gate.hp;g.cast(b,0,gate.id);step(g,30);assert(gate.hp<before);
  const hp=gate.hp;
  step(g,450);assert.equal(gate.hp,hp);
- assert.equal(world('siege',g.front.snapshot()).front.gates.find(q=>q.team===-t).hp,hp);
+ assert.equal(world('siege',g.front.snapshot(),true).front.gates.find(q=>q.team===-t).hp,hp);
  step(g,1);b.dead=2;const awards=[];g.onDeath(e=>awards.push(e));
  g.hit(a,gate,valley.hp,2);g.hit(a,gate,100,0);g.hit(c,home,valley.hp,2);
  const newcomer=player(g,t);step(g,2);
@@ -48,7 +48,7 @@ function combat(t){
 }
 async function shared(){
  const db=new Map();
- const store={load:async id=>db.get(id)||{revision:0},write:async(id,v)=>db.set(id,v)};
+ const store={classicFixture:true,load:async id=>db.get(id)||{revision:0},write:async(id,v)=>db.set(id,v)};
  const l=rooms(store);
  const join=(mode,i=0,r=l)=>r.join(mode,{name:'test'+i,c:i%4},{np:12},i%2?-1:1,i%5);
  const users=await Promise.all(Array.from({length:100},(_,i)=>join('siege',i)));

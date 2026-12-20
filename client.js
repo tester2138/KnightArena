@@ -24,7 +24,7 @@ function find(id){
  return index.get(id)
 }
 const esc=s=>s.replace(/[&<>"']/g,"");
-kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDisplay();combatSetup();socialSetup();
+kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDisplay();combatSetup();socialSetup();atlasSetup();
 
 function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
@@ -60,7 +60,7 @@ function requestJump(){
  frameProbe?.intent(true);jumpQueued=true;notifyInput?.()
 }
 function control(){
- if(typeof $==='function'&&$('company')?.open)return {x:0,z:0,yaw,k:null,id:target};
+ if(typeof $==='function'&&($('company')?.open||$('worldBook')?.open))return {x:0,z:0,yaw,k:null,id:target};
  if(w.mode==='city')return townControl();
  let t=find(target);
  if(!t||t.dead||t.peace||w.war&&dist(me,t)>42||protectedKeep(t)||t.kind===3&&(!t.hp||dist(me,t)>35)){
@@ -96,7 +96,7 @@ $('exit').onclick=()=>exitWorld?.();
 addEventListener('keydown',e=>{
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
- if($('company')?.open)return;
+ if($('worldBook')?.open||$('company')?.open)return;
  if($('courtBoard')?.open)return;
  if($('chronicle')?.open)return;
  if(e.code==='Escape'&&inspectId){inspectId=0;return}
@@ -113,6 +113,7 @@ addEventListener('keydown',e=>{
  keys[k]=true;if(k==='KeyZ'||k==='Tab'){choose(k==='Tab');follow(target)}
  if(k==='KeyC'&&!panel){follow(pursuit.id?0:target);message(pursuit.id?'Hedef kilitli':'Serbest kamera',1)}
  if(k==='KeyH')focusHunt();
+ if(k==='KeyG'&&w.war?.open)openWorld();
  if(k==='KeyN'&&!duel&&!panel){setSeason((skyMode+1)%4);message(['Gökyüzü · Döngü','Gökyüzü · Gündüz','Gökyüzü · Tutulma','Gökyüzü · Kuzey ışıkları'][skyMode])}
  if(k==='KeyJ'&&!duel&&!net&&!panel&&journal.hunts){journal.stars=!journal.stars;storeBook();message(journal.stars?'Yıldız izi açık':'Yıldız izi kapalı')}
  if(k==='KeyV'){wingsVisible=!wingsVisible;message(wingsVisible?'Kanatlar açık':'Kanatlar gizlendi',1)}
@@ -131,8 +132,8 @@ $('hud').onpointerdown=e=>{
 function pickUnder(px,py){
  if(inspectAt(px,py)||inTown())return;
  let best=Infinity;
- for(let q of w.players){if(q.id===uid||q.dead||q.peace||me.team&&q.team===me.team||protectedKeep(q)||w.war&&dist(me,q)>38||q.kind===3&&(!q.hp||dist(me,q)>34))continue;let a=project([q.x,q.kind===3?4.5:1.3+floorY(q)+jumpY(q),q.z]);if(!a)continue;
- let d=hypot(px*W/innerWidth-a[0],py*H/innerHeight-a[1]);if(d<max(25,a[2]*(q.kind===3?5:1.45))&&d<best){best=d;target=q.id}}
+ for(let q of w.players){if(q.id===uid||q.dead||q.peace||me.team&&q.team===me.team||protectedKeep(q)||w.war&&dist(me,q)>38||q.kind===3&&(!q.hp||dist(me,q)>34))continue;let a=project([q.x,q.kind>=3?4.5:1.3+floorY(q)+jumpY(q),q.z]);if(!a)continue;
+ let d=hypot(px*W/innerWidth-a[0],py*H/innerHeight-a[1]);if(d<max(25,a[2]*(q.kind>=3?5:1.45))&&d<best){best=d;target=q.id}}
  if(best<Infinity){follow(target);enqueue(0)}
 };
 function stopOrbit(){orbitPointer=null;drag=false}
@@ -160,6 +161,7 @@ function events(){
  for(let e of w.events){if(e.n<=lastEvent)continue;lastEvent=e.n;
  if(e.killId){reportDeath(e);continue}
  let a=find(e.from);if(!a)continue;
+ if(e.quake){quake(e);continue}
  if(e.poison){
   const victim=find(e.to);
   if(victim)poisonHits.push({x:victim.x,z:victim.z,t:time,d:e.d,mine:e.from===uid||e.to===uid});
@@ -455,7 +457,7 @@ function fighterOrder(){
 
  visibleOrder.length=0;
  for(const p of w.players){
-  if(p.kind===3)continue;
+  if(p.kind>=3||w.war?.open&&p!==me&&dist(me,p)>124)continue;
   distanceKey.set(p,p===me?-1:dist(me,p));visibleOrder.push(p)
  }
  return visibleOrder.sort((a,b)=>distanceKey.get(a)-distanceKey.get(b))
@@ -488,6 +490,7 @@ function clashArt(){
   if(victor)firebird(victor.x+1.6*cos(time),2.6+.24*sin(time*2),victor.z+1.6*sin(time),1.25,5,-time)
  }
 }
+let beastZoom=0;
 function drawBattle(dt){
  if(inTown()){townFrame(dt);return}
  let back=me.x*sin(yaw)+me.z*cos(yaw),edge=w.war?100:back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
@@ -500,8 +503,14 @@ function drawBattle(dt){
  let shoulder=(.58+pressure*.38)*(1+lock*(1.05/(1+.23*pursuit.distance)-.45))*max(0,min(1,(9-zoom)/2));
  let kick=shaking*sin(time*71);
  let distance=zoom+kick*.34+.6*pressure-push;
+ const large=opponent?.kind===4&&!opponent.dead?min(1,max(0,(42-dist(me,opponent))/16)):0;
+ beastZoom+=(large-beastZoom)*(1-Math.exp(-dt*4.6));
+ if(beastZoom>.003){
+  distance+=beastZoom*(7.6+pressure*2.9);
+  angle+=(max(.06,min(.39,pitch*.77))-.015-angle)*beastZoom
+ }
  if(w.war)distance=wallDistance(distance,angle);
- camera(me.x-cos(yaw)*shoulder,1.64+floorY(me)+jumpY(me)*.48+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
+ camera(me.x-cos(yaw)*shoulder,1.64+beastZoom*1.67+floorY(me)+jumpY(me)*.48+kick*.43,me.z+sin(yaw)*shoulder,yaw+kick*.011,angle+kick*.018,distance);
  const q=opponent;
  if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffcb67',.055+floorY(q),32,.082);
  let fighting=0;
@@ -520,9 +529,10 @@ function drawBattle(dt){
    animateCharacter({...p,x:act.x+(p.x-act.x)*t,z:act.z+(p.z-act.z)*t})
   }else animateCharacter(p)
  }}
- if(w.war){frameProbe?.crowd(fighting);warDetails(me.team)}
+ if(w.war?.open)drawWilds();
+ if(w.war){frameProbe?.crowd(fighting);if(Math.abs(me.x)<215&&Math.abs(me.z)<284)warDetails(me.team)}
  if(duel)shrineField(duel.index);
- shadowCount=idx;if(w.war&&w.contest)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
+ shadowCount=idx;if(w.war?.open)omenArt();if(w.war&&w.contest&&hypot(me.x,me.z)<155)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}
  finish();labels();
 }

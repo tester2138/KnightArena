@@ -160,9 +160,9 @@ function drawRally(){
  ctx.save();ctx.textAlign='center';ctx.font='bold '+Math.round(24*W/innerWidth)+'px system-ui';ctx.fillStyle='#70ffe0';ctx.fillText('⚑',a[0],a[1]);ctx.restore()
 }
 function region(m){
- const tr=['Şehir','Arena','Kale','Düello','Sefer','Köprü','Kapı','Vadi','Yeniden doğuyor','Çevrimdışı'];
- const en=['City','Arena','Siege','Duel','Trial','Bridge','Gate','Valley','Respawning','Offline'];
- const ar=['المدينة','الحلبة','الحصار','مبارزة','حملة','الجسر','البوابة','الوادي','عودة','غير متصل'];
+ const tr=['Şehir','Arena','PvP','Düello','Sefer','Köprü','Kapı','Vadi','Yeniden doğuyor','Çevrimdışı'];
+ const en=['City','Arena','PvP','Duel','Trial','Bridge','Gate','Valley','Respawning','Offline'];
+ const ar=['المدينة','الحلبة','PvP','مبارزة','حملة','الجسر','البوابة','الوادي','عودة','غير متصل'];
  const i=['city','arena','siege','duel','trial','bridge','gate','valley','dead','away'].indexOf(m);
  return i<0?'—':socialLabel(tr[i],en[i],ar[i])
 }

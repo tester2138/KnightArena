@@ -2,7 +2,7 @@ const {createWorld,listen,connect:openSocket}=require('./test-transport.cjs'),as
 (async()=>{
  const crypto=require('node:crypto'),pair=crypto.generateKeyPairSync('ed25519');
  const records=new Map([['A',{revision:1,np:60,gear:[0,1,2,3,4,5],owned:[0,1,2,3,4,5]}]]);
- const store={load:async id=>records.get(id)||{np:0,revision:0},write:async(id,data)=>{records.set(id,data)}};
+ const store={classicFixture:true,load:async id=>records.get(id)||{np:0,revision:0},write:async(id,data)=>{records.set(id,data)}};
  let war;const arena=require('./arena'),create=arena.world;
  arena.world=(...args)=>{const g=create(...args);if(g.front)war=g;if(g.w.mode==='city'){const spawn=g.spawn;g.spawn=p=>{spawn(p);p.x=18;p.z=-23}}return g};
  const origin='http://localhost',s=createWorld(origin,pair.publicKey,store);await listen(s);

@@ -43,7 +43,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:2,version:40,release:"40.2",catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:41,release:"41.0",worldPvP:{width:984,length:1000,bosses:10,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin||(['https://knightarena.vercel.app','https://daggeronline.com'].includes(origin)&&['https://knightarena.vercel.app','https://daggeronline.com'].includes(info.origin))});
@@ -169,6 +169,10 @@ function createWorld(origin,key,store=remoteStore()){
    // travel and leave already await the journal and the current account write.
    if(b.leave===true){if(w.mode==='city'){explicit=true;return leave()}return travel({mode:'city',delta:b.delta})}
    if(b.travel===true)return travel(b);
+   if(b.expedition!==undefined){
+    if(game.front?.wild?.travel(p,b.expedition)){delete inputs[p.id];last=Date.now()}
+    return
+   }
    if(b.chat!==undefined)return chat(b.chat);
    if(b.trial)return; // New encounters always start at a city gate.
    // Delayed controls from the prior room must never steer a city character.

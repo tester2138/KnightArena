@@ -38,7 +38,8 @@ function rewards(account,entries){
  a.cursors??={};a.combat??={kills:0,assists:0};
  for(const {room,order,at,killId,victim,amount,reason,source,mode,match,killer,fallen} of entries){
   if(!Number.isSafeInteger(order)||order<1||!Number.isSafeInteger(at)||!room||!killId||
-   !(reason==='assist'&&amount===1||reason==='kill'&&amount===3))throw Error('Invalid award');
+   !(reason==='assist'&&amount===1||reason==='kill'&&amount===3||
+     reason==='hunt'&&mode==='siege'&&require('./wildlands').beasts.some(b=>victim==='warden-'+b.id&&amount===b.kp)))throw Error('Invalid award');
   if((a.cursors[room]||0)>=order)continue;
   a.cursors[room]=order;
   for(const [k,n] of [['day',days(at)],['week',week(at)]]){
@@ -47,7 +48,8 @@ function rewards(account,entries){
    if(victim&&!b.rivals.includes(victim))b.rivals.push(victim);
    b.play+=amount;b.at=Math.max(at,b.at||0)
   }
-  a.combat[amount===3?'kills':'assists']++;
+  if(reason==='hunt')a.combat.hunts=(a.combat.hunts||0)+1;
+  else a.combat[reason==='kill'?'kills':'assists']++;
   a.play+=amount;a.lifetime+=amount;a.wallet+=amount;a.version++;a.seq++;a.reached=Math.max(a.reached,at);
   for(const threshold of [500,1000])if(a.play>=threshold&&!a.combat[threshold])
    a.combat[threshold]={kills:a.combat.kills,assists:a.combat.assists,at};
