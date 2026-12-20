@@ -196,13 +196,18 @@ function enterWorld(url,ticket,choice){
    clearFight();yaw=me.yaw;target=w.players.find(q=>q!==me).id;follow(target)
   }
   if(w.trial)syncTrial();
-  if(w.war&&wasDead&&!me.dead){yaw=me.yaw;follow(0);target=0}
-  if(w.war&&prior.war?.round!==w.war.round){yaw=me.yaw;target=0;follow(0);fx=[];attacks={};queue=[]}
+  // The first snapshot after spawn may already echo the camera sent before death.
+  // Face the gate, clear stale casts and discard the previous life's prediction.
+  const respawn=w.war&&wasDead&&!me.dead;
+  if(respawn||w.war&&prior.war?.round!==w.war.round){
+   yaw=me.team===1?Math.PI:0;follow(0);target=0;queue=[];jumpQueued=false;
+   if(!respawn){fx=[];attacks={}}
+  }
   const received=performance.now();
   const meta=localMotion&&packet[typeof packet[4]==='number'?6:8];
   if(frameProbe)frameProbe.packet(received,meta,e.data.length);
   if(localMotion){
-   const reset=prior.war?.round!==w.war.round||me.c<2&&w.events.some(e=>e.from===uid&&e.windup&&e.k===3);
+   const reset=respawn||prior.war?.round!==w.war.round||me.c<2&&w.events.some(e=>e.from===uid&&e.windup&&e.k===3);
    localMotion.receive(me,received,meta,reset)
   }
   const smooth=steadyWalk&&(w.mode==='city'||w.mode==='siege');
