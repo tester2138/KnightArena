@@ -10,7 +10,7 @@ const gl={createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){}
 prepareValley();assert(standards.length&&beacons.length);
 const w=world('siege').w;
 prepareTerritories();
-for(const [x,z] of [[0,758],[0,0],[2460,2500],[-2460,2500],[-2460,-2500],[2460,-2500],[1,-758]]){
+for(const [x,z] of [[146,152],[0,0],[200,200],[-200,200],[-200,-200],[200,-200],[-146,-152]]){
  const prior=geometry;idx=123;
  for(let i=0;i<26;i++)realmDraw.stream(x,z);
  assert.equal(realmDraw.cacheSize(),49);assert.equal(geometry,prior);assert.equal(idx,123)
@@ -28,6 +28,7 @@ for(const q of w.players.filter(q=>q.beast)){
   assert(idx>0&&idx<1500000&&idx%30===0&&geometry.subarray(0,idx).every(Number.isFinite),q.name)
  }
 }
+for(const q of w.players)if(q.beast)q.warning=null;
 console.log("All 10 articulated meshes, two distances and enraged poses valid");
 const sub=(a,b)=>plus(a,b,-1),rt=[1,0,0],up=[0,1,0],tone=()=>{},uid=788;
 const me={id:uid,team:1,kind:0};

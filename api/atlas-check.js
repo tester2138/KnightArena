@@ -149,8 +149,8 @@ module.exports=async(req,res)=>{
  });
  test('M12',()=>{const a=fresh();earned(a,1000);return a.wallet===1000&&quote(a,item(9)).total===cape&&quote(a,item(6)).total===starter});
  const {citizens,world,contactDelay}=require('../arena');
- function scene(mode='arena'){
-  const g=world(mode),events=[];
+ function scene(mode='arena',classic=false){
+  const g=world(mode,null,classic),events=[];
   g.onDeath(e=>events.push(e));
   const add=(id,c=0)=>{const p=g.add(id,c);g.bind(p,id);p.peace=0;return p};
   return {g,events,add}
@@ -187,7 +187,7 @@ module.exports=async(req,res)=>{
   return lines(events,'A').length===1&&again.assists===1&&lines(events,'K').length===1
  });
  test('F30-lava',()=>{
-  const {g,events,add}=scene('siege'),p=add('A'),q=add('V'),alone=add('B');
+  const {g,events,add}=scene('siege',true),p=add('A'),q=add('V'),alone=add('B');
   Object.assign(p,{team:-1,x:0,z:0});
   for(const v of [q,alone])Object.assign(v,{team:1,hp:20,x:14,z:0});
   g.hit(p,q,1,0);g.tick(.1,{});

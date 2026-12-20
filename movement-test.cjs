@@ -21,7 +21,7 @@ for(const patch of [{root:1},{frozen:1},{dead:1},{deaths:1,z:130}]){
  const actor=q.draw(snap(p),100).players[0];
  assert.equal(actor.x,0);assert.equal(actor.z,p.z);assert.equal(actor.air,0)
 }
-const wall={...row,x:6.37};
+const wall={...row,x:6.30};
 const edge=motion(wall,0,2,true);
 edge.send(walk,1);
 for(let t=2;t<=150;t+=5)assert(!solid(edge.draw(snap(wall),t).players[0].x,wall.z,1));

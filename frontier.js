@@ -1,18 +1,18 @@
 // Blue defends +Z. Both gates and all hit tests use metres in world space.
-const worldLand=typeof module!=='undefined'?require('./wildlands'):typeof Wilds!=='undefined'?Wilds:{gate:758,halfX:2460,halfZ:2500};
+const worldLand=typeof module!=='undefined'?require('./wildlands'):typeof Wilds!=='undefined'?Wilds:{gate:152,keepX:146,halfX:200,halfZ:200};
 const valley={width:82,length:150,gate:worldLand.gate,opening:5.4,hp:300000,bonus:0,intermission:45};
 const laneAt=z=>32*Math.max(0,Math.min(1,(111-Math.abs(z))/52));
 function protectedKeep(p){
  const beyond=p.z*p.team-(p.classic?118:valley.gate);
- return p.kind!==3&&p.team&&Math.abs(p.x)<28&&beyond>0&&beyond<24
+ return p.kind!==3&&p.team&&Math.abs(p.x-(p.classic?0:p.team*worldLand.keepX))<28&&beyond>0&&beyond<24
 }
 const crossings=[-32,0,32];
-function bridgeLane(x){return x<-16?-32:x>16?32:0}
+function bridgeLane(x){return Math.abs(x)>89?Math.sign(x)*146:x<-16?-32:x>16?32:0}
 function onDeck(x,z){const lane=bridgeLane(x);return Math.abs(z)<=11&&Math.abs(x-lane)<=(lane?4:7)}
 function deckHeight(z){return Math.max(0,1-z*z/121)*1.55}
 function floorY(p){return p.team&&typeof w!=='undefined'&&w?.war&&onDeck(p.x,p.z)?deckHeight(p.z):0}
 function jumpY(p){const t=(p.air||0)/.72;return 5.6*t*(1-t)}
-function inLava(x,z){return Math.abs(x)<=81&&Math.abs(z)<6.8+1.15*Math.sin(.22*x)&&!onDeck(x,z)}
+function inLava(x,z,classic=false){return classic&& Math.abs(x)<=81&&Math.abs(z)<6.8+1.15*Math.sin(.22*x)&&!onDeck(x,z)}
 // Obstacles expanded by the player's radius. Bucket by depth for the movement loop.
 const barriers=Array.from({length:40},()=>[]);
 function barrier(x,z,w,d=w){
@@ -44,7 +44,44 @@ for(const t of [-1,1]){
 }
 // Central bridge geometry stays at the origin. The keep's local collision
 // coordinates are translated with the same offset as the masonry.
+const cells=new Map();
+function obstacle(x,z,a,b=a,round=false){
+ const u=a+.38,v=b+.38;
+ for(let i=Math.floor((x-u)/8);i<=Math.floor((x+u)/8);i++)
+ for(let j=Math.floor((z-v)/8);j<=Math.floor((z+v)/8);j++){
+  const k=i*128+j;if(!cells.has(k))cells.set(k,[]);
+  cells.get(k).push([x,z,u,v,round])
+ }
+}
+if(worldLand.bridges){
+ for(const t of [-1,1]){
+  const X=t*worldLand.keepX,Z=t*valley.gate;
+  for(const s of [-1,1]){
+   obstacle(X+s*19,Z,13.65,2.5);obstacle(X+s*30,Z+t*13,1.42,13);
+   for(const [x,z,r] of [[10,0,5.05],[31,0,6.9],[29,26,6.15],[15,31,6.15]])obstacle(X+s*x,Z+t*z,r,r,true);
+   for(const side of [-1,1])obstacle(X+s*5.72,Z+side*3.5,.64);
+   for(const x of worldLand.bridges){
+    obstacle(x+s*(x?4:7),0,.28,10.28);
+    if(Math.abs(x)<90)obstacle(x+s*(x?3.36:6.29),0,.11);
+    obstacle(x+s*6.39,t*21,1.14);obstacle(x+s*6.39,t*19,.64)
+   }
+  }
+  obstacle(X,Z+26*t,30,2);obstacle(X,Z+36*t,8.62,8.62,true);
+  obstacle(51,t*49,5,5,true);obstacle(-50,t*49,3.6);
+  for(let j=0;j<11;j++)obstacle(-50+10*Math.cos(j*2*Math.PI/11),t*49+10*Math.sin(j*2*Math.PI/11),1.37)
+ }
+ for(const p of worldLand.outposts)obstacle(p.x,p.z,3,3,true);
+ for(const [x,z,h] of worldLand.woods)obstacle(x,z,h*.055,h*.055,true);
+ for(const p of worldLand.beasts)for(const [x,z] of worldLand.pillars(p.x,p.z))obstacle(x,z,1.4,1.4,true)
+}
 function solid(x,z,team,classic=false){
+ if(!classic&&worldLand.bridges){
+  if(Math.abs(x)>worldLand.halfX||Math.abs(z)>worldLand.halfZ||worldLand.water(x,z)&&!onDeck(x,z))return true;
+  if(team&&Math.abs(x+team*worldLand.keepX)<28&&-team*z>valley.gate-2.35&&-team*z<valley.gate+26)return true;
+  const row=cells.get(Math.floor(x/8)*128+Math.floor(z/8));
+  if(row)for(const [u,v,a,b,round] of row)if(round?(x-u)**2+(z-v)**2<a*a:Math.abs(x-u)<a&&Math.abs(z-v)<b)return true;
+  return false
+ }
  if(Math.abs(x)>worldLand.halfX||Math.abs(z)>worldLand.halfZ)return true;
  if(Math.abs(x)>88)return false;
  const home=classic?118:valley.gate;
@@ -71,7 +108,7 @@ function siegePosition(p,oldX,oldZ){
  for(let i=0;i<n;i++){
   if(!solid(p.x+dx,p.z,p.team,p.classic))p.x+=dx;
   const gate=p.classic?118:valley.gate;
-  const z=Math.abs(p.x)<28&&p.z*p.team>=2.35-gate&&p.z*p.team<=gate+22?
+  const z=p.classic&&Math.abs(p.x)<28&&p.z*p.team>=2.35-gate&&p.z*p.team<=gate+22?
    Math.max(2.35-gate,Math.min(gate+22,p.team*(p.z+dz)))*p.team:p.z+dz;
   if(!solid(p.x,z,p.team,p.classic))p.z=z
  }
@@ -82,7 +119,7 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
  if(!classic)Object.assign(war,{open:true,gate,winner:0,remaining:0});
  const gates=[1,-1].map((team,i)=>{
   const p=add(team===1?'Azure':'Crimson',0,3);
-  return Object.assign(p,{team,maxHP:hp,hp:classic?restore?.health?.[i]??hp:hp,peace:classic?0:1,x:0,z:team*gate})
+  return Object.assign(p,{team,maxHP:hp,hp:classic?restore?.health?.[i]??hp:hp,peace:classic?0:1,x:classic?0:team*worldLand.keepX,z:team*gate})
  });
  // Only the three holders persist. Capture attempts require a continuous presence.
  const points=w.contest=crossings.map((x,i)=>({x,owner:[1,-1].includes(restore?.bridges?.[i])?restore.bridges[i]:0,meter:0,clash:false}));
@@ -104,7 +141,7 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
   }
  }
  function deploy(p){
-  p.x=(Math.random()-.5)*6;p.classic=classic;p.z=p.team*(gate+9+Math.random()*6);p.yaw=p.team===1?Math.PI:0;
+  p.x=(classic?0:p.team*worldLand.keepX)+(Math.random()-.5)*6;p.classic=classic;p.z=p.team*(gate+9+Math.random()*6);p.yaw=p.team===1?Math.PI:0;
   p.route=-1;p.advanced=false;p.run=false;p.hit=0
  }
  for(const [i,{name,c,gear}] of roster.entries()){
@@ -135,19 +172,8 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
    else spawn(p)
   }
  }
- const patrols=new Map();
- function patrolRoute(team){
-  if(!patrols.has(team)){
-   // Patrols leave through their gate, head for different hunting trails
-   // and meet on the west/east causeways rather than cutting through walls.
-   const road=[[-570,640],[-640,335],[-640,-320],[-640,-640],[0,-640],[560,-640],[640,-330],[640,340],[640,640],[0,640]];
-   const start=team===1?0:5;
-   patrols.set(team,{road,stage:start,changed:w.time})
-  }
-  return patrols.get(team)
- }
  function orders(p,dt){
-  const home=p.z*p.team,inside=home>gate-3&&home<gate+25&&Math.abs(p.x)<28;
+  const home=p.z*p.team,inside=home>gate-3&&home<gate+25&&Math.abs(p.x-(classic?0:p.team*worldLand.keepX))<28;
   if(home<12)p.advanced=true;
   let q,near=Infinity;
   if(!inside)for(const b of w.players){
@@ -158,32 +184,23 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
   const advance=p.advanced&&p.raider&&w.players.some(u=>!u.kind);
   let z=inside?p.team*(gate-5):advance?-p.team*gate:Math.sin(p.id*2+w.time*.22)*13;
   let x=inside?0:advance?0:p.lane*laneAt(p.z)*Math.min(1,Math.abs(p.z)/32)+Math.sin(p.id*17+w.time*.28)*6;
-  if(p.squad&&!inside){
-   const slot=p.squad-3,group=patrolRoute(p.team);
-   if(p.route<0&&home<gate-105)p.route=0;
-   if(p.route<0){x=0;z=p.team*640}
-   else{
-    const [u,v]=group.road[group.stage];
-    // Regroup on the outer road after respawning before crossing either bank.
-    const side=Math.sign(u)||p.team;
-    const exit=Math.abs(p.x)<112&&p.z*v<0;
-    x=(exit?side*152:u)+slot*2.2;z=(exit?Math.sign(p.z)*640:v)+slot*1.6;
-    if(!q&&Math.hypot(u-p.x,v-p.z)<9&&w.time-group.changed>3){
-     let count=0;
-     for(const a of w.players)if(a.squad&&a.team===p.team&&!a.dead&&Math.hypot(u-a.x,v-a.z)<14)count++;
-     if(count>=4||w.time-group.changed>28){
-      group.stage=(group.stage+1)%group.road.length;group.changed=w.time
-     }
-    }
-   }
+  if(!classic){
+   const t=p.team,X=worldLand.keepX*t,slot=p.squad?p.squad-3:0;
+   const flank=p.squad?X:32*p.lane;
+   const way=[[X,t*120],[flank,t*120],[flank,t*26],[flank,-t*27],[flank,-t*120],[0,-t*120],[0,-t*27],[0,t*28]];
+   if(p.route<0)p.route=0;
+   if(p.route<way.length){
+    [x,z]=way[p.route];x+=slot*.83;
+    if(Math.hypot(p.x-x,p.z-z)<2.3)p.route++
+   }else{x=0;z=-t*4}
+   if(Math.abs(p.z)<14&&Math.abs(p.x)>95&&q&&Math.abs(q.x-p.x)>5&&!p.threatTime)q=null;
   }
-  if(!classic&&!q&&!p.squad&&!inside&&home>110){x=0;z=p.team*94}
   if(!q&&advance&&home< -gate+25){
    q=gates[p.team===1?1:0];near=Math.hypot(q.x-p.x,q.z-p.z)
   }
   let dx=(q?q.x:x)-p.x,dz=(q?q.z:z)-p.z;
   // Acquire a bridge before passing the arches. Stay in that lane until clear.
-  if(Math.abs(p.z)<33&&Math.abs(p.x)<85){
+  if(classic&&Math.abs(p.z)<33&&Math.abs(p.x)<85){
    const lane=bridgeLane(p.x),edge=lane?2.75:4;
    if(Math.abs(p.z)>11&&Math.abs(p.x-lane)>edge){
     dx=lane-p.x;dz=Math.sign(p.z)*23-p.z
@@ -201,9 +218,9 @@ function siegeWorld(w,add,spawn,cast,restore,roster,classic=false){
   const walk=dist>(q?(p.c<2?2.1:13):1);
   if(!walk)return [0,0];
   const vx=dx/dist,vz=dz/dist;
-  if(solid(p.x+vx*.45,p.z+vz*.45,p.team)&&Math.abs(p.z)>11){
+  if(solid(p.x+vx*.45,p.z+vz*.45,p.team,classic)&&Math.abs(p.z)>11){
    const dir=inside?(p.x>0?-1:1):p.x>p.lane*laneAt(p.z)?-1:1;
-   if(!solid(p.x+dir*.4,p.z,p.team))return [dir,0]
+   if(!solid(p.x+dir*.4,p.z,p.team,classic))return [dir,0]
   }
   return [vx,vz]
  }

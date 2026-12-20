@@ -82,37 +82,25 @@ function masonry(){
   }
  }
  for(const t of [1,-1]){
-  const z=t*valley.gate,[cloth]=hues(t);
+  const z=t*valley.gate,[cloth]=hues(t),start=idx,f=standards.length,b=beacons.length;
   for(const s of [-1,1]){
-   block(s*45,-1,z,39.5,14,1.5,ash);
-   block(s*45,0,z,39.5,1.6,1.9,shade);
-   for(let j=0;j<16;j++){
-    const u=s*(8+j*4.9);
-    block(u,1.62,z,2.38,.32,1.93,cream);
-    block(u,10.3,z,2.38,.65,1.73,cloth,-3)
+   block(18*s,-.4,z,12.6,14,1.96,ash);
+   for(const y of [0,3,11,13.5])block(18*s,y,z,12.6,.39,2.12,cream);
+   for(let j=0;j<9;j++){
+    const u=s*(6.7+j*2.76);
+    block(u,13.8,z,.79,1.67,1.94,ash);
+    if(j%2)block(u,1,z,.64,12,2.41,shade)
    }
-   for(const y of [1,9,12.6,13])block(s*45,y,z,39.5,.38,1.85,y===9?shade:cream);
-   for(let i=0;i<32;i++)block(s*(6.6+i*2.45),13.2,z,.66,1.52,1.47,ash);
-   for(let i=0;i<7;i++){
-    const x=s*(16+10*i);
-    block(x,-.25,z,1,13,2.1,shade);
-    block(x,0,z,1.24,3,2.45,ash);block(x,11,z,1.31,1.35,2.43,cream);
-    if(i%2===0)standard(x,z,13,t);
-    block(x,3,z-2.21*t,.83,7,.08,cloth,-3)
-   }
-   turret(10*s,z,20,4.1,t);
-   turret(31*s,z,16,5.6,t,false);
-   turret(62*s,z,19,5,t);
+   standard(s*21,z,14,t);
+   turret(10*s,z,21,4.1,t);
+   turret(31*s,z,18,5.6,t,t<0);
    block(30*s,0,z+13*t,1.4,14,13,ash);
+   for(let k=0;k<11;k++)block(30*s,14,z+2.45*t*k,1.43,1.36,.71,cream);
    turret(29*s,z+26*t,24,5,t);
    turret(15*s,z+31*t,29,5,t);
    for(const face of [-1,1]){
     brazier(s*5.72,z+face*3.5,0);
     block(s*5.95,0,z+face*1.52,.51,8,.4,cream)
-   }
-   for(const u of [86,63,36]){
-    const x=s*(u===86?9:7);
-    block(x,0,t*u,.64,1.7,.64,shade);standard(x,t*u,1.7,t,.83)
    }
   }
   block(0,0,z+26*t,30,18,2,ash);
@@ -130,8 +118,11 @@ function masonry(){
   for(let i=-3;i<=3;i++){
    block(i*3.2,.008,z+12*t,1.55,.018,10,'#99948b',-2)
   }
-  for(let i=-1;i<=1;i++){
-   const center=32*i,zz=21*t;
+  for(let k=start;k<idx;k+=10)geometry[k]+=t*worldLand.keepX;
+  for(let k=f;k<standards.length;k++)standards[k][0]+=t*worldLand.keepX;
+  for(let k=b;k<beacons.length;k++)beacons[k][0]+=t*worldLand.keepX;
+  for(const center of worldLand.bridges||crossings){
+   const zz=21*t;
    arch(center,zz,6,5.8,1.06,0);
    for(const s of [-1,1]){
     const x=center+6.39*s;
@@ -143,43 +134,20 @@ function masonry(){
  }
 }
 function wilds(){
- let n=19247;const noise=()=>((n=n*16807%2147483647)/2147483647);
- function spray(x,y,z,width,height,a,tuft,tint){
-  const X=cos(a)*width/2,Z=sin(a)*width/2;
-  const put=(u,v)=>vertex([x+(2*u-1)*X,y+v*height,z+(2*u-1)*Z],
-   [.004+(tuft===2?.5:0)+u*.492,.004+(tuft?.5:0)+(1-v)*.492,tint],[1,1,1],tuft?-6:-7);
-  put(0,0);put(1,0);put(1,1);put(1,1);put(0,1);put(0,0)
- }
- function oak(x,z,h){
-  const top=[x+.6,h*.79,z];
-  rod([x,-.24,z],top,.045*h,.017*h,'#513a2d',-3,7);
-  for(let i=0;i<6;i++){
-   const a=i*2.4+x,b=h*(.12+.19*noise());
-   const tip=[x+cos(a)*b,h*(.6+.38*noise()),z+sin(a)*b];
-   rod([x,h*(.32+i*.049),z],tip,.23,.06,'#544233',-3,5);
-   for(let j=0;j<6;j++)spray(tip[0]+noise()-.5,tip[1]-h*.17+noise(),tip[2]+noise()-.5,h*.62,h*.53,a+j*1.24,0,.21+.56*noise())
+ // Reed beds, flowering lilies and clusters of shoreline lights.
+ const start=idx/10;
+ for(const [x,z,u,v] of worldLand.lakes||[]){
+  for(let j=0;j<112;j++){
+   const a=j*2.4,r=.89+.21*sin(j*9.8),X=x+cos(a)*u*r,Z=z+sin(a)*v*r;
+   if(r>1){
+    for(let k=0;k<4;k++)rod([X,.01,Z],[X+.38*cos(k*2),.65+.29*sin(k+j),Z+.38*sin(k*2)],.049,.008,'#809951',-3,4)
+   }else if(j%3===0){
+    rod([X,.018,Z],[X,.06,Z],.34,.32,'#398378',-.68,9);
+    for(let k=0;k<6;k++)rod([X,.071,Z],[X+.15*cos(k),.21,Z+.15*sin(k)],.08,.015,j%2?'#ffadcf':'#fff1bd',1.18,4)
+   }
   }
  }
- for(let j=-11;j<=11;j++)for(const s of [-1,1]){
-  const z=j*10;
-  for(let k=0;k<4;k++){
-   const x=s*(11+noise()*65);
-   if(Math.abs(z)<=13||hypot(Math.abs(x)-51,Math.abs(z)-49)<15||Math.abs(Math.abs(x)-laneAt(z))<6||Math.abs(z)<12&&Math.abs(x)<18)continue;
-   oak(x,z+noise()*7,7+noise()*10);
-   for(let q=0;q<9;q++)spray(x+noise()*5-2.5,-.1,z+noise()*6,2.9,1+noise()*1.3,q,0,.47)
-  }
- }
- const grassStart=idx/10;
- // Emit contiguous patches to keep distant fields cullable.
- for(let a=-8;a<8;a++)for(let b=-11;b<11;b++){
-  for(let j=0;j<76;j++){
-   const x=10*(a+noise()),z=10*(b+noise());
-   if(Math.abs(z)<8.9||Math.abs(x)<4||Math.abs(Math.abs(x)-laneAt(z))<3||hypot(x,z)<10)continue;
-   const h=.29+.55*noise(),kind=noise()<.05?2:1;
-   for(let k=0;k<2;k++)spray(x,-.05,z,h*1.8,h,j*2.4+k*1.57,kind,.29+.5*noise())
-  }
- }
- return grassStart
+ return start
 }
 function prepareValley(){
  if(drawValley)return;
@@ -265,12 +233,14 @@ function portcullis(t,ally,q){
  if(!ally&&damage<1)for(let j=-7;j<=7;j++)
   if(damage>Math.abs(sin(j*38.1))*.79+.015)pattern|=1<<(j+7);
  const id=ally?2*t:t;
- const start=idx,mask=detailMask(0,6.5,t*(valley.gate-1.25),6.5,7,3.5);
+ const start=idx,mask=detailMask(t*worldLand.keepX,6.5,t*(valley.gate-1.25),6.5,7,3.5);
  let entry=gateMeshes.get(id);
  if(!entry||entry.pattern!==pattern){
   const lights=[];
   if(entry?.buffer)gl.deleteBuffer(entry.buffer);
   gateShape(t,ally,q,lights);
+  for(let k=start;k<idx;k+=10)geometry[k]+=t*worldLand.keepX;
+  for(const p of lights)p[0]+=t*worldLand.keepX;
   entry={pattern,lights,data:geometry.slice(start,idx)};
   gateMeshes.set(id,entry)
  }
@@ -342,7 +312,7 @@ function warDetails(team){
  for(const {x,z,speed,phase} of cinders){
   if(typeof eye==="undefined"||Math.abs(x-eye[0])>44||Math.abs(z-eye[2])>42)continue;
   const t=(time*speed+phase)%1,y=.05+2.48*t;
-  rod([x+.36*t,y,z],[x+.36*t+.024,y+.1,z],.034*(1-t),0,'#ff7322',2.45,3)
+  rod([x+.36*t,y,z],[x+.36*t+.024,y+.1,z],.034*(1-t),0,'#9fffee',1.5,3)
  }
  recordDetail(sparks,3);
  sails();
@@ -381,7 +351,7 @@ function warDetails(team){
 }
 function scoutValley(){
  const t=allegiance||1;
- camera(15*t,12,t*valley.gate,(t===1?0:Math.PI)+.18+.065*sin(time*.22),.06,59);
+ camera((worldLand.keepX+15)*t,12,t*valley.gate,(t===1?0:Math.PI)+.18+.065*sin(time*.22),.06,59);
  warDetails(0);shadowCount=idx;finish()
 }
 function wallDistance(d,a){
@@ -390,8 +360,8 @@ function wallDistance(d,a){
  for(const t of [1,-1]){
   const hit=(t*valley.gate-me.z)/dz;
   if(hit<0||hit>d+2)continue;
-  const x=me.x-hit*sin(yaw)*cos(a);
-  if(Math.abs(x)<85&&(t!==me.team||Math.abs(x)>4.9))d=min(d,max(1.35,hit-2.15))
+  const x=me.x-hit*sin(yaw)*cos(a)-t*worldLand.keepX;
+  if(Math.abs(x)<37&&(t!==me.team||Math.abs(x)>4.9))d=min(d,max(1.35,hit-2.15))
  }
  return d
 }
@@ -411,7 +381,7 @@ function distantFighter(p){
 const mills=[];
 function riverCrossings(){
  const wood='#78422a',brass='#d59c4f',limestone='#ada290';
- for(const x of crossings){
+ for(const x of worldLand.bridges||crossings){
   const span=x?4:7,stone=x?wood:limestone,mat=x?-3:-2;
   for(let j=-22;j<22;j++){
    const z=j*.5,y=deckHeight(z),h=deckHeight(z+.5);
@@ -441,11 +411,11 @@ function riverCrossings(){
    block(x+span*side,deckHeight(10)+1.24,10,.28,.11,.28,brass,-3)
   }
  }
- for(let j=-40;j<=40;j++)for(const bank of [-1,1]){
+ for(let j=-100;j<=100;j++)for(const bank of [-1,1]){
   const x=j*2+sin(j*87);
-  if(Math.abs(x)<9||Math.abs(Math.abs(x)-32)<6)continue;
-  const z=bank*(6.8+sin(x*.22)*1.15);
-  rod([x,-.3,z],[x+.31,.22+.36*cos(j*18),z+.25],.9,.37,'#746f64',-2,7)
+  if((worldLand.bridges||crossings).some(b=>Math.abs(x-b)<(b?6:9)))continue;
+  const z=bank*((worldLand.bank?.(x)||8)-.92);
+  rod([x,-.3,z],[x+.31,.22+.36*cos(j*18),z+.25],.9,.37,'#658284',-2,7)
  }
  for(const t of [-1,1]){
   const x=51,z=49*t;

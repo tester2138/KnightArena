@@ -54,7 +54,7 @@ async function player(n){
  for(const peer of [a,c,d,e])peer.act('ready',{token:await peer.until('check',v=>v.party?.check?.token)});
  for(const peer of [a,b,c,d,e]){
   const frame=await peer.packet('group siege',v=>v.group);
-  assert(frame.w.war.open&&frame.w.war.gate===758);
+  assert(frame.w.war.open&&frame.w.war.gate===152);
   assert.equal(frame.w.mode,'siege');assert.equal(frame.w.players.filter(p=>!p.kind&&p.team===-1).length,5)
  }
  a.send(JSON.stringify({expedition:10}));

@@ -5,47 +5,46 @@ const step=(g,n,inputs={})=>{for(let i=0;i<n;i++)g.tick(.025,inputs)};
 function enter(g,team=1,c=2){
  const p=g.add('Scout'+g.w.players.length,c);g.bind(p,p.name);p.team=team;g.spawn(p);return p
 }
-assert.equal(4*Atlas.halfX*Atlas.halfZ,984*1000*25);
-assert.equal(front.valley.gate,758);
-assert.equal(Atlas.grounds(Atlas.sites()).length,216);
+assert.equal(4*Atlas.halfX*Atlas.halfZ,400*400);
+assert.equal(front.valley.gate,152);
+assert.equal(Atlas.grounds(Atlas.sites()).length,20);
 for(const sign of [-1,1]){
  assert(front.solid((Atlas.halfX+.1)*sign,0,sign));
  assert(front.solid(0,(Atlas.halfZ+.1)*sign,sign));
- assert(!front.solid(2459*sign,2499*sign,sign))
+ assert(!front.solid(199*sign,199*sign,sign))
 }
 // Isolated combat fixtures: only server-owned test data, no travel action.
 function stageFight(g,p,id){
  const a=g.w.war.lairs[id-1];
- Object.assign(p,{x:a.x,z:a.z+28*p.team,yaw:p.team>0?Math.PI:0,run:false})
+ Object.assign(p,{x:a.x,z:a.z+20*p.team,yaw:p.team>0?Math.PI:0,run:false})
 }
-for(let i=0;i<100;i++){
+{
  const sites=Atlas.sites();
  sites.forEach((p,k)=>{
-  assert(Math.hypot(p.x,p.z)>130);
-  for(const t of [-1,1])assert(!front.solid(p.x,p.z+28*t,t));
-  assert(!sites.slice(k+1).some(q=>Math.hypot(p.x-q.x,p.z-q.z)<120))
+  assert(Math.hypot(p.x,p.z)>95);
+  for(const t of [-1,1])assert(!front.solid(p.x,p.z+20*t,t));
+  assert(!sites.slice(k+1).some(q=>Math.hypot(p.x-q.x,p.z-q.z)<60))
  })
 }
 for(const team of [1,-1]){
  const g=world('siege',{winner:1,health:[0,1]}),p=enter(g,team);
  assert(g.w.war.open&&!g.w.war.winner&&front.protectedKeep(p));
  assert(!front.protectedKeep({team,x:400,z:400*team}));
- assert(!front.inLava(140,0));assert(front.inLava(18,0));
- for(const [x,z] of [[490,498],[-490,-492],[280,0],[-236,172]])assert(!front.solid(x,z,team));
- assert(!front.solid(493,0,team)&&!front.solid(0,501,team));
+ assert(!front.inLava(18,0));assert(front.solid(18,0,team));
+ assert(!front.solid(146,0,team));assert(front.solid(90,84,team));
  const gate=g.front.gates.find(b=>b.team!==team);
- Object.assign(p,{x:0,z:-(front.valley.gate-3)*team,peace:0});
+ Object.assign(p,{x:-team*Atlas.keepX,z:-(front.valley.gate-3)*team,peace:0});
  g.hit(p,gate,9e8,1);g.front.strike(p,gate,9e8);
  assert.equal(gate.hp,front.valley.hp);assert(!g.w.war.winner);
  step(g,42,{[p.id]:{z:-team}});assert(Math.abs(p.z)<=front.valley.gate-2.35);
  assert.equal(g.front.wild.travel,undefined);
  g.spawn(p);
  const start=p.z;
- for(let i=0;i<920;i++){
+ for(let i=0;i<800;i++){
   const prev=p.z;step(g,1,{[p.id]:{z:-team}});
   assert(Math.abs(p.z-prev)<.2)
  }
- assert(Math.abs(start-p.z)>168);
+ assert(Math.abs(start-p.z)>145);
  assert(!front.protectedKeep(p));assert(!p.dead);assert(g.w.players.some(q=>q.kind===5))
 }
 const g=world('siege'),p=enter(g),ally=enter(g),remote=enter(g),foe=enter(g,-1);
@@ -87,7 +86,7 @@ p.peace=0;g.hit(p,b,b.hp*.6,0);step(g,82);assert(b.warning);
 const {end,zones}=b.warning;const [x,z]=zones[0];Object.assign(p,{peace:0,x,z});step(g,Math.ceil((end-g.w.time)*40)+1);
 assert(p.hp<1150&&!b.warning);assert(g.w.events.some(e=>e.quake));
 g.spawn(p);step(g,40*11);assert.equal(b.hp,b.maxHP);
-console.log('25x realm, 100 random layouts, invulnerable forts, walking, 10 hunts, party receipts, replay, rage, leash and respawns OK');
+console.log('400 m square, 10 fixed sites, invulnerable forts, walking, 10 hunts, party receipts, replay, rage, leash and respawns OK');
 (async()=>{
  const store={load:async()=>({revision:0}),write:async()=>{}};
  const l=rooms(store),users=await Promise.all(Array.from({length:70},(_,i)=>l.join('siege',{name:'Traveler'+i,id:'acct'+i,c:i%4},{np:0},i%2?-1:1)));

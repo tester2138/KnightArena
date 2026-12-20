@@ -29,46 +29,69 @@ function fight(g,p,q){
  }
  assert(q.dead>0&&q.hp===0,'Must be targetable and take damage')
 }
+const {solid,siegePosition}=require('./frontier');
+// Build a conservative grid independently of the patrol waypoints, then
+// drive actual movement inputs into the server along the resulting routes.
 for(const t of [-1,1]){
- const {g,players:[p,ally],events}=walkers(t,t);
- g.onParty(()=>[p,ally]);
- walk(g,p,0,t*670);
- const wolf=g.w.players.find(a=>a.beast===11&&Math.abs(a.x)<30&&a.z*t>620);
- assert(wolf&&!wolf.peace&&!wolf.threat&&!p.dead);
- assert.equal(g.w.players.filter(a=>a.id===wolf.id).length,1);
- fight(g,p,wolf);
- assert.equal(events.length,1);
- const e=events[0];assert.equal(e.victim,'wild-11');
- assert.equal(e.rewards[0].amount,1);
- assert.equal(e.rewards[1].source,'party');
+ const parent=new Map(),queue=[[146*t,164*t]],key=(x,z)=>x*512+z;
+ parent.set(key(...queue[0]),null);
+ for(const a of queue){
+  for(const [dx,dz] of [[2,0],[-2,0],[0,2],[0,-2]]){
+   const x=a[0]+dx,z=a[1]+dz,k=key(x,z);
+   if(parent.has(k)||solid(x,z,t)||solid(x-dx/2,z-dz/2,t))continue;
+   if([-.5,.5].some(u=>[-.5,.5].some(v=>solid(x+u,z+v,t)||solid(x-dx/2+u,z-dz/2+v,t))))continue;
+   parent.set(k,a);queue.push([x,z])
+  }
+ }
+ for(const goal of [...A.beasts,...[198,-198].flatMap(x=>[198,-198].map(z=>({x,z}))) ]){
+  const {g,players:[p]}=walkers(t);
+  const path=[];
+  let a=[Math.round(goal.x/2)*2,Math.round(goal.z/2)*2];
+  assert(parent.has(key(...a)),JSON.stringify(goal));
+  while(a){path.push(a);a=parent.get(key(...a))}
+  for(const [x,z] of path.reverse())walk(g,p,x,z);
+  walk(g,p,goal.x,goal.z);assert.equal(p.deaths,0)
+ }
+ for(const {x,z} of A.beasts)for(const [u,v] of A.pillars(x,z))assert(solid(u,v,t));
+ for(const [x,z] of A.woods)assert(solid(x,z,t));
+ for(const [x,z] of A.lakes)assert(solid(x,z,t));
+ for(const {x,z} of A.outposts)assert(solid(x,z,t));
+ for(const x of A.bridges){
+  const {g,players:[p]}=walkers(t);
+  walk(g,p,t*146,120*t);walk(g,p,x,120*t);walk(g,p,x,-120*t);
+  assert(!p.deaths);
+  for(const s of [-1,1]){
+   const end={x:x+15*s,z:0,team:t};siegePosition(end,x,0);
+   assert(Math.abs(end.x-x)<(x?4:7)&&!solid(end.x,0,t))
+  }
+ }
+ for(const [x,z,dx,dz] of [[18,17,0,-34],[90,112,0,-60],[146,164,50,0],[160,141,0,27],[146,164,0,30]]){
+  const end={x:t*(x+dx),z:t*(z+dz),team:t};siegePosition(end,t*x,t*z);
+  assert(Math.hypot(end.x-x*t,end.z-z*t)<Math.hypot(dx,dz)-1&&!solid(end.x,end.z,t))
+ }
+ const {g,players:[p,ally],events}=walkers(t,t);g.onParty(()=>[p,ally]);
+ walk(g,p,146*t,120*t);walk(g,p,123*t,120*t);
+ const wolf=g.w.players.find(a=>a.beast===11&&Math.hypot(a.x-p.x,a.z-p.z)<22);
+ assert(wolf&&!wolf.peace&&!wolf.threat);fight(g,p,wolf);
+ const e=events[0];assert.equal(e.victim,'wild-11');assert.equal(e.rewards[1].source,'party');
  const row={...e,...e.rewards[0]},account=kp.open({np:0,revision:0},{name:p.name,c:2});
- const saved=kp.rewards(account,[row]);
- assert.equal(saved.wallet,1);assert.equal(kp.rewards(saved,[row]),saved);
+ const saved=kp.rewards(account,[row]);assert.equal(saved.wallet,1);assert.equal(kp.rewards(saved,[row]),saved);
  assert.throws(()=>kp.rewards(account,[{...row,amount:2}]));
- walk(g,p,0,t*640);walk(g,p,t*166,t*640);
+ walk(g,p,67*t,120*t);
+ const spider=g.w.players.find(a=>a.beast===12&&Math.hypot(a.x-p.x,a.z-p.z)<22);
+ assert(spider);fight(g,p,spider);
+ walk(g,p,-76*t,120*t);walk(g,p,-76*t,110*t);
  const hog=g.w.players.find(a=>a.beast===13&&Math.hypot(a.x-p.x,a.z-p.z)<22);
- assert(hog);walk(g,ally,0,t*449);fight(g,p,hog);assert.equal(events.at(-1).rewards[0].amount,2);
- walk(g,p,t*338,t*640);assert(!g.w.players.includes(hog));
- walk(g,p,t*184,t*640);assert(g.w.players.includes(hog)&&hog.dead>0);
- for(let i=0;i<310;i++)g.tick(.025,{});
- assert(!hog.dead&&hog.hp===hog.maxHP&&!hog.peace);
- walk(g,p,0,t*640);walk(g,p,0,t*351);
- const spider=g.w.players.find(a=>a.beast===12&&Math.abs(a.x)<33&&a.z*t>320);
- assert(spider);fight(g,p,spider);assert.equal(events.at(-1).victim,'wild-12');
- walk(g,p,0,-t*640);assert.equal(p.deaths,0);assert(!g.w.war.winner)
+ assert(hog);fight(g,p,hog);assert.equal(events.at(-1).rewards[0].amount,2);
+ walk(g,p,-76*t,120*t);walk(g,p,103*t,120*t);assert(!g.w.players.includes(hog));
+ walk(g,p,20*t,120*t);assert(g.w.players.includes(hog)&&hog.dead>0);
+ for(let i=0;i<620;i++)g.tick(.025,{});
+ assert(!hog.dead&&hog.hp===hog.maxHP&&!hog.peace)
 }
-console.log('Both sides: continuous bridge crossing, 3 wildlife hunts, party KP, sleep, cooldown and respawn OK');
 const duel=walkers(1,-1),[blue,red]=duel.players;
-walk(duel.g,blue,0,7);walk(duel.g,red,0,-7);fight(duel.g,blue,red);
-assert.equal(duel.events[0].rewards[0].amount,3);assert(!duel.g.w.war.winner);
-for(const team of [1,-1])for(let i=0;i<14;i++){
- const {g,players:[p]}=walkers(team);
- const {x,z}=g.w.war.lairs[i]||{x:(i%2?1:-1)*(A.halfX-1),z:(i>=12?1:-1)*(A.halfZ-1)};
- const flank=Math.sign(x||1)*224;
- walk(g,p,0,team*640);walk(g,p,flank,team*640);
- walk(g,p,flank,z);walk(g,p,x,z);
- assert(Math.hypot(x-p.x,z-p.z)<.2);
- assert.equal(p.deaths,0);assert(!g.w.war.winner)
+for(const p of [blue,red]){
+ walk(duel.g,p,146*p.team,120*p.team);walk(duel.g,p,0,120*p.team);walk(duel.g,p,0,7*p.team)
 }
+fight(duel.g,blue,red);assert.equal(duel.events[0].rewards[0].amount,3);assert(!duel.g.w.war.winner);
 console.log('World PvP, all 10 lairs and 4 corners from each fort without repositioning ·',Math.floor(metres),'m walked')
 

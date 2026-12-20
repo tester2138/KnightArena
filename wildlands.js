@@ -1,62 +1,39 @@
-// A shared atlas. Spawn anchors are drawn once per realm, then persisted with the bridges.
+// The Twin Waters atlas is shared by rendering, physics, navigation and the server.
 const Wilds=(()=>{
- const halfX=2460,halfZ=2500,gate=758;
- // Roads meet in view of each gate. The same coordinates feed scenery,
- // patrols, the full atlas and the short-range radar.
- const roads=[-1840,-640,0,640,1840];
- const outposts=[];
- for(const x of roads)for(const z of roads)if(x||z)outposts.push({x,z});
- const roadGap=v=>Math.min(Math.abs(v),Math.abs(Math.abs(v)-640),Math.abs(Math.abs(v)-1840));
- // Two winding hunting trails, shared by the chart, radar and terrain.
- const loops=[448,1340];
- const bend=(x,z)=>38*Math.sin(x*.008+z*.006)+21*Math.cos(z*.013-x*.004);
- const pathRadius=(x,z)=>Math.hypot(x,z)-bend(x,z);
- // Solve r - bend(r) = target along each ray. The derivative of bend
- // is bounded below 0.67 so that there is a single crossing per trail.
- function loopPoint(radius,a){
-  const u=Math.cos(a),v=Math.sin(a);
-  let r=radius;
-  for(let k=0;k<12;k++)r=radius+bend(u*r,v*r);
-  return [u*r,v*r]
+ const halfX=200,halfZ=200,gate=152,keepX=146;
+ const bridges=[-146,-32,0,32,146];
+ const lakes=[[-90,-84,28,20],[90,84,28,20],[-95,49,21,14],[95,-49,21,14]];
+ const bank=x=>7.8+1.24*Math.sin(x*.17)+.58*Math.cos(x*.39);
+ const paths=[];
+ for(const t of [-1,1]){
+  paths.push([[146*t,gate*t],[146*t,120*t],[-146*t,120*t],[-146*t,0]],[[146*t,120*t],[146*t,0]],[[0,120*t],[0,0]]);
+  for(const s of [-1,1])paths.push([[0,120*t],[32*s,76*t],[32*s,0]])
  }
+ const outposts=[];
+ for(const t of [-1,1])for(const [x,z] of [[126,109],[-109,107],[16,133],[-126,23]])outposts.push({x:x*t,z:z*t});
+ const water=(x,z)=>Math.abs(z)<bank(x)+.36||lakes.some(([a,b,u,v])=>((x-a)/(u+.4))**2+((z-b)/(v+.4))**2<1);
  const trails=[
   {name:'Kızıl Yele',form:'wolf',hp:410,kp:1,base:'#613b31',trim:'#cb8253',light:'#ffb154',size:.57},
   {name:'Gece Örümceği',form:'spider',hp:530,kp:1,base:'#374052',trim:'#ad6393',light:'#f171ac',size:.29},
   {name:'Boz Diş',form:'boar',hp:760,kp:2,base:'#443737',trim:'#c8986d',light:'#ffe490',size:.63}
  ].map((a,i)=>({...a,id:11+i}));
  const dens=[];
- for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
-  if(!i&&Math.abs(j)<3)continue;
-  const x=i*320+Math.round(42*Math.cos(i*7+j*11)),z=j*320+Math.round(38*Math.sin(i*13+j*4));
-  dens.push({x,z,id:11+(Math.abs(i*7+j*13)%3)})
- }
- for(const t of [-1,1])dens.push({x:14*t,z:654*t,id:11},{x:20*t,z:344*t,id:12});
- // Reserve the whole area in which each lair can roll, even on a fresh server.
- for(const t of [-1,1])dens.push({x:157*t,z:638*t,id:13});
- dens.push({x:182,z:9,id:11});
- const grounds=()=>dens.filter(a=>beasts.every(b=>{
-  const r=b.id<=2?20:38;
-  return Math.hypot(Math.max(0,Math.abs(a.x-b.x)-r),Math.max(0,Math.abs(a.z-b.z)-r))>146
- }));
- // Matched to the terrain vertex displacement. Keep the central bridges
- // and the two garrisons level. Heights never alter planar combat ranges.
- function rise(x,z){
-  const a=Math.min(1,Math.max(0,(Math.max(Math.abs(x),Math.abs(z)*.62)-104)/182));
-  const b=Math.min(1,Math.max(0,(Math.max(Math.abs(x),Math.abs(Math.abs(z)-gate))-96)/142));
-  return a*a*(3-2*a)*b*b*(3-2*b)*(6.8*Math.sin(x*.0123)*Math.sin(z*.0112)+2.3*Math.cos(x*.027+z*.015)+1.17*Math.sin(z*.039-x*.014))
- }
+ for(const t of [-1,1])for(const [x,z,id] of [[121,127,11],[67,126,12],[-76,108,13],[15,71,11],[109,38,12],[-123,68,13],[-143,169,11],[184,123,13],[55,89,11],[-49,172,12]])
+  dens.push({x:x*t,z:z*t,id});
+ const grounds=()=>dens;
+ const rise=()=>0;
  const beasts=[
  // name, territory, form, health, KP, centre, scale, armour, secondary, emissive
- ['Elarion','Zümrüt Korusu','stag',4200,12,-560,635,1,'#154b47','#bb8642','#75ffcf'],
- ['Nerissa','Dul Geçidi','spider',6400,18,560,-635,1.06,'#331b45','#8e5197','#ff62b7'],
- ['Korvak','Kızıl Dökümhane','smith',9200,26,1140,635,1.09,'#392e38','#ad6235','#ff8139'],
- ['Sahrak','Kehribar Çölü','scorpion',13000,36,-1140,-635,1.08,'#82401e','#eba44f','#ffda70'],
- ['Iskald','Buz Katedrali','ice',18000,50,-24,-1880,1.25,'#204075','#7ab8eb','#a1faff'],
- ['Azara','Güneş Terası','phoenix',24000,68,24,1880,1.13,'#aa2034','#fa8537','#ffe981'],
- ['Orun','Kayıp Tapınak','scarab',32000,90,-1900,10,1.3,'#105052','#d39647','#4fffe6'],
- ['Veyra','Yılan Kuyusu','hydra',42000,120,1900,-10,1.18,'#1f3844','#67ad84','#afff56'],
- ['Rhazgar','Kül Zirvesi','dragon',55000,155,1830,-1840,1.27,'#75202b','#cc6943','#ffb331'],
- ['Noxar','Tutulma Tahtı','eclipse',72000,205,-1830,1840,1.44,'#28214b','#8f69c1','#e0a2ff']
+ ['Elarion','Zümrüt Korusu','stag',4200,12,75,165,1,'#154b47','#bb8642','#75ffcf'],
+ ['Nerissa','Dul Geçidi','spider',6400,18,-75,-165,1.06,'#331b45','#8e5197','#ff62b7'],
+ ['Korvak','Kızıl Dökümhane','smith',9200,26,172,56,1.09,'#392e38','#ad6235','#ff8139'],
+ ['Sahrak','Kehribar Çölü','scorpion',13000,36,-172,-56,1.08,'#82401e','#eba44f','#ffda70'],
+ ['Iskald','Buz Katedrali','ice',18000,50,-4,-166,1.25,'#204075','#7ab8eb','#a1faff'],
+ ['Azara','Güneş Terası','phoenix',24000,68,4,166,1.13,'#aa2034','#fa8537','#ffe981'],
+ ['Orun','Kayıp Tapınak','scarab',32000,90,-89,155,1.3,'#105052','#d39647','#4fffe6'],
+ ['Veyra','Yılan Kuyusu','hydra',42000,120,89,-155,1.18,'#1f3844','#67ad84','#afff56'],
+ ['Rhazgar','Kül Zirvesi','dragon',55000,155,177,-92,1.27,'#75202b','#cc6943','#ffb331'],
+ ['Noxar','Tutulma Tahtı','eclipse',72000,205,-177,92,1.44,'#28214b','#8f69c1','#e0a2ff']
  ].map(([name,zone,form,hp,kp,x,z,size,base,trim,light],i)=>Object.freeze({name,zone,form,hp,kp,x,z,size,base,trim,light,id:i+1}));
  const get=id=>id>10?trails[id-11]:beasts[id-1];
  const specials=[
@@ -69,11 +46,20 @@ const Wilds=(()=>{
   ['Çifte kıskaç','Twin pincers'],['Buz kırığı','Shatter'],['Kül fırtınası','Ashstorm'],
   ['Gökyüzü mührü','Sky seal'],['Asit yağmuru','Acid rain'],['Kanat darbesi','Wing buffet'],['Kara yıldız','Black star']
  ];
- const sites=saved=>beasts.map(({id,x,z})=>{
-  const a=saved?.[id-1],r=id<=2?20:38;
-  const point=(v,k)=>Number.isInteger(a?.[k])&&Math.abs(v-a[k])<=r?a[k]:v+Math.round((Math.random()*2-1)*r);
-  return {x:point(x,'x'),z:point(z,'z')}
+ const sites=()=>beasts.map(({x,z})=>({x,z}));
+ const pillars=(x,z)=>Array.from({length:8},(_,i)=>{
+  const a=(i+.5)*Math.PI/4;return [x+18*Math.cos(a),z+18*Math.sin(a),a]
  });
+ // Static vegetation has matching trunk footprints in both simulations.
+ const woods=[];
+ for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++){
+  const x=i*15+4*Math.sin(71*i+j*13),z=j*15+4*Math.cos(17*i+j*31);
+  if(Math.abs(z)<30||Math.abs(x)<57||Math.abs(Math.abs(x)-146)<9||Math.abs(Math.abs(z)-120)<10||water(x,z)||
+   Math.abs(x)>103&&Math.abs(z)>135&&x*z>0||
+   beasts.some(b=>Math.hypot(x-b.x,z-b.z)<27)||outposts.some(b=>Math.hypot(x-b.x,z-b.z)<9)||
+   dens.some(b=>Math.hypot(x-b.x,z-b.z)<6))continue;
+  woods.push([x,z,6+5*(1+Math.cos(i+2*j))])
+ }
  // Each creature has a fixed opening that players can learn. Locked areas never
  // follow a dodging player. The only personal effect is the marked soul (5).
  const cycles=[
@@ -161,6 +147,6 @@ const Wilds=(()=>{
  const danger=(p,warn)=>warn.zones.some(([x,z,r,h])=>{const d=Math.hypot(x-p.x,z-p.z);return d>=h&&d<=r});
  const inside=(q,a)=>!q.kind&&!q.dead&&!q.peace&&q.team===a.team&&danger(q,a);
  const remaining=(b,a)=>Math.max(0,Math.ceil(a.poise-(a.startHP-b.hp)));
- return {loops,pathRadius,loopPoint,rise,trails,grounds,roads,roadGap,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
+ return {keepX,bridges,lakes,bank,water,paths,pillars,woods,rise,trails,grounds,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
 })();
 if(typeof module!=='undefined')module.exports=Wilds;

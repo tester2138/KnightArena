@@ -1,7 +1,8 @@
 'use strict';
 const {randomUUID,createHash}=require('node:crypto');
 const {citizens,classes,world}=require('./arena');
-const {gate}=require('./wildlands');
+const {gate,keepX}=require('./wildlands');
+const {onDeck}=require('./frontier');
 const code=id=>createHash('sha256').update(id).digest('hex').slice(0,12).toUpperCase();
 const fold=s=>String(s).trim().normalize('NFC').toLowerCase().replace(/i\u0307|ı/g,'i');
 const pair=(a,b)=>[a,b].sort().join('/');
@@ -251,7 +252,7 @@ function social(store,board,join,now=Date.now){
    }
    const health=party.members.map(k=>{
     const a=peers.get(k),p=a?.player();
-    return p?[code(k),Math.ceil(p.hp*100/(p.maxHP||classes[p.c][2])),p.dead?'dead':a.mode()==='siege'?Math.abs(p.x)<82&&Math.abs(p.z)<12?'bridge':Math.abs(p.x)<84&&Math.abs(Math.abs(p.z)-gate)<23?'gate':'valley':a.mode()]:[code(k),0,'away']
+    return p?[code(k),Math.ceil(p.hp*100/(p.maxHP||classes[p.c][2])),p.dead?'dead':a.mode()==='siege'?onDeck(p.x,p.z)?'bridge':Math.abs(p.x-Math.sign(p.z)*keepX)<34&&Math.abs(Math.abs(p.z)-gate)<23?'gate':'valley':a.mode()]:[code(k),0,'away']
    });
    const next=JSON.stringify(health);
    if(next!==party.last){party.last=next;for(const id of party.members)send(id,{partyHealth:health})}

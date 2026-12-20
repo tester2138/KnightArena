@@ -7,7 +7,6 @@ function prepareTerritories(){
  if(realmKey===key)return;
  realmRelease?.();
  const parcels=[];
- const trails=Wilds.loops.flatMap((r,k)=>Array.from({length:(k+1)*21},(_,i)=>Wilds.loopPoint(r+9,(i+.4)*TAU/((k+1)*21))));
  let obstructions;
  function obstruct(start,x,z,radius){
   obstructions.push({start,end:idx/10,x,z,radius})
@@ -25,34 +24,6 @@ function prepareTerritories(){
   const pt=(i,j)=>vertex([x+(2*i-1)*dx,bottom-.04+j*h,z+(2*i-1)*dz],[.004+i*.492,.004+tuft*.5+(1-j)*.492,tint],[1,1,1],tuft?-6:-7);
   pt(0,0);pt(1,0);pt(1,1);pt(1,1);pt(0,1);pt(0,0)
  }
- function flora(x,z,b,h){
-  const {id,base,light,trim}=b;
-  if(id===5||id===10||id===9){
-   for(let i=-1;i<=1;i++){
-    const m=[x+i*h*.13,h*(.36+.17*roll()),z+i],v=[x+i*h*.3,h*(1-.37*Math.abs(i)),z+i*1.24];
-    rod([x,-.37,z],m,h*.13,h*.11,base,-2,5);
-    rod(m,v,h*.12,0,trim,0,5);rod(mix3(m,v,.67),v,h*.047,0,light,.82,5)
-   }
-  }else if(id===4||id===7){
-   const cap=h*(roll()>.47?.75:.35);
-   column(x,z,-.36,cap,h*.33,h*.18,'#b48158');
-   column(x,z,cap-.51,.33,h*.205,h*.225,'#ffcd80')
-  }else if(id===1||id===8){
-   column(x,z,0,h*.73,h*.047,h*.018,'#503935',-3,5);
-   for(let j=0;j<4;j++){
-    const y=h*(.19+j*.16);
-    column(x,z,y,h*.39,h*(.265-.039*j),0,j%2?'#2d6455':'#39684f',-.45,8)
-   }
-  }else{
-   column(x,z,0,h*.8,h*.051,h*.009,'#573a36',-3,5);
-   for(let j=0;j<4;j++){
-    const a=j*2.4,x1=x+cos(a)*h*.19,z1=z+sin(a)*h*.19,y=h*(.6+roll()*.32);
-    rod([x,h*.35,z],[x1,y,z1],.23,.07,'#573a36',-3,4);
-    for(let k=0;k<4;k++)grass(x1,z1,h*.48,a+k*.94,id===6?.91:.28,0,y-h*.18);
-    icon(x1,z1,y*.78,.43,.14,light,1.3)
-   }
-  }
- }
  function shrine(x,z,b){
   const {id,light,base,trim}=b;
   const marble=id===5?'#c2e6fc':id===4||id===6?'#d0ad76':id===1?'#678a7f':'#64556a';
@@ -67,8 +38,9 @@ function prepareTerritories(){
     rod(u,m,.062,.071,col,.87,3);rod(m,P(a,17.11,.066),.059,.081,col,.87,3)
    }
   }
-  for(let i=0;i<12;i++){
-   const start=idx/10,a=(i+.5)*TAU/12,[u,,v]=P(a,22,0),h=[5,6,7].includes(id)?7:i%3===1?12:5+roll()*3;
+  let i=0;
+  for(const [u,v,a] of Wilds.pillars(x,z)){
+   const start=idx/10,h=5+(i++%2?2:7)+roll()*1.8;
    column(u,v,-.34,1.1,1.37,1.12,marble);
    column(u,v,.72,h-.72,.81,.55,base);
    for(const k of [.91,h-.57,h])column(u,v,k,.23,.98,.98,trim,0);
@@ -79,89 +51,17 @@ function prepareTerritories(){
     rod(U,V,.06,.04,light,.95,4)
    }
    if(id===5||id===6||id===7){
-    const A=(k,r)=>P(a+TAU/24*(1+cos(k)),22,h+.04+sin(k)*r);
+    const A=(k,r)=>P(a+TAU/16*(1+cos(k)),18,h+.04+sin(k)*r);
     for(let k=0;k<12;k++)rod(A(k*TAU/24,6),A((k+1)*TAU/24,6),.7,.7,marble,-2,6)
    }else if(id===3||id===4||id===8||id===9){
     const m=P(a,19,h+2.35);rod([u,h,v],m,.86,.43,marble);
     rod(m,P(a,16,h+2.97),.45,0,'#ebd9b4')
    }else{
-    const A=P(a-.073,22,h*.68),B=P(a+.073,22,h*.68);
+    const A=P(a-.073,18,h*.68),B=P(a+.073,18,h*.68);
     rod(A,B,.21,.21,trim);
-    for(const s of [-1,1])triangle([u,h*.68,v],s>0?A:B,P(a+.074*s,22,h*.22),base)
+    for(const s of [-1,1])triangle([u,h*.68,v],s>0?A:B,P(a+.074*s,18,h*.22),base)
    }
    obstruct(start,u,v,1.6)
-  }
-  // The two entrances have different vistas, with a clear lane to the altar.
-  for(const side of [-1,1]){
-   const k=z+side*59;
-   for(let j=-4;j<=4;j++){
-    const u=x+j*8.6,v=k+cos(j*3)*6,h=11+11*roll(),start=idx/10;
-    if(id===1){
-     const root=[u,-.5,v],fork=[u+1,h*.48,v];
-     rod(root,fork,1.84,.97,'#675043',-3,7);
-     for(let i=-2;i<=2;i++){
-      const top=[u+i*3.7,h+.86*i,v+sin(i+j)*3];
-      rod(fork,top,1,.19,'#675043',-3);
-      for(let m=0;m<6;m++)grass(top[0],top[2],7,m*1.21,.49,0,top[1]-2.65);
-      icon(top[0],top[2],top[1]-4,.95,.32,light,1.74)
-     }
-    }else if(id===2){
-     column(u,v,0,h,.92,.49,'#301b3c',-3);
-     const A=(d,i)=>[u+3.1+d*4.21*cos(i),h*.45+5.28*d*sin(i),v+sin(i)*.4];
-     for(let i=0;i<10;i++){
-      const a=i*TAU/10;
-      rod(A(0,a),A(1.12,a),.063,.026,'#f8deff',.76,3);
-      for(let r=.32;r<=1;r+=.31)rod(A(r,a),A(r,a+TAU/10),.035,.035,'#f9d8ff',.68,3)
-     }
-     column(u,v,h-1,2.21,5.47,.42,'#933779',0,9)
-    }else if(id===3||id===9){
-     const H=id===9?h*2.3:h;
-     const peak=[u+1,H,v];
-     rod([u,-1,v],peak,8.41,2.17,'#433239',-2,7);
-     column(u+1,v,H-.31,1,2.42,2,light,1.41);
-     for(let m=-1;m<=1;m++){
-      const low=[u+m*3.72,0,v-side*8.3],a=[u+m,H,v-side*2.13];
-      rod(low,a,.19,.28,m?'#ff5d1e':light,1.24,4)
-     }
-    }else if(id===4){
-     column(u,v,0,h*.64,3,2.47,'#cd8a4e');
-     column(u,v,h*.64,3,2.83,0,trim);
-     const root=[u,0,v+side*12],m=[u+3,9,v+side*9];
-     rod(root,m,1.31,.77,'#ffebb9');rod(m,[u+4,14,v],.81,0,'#ffebb9')
-    }else if(id===5||id===7){
-     const a=[u,.1,v],e=[u+3,h*1.85,v+1];
-     rod(a,e,6,.28,base,-2,6);
-     rod([u+1,.1,v-side*5],e,.92,.15,light,.85);
-     for(let m=0;m<5;m++)icon(u-3+m*1.4,v-side*5,m,12+6*sin(m),1.03,trim,.81)
-    }else if(id===6||id===10){
-     const y=h*.83,a=u+j*1.84;
-     column(a,v,y-6,6,0,5,base);
-     column(a,v,y,1,5,5,trim);
-     column(a,v,y+1,9,1.82,1.23,marble);
-     icon(a,v,y+10,5,1.11,light,1.25);
-     for(let n=0;n<4;n++)icon(a+2*sin(n),v+2*cos(n),2.7*n,1.14,.36,trim,.91)
-    }else{
-     const P=(r,k)=>[u+4*sin(r),h*k,v+3*cos(r)];
-     for(let n=0;n<9;n++){
-      const a=n*.51;
-      rod(P(a,n/9),P(a+.51,(n+1)/9),1.21,1.02,base,-3);
-      icon(P(a,0)[0],P(a,0)[2],n*h/9,1.3,.38,light,1.36)
-     }
-    }
-    obstruct(start,u,v,6)
-   }
-  }
-
-  // Monument beyond the circle, recognisable from either approach.
-  for(const s of [-1,1]){
-   const a=x+39*s;
-   for(let j=0;j<5;j++){
-    const start=idx/10,v=z+(j-2)*4,h=32-6*Math.abs(j-2);
-    column(a,v,-.61,h,3.8,1.34,marble);
-    column(a,v,h-.6,.6,1.8,1.82,trim);
-    column(a,v,h,7,1.43,0,base,0);
-    icon(a,v,h+6,2.5,.61,light,1.1);obstruct(start,a,v,4.4)
-   }
   }
  }
  function landmark(x,z,b,heavy){
@@ -195,11 +95,11 @@ function prepareTerritories(){
   for(let u=X;u<X+96;u+=4)for(let v=Z;v<Z+96;v+=4)
    if(u< -96||u>=96||v< -160||v>=160)quad([u,0,v],[u+4,0,v],[u+4,0,v+4],[u,0,v+4],dark,-1);
   // Give the distant boundary a mountain silhouette without closing the roads.
-  if(Math.abs(x)>2400||Math.abs(z)>2440){
+  if(Math.abs(x)>200||Math.abs(z)>200){
    for(let k=0;k<11;k++){
-    const side=Math.abs(x)>2400;
-    const a=side?Math.sign(x)*(2485+roll()*54):X+roll()*96;
-    const v=side?Z+roll()*96:Math.sign(z)*(2527+roll()*54);
+    const side=Math.abs(x)>200;
+    const a=side?Math.sign(x)*(247+roll()*75):X+roll()*96;
+    const v=side?Z+roll()*96:Math.sign(z)*(247+roll()*75);
     const tip=[a+roll()*21,38+roll()*71,v+roll()*16];
     rod([a,-1,v],tip,29,0,'#68586b',-2,9);
     rod(mix3([a,-1,v],tip,.73),tip,8.38,0,'#cfdeeb',-2,9)
@@ -207,39 +107,28 @@ function prepareTerritories(){
   }
   const site=sites.reduce((a,q)=>hypot(q.x-x,q.z-z)<hypot(a.x-x,a.z-z)?q:a);
   const b=Wilds.get(sites.indexOf(site)+1);
-  const clear=(u,v)=>Math.abs(u)<96&&(Math.abs(v)<160||Math.abs(Math.abs(v)-valley.gate)<52)||
-   Wilds.roadGap(u)<6.8||Wilds.roadGap(v)<6.8||Wilds.loops.some(r=>Math.abs(Wilds.pathRadius(u,v)-r)<5.7)||sites.some(a=>(u-a.x)**2+(v-a.z)**2<71*71);
-  // Milestones on the arterial roads, pennant towers at their crossings.
   const owns=(u,v)=>u>=X&&u<X+96&&v>=Z&&v<Z+96;
-  for(const a of Wilds.outposts){
-   const U=a.x+19,V=a.z+19;
-   if(owns(U,V)&&!sites.some(s=>hypot(s.x-U,s.z-V)<74))landmark(U,V,b,true)
-  }
-  for(const [u,v] of trails)if(owns(u,v)&&!clear(u,v))landmark(u,v,b,false);
-  for(const r of Wilds.roads){
-   for(const [u,v] of [[r-9,Z+48],[X+48,r-9]]){
-    if(!owns(u,v)||Math.abs(Math.abs(v)-valley.gate)<67&&Math.abs(u)<96)continue;
-    if(Math.abs(v)<165&&Math.abs(u)<104||sites.some(a=>hypot(a.x-u,a.z-v)<68))continue;
-    landmark(u,v,b,false)
-   }
-  }
-  const trees=17+Math.floor(14*roll());
-  for(let k=0;k<trees;k++){
-   const u=X+roll()*96,v=Z+roll()*96;
-   if(clear(u,v))continue;
+  for(const {x:u,z:v} of Wilds.outposts)if(owns(u,v))landmark(u,v,b,true);
+  for(const [u,v,h] of Wilds.woods)if(owns(u,v)){
    const start=idx/10;
-   const h=5+roll()*12;
-   if(k%6===0){
-    for(let m=0;m<4;m++){
-     const A=[u+m*1.4,-.38,v+sin(m)*2],B=[u+m*1.17,1.6+roll()*4+sin(m),v+m*.76];
-     rod(A,B,2.4,.85,'#645b61',-2,6);
-     rod(mix3(A,B,.84),B,1.14,1.02,'#90816f',-2,6)
+   column(u,v,-.2,h*.76,h*.055,h*.019,'#533e37',-3,7);
+   const evergreen=v< -65;
+   for(let k=0;k<4;k++){
+    const y=h*(.28+.155*k);
+    if(evergreen)column(u,v,y,h*.38,h*(.27-.038*k),0,k%2?'#2b6258':'#417967',-.58,9);
+    else{
+     const a=k*2.4+u,top=[u+cos(a)*h*.21,h*(.66+.16*sin(k+u)),v+sin(a)*h*.21];
+     rod([u,.36*h,v],top,.24,.07,'#59432b',-3,5);
+     for(let j=0;j<4;j++)grass(top[0],top[2],h*.5,j*.86+a,.48,0,top[1]-h*.24)
     }
-   }else flora(u,v,b,h);
-   obstruct(start,u,v,3.71)
+   }
+   obstruct(start,u,v,3.65)
   }
+  const clear=(u,v)=>Math.abs(u)>199||Math.abs(v)>199||Wilds.water(u,v)||Math.abs(v)<13||Math.abs(u)<6||
+    Math.abs(Math.abs(u)-146)<6||Math.abs(Math.abs(v)-120)<6||Math.abs(v)>144&&u*v>0&&Math.abs(u)>110||
+    Math.abs(Math.abs(u)-32)<5&&Math.abs(v)<78||sites.some(a=>hypot(a.x-u,a.z-v)<21);
   const flowers=idx/10;
-  for(let k=0;k<256;k++){
+  for(let k=0;k<570;k++){
    const a=X+roll()*96,v=Z+roll()*96;
    if(clear(a,v))continue;
    grass(a,v,.26+roll()*.67,roll()*TAU,roll(),1)
@@ -312,6 +201,7 @@ function prepareTerritories(){
 }
 function drawWilds(){
  for(const q of w.players){
+  if(q.kind>=4&&(q.x-eye[0])*fw[0]+(q.z-eye[2])*fw[2]<-18)continue;
   if(q.kind===5){
    const d=dist(me,q);
    if(d<96&&(!q.dead||q.dead>46.45)&&idx<13500000)mythic(q,d);
@@ -322,8 +212,8 @@ function drawWilds(){
   if(d>117)continue;
   const b=Wilds.get(q.beast),a=w.war.lairs[q.beast-1];
   if((!q.dead||q.dead>50+16*q.beast-1.55)&&idx<13500000)mythic(q,d);
-  for(let i=0;i<12;i++){
-   const u=(i+.5)*TAU/12,x=a.x+22*cos(u),z=a.z+22*sin(u);
+  for(let i=0;i<8;i++){
+   const u=(i+.5)*TAU/8,x=a.x+18*cos(u),z=a.z+18*sin(u);
    if((x-eye[0])*fw[0]+(z-eye[2])*fw[2]>22)halo([x,i%3===1?14.5:8,z],3.2,b.light,.44)
   }
   if(q.dead){

@@ -7,7 +7,32 @@ function setMarch(on){
  if(el)el.setAttribute('aria-pressed',String(marching));
  notifyInput?.()
 }
-const trailCurves=Wilds.loops.map((r,k)=>Array.from({length:(k+1)*241},(_,i)=>Wilds.loopPoint(r,i*TAU/((k+1)*241))));
+function paintWaters(c,s){
+ c.save();c.scale(s,s);
+ c.lineJoin='round';c.lineCap='round';
+ for(const path of Wilds.paths){
+  c.beginPath();for(const [x,z] of path)c.lineTo(x,z);
+  c.strokeStyle='#382b23';c.lineWidth=5;c.stroke();
+  c.strokeStyle='#e9c07c';c.lineWidth=2.4;c.stroke()
+ }
+ c.fillStyle='#187492';c.strokeStyle='#74dcca';c.lineWidth=1.4;
+ c.beginPath();
+ for(let x=-200;x<=200;x+=2)c.lineTo(x,Wilds.bank(x));
+ for(let x=200;x>=-200;x-=2)c.lineTo(x,-Wilds.bank(x));
+ c.closePath();c.fill();c.stroke();
+ for(const [x,z,u,v] of Wilds.lakes){
+  c.beginPath();c.ellipse(x,z,u,v,0,0,TAU);c.fill();c.stroke()
+ }
+ for(const x of Wilds.bridges){
+  c.fillStyle='#efc989';c.strokeStyle='#57362a';const r=x?4:7;
+  c.fillRect(x-r,-12,2*r,24);c.strokeRect(x-r,-12,2*r,24)
+ }
+ for(const t of [-1,1]){
+  c.fillStyle=t===1?'#275891':'#922d45';c.strokeStyle=t===1?'#87d5ff':'#ffa080';
+  c.fillRect(t*146-31,t*165-13,62,26);c.strokeRect(t*146-31,t*165-13,62,26)
+ }
+ c.restore()
+}
 const mapX=x=>x*500/Wilds.halfX,mapZ=z=>z*500/Wilds.halfZ;
 const trailDistance=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km';
 const compass41=(x,z)=>atan2(x-me.x,z-me.z)-yaw;
@@ -22,7 +47,7 @@ function atlasSetup(){
  const t=worldCopy,d=document.createElement('dialog');d.id='worldBook';
  const pins=Wilds.beasts.map(b=>'<button type="button" data-pin="'+b.id+'" title="'+b.name+'" style="--h:'+b.light+'">'+b.id+'</button>').join('');
  const list=Wilds.beasts.map(b=>'<button type="button" data-mon="'+b.id+'" style="--h:'+b.light+'"><i>'+b.id+'</i><b>'+b.name+'</b><span></span></button>').join('');
- d.innerHTML='<header><div><small>◆　WORLD PvP　 /　 24.6 km²</small><h2>'+t('Kadim Topraklar','Ancient Lands','الأراضي القديمة')+'</h2></div><button id="foldBook" aria-label="'+t('Kapat','Close','إغلاق')+'">×</button></header>'+
+ d.innerHTML='<header><div><small>◆　WORLD PvP　 /　 400 × 400 m</small><h2>'+t('İkiz Sular','Twin Waters','المياه التوأم')+'</h2></div><button id="foldBook" aria-label="'+t('Kapat','Close','إغلاق')+'">×</button></header>'+
  '<section><div id="fieldChart" dir="ltr"><canvas width="830" height="830"></canvas>'+pins+
  '<i id="goal43" hidden>⚑</i><i class="bluefort">♜</i><i class="redfort">♜</i><i id="here41">▲</i></div><div id="index41">'+list+'</div></section>'+
  '<footer><div id="details41"><b></b><span></span></div><div><button id="track41"></button></div></footer><p></p>';
@@ -87,15 +112,17 @@ function parchment(){
  }
  // Draw the very same roads and junctions that cross the 3D terrain.
  c.lineJoin='round';c.lineCap='round';
- for(const loop of trailCurves){
-  const p=[...loop,loop[0]].map(([x,z])=>[mapX(x),mapZ(z)]);
-  line(p,'#10212bd9',5.5);line(p,'#e0b779ce',2.1)
+ for(const [x,z,h] of Wilds.woods){
+  const u=mapX(x),v=mapZ(z);
+  c.fillStyle=z<0?'#598579aa':'#a1b47388';
+  c.beginPath();c.moveTo(u-h*.5,v+4);c.lineTo(u,v-h*.72);c.lineTo(u+h*.5,v+4);c.fill()
  }
- for(const m of Wilds.roads){
-  for(const axis of [0,1]){
-   const points=axis?[[mapX(m),-497],[mapX(m),497]]:[[-497,mapZ(m)],[497,mapZ(m)]];
-   line(points,'#101b22bb',m===0?10:7);
-   line(points,m===0?'#dcb46f':'#b7935d',m===0?4.3:2.8)
+ paintWaters(c,2.5);
+ for(const [x,z,u,v] of Wilds.lakes){
+  c.beginPath();c.ellipse(mapX(x),mapZ(z),u*2.14,v*2.14,0,0,TAU);c.strokeStyle='#a9eadd78';c.stroke();
+  for(let i=-1;i<=1;i++){
+   const y=mapZ(z)+i*6;
+   line([[-15,0],[-9,-2],[-3,0],[3,-2],[9,0],[15,-2]].map(([a,b])=>[mapX(x)+a,y+b]),'#c0faffaa',1.6)
   }
  }
  for(const q of Wilds.outposts){
@@ -106,25 +133,23 @@ function parchment(){
  for(const a of Wilds.grounds(lairs)){
   c.fillStyle='#ffe1a486';c.beginPath();c.arc(mapX(a.x),mapZ(a.z),2.35,0,TAU);c.fill()
  }
- line([[-27,0],[27,0]],'#e77647',13);
- for(const x of [-14,0,14])line([[x,-9],[x,9]],'#fbd092',5);
  c.textAlign='center';c.font='bold 19px Georgia';c.fillStyle='#ffe7be';
- c.fillText('1 km',-363,451);
- line([[-465,461],[-465,471],[-262,471],[-262,461]],'#d7b47a',3);
- c.font='bold 26px Georgia';c.textAlign='center';c.fillStyle='#ffdea5';c.fillText('N',-440,-435);
+ c.fillText('80 m',-363,451);
+ line([[-465,461],[-465,471],[-265,471],[-265,461]],'#d7b47a',3);
+ c.save();c.translate(872,0);c.font='bold 26px Georgia';c.textAlign='center';c.fillStyle='#ffdea5';c.fillText('N',-440,-435);
  for(let i=0;i<8;i++){
   const a=i*TAU/8;c.beginPath();c.moveTo(-440+cos(a-.73)*9,-382+sin(a-.73)*9);
   c.lineTo(-440+cos(a)*(i%2?19:36),-382+sin(a)*(i%2?19:36));
   c.lineTo(-440+cos(a+.73)*9,-382+sin(a+.73)*9);c.fill()
  }
- c.restore()
+ c.restore();c.restore()
 }
 function paintBook(){
  const t=worldCopy,d=$('worldBook'),b=Wilds.get(choice41),hosts=w.players.filter(q=>q.kind===4);
  const place=(el,q)=>{el.style.left=(50+mapX(q.x)*.1)+'%';el.style.top=(50+mapZ(q.z)*.1)+'%'};
  if(atlasClock<0){
   parchment();
-  for(const team of [1,-1])place(d.querySelector(team===1?'.bluefort':'.redfort'),{x:0,z:team*Wilds.gate})
+  for(const team of [1,-1])place(d.querySelector(team===1?'.bluefort':'.redfort'),{x:team*Wilds.keepX,z:team*Wilds.gate})
  }
  atlasClock=time;
  for(const q of hosts){
@@ -241,23 +266,13 @@ function fieldRadar(x,y,r){
  ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.stroke();ctx.clip();
  ctx.translate(-me.x*s,-me.z*s);
  ctx.strokeStyle='#a4926c77';ctx.lineWidth=3.2;
- for(const p of Wilds.roads){
-  ctx.beginPath();ctx.moveTo(p*s,(me.z-range)*s);ctx.lineTo(p*s,(me.z+range)*s);
-  ctx.moveTo((me.x-range)*s,p*s);ctx.lineTo((me.x+range)*s,p*s);ctx.stroke()
- }
- for(const [i,radius] of Wilds.loops.entries()){
-  if(Math.abs(hypot(me.x,me.z)-radius)>range+62)continue;
-  ctx.beginPath();ctx.strokeStyle='#d2ab77a8';ctx.lineWidth=1.72;
-  for(const [u,v] of trailCurves[i])ctx.lineTo(u*s,v*s);
-  ctx.closePath();ctx.stroke()
- }
- ctx.fillStyle='#da653e';ctx.fillRect(-81*s,-6*s,162*s,12*s);
+ paintWaters(ctx,s);
  for(const b of w.contest){ctx.fillStyle=bridgeInk(b.owner);ctx.fillRect((b.x-5)*s,-11*s,10*s,22*s)}
  for(const q of w.players){
   if(q===me||q.dead)continue;
   const ally=member41(q);
   ctx.fillStyle=q.kind===5?'#ffc180':q.beast?Wilds.get(q.beast).light:ally?'#62ffbf':teamInk(q.team);
-  if(q.kind===3){ctx.fillRect(-24*s,q.z*s-2,48*s,4);continue}
+  if(q.kind===3){ctx.fillRect((q.x-30)*s,q.z*s-2,60*s,4);continue}
   ctx.beginPath();ctx.arc(q.x*s,q.z*s,q.kind===5?2.7:q.beast?4.4:ally?3.4:2,0,TAU);ctx.fill()
  }
  ctx.translate(me.x*s,me.z*s);ctx.rotate(-yaw);ctx.fillStyle='#fff';

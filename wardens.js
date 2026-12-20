@@ -1,6 +1,7 @@
 // Shared server authority for all wildlife. Only active hunting grounds need network actors.
 function wardens(w,add,life,hit,event,restore,safe){
  const atlas=typeof module!=='undefined'?require('./wildlands'):Wilds;
+ const blocked=typeof module!=='undefined'?require('./frontier').solid:solid;
  const sites=w.war.lairs=atlas.sites(restore?.lairs);
  const hosts=atlas.beasts.map(({name,hp,id},i)=>{
   const a=sites[i],p=add(name,0,4),until=restore?.until?.[i];
@@ -89,7 +90,7 @@ function wardens(w,add,life,hit,event,restore,safe){
   }
   const advance=!p.echo&&near>4.8?Math.min(near-4.8,dt*(rage?5:3.3)):0;
   let x=p.x+Math.sin(p.yaw)*advance,z=p.z+Math.cos(p.yaw)*advance;
-  if(advance&&Math.hypot(x-home.x,z-home.z)<16){p.run=true;p.x=x;p.z=z}
+  if(advance&&!blocked(x,z,0)&&Math.hypot(x-home.x,z-home.z)<16){p.run=true;p.x=x;p.z=z}
  }
  // Each den is shared by both factions. Keep its life and respawn state
  // when the last witness leaves, without replicating hundreds of idle actors.
@@ -152,7 +153,12 @@ function wardens(w,add,life,hit,event,restore,safe){
    p.warning={kind:3,span,end:w.time+span,zones:[[foe.x,foe.z,3.2,0]]};return
   }
   const pace=Math.min(gap-(foe?2.2:.34),dt*(foe?5.6:1.62));
-  if(pace>0){p.run=true;p.x+=Math.sin(p.yaw)*pace;p.z+=Math.cos(p.yaw)*pace}
+  if(pace>0){
+   const x=p.x+Math.sin(p.yaw)*pace,z=p.z+Math.cos(p.yaw)*pace;
+   if(!blocked(x,p.z,0))p.x=x;
+   if(!blocked(p.x,z,0))p.z=z;
+   p.run=true
+  }
  }
  const snapshot=()=>({lairs:sites,until:hosts.map(p=>p.until)});
  return {step,wildlife,roam,snapshot,hosts,dens}

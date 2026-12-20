@@ -278,7 +278,7 @@ function world(mode='arena',restore,classic=false){
  if(jump)inputs[p.id].jump=false;
  p.landDelay=max(0,(p.landDelay||0)-dt);
  if(jump&&!p.landDelay&&!p.air&&!p.root&&!p.frozen&&!p.kind){p.air=.72;p.landDelay=1.04}
- if(siege&&!p.air&&rules.inLava(p.x,p.z)){
+ if(siege&&!p.air&&rules.inLava(p.x,p.z,classic)){
   const d=classes[p.c][2]*.2*dt;
   p.idle=0;p.hit=.08;p.hp=max(0,p.hp-d);
   if(p.hp<1e-6){p.hp=0;defeat(p,null);continue}
