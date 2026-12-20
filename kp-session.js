@@ -4,9 +4,19 @@ const now=()=>Math.floor(performance.now());
 const stamp=Math.floor(Date.now()-performance.now());
 function standings(store){
  let rows=new Map(),top=[],version=0,king;
+ const canonical=s=>s.trim().normalize('NFC').toLowerCase().replace(/i\u0307|ı/g,'i');
+ const lists=new Map();
+ function ordered(tab){
+  const t=Date.now(),period=tab==='life'?0:Math.floor(t/86400000),cached=lists.get(tab);
+  if(cached?.period===period)return cached.list;
+  const list=KP.rankings(rows.values(),tab,t);
+  lists.set(tab,{period,list});
+  return list
+ }
  const actors=new Map();
  function refresh(){
-  top=KP.rankings(rows.values(),'life').slice(0,10).map(r=>r.publicId);
+  lists.clear();
+  top=ordered('life').slice(0,10).map(r=>r.publicId);
   version++;
   for(const [id,p] of actors){p.seat=top.indexOf(id)+1;p.rankVersion=version}
   const changed=king&&king!==top[0];king=top[0];
@@ -17,16 +27,23 @@ function standings(store){
    const key=a.publicId,r=rows.get(key);
    actors.set(key,p);p.seat=top.indexOf(key)+1;p.rankVersion=version;
    if(a.lifetime&&!a.test&&!a.blocked){
-    rows.set(key,KP.publicRow(a));
-    if(!r||a.lifetime!==r.lifetime)refresh()
-   }
+    const next=KP.publicRow(a);
+    rows.set(key,next);
+    if(!r||a.lifetime!==r.lifetime||a.play!==r.play)refresh();
+    else for(const tab of ['day','week']){
+     const b=next[tab],prev=r[tab];
+     if(b?.n!==prev?.n||b?.objective!==prev?.objective||b?.rivals!==prev?.rivals)lists.delete(tab)
+    }
+   }else if(r){rows.delete(key);refresh()}
   },
   remove:a=>actors.delete(a.publicId),
   page(a,b){
-   const tab=['day','week'].includes(b.tab)?b.tab:'life',all=KP.rankings(rows.values(),tab);
+   const tab=['day','week'].includes(b.tab)?b.tab:'life',all=ordered(tab);
    const index=all.findIndex(r=>r.publicId===a.publicId),pages=Math.max(1,Math.ceil(all.length/10));
-   const page=Math.max(0,Math.min(pages-1,b.mine?Math.floor(index/10):b.page|0));
-   return {version,tab,page,pages,mine:index+1,rows:all.slice(page*10,page*10+10).map(r=>({
+   const query=typeof b.search==='string'?canonical(b.search.slice(0,64)):'';
+   const found=query?all.findIndex(r=>canonical(r.name)===query)+1:null;
+   const page=Math.max(0,Math.min(pages-1,found?Math.floor((found-1)/10):b.mine?Math.floor(index/10):b.page|0));
+   return {version,tab,page,pages,found,mine:index+1,rows:all.slice(page*10,page*10+10).map(r=>({
     name:r.name,c:r.c,level:require('./atlas').level(r.lifetime),seat:top.indexOf(r.publicId)+1,kp:String(tab==='life'?r.lifetime:r[tab].play)
    }))}
   }

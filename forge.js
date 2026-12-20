@@ -170,13 +170,13 @@ function forgePanel(){
  }).join('');
  $('forge').style.setProperty('--gem',houses[tier][1]);
  const note=shopNote||(!bag&&lack>0?cost(lack)+t(' eksik',' short',' مطلوبة'):preview?t('Görünümü karakterinde dene','Preview on your character','عاين على شخصيتك'):t('Yalnız görünüm değişir','Cosmetic only','مظهر فقط'));
- const amount=bag||!missing.length?'':(whole?' · '+missing.length+' / 6':'')+'　'+cost(total);
+ const amount=bag||!missing.length?'':(whole?' · <bdi dir=ltr>'+missing.length+' / 6</bdi>':'')+'　'+cost(total);
  const charge=!bag&&kaReady&&missing.length&&lack<=0&&townPlan.nearVendor(me)&&!saving&&!asking;
  ledger.innerHTML='<header><div><small>ARVEN　 /　'+String(tier).padStart(2,'0')+'</small><h2>'+kaText(bag?'Envanter':'Hisar Çarşısı')+'</h2></div><strong>◆ '+cost(wallet.wallet)+'</strong></header>'+
  '<div class="categories">'+tabs+'</div><div class="shelf">'+list+'</div>'+
  '<div class="tradeLine"><span>'+note+'</span>'+(bag?'<button id="details">◇ '+t('Koleksiyon','Collection','المجموعة')+'</button>':'<b>'+scope+amount+'</b>')+'</div>'+
  '<button id="acquire" '+(saving||asking||on&&!preview&&!unavailable?'disabled':'')+'>'+action+(charge&&!whole?' · '+cost(total):'')+'</button>';
- $('legendary').innerHTML='<div class="inscription"><small>'+scope+'　 /　'+(tier?parts+' / 6　 ·　'+houseName(tier):houseName(0))+'</small><h2>'+(whole?kpText(item.looks[me.c].classSetNameKey,outfitNames[me.c][tier-1],arHouses[tier]):skinTitle(item))+'</h2></div>'+
+ $('legendary').innerHTML='<div class="inscription"><small>'+scope+'　 /　'+(tier?'<bdi dir=ltr>'+parts+' / 6</bdi>　 ·　'+houseName(tier):houseName(0))+'</small><h2>'+(whole?kpText(item.looks[me.c].classSetNameKey,outfitNames[me.c][tier-1],arHouses[tier]):skinTitle(item))+'</h2></div>'+
  (tier?'<button data-all="1">'+(whole?t('Parçaya dön','Back to piece','الرجوع للقطعة'):t('Seti dene','Try set','جرّب الطقم'))+'</button>':'')+
  (returnBag?'<button id="backBag">'+kaText('Envanter')+'</button>':'');
  const shelf=ledger.querySelector('.shelf'),row=shelf.querySelector('[aria-pressed=true]');

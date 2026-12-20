@@ -8,11 +8,15 @@ const office=n=>n?badges[n]+' '+(kaLocale==='tr'?officesTR:kaLocale==='ar'?arOff
 const townTag=p=>(p.kind?'':(p.seat?office(p.seat)+'　':'')+'〔'+(p.level||1)+'〕')+p.name;
 const medal=l=>['#c6c7c8','#f2ae78','#c6e2ff','#fcd879','#efffff','#8cfff5','#ccadff','#fffbc0'][[2,5,8,11,14,17,19,20].findIndex(n=>n>=(l||1))];
 let inspectId=0,rankTab='life',courtPage=0,inspectUntil=0,fallenId=0;
-function requestCourt(tab=rankTab,page=0,mine=false){
+function nextReset(tab){
+ const t=new Date(),to=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()+(tab==='day'?1:7-(t.getUTCDay()+6)%7)));
+ return new Intl.DateTimeFormat(kaLocale,{weekday:'short',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(to)
+}
+function requestCourt(tab=rankTab,page=0,mine=false,search=''){
  if(!inTown()||touring||forgeOpen())return;
  if(!kaReady){message(kpText('Dünya sunucusu güncelleniyor','World server is updating'));return}
  stopTown();rankTab=tab;
- marketSend({ranks:{tab,page,mine}})
+ marketSend({ranks:{tab,page,mine,search}})
 }
 function courtSetup(){
  const badge=$('district');
@@ -29,23 +33,31 @@ function courtSetup(){
   if(b.dataset.step)return requestCourt(rankTab,courtPage+Number(b.dataset.step));
   if(b.id==='rankClose')dlg.close()
  };
- dlg.onchange=e=>requestCourt(rankTab,+e.target.value);
+ dlg.onchange=e=>{if(e.target.tagName==='SELECT')requestCourt(rankTab,+e.target.value)};
+ dlg.onsubmit=e=>{
+  e.preventDefault();
+  const text=$('lookup').value.trim();
+  if(text)requestCourt(rankTab,courtPage,false,text)
+ };
  let startX;
  dlg.ontouchstart=e=>startX=e.touches[0].clientX;
  dlg.ontouchend=e=>{let d=startX-e.changedTouches[0].clientX;if(Math.abs(d)>70)requestCourt(rankTab,courtPage+Math.sign(d))};
  $('inspectCard').onclick=()=>inspectId=0
 }
-function renderCourt({rows,tab,page,pages,mine}){
+function renderCourt({rows,tab,page,pages,mine,found}){
  if(tab!==rankTab||!inTown()||forgeOpen())return;
  const d=$('courtBoard'),t=kpText,l=wallet.level||1,low=Atlas.levels[l-1],high=Atlas.levels[l];
  courtPage=page;
  d.innerHTML='<header><div><small>'+t('DÜNYA SIRALAMASI','WORLD RANKINGS','الترتيب العالمي')+'</small><h2>'+rankName(l)+' · '+l+'</h2></div><button id="rankClose">×</button></header>'+
  '<p>'+cost(wallet.lifetime)+'<b>'+(high?Math.floor((+wallet.lifetime-low)*100/(high-low))+'%　 /　'+cost(high):t('Zirve','Peak','القمة'))+'</b></p>'+
  '<nav>'+['life','day','week'].map((v,i)=>'<button data-tab="'+v+'" aria-pressed="'+(v===tab)+'">'+[t('Tüm zamanlar','All time','كل الأوقات'),t('Bugün','Today','اليوم'),t('Bu hafta','This week','الأسبوع')][i]+'</button>').join('')+'</nav>'+
- '<small>'+(tab==='life'?t('Kariyer KP','Lifetime KP','نقاط المسيرة'):t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · UTC')+'</small><main>'+
- (rows.map((r,i)=>'<div class="courtRow" style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+cameo(r.c,r.level)+'<span><bdi>'+esc(r.name)+'</bdi><small>'+office(r.seat)+'　'+r.level+' · '+rankName(r.level)+'</small></span><b>'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+
+ '<small>'+(tab==='life'?t('Oyunla kazanılan ve satın alınan KP dahildir','Includes earned and purchased KP','يشمل نقاط اللعب والنقاط المشتراة'):t('Savaşta kazanılan KP','Battle KP','نقاط المعركة')+' · ↺ '+nextReset(tab))+'</small>'+
+ (found===undefined?'':'<form class="courtSearch"><input id="lookup" type="search" placeholder="'+kaText('Nick')+'" aria-label="'+kaText('Nick')+'" maxlength="32" autocomplete="off"><button type="submit">'+t('Ara','Search','بحث')+'</button></form>')+
+ (found===0?'<div role="status">'+t('Bu listede bulunamadı','No match on this board','لا يوجد تطابق في هذه القائمة')+'</div>':'')+'<main>'+
+ (rows.map((r,i)=>'<div class="courtRow" '+(found===page*10+i+1?'aria-current="true"':'')+' style="--rank:'+medal(r.level)+'"><b>'+(page*10+i+1)+'</b>'+cameo(r.c,r.level)+'<span><bdi>'+esc(r.name)+'</bdi><small>'+office(r.seat)+'　'+r.level+' · '+rankName(r.level)+'</small></span><b>'+cost(r.kp)+'</b></div>').join('')||'<h2>'+t('Taht boş','Vacant throne','العرش شاغر')+'</h2>')+
  '</main><footer><button id="myRank">'+t('Sıram','My rank','ترتيبي')+' · '+(mine||'—')+'</button><button data-step="-1" '+(!page?'disabled':'')+'>‹</button><select aria-label="Page">'+Array.from({length:pages},(_,i)=>'<option value="'+i+'" '+(page===i?'selected':'')+'>'+(i+1)+' / '+pages+'</option>').join('')+'</select><button data-step="1" '+(page+1>=pages?'disabled':'')+'>›</button></footer>';
- if(!d.open)d.showModal()
+ if(!d.open)d.showModal();
+ if(found)d.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})
 }
 function inspectAt(x,y){
  inspectId=0;let best=Infinity;

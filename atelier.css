@@ -75,3 +75,18 @@ html #leaveForge{top:calc(env(safe-area-inset-top) + 9px);right:calc(12px + env(
 #ledger .ware svg{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--tone) 50%,transparent))}
 #ledger .ware[aria-pressed=true] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tone) 70%,transparent)) brightness(1.16)}
 
+
+#courtBoard .courtSearch{display:flex;gap:8px;align-items:center;margin:8px 0 0}
+#courtBoard .courtSearch input{width:100%;min-width:0;letter-spacing:.02em;background:#09131c;color:#fff1cd;border:1px solid #f2ce8f55;text-align:start;font:16px system-ui;padding:8px}
+#courtBoard .courtSearch button{border:1px solid #fbd39366;padding-inline:18px;min-height:40px}
+#courtBoard [role=status]{margin-top:6px;color:#ffc999;font:13px system-ui}
+#courtBoard [aria-current=true]{background:#e7ad5024;box-shadow:inset 3px 0 #ffc973}
+#inspectCard{letter-spacing:normal;text-transform:none}
+#inspectCard .bar{max-width:calc(100% - 10px)}
+#inspectCard small{display:block;letter-spacing:.015em}
+#inspectCard button{inset-inline-end:-22px}
+#legendary:dir(rtl) small,#ledger:dir(rtl) small,#courtBoard:dir(rtl) small{letter-spacing:normal}
+@media(orientation:portrait) and (max-width:719px){
+ html #legendary{background:linear-gradient(transparent,#070e16dd 48%,#070e16);align-items:center}
+}
+

@@ -72,14 +72,23 @@ module.exports=async(req,res)=>{
  sess.operation(commit);sess.operation(commit);
  test('M08',()=>p.gear[3]===3);
  await sess.close();
- test('publishedCape',()=>publicGear(p)===9&&store.row.kp.gear[3]===9&&store.row.kp.spent===500);
+ // A disconnect before acknowledgement detaches the avatar. Check its replacement on rejoin.
+ test('detached',()=>publicGear(p)===3&&store.row.kp.gear[3]===9&&store.row.kp.spent===500);
  const peer=session(store,board,'fixture',user,store.row||{revision:0,np:0},m=>responses.push(m));
  const avatar={x:0,z:0};
  peer.attach(avatar,city);
+ test('publishedCape',()=>publicGear(avatar)===9&&wire.publicWorld({players:[avatar]}).players[0].gear[3]===9);
  peer.operation({op:'status',requestId:'request02'});
  test('receipt',()=>responses.at(-1).shop.status==='applied'&&avatar.gear[3]===9&&store.row.revision===1&&peer.state.wallet===0&&peer.state.lifetime===500);
  test('U12',()=>!board.page(peer.state,{tab:'life'}).rows.length);
  peer.operation({...item(3),op:'equip',requestId:'request03',expectedVersion:peer.state.version,catalogVersion:'ka3'});
+ // Stay in the room until the write is acknowledged, then check both full and streamed gear.
+ await peer.cut();
+ test('unequipLive',()=>publicGear(avatar)===3&&avatar.appearanceVersion===2);
+ peer.operation({...item(9),op:'equip',requestId:'request04',expectedVersion:peer.state.version,catalogVersion:'ka3'});
+ await peer.cut();
+ test('reequipLive',()=>publicGear(avatar)===9&&wire.publicWorld({players:[avatar]}).players[0].gear[3]===9&&peer.state.spent===500);
+ peer.operation({...item(3),op:'equip',requestId:'request05',expectedVersion:peer.state.version,catalogVersion:'ka3'});
  await peer.close();
  test('equip',()=>store.row.kp.gear[3]===3&&store.row.kp.spent===500);
  test('U05',()=>{
@@ -87,6 +96,13 @@ module.exports=async(req,res)=>{
   for(const a of players)table.set(a,{});
   const pages=[0,1,2,3].map(page=>table.page(players[0],{tab:'life',page}).rows);
   return pages.map(row=>row.length).join()==='10,10,10,7'&&new Set(pages.flat().map(r=>r.name)).size===37
+ });
+ test('search',()=>{
+  const table=standings({}),a=fresh(1);
+  table.set({...a,name:'Işık'},{});
+  for(let i=0;i<25;i++)table.set({...fresh(2+i),name:'row'+i},{});
+  const match=table.page(a,{tab:'life',search:'ışık'});
+  return match.found===26&&match.page===2&&match.rows[5].name==='Işık'&&table.page(a,{tab:'life',search:'Iş'}).found===0
  });
  test('U02-boundary',()=>{
   const table=standings({}),actors=Array.from({length:11},()=>({})),items=actors.map((_,j)=>fresh(11-j));
