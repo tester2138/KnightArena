@@ -15,7 +15,7 @@ function cookie(res,token=''){
 const sessionPath=token=>'sessions/v1/'+crypto.createHash('sha256').update(token).digest('hex')+'.json';
 const options={access:'private',addRandomSuffix:false,contentType:'application/json'};
 function admit(res,{id,name,c},key){
- const data=Buffer.from(JSON.stringify({id,name,c,exp:Date.now()+120000,nonce:crypto.randomUUID()})).toString('base64url');
+ const data=Buffer.from(JSON.stringify({id,name,c,test:/^KAcheck[0-9a-f]{6}$/.test(name),exp:Date.now()+120000,nonce:crypto.randomUUID()})).toString('base64url');
  const ticket=data+'.'+crypto.sign(null,Buffer.from(data),key).toString('base64url');
  return res.status(200).json({ticket,name,c})
 }

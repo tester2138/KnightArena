@@ -108,7 +108,7 @@ function session(store,board,id,profile,saved,send){
  let confirmed=structuredClone(a);
  function expose(value,initial=false){
   confirmed=value;
-  if(closed)return;
+  if(closed){board.set(value,actor);board.remove(value);return}
   Object.assign(actor,{level:require('./atlas').level(value.lifetime),gear:value.gear.slice(),owned:value.owned.slice(),
    skin:Math.floor(value.gear[0]/6),appearanceVersion:value.appearance});
   board.set(value,actor);
@@ -129,7 +129,7 @@ function session(store,board,id,profile,saved,send){
  async function drain(){
   while(a.seq!==confirmed.seq){
    const next=structuredClone(a);await snapshot(next);
-   if(confirmed.version!==next.version)expose(next);else confirmed=next
+   if(confirmed.version!==next.version)expose(next);else {confirmed=next;if(!closed)board.set(next,actor)}
   }
  }
  function flush(){
@@ -137,12 +137,13 @@ function session(store,board,id,profile,saved,send){
   return writing
  }
  function answer(request,status,more={}){send({shop:{request,status,...more}})}
+ const signature=b=>JSON.stringify([b.scope,b.itemId,b.setNo,b.expectedVersion,b.catalogVersion]);
  function operation(b){
   const request=b.requestId;
   if(typeof request!=='string'||!/^[-\w]{8,72}$/.test(request))return;
   const receipt=confirmed.receipts.find(r=>r.request===request);
   if(receipt){
-   if(b.op!=='status'&&(receipt.quote!==b.quoteId||b.op!==receipt.op))return answer(request,'conflict');
+   if(b.op!=='status'&&(receipt.quote!==b.quoteId||b.op!==receipt.op||receipt.signature!==signature(b)))return answer(request,'conflict');
    return answer(request,'applied',{self:KP.self(confirmed),spent:String(receipt.total)})
   }
   if(b.op==='status')return answer(request,busy?'pending':'unknown');
@@ -158,8 +159,11 @@ function session(store,board,id,profile,saved,send){
    if(free){quote=KP.quote(a,b);if(quote.missing.length)throw Error('funds')}
    else if(!quote||quote.quoteId!==b.quoteId||!townPlan.nearVendor(actor)||!quote.missing.length)throw Error('expired');
    const candidate=KP.purchase(a,quote,request);
+   // Keep purchases permanently. Compact no-cost wardrobe acknowledgements separately.
+   const cutoff=candidate.receipts.length-100;
+   if(cutoff>0)candidate.receipts=candidate.receipts.filter((r,i)=>i>=cutoff||r.lines.length>0);
    const record=candidate.receipts.at(-1);
-   record.op=b.op;if(free)record.quote=undefined;
+   record.op=b.op;record.signature=signature(b);if(free)record.quote=undefined;
    quote=null;busy=true;
    writing=snapshot(candidate).then(()=>{
     a=candidate;expose(a);answer(request,'applied',{self:KP.self(a),spent:String(record.total)})
@@ -167,6 +171,9 @@ function session(store,board,id,profile,saved,send){
   }catch(e){answer(request,e.message)}
  }
  return {
+  async prepare(){
+   if(!saved.kp&&saved.revision>0)await snapshot(confirmed)
+  },
   get busy(){return busy},get state(){return confirmed},
   attach(p,w){
    actor=p;world=w;quote=null;clock=meter(a,p,w);

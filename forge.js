@@ -72,17 +72,31 @@ function studio(dt){
  const rect=$('plinth').getBoundingClientRect(),cw=rect.width/innerWidth*W,ch=rect.height/innerHeight*H;
  const cx=(rect.left+rect.width/2)/innerWidth,cy=(rect.top+rect.height/2)/innerHeight;
  const f=H*1.02,dx=(.5-cx)*W/f,dy=(cy-.5)*H/f;
- const b=studioBounds||{radius:tierOf(p,2)?1.65:1.4,lo:-.035,hi:2.54};
- const center=(b.hi+b.lo)/2;
- const d=max(b.radius*Math.hypot(1,Math.abs(dx)+f/max(1,.436*cw)),(b.hi-b.lo)*f/max(1,.86*ch)+b.radius*(1+Math.abs(dy)));
- camera(dx*d,center+dy*d,0,Math.PI,0,d);
+ // Aim through the clear area. In portrait, moving the eye alone puts it under the floor.
+ const tilt=Math.max(.042,Math.atan(-dy)+.045),sn=sin(tilt),cs=cos(tilt);
+ const k=f/max(1,.434*ch),h=f/max(1,.433*cw);
+ const frame=studioBounds?.frame===W+'x'+H?studioBounds:null;
+ const d=frame?.d||Math.max(3.4,1.56*h,1.43*k),center=frame?.center||1.21;
+ camera(dx*d,center+dy*d*cs,-dy*d*sn,Math.PI,tilt,d);
  knight(p,0,true);
- if(!studioBounds){
-  let hi=2.08,lo=-.045,radius=.6;
+ if(!frame){
+  // Each horizontal slice sweeps a circle over a full turn. Solve both vertical planes
+  // independently, then the side planes, including the off-axis projection.
+  let top=-Infinity,bottom=-Infinity,side=0;
+  const ky=1/k,high=ky+dy,low=ky-dy;
   for(let j=0;j<idx;j+=10){
-   radius=max(radius,hypot(geometry[j],geometry[j+2]));lo=min(lo,geometry[j+1]);hi=max(hi,geometry[j+1])
+   const radius=hypot(geometry[j],geometry[j+2])+.047,y=geometry[j+1];
+   top=max(top,y*(cs+sn*high)+radius*Math.abs(cs*high-sn));
+   bottom=max(bottom,-y*(cs-sn*low)+radius*Math.abs(cs*low+sn))
   }
-  studioBounds={radius:radius+.09,lo:lo-.04,hi:hi+.08}
+  const height=(top+bottom)*k/2;
+  const mid=(top-height/k)/(cs+sn*dy);
+  const factor=hypot(h,(1+Math.abs(dx)*h)*cs);
+  for(let j=0;j<idx;j+=10){
+   const radius=hypot(geometry[j],geometry[j+2])+.055;
+   side=max(side,radius*factor+Math.abs(geometry[j+1]-mid)*sn*(1+Math.abs(dx)*h))
+  }
+  studioBounds={frame:W+'x'+H,d:max(2.4,side,height-mid*sn)+.09,center:mid}
  }
  shadowCount=idx;atmosphere(true);finish();time=old
 }
@@ -201,7 +215,7 @@ function atArven(){
 function forgeAction(e){
  const b=e.target.closest('button');if(!b)return;
  let a=b.dataset;
- if(b.id==='leaveForge'){confirmation=null;asking='';toggle(panel);return}
+ if(b.id==='leaveForge'){confirmation=null;asking='';$('confirmSale').close();toggle(panel);return}
  if(b.id==='cancelSale'){forgeBack();return}
  if(saving||asking)return;
  shopNote='';studioBounds=null;
@@ -229,6 +243,13 @@ function forgeAction(e){
  forgePanel()
 }
 function bindForge(){
+ addEventListener('resize',()=>{
+  if(forgeOpen())requestAnimationFrame(()=>{
+   studioBounds=null;
+   $('ledger').querySelector('.ware[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+   $('ledger').querySelector('.categories [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+  })
+ });
  $('nick').addEventListener('input',refreshLook);refreshLook();
  $('legend').onclick=()=>{
   if(look){refreshLook();return}

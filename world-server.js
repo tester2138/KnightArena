@@ -77,7 +77,7 @@ function createWorld(origin,key,store=remoteStore()){
    sessions.delete(socket);
    if(p){
     lobby.leave(r,p);
-    try{await ledger.close()}finally{active.delete(account)}
+    try{await ledger.close()}catch{socket.close(4010);return}finally{active.delete(account)}
     if(socket.readyState===1){
      socket.send(JSON.stringify({saved:true}));
      setTimeout(()=>{if(socket.readyState===1)socket.close(1000,'saved')},3000).unref()
@@ -111,7 +111,7 @@ function createWorld(origin,key,store=remoteStore()){
      ledger=economy.session(store,board,account,profile,saved,data=>{
       if(socket.readyState===1&&!leaving)socket.send(JSON.stringify(data))
      });
-     joined=await lobby.join(mode,profile,ledger.state)
+     await ledger.prepare();joined=await lobby.join(mode,profile,ledger.state)
     }
     catch{active.delete(account);return socket.close(4010,'World unavailable')}
     if(!joined){active.delete(account);return socket.close(1013,'Dolu')}

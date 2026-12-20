@@ -16,7 +16,9 @@ function open(old,profile,now=Date.now()){
   source:old.revision,version:0,appearance:0,owned:old.owned||base.slice(),gear:old.gear||base.slice(),
   reached:now,publicId:randomUUID(),name:profile.name,c:profile.c,seq:0,receipts:[],lots:[],refunds:[],review:false};
  if(a.c!==profile.c||!valid(a))throw Error('Invalid KP snapshot');
- return structuredClone(a)
+ const copy=structuredClone(a);
+ if(profile.test===true)copy.test=true;
+ return copy
 }
 function self(a){
  return {wallet:String(a.wallet),lifetime:String(a.lifetime),owned:a.owned.slice(),gear:a.gear.slice(),level:Atlas.level(a.lifetime),

@@ -44,7 +44,7 @@ function walkToGate(gate){
  if(!walkRoute)message(townCopy[10])
 }
 function autoWalk(){
- if(time>walkRoute.until){walkRoute=null;return}
+ if(time>walkRoute.until){walkRoute=null;merchantIntent=null;return}
  const {points,gate}=walkRoute;
  while(points.length){
   const next=points[0],x=next.x-me.x,z=next.z-me.z,d=hypot(x,z);

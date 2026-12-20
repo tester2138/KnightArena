@@ -159,3 +159,32 @@ function drawRelic(c,t,s,detail,T){
   if(detail&&w>.036)halo(T(x,y,z),w*2.4,col,.21)
  }
 }
+
+// Die-struck clasps, carved outlines and recessed enamel follow the articulated chest.
+function houseArms(p,r,t,near){
+ const [,light,steel,gold,cloth]=houses[t],{P}=r;
+ const R=[.091,.063,.074,.082][p.c],Y=[1.46,1.414,1.442,1.44][p.c];
+ const Q=(u,v,d=0)=>P(u*R,Y+v*R,.252-.026*u*u+d);
+ const stroke=(a,b,w=.004,col=gold)=>rod(a,b,w,w,col,0,near?5:3);
+ const petals=[0,4,6,3,5,8,4,7,8,12,10][t],turn=p.c*.25;
+ const polar=(a,d,z)=>Q(d*sin(a+turn),d*cos(a+turn),z);
+ const core=Q(0,0,.031);
+ for(let i=0;i<petals;i++){
+  let a=TAU*i/petals,b=a+TAU/petals;
+  let edge=polar(a,1,.003),next=polar(b,1,.003);
+  triangle(edge,next,core,i%2?cloth:steel);
+  stroke(edge,next,.005);
+  if(t<3)continue;
+  let tip=polar((a+b)/2,t===9?1.21:1.6-.18*(i%2),-.005);
+  triangle(edge,next,tip,i%2?gold:steel);
+  if(near)stroke(core,tip,.0028,light)
+ }
+ if(near){
+  for(let s of [-1,1])for(let i=0;i<(t>=5?3:1);i++){
+   const x=s*(.68+.24*i),v=.18-.3*i;
+   const a=Q(x,v),b=Q(1.65*s,v+.29),d=Q(2.32*s,v+(p.c===2?1.44:.81));
+   stroke(a,b,.006);stroke(b,d,.005)
+  }
+  lathe(Q(0,-.37,.035),Q(0,.37,.035),[[0,0],[.47,R*.31],[1,0]],light,8,1.36)
+ }
+}

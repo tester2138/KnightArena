@@ -143,6 +143,7 @@ function knight(p,unused,hero=false){
  if(rank||c===3)finery(p,r,detail,plate,cloth,trim,color);
  if(p.kind!==2){
  if(cape)cloak(p,r,houses[cape][4],houses[cape][3],detail);
+ if(rank&&near)houseArms(p,r,rank,detail);
  ornaments(p,r,detail);
  if(wingsVisible||hero&&typeof forgeOpen==="function"&&forgeOpen())plumes(p,P,color,trim,plate,near,detail,hero,power)
  }
@@ -278,6 +279,12 @@ function cloak(p,r,cloth,gold,detail){
  }
  fabricGrid(n,rows,sample,(i,j,A,B,C,D)=>{
  let border=i===0||i===n-1||j===rows-1;
+ if(detail&&j>2&&j<rows-1){
+  const style=(tier+p.c)%4;
+  const x=i-n/2,y=j-7;
+  if(style===0?Math.abs(x)+Math.abs(y)===5:style===1?Math.abs(x*x+y*y-15)<4:style===2?Math.abs(x)===Math.abs(y):Math.abs(x)===Math.round(3+2*sin(y)))
+   rod(A,C,.006,.006,gold,.08,4)
+ }
  quad(A,B,C,D,border?gold:cloth,border?0:-.25);
  if(detail&&tier>1&&(j===rows-3||i===2||i===n-3))rod(A,j===rows-3?B:D,.005,.005,gold,0,3);
  if(detail&&tier>=3){
@@ -593,7 +600,10 @@ function ornaments(p,r,detail){
   if(detail)halo(point(0),.068+.014*min(5,aura),light,v*.067*min(aura,5))
  }
  if(aura>=4)for(let i=0;i<24;i++){
-  let a=i*TAU/24+time*.26,Q=(t,h)=>r.P(.44*cos(t),1.718+.44*sin(t)+h,-.38);
+  let a=i*TAU/24+time*.26,Q=(t,h)=>{
+   let d=.405+.042*cos(aura*t);
+   return r.P(d*cos(t),1.67+d*sin(t)+h,-.404+.041*sin(t*p.c))
+  };
   rod(Q(a,0),Q(a+.19,0),.005,.005,light,1.51,4);
   if(i%3===0)rod(Q(a,-.018),Q(a,.018),.01,0,light,1.74,4)
  }

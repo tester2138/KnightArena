@@ -77,7 +77,7 @@ function townSetup(){
    if(!cancel){walkToGate(g);notifyInput?.()}
   }
  }
- addEventListener('blur',()=>{walkRoute=null});
+ addEventListener('blur',()=>{walkRoute=null;merchantIntent=null});
  const input=$('say'),form=$('talk');
  $('fold').onclick=()=>{
   const folded=form.classList.toggle('folded');
@@ -126,7 +126,7 @@ function resetRoom(){
  }
 }
 function townKey(e){
- if(crossingGate||$('passage').open||e.target===$('say'))return;
+ if(crossingGate||$('passage').open||e.target===$('say')||$('confirmSale').open)return;
  const k=e.code;
  if(forgeOpen()){
   if(!e.repeat&&k==='Escape'){e.preventDefault();forgeBack()}

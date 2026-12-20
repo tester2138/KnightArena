@@ -5,7 +5,7 @@ const profile={name:'Fixture',c:3},fresh=(np=0)=>open({revision:0,np},profile,1)
 const set=setNo=>({scope:'SET',setNo}),item=itemId=>({scope:'ITEM',itemId});
 const play=(a,ms)=>credit(a,1000,1000+ms,a.seq+1);
 const grant=(a,amount)=>settlement(a,{status:'confirmed',id:'test',amount});
-module.exports=(req,res)=>{
+module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','public, s-maxage=120');
  const result={};
  const test=(id,fn)=>{try{result[id]=fn()===true}catch{result[id]=false}};
@@ -39,5 +39,50 @@ module.exports=(req,res)=>{
   }
   return Atlas.catalog.slice(6).flatMap(i=>i.looks).filter(l=>l.displayNameKey).length===240
  });
+ const {session,standings}=require('../kp-session');
+ const responses=[],store={write:async(id,row)=>{store.row=structuredClone(row);return store.row}};
+ const board=standings(store),user={...profile,test:true},initial=fresh();
+ play(initial,500*24000);
+ const p={x:townPlan.vendor.x,z:townPlan.vendor.z},city={mode:'city'};
+ const sess=session(store,board,'fixture',user,{revision:0,kp:initial},m=>responses.push(m));
+ sess.attach(p,city);
+ const sale={catalogVersion:'ka3',...item(9)};
+ sess.operation({...sale,op:'quote',requestId:'request01'});
+ const q=responses.at(-1)?.shop,commit={...sale,op:'commit',requestId:'request02',quoteId:q?.quoteId,expectedVersion:q?.version};
+ sess.operation(commit);sess.operation(commit);
+ test('M08',()=>p.gear[3]===3);
+ await sess.close();
+ const peer=session(store,board,'fixture',user,store.row||{revision:0,np:0},m=>responses.push(m));
+ const avatar={x:0,z:0};
+ peer.attach(avatar,city);
+ peer.operation({op:'status',requestId:'request02'});
+ test('receipt',()=>responses.at(-1).shop.status==='applied'&&avatar.gear[3]===9&&store.row.revision===1&&peer.state.wallet===0&&peer.state.lifetime===500);
+ test('U12',()=>!board.page(peer.state,{tab:'life'}).rows.length);
+ peer.operation({...item(3),op:'equip',requestId:'request03',expectedVersion:peer.state.version,catalogVersion:'ka3'});
+ await peer.close();
+ test('equip',()=>store.row.kp.gear[3]===3&&store.row.kp.spent===500);
+ test('U05',()=>{
+  const table=standings({}),players=Array.from({length:37},(_,i)=>({...fresh(i+1),name:String(i)}));
+  for(const a of players)table.set(a,{});
+  const pages=[0,1,2,3].map(page=>table.page(players[0],{tab:'life',page}).rows);
+  return pages.map(row=>row.length).join()==='10,10,10,7'&&new Set(pages.flat().map(r=>r.name)).size===37
+ });
+ test('U02',()=>{
+  const table=standings({}),a=fresh(1),b=fresh(2),u={},v={};
+  table.set(a,u);table.set(b,v);table.set({...a,lifetime:3},u);
+  return u.seat===1&&v.seat===2&&u.rankVersion===v.rankVersion
+ });
+ test('U03',()=>{
+  const table=standings({}),a=fresh(2),b=fresh(1),v={};
+  table.set(a,{});table.remove(a);table.set(b,v);
+  return v.seat===2
+ });
+ test('M06',()=>{
+  let a=grant(fresh(),1000000);
+  for(const n of [60,62])a=purchase(a,quote(a,item(n)),String(n));
+  const before=quote(a,set(10));const after=purchase(a,before,'r9');
+  return after.receipts.at(-1).lines.length===4&&after.gear.join()==='60,61,62,63,64,65'&&purchase(after,before,'r9').wallet===0
+ });
+ test('M12',()=>{const a=fresh();play(a,24000000);return a.wallet===1000&&quote(a,item(9)).total===500&&quote(a,item(6)).total===1000});
  res.status(200).json({version:37,scope:'isolated',result})
 }
