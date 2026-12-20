@@ -301,8 +301,8 @@ function hud(){
     stats.assists!==me.assists||stats.balance!==wallet.wallet||stats.kills!==me.kills||stats.deaths!==me.deaths||stats.live!==live||!stats.bar?.isConnected){
  Object.assign(stats,{actor:me.id,heroClass:me.c,heroName:me.name,balance:wallet.wallet,assists:me.assists,kills:me.kills,deaths:me.deaths,live});
  lastMarkup.delete(stats);
- updateMarkup(stats,'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong>'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</aside>'+bar(me)+'<footer><b>'+cost(wallet.wallet)+'</b> &nbsp; · &nbsp; '+me.kills+' ⚔ · '+(me.assists||0)+' '+kpText('asist','assist','مساعدة')+' &nbsp; · &nbsp; '+me.deaths+' ölüm</footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+live+'</small>':''));
- stats.bar=stats.querySelector('.bar i');stats.hpText=stats.querySelector('aside').lastChild;stats.hp=me.hp
+ updateMarkup(stats,'<div class="seal">'+sigil(me.c,[0,1,0,0][me.c],abilityColor(me.c,0))+'</div><aside><strong>'+esc(me.name)+'</strong><bdi dir="ltr">'+Math.ceil(me.hp)+' / '+classes[me.c][2]+'</bdi></aside>'+bar(me)+'<footer><b dir="ltr">'+cost(wallet.wallet)+'</b><span> &nbsp; · &nbsp; '+me.kills+' ⚔ · '+(me.assists||0)+' '+kpText('asist','assist','مساعدة')+' &nbsp; · &nbsp; '+me.deaths+' ölüm</span></footer>'+(online&&w.mode==='arena'?'<small>● Oyuncu '+live+'</small>':''));
+ stats.bar=stats.querySelector('.bar i');stats.hpText=stats.querySelector('aside bdi').firstChild;stats.hp=me.hp
  }else if(stats.hp!==me.hp){
   stats.hp=me.hp;stats.bar.style.width=me.hp*100/(me.maxHP||classes[me.c][2])+'%';
   stats.hpText.data=Math.ceil(me.hp)+' / '+classes[me.c][2]

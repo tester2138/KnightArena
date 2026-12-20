@@ -6,7 +6,7 @@ function clearReports(){
  if(!$('salute')){
   $('hud').insertAdjacentHTML('beforeend','<div id="salute" aria-live="polite"></div><div id="streakRibbon"></div>');
   $('nav').insertAdjacentHTML('beforeend','<button id="chronicleBtn">⚔ '+kpText('Geçmiş','History','السجل')+'</button>');
-  document.body.insertAdjacentHTML('beforeend','<dialog id="chronicle"><button>×</button><h2>'+kpText('Savaş kaydı','Battle history','سجل القتال')+'</h2><div></div></dialog>');
+  document.body.insertAdjacentHTML('beforeend','<dialog id="chronicle"><button>×</button><h2>'+kpText('Savaş kaydı','Battle history','سجل القتال')+'</h2><section></section><div></div></dialog>');
   $('chronicleBtn').onclick=()=>{keys={};queue=[];if(phone)releasePad();drawHistory();$('chronicle').showModal()};
   $('chronicle').querySelector('button').onclick=()=>$('chronicle').close()
  }
@@ -60,6 +60,9 @@ function reportLine(e,all){
  return '<article>'+row+(sub?'<small>'+kpText('Asist','Assist','مساعدة')+'　'+sub+(!all&&names.length>2?' +'+(names.length-2):'')+'</small>':'')+'</article>'
 }
 function drawHistory(){
+ const t=kpText;
+ $('chronicle').querySelector('section').innerHTML='<b dir="ltr">'+cost(wallet.wallet)+'</b>　'+
+ [me.kills+' '+t('son vuruş','kills','قتل'),(me.assists||0)+' '+t('asist','assists','مساعدة'),me.deaths+' '+t('ölüm','deaths','وفاة')].join(' · ');
  const pending=reports.some(e=>!receipts.has(e.killId)&&(e.from===uid||e.assists.some(a=>a.id===uid)));
  $('chronicle').querySelector('div').innerHTML=reports.length?reports.map(e=>reportLine(e,true)).join('')+(pending?'<small>⧖ '+kpText('Kaydediliyor','Saving','جارٍ الحفظ')+'</small>':''):'<small>'+kpText('Henüz bir olay yok','No events yet','لا أحداث بعد')+'</small>'
 }

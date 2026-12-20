@@ -95,7 +95,7 @@ function portraitLine(q){
  return '<div class="duelCard"><div class="effigy">'+icon+'</div><div class="vitals"><div class="cardName"><bdi>'+esc(fighterName(q))+'</bdi>'+
  (q.botId?'<i>BOT</i>':'')+'<b dir="ltr">'+(pct===null?'—':hp+' / '+limit+' <em>'+pct+'%</em>')+'</b></div>'+
  '<div class="gauge"><i style="width:'+(pct||0)+'%"></i></div><div class="status">'+
- [title,Math.round(dist(me,q))+' m',state].filter(Boolean).join(' · ')+'</div></div></div>'
+ [title,'<bdi dir="ltr">'+Math.round(dist(me,q))+' m</bdi>',state].filter(Boolean).join(' · ')+'</div></div></div>'
 }
 function inspectFrame(){
  const el=$('inspectCard');if(!el)return;

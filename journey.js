@@ -131,7 +131,7 @@ function huntHud(){
  const el=$('hunt');
  if(net&&w.mode==='arena'){
   const q=arenaLeader(w);el.hidden=!q;
-  if(q)updateMarkup(el,'<small>♛　'+siegeCopy[1]+'　·　'+q.streak+' ⚔</small><strong>'+esc(q.name)+'</strong><span>'+(q.id===uid?'':(phone?'':'H　')+Math.round(dist(q,me))+' m　·　')+'5 ⚔</span>');
+  if(q)updateMarkup(el,'<small>⚔　'+siegeCopy[1]+'　·　'+q.streak+' ⚔</small><strong>'+esc(q.name)+'</strong><span>'+(q.id===uid?'':(phone?'':'H　')+Math.round(dist(q,me))+' m　·　')+'5 ⚔</span>');
   return
  }
  el.hidden=net||!!duel||!hunt;
