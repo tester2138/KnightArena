@@ -37,6 +37,12 @@ module.exports=async function account(req,res){
    if(!row)return end();
    const session=await new Response(row.stream).json();
    if(!(session.until>Date.now())){await del(pathForCookie);return end()}
+   // Existing profiles and cookies start at generation zero. A password change
+   // invalidates older sessions on both hostnames, including dormant browsers.
+   const record=await get('fighters/v1/'+session.id+'.json',{access:'private',useCache:false});
+   if(!record)return end();
+   const profile=await new Response(record.stream).json();
+   if((profile.generation||0)!==(session.generation||0))return end();
    if(session.until-Date.now()<(lifetime-86400)*1000&&row.blob?.etag){
     session.until=Date.now()+lifetime*1000;
     await put(pathForCookie,JSON.stringify(session),{...options,allowOverwrite:true,ifMatch:row.blob.etag});
@@ -48,8 +54,8 @@ module.exports=async function account(req,res){
  const display=typeof name==='string'?name.trim().normalize('NFC'):'';
  if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(display))return reply(400,'Nick için 1–16 harf, rakam, tire veya alt çizgi kullan.');
  if(typeof password!=='string'||!password||password.length>1024)return reply(400,'Şifreni kontrol et.');
- const signup=action==='register';
- if(signup?(!Number.isInteger(c)||c<0||c>3):action!=='login')return reply(400,'Geçersiz seçim.');
+ const signup=action==='register',rotate=action==='password';
+ if(signup?(!Number.isInteger(c)||c<0||c>3):action!=='login'&&!rotate)return reply(400,'Geçersiz seçim.');
  const id=crypto.createHash('sha256').update(display.toLowerCase().replace(/i\u0307|ı/g,'i')).digest('hex');
  if(limited('ip:'+req.headers['x-forwarded-for'],35)||limited(id,8))return reply(429,'Çok fazla deneme. Bir dakika bekle.');
  const path='fighters/v1/'+id+'.json';
@@ -64,7 +70,21 @@ module.exports=async function account(req,res){
    profile.hash=hash.toString('hex');
    await put(path,JSON.stringify(profile),{access:'private',allowOverwrite:false,addRandomSuffix:false,contentType:'application/json'})
   }else if(!existing||!crypto.timingSafeEqual(hash,Buffer.from(profile.hash,'hex')))return reply(401,'Nick veya şifre hatalı.');
-  const session={id,name:profile.name,c:profile.c,until:Date.now()+lifetime*1000};
+  if(rotate){
+   if(!pathForCookie||!existing?.blob?.etag)return reply(403,'Oturum gerekli.');
+   const row=await get(pathForCookie,{access:'private',useCache:false});
+   if(!row)return reply(403,'Oturum gerekli.');
+   const current=await new Response(row.stream).json();
+   if(current.id!==id||!(current.until>Date.now())||(current.generation||0)!==(profile.generation||0))return reply(403,'Oturum gerekli.');
+   const next=req.body.next;
+   if(typeof next!=='string'||next.trim().length<12||next.length>1024||next===password)return reply(400,'Yeni şifreni kontrol et.');
+   const salt=crypto.randomBytes(16).toString('hex');
+   const updated=await derive(next,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024});
+   await put(path,JSON.stringify({...profile,salt,hash:updated.toString('hex'),generation:(profile.generation||0)+1}),
+    {...options,allowOverwrite:true,ifMatch:existing.blob.etag});
+   cookie(res);return res.status(200).json({changed:true})
+  }
+  const session={id,name:profile.name,c:profile.c,generation:profile.generation||0,until:Date.now()+lifetime*1000};
   const fresh=crypto.randomBytes(32).toString('hex');
   await put(sessionPath(fresh),JSON.stringify(session),{...options,allowOverwrite:false});
   cookie(res,fresh);

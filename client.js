@@ -49,6 +49,7 @@ async function startSession(resume){
  catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
 
  $('menu').hidden=true;$('hud').hidden=false;
+ $('hud').tabIndex=-1;$('hud').focus({preventScroll:true});
  skillBelt();
 };
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}

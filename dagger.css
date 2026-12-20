@@ -129,3 +129,9 @@
 #warEnd nav{display:flex;flex-wrap:wrap;gap:4px;max-height:100px;overflow:auto;justify-content:center;margin:10px 0}
 #warEnd button{min-height:44px;padding:6px 12px;color:#ffe6a9;background:#142337;border:1px solid #9c7a4e}
 #warEnd button[aria-pressed=true]{background:#165451;color:#ffefbd}
+#passwordChange{width:min(390px,96vw);max-height:92dvh;overflow:auto;padding:20px;background:linear-gradient(145deg,#1c3247,#09121d);color:#fff1cb;border:1px solid #ac9563;border-radius:7px;font:14px/1.5 system-ui;touch-action:pan-y}
+#passwordChange::backdrop{background:#030912aa}
+#passwordChange h2{font:24px var(--serif)}
+#passwordChange input:not([hidden]){width:100%;padding:10px;background:#060e19;color:white;font-size:16px;border:1px solid #74694c;margin:3px 0 10px}
+#passwordChange p{margin:8px 0;color:#d0dce6}
+#passwordChange button,#displayOptions>button:last-child{min-height:44px;padding:7px 12px;color:#f9e3aa;margin:4px}

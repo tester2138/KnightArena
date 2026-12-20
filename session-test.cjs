@@ -38,5 +38,18 @@ const call=async(action,cookie='',body={})=>{
   assert.match(out.cookie,/Max-Age=0$/);
   assert.equal((await call('resume',cookie)).data.active,false)
  }
+ const active=(await call('login','',profile)).cookie.split(';')[0],next=crypto.randomUUID();
+ const other=(await call('login','',profile)).cookie.split(';')[0];
+ assert.equal((await call('password','',{...profile,next})).status,403);
+ assert.equal((await call('password',active,{...profile,next:'short'})).status,400);
+ assert.equal((await call('password',active,{...profile,next})).data.changed,true);
+ for(const prior of [active,other])assert.equal((await call('resume',prior)).data.active,false);
+ assert.equal((await call('login','',profile)).status,401);
+ assert.equal((await call('login','',{...profile,password:next})).status,429);
+ const time=Date.now;
+ try{
+  Date.now=()=>time()+65000;
+  assert.equal((await call('login','',{...profile,password:next})).status,200);
+ }finally{Date.now=time}
  console.log('Registration, login, renewal, fresh world tickets and server logout OK')
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -81,7 +81,9 @@ function setupDisplay(){
   keys={};queue=[];queuedDodge=false;jumpQueued=false;stopOrbit();turning=false;
   if(phone)releasePad();
   if(me&&inTown())stopTown();else if(me)notifyInput?.();
-  status.hidden=true;refresh();dialog.showModal();
+  status.hidden=true;refresh();
+  passwordButton.hidden=!online||!me||!inTown()||touring;
+  dialog.showModal();
   dialog.querySelector('[aria-pressed=true]').focus()
  }
  async function toggleFull(){
@@ -121,6 +123,11 @@ function setupDisplay(){
  select.onchange=()=>{screenPrefs.width=+select.value;change()};
  switcher.onclick=toggleFull;
  $('displayDone').onclick=()=>dialog.close();
+ const passwordButton=document.createElement('button');
+ passwordButton.type='button';passwordButton.hidden=true;
+ passwordButton.textContent=kpText('Şifreyi değiştir','Change password','تغيير كلمة المرور');
+ passwordButton.onclick=()=>{dialog.close();changeGamePassword()};
+ dialog.append(passwordButton);
  dialog.addEventListener('keydown',e=>e.stopPropagation());
  for(const evt of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(evt,syncScreen);
  for(const evt of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(evt,unavailable);
