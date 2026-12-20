@@ -90,3 +90,13 @@ html #leaveForge{top:calc(env(safe-area-inset-top) + 9px);right:calc(12px + env(
  html #legendary{background:linear-gradient(transparent,#070e16dd 48%,#070e16);align-items:center}
 }
 
+
+html.phone #ledger{padding-inline-start:max(10px,env(safe-area-inset-left));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+html.phone #ledger .ware{max-height:none}
+html.phone #leaveForge{right:max(12px,env(safe-area-inset-right))}
+html.phone #ledger .shelf{min-height:0}
+@media(orientation:landscape) and (max-height:500px){
+ html.phone #forge{--side:clamp(275px,40vw,360px)}
+ html.phone #legendary{padding-inline:5px;gap:5px}
+}
+

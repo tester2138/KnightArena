@@ -94,11 +94,7 @@
 .phone #duelUI #evade{right:calc(var(--r) + 105 * var(--u));transform:translateX(50%);bottom:var(--b);top:auto;padding:6px 2px;width:calc(64 * var(--u));min-height:36px;font-size:11px}
 .phone #duelUI #retreat{left:auto;right:var(--r);top:var(--t);font-size:11px}
 .phone #outcome article{max-height:90dvh;overflow:auto;padding:15px}
-.phone #forge{--side:51vw}
-.phone #ledger{padding:var(--t) 8px var(--b) var(--l);overflow:auto}
-.phone .shelf{min-height:105px}
-.phone #leaveForge{top:var(--t);right:var(--r)}
-.phone #legendary{max-height:65dvh;overflow:auto;bottom:var(--b)}
+/* The atelier uses the same safe area for touch input and camera framing. */
 .phone #hunt{pointer-events:auto}
 .phone #notice,.phone #death{left:50%;transform:translateX(-50%)}
 .phone #notice{top:20%}
@@ -106,7 +102,8 @@
 .phone #skills button span{display:grid;place-items:center;bottom:-2px;right:-2px;width:16px;height:16px;font:11px system-ui;pointer-events:none}
 .phone #swapTarget svg{fill:none}
 .phone #duelUI #evade{white-space:normal;line-height:1.1}
-.phone #menu,.phone #forge{touch-action:pan-y}
+.phone #menu{touch-action:pan-y}
+.phone #forge{touch-action:pan-x pan-y}
 .phone #menu #tools .moreTools{display:block;min-height:36px;width:38px;font-size:16px}
 .phone #menu #tools.expanded{background:#081019ee;z-index:10;padding:6px;max-height:84dvh;overflow:auto;width:47vw}
 .phone #menu #tools.expanded button{display:block;min-height:36px}
@@ -123,8 +120,7 @@
  .phone #gate nav button{font-size:14px}
  .phone #ledger header h2{font-size:18px}
  .phone #ledger header small{display:none}
- .phone #ledger{gap:4px}
- .phone .shelf{min-height:85px}
+
  .phone #hunt{top:calc(var(--t) + 80px)}
 }
 .phone #menu #tools button.moreTools,.phone #menu #tools button.wide{display:block}
