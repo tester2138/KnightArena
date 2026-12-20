@@ -80,9 +80,8 @@
  html:not(.phone) #hud #band{top:150px}
 }
 @media(max-width:765px){
- html:not(.phone) #hud:not(.peace) :is(#stats,#victim){left:6px;top:6px;width:min(239px,calc((100vw - 66px)/2));height:48px}
- html:not(.phone) #hud:not(.peace) #victim{left:min(250px,calc((100vw - 66px)/2 + 10px))}
- html:not(.phone) #hud.warring #front{top:59px;left:50%;transform:translateX(-50%);max-width:94vw}
+ html:not(.phone) #hud:not(.peace) #stats{left:6px;top:6px;width:min(239px,calc((100vw - 66px)/2));height:48px}
+ html:not(.phone) #hud.warring #front{top:74px;left:50%;transform:translateX(-50%);max-width:94vw}
  html:not(.phone) #hud:not(.peace) #band{top:110px}
  html:not(.phone) #hud:not(.peace) #feed{top:108px;right:6px;max-width:43vw}
  html:not(.phone) #hud #feed article{font-size:11px;padding:2px}
@@ -135,3 +134,89 @@
 #passwordChange input:not([hidden]){width:100%;padding:10px;background:#060e19;color:white;font-size:16px;border:1px solid #74694c;margin:3px 0 10px}
 #passwordChange p{margin:8px 0;color:#d0dce6}
 #passwordChange button,#displayOptions>button:last-child{min-height:44px;padding:7px 12px;color:#f9e3aa;margin:4px}
+
+/* The focus frame owns the top axis. Keep objectives in their own row. */
+html body #hud:not(.peace) #victim{
+ position:fixed;inset:12px auto auto 50%;transform:translateX(-50%);
+ width:min(345px,34vw);height:56px;pointer-events:auto
+}
+#hud #victim[hidden]{display:none!important}
+#hud #victim .duelCard{background:linear-gradient(112deg,#2e2028f7,#0b111df7 50%,#211825f2)}
+#hud #victim.critical .duelCard{background:linear-gradient(100deg,#551b20,#1f101bf7);border-color:#ff7653}
+#hud #victim .cardName b{font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap}
+#hud #victim .cardName bdi{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hud #victim:before,#hud #victim:after{
+ content:"";position:absolute;top:50%;right:100%;width:19px;height:26px;
+ transform:translateY(-50%);background:linear-gradient(#a36734,#ffe6a2 44%,#b27736);
+ clip-path:polygon(100% 0,100% 100%,68% 68%,19% 53%,65% 54%,0 29%,68% 34%)
+}
+#hud #victim:after{right:auto;left:100%;transform:translateY(-50%) scaleX(-1)}
+html body #hud:not(.peace) #front{left:50%;top:74px;transform:translateX(-50%)}
+@media(max-width:1040px){
+ html body #hud:not(.peace) #victim{width:min(28vw,292px)}
+ #hud #victim:before,#hud #victim:after{display:none}
+}
+@media(max-width:800px){
+ html:not(.phone) body #hud:not(.peace) #stats{width:29vw}
+ html:not(.phone) body #hud:not(.peace) #victim{width:38vw}
+}
+html.phone body #hud:not(.peace) #victim{left:50%;transform:translateX(-50%);width:min(260px,38vw);height:44px;top:var(--t)}
+html.phone body #hud:not(.peace) #stats{width:min(var(--card),calc(30vw - var(--l)))}
+html.phone body #hud:not(.peace) #front{top:calc(var(--t) + 50px)}
+@media(max-width:600px){
+ html body #hud:not(.peace) #victim .effigy{display:none}
+ html:not(.phone) body #hud:not(.peace) #victim{top:6px;width:46vw}
+ html:not(.phone) body #hud:not(.peace) #stats{width:calc(26vw - 6px);height:56px}
+ html body #hud:not(.peace) :is(#stats,#victim) .duelCard{padding:2px 5px}
+ html:not(.phone) body #hud:not(.peace) :is(#stats,#victim) .cardName{display:grid;gap:0;line-height:12px}
+ html:not(.phone) body #hud:not(.peace) :is(#stats,#victim) .cardName b{font-size:9px}
+ html:not(.phone) body #hud:not(.peace) #stats .status{display:none}
+ html.phone body #hud:not(.peace) #victim{width:46vw}
+ html.phone body #hud:not(.peace) #stats{width:calc(26vw - var(--l))}
+ html.phone body #hud #stats .effigy{display:none}
+ html.phone body #hud #victim .cardName b{font-size:8px}
+}
+html body #hud:not(.peace) #salute:not(:empty){
+ display:block;position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+ width:min(92vw,510px);max-width:none;pointer-events:none;z-index:5;text-align:center
+}
+.glory{
+ --metal:#ffd587;--fire:#d26222;--size:clamp(20px,min(6vw,5vh),36px);
+ position:relative;isolation:isolate;color:var(--metal);text-shadow:0 2px 3px #000,0 0 9px #000;
+ animation:honour var(--life) both
+}
+.glory.tier1{--metal:#ffdf83;--fire:#ff8125}
+.glory.tier2{--metal:#ffb483;--fire:#ff4222}
+.glory.tier3{--metal:#96edff;--fire:#249aff}
+.glory.tier4{--metal:#e6c6ff;--fire:#a050ff}
+.glory.tier5{--metal:#fff2a8;--fire:#ffb321}
+.glory:before{
+ content:"";position:absolute;inset:-65% 0 -163%;z-index:-1;
+ background:radial-gradient(ellipse,#110c14f7 8%,#110c14d9 40%,transparent 72%)
+}
+.glory svg{position:absolute;bottom:96%;left:50%;transform:translateX(-50%);width:6.3em;font-size:var(--size);filter:drop-shadow(0 2px 2px #080306) drop-shadow(0 0 6px var(--fire))}
+.glory strong{
+ display:block;position:relative;color:#fff4d7;font:bold var(--size)/1.24 Georgia,serif;
+ letter-spacing:.07em;text-shadow:0 2px 3px #000,0 0 13px var(--fire);
+ background:linear-gradient(90deg,transparent,#160e1bbd 25% 75%,transparent)
+}
+.glory strong:after,.glory strong:before{
+ content:"";position:absolute;bottom:0;left:0;right:0;height:1px;
+ background:linear-gradient(90deg,transparent,currentColor 30%,white,currentColor 70%,transparent);
+ color:var(--metal);animation:unfurl .32s ease-out both
+}
+.glory strong:before{bottom:auto;top:0;opacity:.55}
+.glory .fallen{position:absolute;top:106%;width:100%;color:white;font:700 clamp(13px,2.4vh,19px)/1.3 system-ui}
+.glory .fallen bdi{display:inline-block;max-width:29%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.glory .fallen bdi:only-child{max-width:95%}
+.glory .spoils{position:absolute;top:calc(106% + clamp(19px,3.5vh,28px));width:100%;font:700 clamp(11px,1.8vh,15px)/1.3 system-ui;letter-spacing:.06em}
+@keyframes unfurl{from{transform:scaleX(.08)}}
+@keyframes honour{
+ 0%{opacity:0;transform:scale(1.2)}
+ 10%{opacity:1;transform:scale(.98)}
+ 17%,74%{opacity:1;transform:none}
+ 100%{opacity:0;transform:translateY(-13px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .glory,.glory strong:before,.glory strong:after{animation:none}
+}

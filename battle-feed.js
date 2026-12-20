@@ -1,17 +1,17 @@
 // Death messages are public. Only a matching durable private receipt removes the pending mark.
-const reports=[],receipts=new Set(),knownDeaths=new Set(),salutes=[],streaks=[];
-let saluteTimer,streakTimer,accountHistory=false;
+const reports=[],receipts=new Set(),knownDeaths=new Set(),salutes=[];
+let saluteTimer,accountHistory=false;
 function clearReports(){
- for(const id of ['salute','streakRibbon','feed'])if($(id))$(id).replaceChildren();
+ for(const id of ['salute','feed'])if($(id))$(id).replaceChildren();
  if(!$('salute')){
-  $('hud').insertAdjacentHTML('beforeend','<div id="salute" aria-live="polite"></div><div id="streakRibbon"></div>');
+  $('hud').insertAdjacentHTML('beforeend','<div id="salute" aria-live="polite"></div>');
   $('nav').insertAdjacentHTML('beforeend','<button id="chronicleBtn">⚔ '+kpText('Geçmiş','History','السجل')+'</button>');
   document.body.insertAdjacentHTML('beforeend','<dialog id="chronicle"><button>×</button><h2>'+kpText('Savaş kaydı','Battle history','سجل القتال')+'</h2><section></section><div></div></dialog>');
   $('chronicleBtn').onclick=()=>{keys={};queue=[];if(phone)releasePad();notifyInput?.();accountHistory=inTown();drawHistory();$('chronicle').showModal()};
   $('chronicle').querySelector('button').onclick=()=>$('chronicle').close()
  }
- $('chronicle').close();knownDeaths.clear();receipts.clear();reports.length=salutes.length=streaks.length=0;
- clearTimeout(saluteTimer);clearTimeout(streakTimer);saluteTimer=streakTimer=0;
+ $('chronicle').close();knownDeaths.clear();receipts.clear();reports.length=salutes.length=0;
+ clearTimeout(saluteTimer);saluteTimer=0;activeSalute=null;burstCount=0;lastFinish=-Infinity;
  lastMarkup.delete($('feed'))
 }
 function awardReceipts(rows){
@@ -20,38 +20,73 @@ function awardReceipts(rows){
   for(const e of wallet.recent)receipts.add(e.killId)
  }
  while(receipts.size>128)receipts.delete(receipts.values().next().value);
+ paidSalute();
  if($('chronicle')?.open)drawHistory()
+}
+// PvP streak is authoritative. Burst timing uses simulation timestamps, never network arrival.
+let burstCount=0,lastFinish=-Infinity,activeSalute=null;
+function commendation(e){
+ if(e.hunt)return {count:0,burst:0,title:e.hunt>=12?'BOSS SLAYER':kpText('AV BAŞARILI','HUNT COMPLETE','صيد ناجح'),tier:e.hunt>=12?2:0};
+ const count=e.pvpStreak??e.streak??0;
+ if(count>1&&e.step>=lastFinish&&e.step-lastFinish<=4000)burstCount++;
+ else burstCount=1;
+ lastFinish=count?e.step:-Infinity;
+ const tier=count>=15?5:Math.floor(count/3);
+ const title=['','KILLING SPREE','UNSTOPPABLE','DOMINATING','LEGENDARY','GODLIKE'][tier];
+ const burst=['','','DOUBLE KILL','TRIPLE KILL','QUADRA KILL','PENTA KILL'][burstCount]||(burstCount>5?burstCount+'× MULTI KILL':'');
+ const milestone=count>=3&&count%3===0;
+ return {count,burst:burstCount,tier,title:milestone?title:burst||title||(e.bounty?'KINGSLAYER':kpText('ZAFER','VICTORY','انتصار'))}
 }
 function reportDeath(e){
  if(knownDeaths.has(e.killId))return;
  knownDeaths.add(e.killId);
  if(knownDeaths.size>256)knownDeaths.delete(knownDeaths.values().next().value);
  reports.unshift({...e,at:performance.now(),clock:new Date().toLocaleTimeString(kaLocale,{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})});if(reports.length>30)reports.pop();
- if(e.from===uid){
-  const last=salutes.at(-1);
-  if(last&&last.step===e.step&&last.list.length<3)last.list.push(e);
-  else salutes.push({step:e.step,list:[e]});
+ if(e.from===uid&&!e.lava){
+  const medal=commendation(e),last=salutes.at(-1);
+  // Show every name from an area attack. Never bury a milestone under the next hit.
+  if(last&&last.step===e.step&&last.list.length<3&&!!last.list[0].hunt===!!e.hunt){
+   last.list.push(e);
+   if(last.medal.tier===medal.tier&&medal.tier)medal.title=last.medal.title;
+   last.medal=medal
+  }else salutes.push({step:e.step,list:[e],medal});
   if(!saluteTimer)saluteTimer=setTimeout(playSalute,0);
   huntVictory(e.to)
  }
- if([3,5,7,10].includes(e.streak)||e.streak>10&&e.streak%5===0){
-  streaks.push(e);if(!streakTimer)nextStreak()
- }
  if($('chronicle')?.open)drawHistory()
+}
+const victorySigil='<svg viewBox="0 0 280 66" aria-hidden="true" fill="currentColor">'+
+ '<path d="M2 20L111 28L126 43L60 35L83 33L31 27L54 26Z M278 20L169 28L154 43L220 35L197 33L249 27L226 26Z"/>'+
+ '<path opacity=".64" d="M47 37L114 43L130 53L85 48L96 46Z M233 37L166 43L150 53L195 48L184 46Z"/>'+
+ '<path d="M140 1L169 30L140 63L111 30Z" fill="#190f17" stroke="currentColor" stroke-width="2"/>'+
+ '<path d="M140 6L163 30L140 56L117 30Z" fill="none" stroke="currentColor"/>'+
+ '<path d="M140 10L145 21L142 36L151 33L149 38L142 40L142 46L140 50L138 46L138 40L131 38L129 33L138 36L135 21Z"/>'+
+ '<path fill="#fff8da" d="M140 11L144 21L140 34Z M104 13L107 20L104 24L101 20Z M176 13L179 20L176 24L173 20Z"/></svg>';
+function paidSalute(){
+ if(!activeSalute)return;
+ const mark=$('salute').querySelector('sup');
+ if(mark)mark.hidden=activeSalute.list.every(e=>receipts.has(e.killId))
 }
 function playSalute(){
  const bar=$('salute');bar.replaceChildren();saluteTimer=0;
- if(!salutes.length)return;
- const {list}=salutes.shift(),names=list.map(e=>esc(e.victim)).join(', ');
- bar.innerHTML='<span>'+kpText('Öldürdün','Defeated','هزمت')+' · <bdi>'+names+'</bdi>　<b>+'+list.reduce((sum,e)=>sum+shareOf(e),0)+' KP</b>'+(list.every(e=>receipts.has(e.killId))?'':' ⧖')+'</span>';
- tone(430,.24,.075,'sine',860);saluteTimer=setTimeout(playSalute,780)
-}
-function nextStreak(){
- const bar=$('streakRibbon');bar.replaceChildren();streakTimer=0;
- if(!streaks.length)return;
- const e=streaks.shift(),name=e.streak===3?kpText('Alev','Flame','لهب'):e.streak===5?kpText('Kartal','Eagle','نسر'):e.streak===7?kpText('Fırtına','Storm','عاصفة'):kpText('Efsane','Legend','أسطورة');
- bar.textContent=e.killer+' · '+e.streak+'  /  '+name;
- streakTimer=setTimeout(nextStreak,2000)
+ activeSalute=salutes.shift();
+ if(!activeSalute)return;
+ const {list,medal}=activeSalute,{count,burst,tier,title}=medal;
+ const names=list.map(e=>'<bdi>'+esc(e.victim)+'</bdi>').join('  ·  ');
+ const duration=salutes.length>1?1050:tier||burst>1?1950:1530;
+ const points=list.reduce((sum,e)=>sum+shareOf(e),0);
+ const detail=[count>1?'⚔ '+count:'',burst>1?'×'+burst+' COMBO':'',list.some(e=>e.bounty)?'♛':''].filter(Boolean).join('　');
+ bar.innerHTML='<div class="glory tier'+tier+'" style="--life:'+duration+'ms">'+victorySigil+
+  '<strong dir="ltr">'+title+'</strong><div class="fallen">'+names+'</div>'+
+  '<div class="spoils" dir="ltr">'+(detail?detail+'　·　':'')+'+'+points+' KP<sup> ⧖</sup></div></div>';
+ paidSalute();
+ if(!document.hidden){
+  const base=[392,440,494,523,587,659][tier];
+  tone(base,.39,.055,'triangle',base*1.5);
+  tone(base*2,.58,.027,'sine',base*2);
+  if(tier||burst>1)tone(base*3,.73,.019,'sine',base*3)
+ }
+ saluteTimer=setTimeout(playSalute,duration)
 }
 function shareOf(e){
  return e.from===uid?(e.hunt||3):e.assists.some(a=>a.id===uid)?1:0

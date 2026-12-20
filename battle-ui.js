@@ -14,7 +14,7 @@ function actorPlate(node,p,self){
   node.title=p.kind>=4?name+' · +'+Wilds.get(p.beast).kp+' KP':[name,rankName(level),office(p.seat)].filter(Boolean).join(' · ')
  }
  const pct=Math.max(0,Math.min(100,hp*100/maxHP));
- updateText(node.value,hp+' / '+maxHP);
+ updateText(node.value,hp+' / '+maxHP+(self?'':'  ·  '+Math.ceil(pct)+'%'));
  const width=pct.toFixed(2)+'%';
  if(node.gauge.style.width!==width&&node.lastWidth!==width)node.gauge.style.width=width;
  node.lastWidth=width;

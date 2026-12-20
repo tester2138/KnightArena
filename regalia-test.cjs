@@ -6,13 +6,13 @@ function $(id){
  if(!nodes.has(id))nodes.set(id,{
   classList:{toggle(){},add(){},remove(){},contains(){return false}},
   addEventListener(){},insertAdjacentHTML(){},setAttribute(){},append(){},setPointerCapture(){},
-  querySelector:$,children:[],firstElementChild:{style:{}},scrollTop:42,
+  replaceChildren(){this.innerHTML=""},querySelector:$,children:[],firstElementChild:{style:{}},scrollTop:42,
   getBoundingClientRect:()=>({left:12,top:215,width:92,height:92})
  });
  return nodes.get(id)
 }
 const env={
- $,trace,assert,handlers,kaLocale:'tr',navigator:{userAgent:'iPhone'},
+ tone(){},$,trace,assert,handlers,kaLocale:'tr',navigator:{userAgent:'iPhone'},
  addEventListener:(k,f)=>handlers[k]=f,document:{documentElement:$('root'),body:$('body'),createElement:$,addEventListener(){}},
  getComputedStyle:()=>({left:'10px',right:'10px'}),requestAnimationFrame:fn=>fn(),
  innerWidth:568,performance,setTimeout:()=>1,focusHunt(){},follow(){},notifyInput(){},
@@ -65,6 +65,22 @@ assert($('section').innerHTML.includes('+11 KP'));
 assert(!$('div').innerHTML.includes('Kaydediliyor'));
 assert.equal($('div').scrollTop,42);
 assert.equal($('div').innerHTML.match(/<article>/g).length,5);
+assert.equal(salutes.length,1);
+playSalute();
+assert($('salute').innerHTML.includes('+9 KP'));
+assert.equal($('sup').hidden,true);
+for(let i=1;i<=15;i++){
+ const medal=commendation({step:i*5100,pvpStreak:i});
+ if(i%3===0)assert.equal(medal.title,['','KILLING SPREE','UNSTOPPABLE','DOMINATING','LEGENDARY','GODLIKE'][i/3])
+}
+assert.equal(commendation({step:78000,pvpStreak:1}).burst,1);
+assert.equal(commendation({step:78100,hunt:30}).title,'BOSS SLAYER');
+assert.equal(commendation({step:78200,pvpStreak:2}).title,'DOUBLE KILL');
+for(let i=1;i<=3;i++)reportDeath({killId:'triple'+i,assists:[],step:90000,pvpStreak:i,from:uid,victim:'Player'+i});
+playSalute();
+assert($('salute').innerHTML.includes('KILLING SPREE'));
+for(let i=1;i<=3;i++)assert($('salute').innerHTML.includes('Player'+i));
+assert.equal($('sup').hidden,false);
 `,env);
 console.log(trace.join('\n'));
 console.log('OK pending and confirmed awards, duplicate messages, rotation and touch isolation');
@@ -82,3 +98,12 @@ for(const p of citizens){
  for(const q of siege.filter(q=>q.botId===p.botId))assert.equal(q.level,row.level)
 }
 console.log('OK 20 rank searches and levels across city, siege and leaderboard');
+{
+ const g=world('arena'),a=g.add('Dawn',2);
+ for(let i=0;i<6;i++){
+  g.hit(a,g.w.players[i],20000,0);
+  assert.equal(g.w.events.at(-1).pvpStreak,i+1)
+ }
+ g.hit(g.w.players[7],a,20000,0);
+ assert.equal(a.pvpStreak,0)
+}

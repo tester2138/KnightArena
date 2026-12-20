@@ -114,7 +114,7 @@ function rooms(store,onDeath,partyAssist){
   r.size--;delete r.inputs[p.id];r.w.players=r.w.players.filter(q=>q!==p);r.cache.clear();
   if(r.w.mode==='duel'){
    if(!r.w.contest?.champion){
-    for(const q of r.w.players){q.kills=q.deaths=q.assists=q.streak=0}
+    for(const q of r.w.players){q.kills=q.deaths=q.assists=q.pvpStreak=q.streak=0}
     resetRound(r,1)
    }
    queueSignal()
