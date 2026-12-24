@@ -365,7 +365,7 @@ function finish(){
  movingSun?.();mirrorPass?.();
  if(lensPass&&!lensPass.begin())lensPass=null;
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(showTown())drawTown();else if(field)drawValley();else{drawArena();(inCourt()?cloister:rampart)()}
- if(!movingSun&&hasStencil){
+ if(!movingSun&&hasStencil&&!field){
  let shadow=uniformFor(prog,'castShadow');
  gl.uniform1f(shadow,1);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);
  gl.depthMask(false);drawCasters(1);drawHumans();gl.depthMask(true);

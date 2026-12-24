@@ -322,6 +322,20 @@ function groundBurst(e,t){
 function contactShadows(menu){
  for(let p of menu?[{x:0,z:0}]:w.players){
  if(p.dead||(!menu&&hypot(eye[0]-p.x,eye[2]-p.z)>18))continue;
+ // The flat stencil projection would detach from raised terrain. On hardware
+ // without the moving light texture, let liftSpells conform this soft footprint
+ // to the same triangles as the feet, including joints in the bridge deck.
+ if(!menu&&w?.war&&!movingSun&&p.kind!==3){
+  const scale=p.kind===5?1.6:1;
+  for(let i=0;i<3;i++){
+   const R=(1.12-i*.17)*scale,side=(.43-i*.088)*scale;
+   const pt=(u,v)=>[p.x+.81*u-.59*v,.022+i*.001,p.z+.59*u+.81*v];
+   for(let j=0;j<12;j++){
+    const edge=a=>pt(scale*.79+R*cos(a),side*sin(a));
+    triangle(pt(scale*.79,0),edge(j*TAU/12),edge((j+1)*TAU/12),'#0e131e',4.3)
+   }
+  }
+ }
  for(let i=0;i<5;i++){
  let R=.59-i*.099;
  for(let j=0;j<16;j++){

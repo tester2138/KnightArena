@@ -183,6 +183,9 @@ void main(){
  float h=clamp(wp.y*.0625,0.,1.)*255.;
  gl_FragColor=vec4(floor(h)/255.,fract(h),0.,1.);return;
  }
+ // Stencil projection is submitted before the character material pass.
+ // Return its translucent ink before any packed dyes can reach the framebuffer.
+ if(castShadow>.5&&castShadow<1.5){gl_FragColor=vec4(.045,.07,.11,.47);return;}
  if(reflection>.5){
   if(abs(mat+3.6)<.04||wp.y<-.012)discard;
   #ifndef ACTORS
