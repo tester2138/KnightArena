@@ -104,24 +104,23 @@ function prepareTerritories(){
   seed=(Math.imul(i,219899)+Math.imul(j,827687)+3011087)>>>0;
   for(let u=X;u<X+96;u+=4)for(let v=Z;v<Z+96;v+=4)
    if(u< -96||u>=96||v< -160||v>=160)quad([u,0,v],[u+4,0,v],[u+4,0,v+4],[u,0,v+4],dark,-1);
-  // Give the distant boundary a mountain silhouette without closing the roads.
-  if(Math.abs(x)>200||Math.abs(z)>200){
-   // Layered ridgelines with irregular snow and shaded rock shelves.
-   for(let k=0;k<5;k++){
-    const side=Math.abs(x)>200;
-    const a=side?Math.sign(x)*(245+roll()*37):X+roll()*96;
-    const v=side?Z+roll()*96:Math.sign(z)*(245+roll()*37);
-    const h=31+roll()*48;
-    const ridge=Array.from({length:11},(_,i)=>{
-     const t=TAU*i/11,r=31+roll()*10;
-     return [0,.46+.1*roll(),.71+.18*roll(),1].map((u,j)=>[
-      a+cos(t)*r*(1-.87*u)+u*9,h*u-2-(j===3?6*(1+sin(t)):0),v+sin(t)*r*(1-.87*u)+u*4])
-    });
-    for(let i=0;i<11;i++){
-     const p=ridge[i],q=ridge[(i+1)%11];
-     for(let j=0;j<3;j++)quad(p[j],q[j],q[j+1],p[j+1],j===2&&h>54?'#bdced2':j===0?'#344e51':i%2?'#675e6b':'#565668',-2);
-     triangle(p[3],q[3],[a+8,h-5,v+1],h>54?'#e2e6dd':'#74737d',-2)
-    }
+  // Beyond the playable 400 m square, build two differently scaled mountain
+  // chains. Low foothills sit in front of the snow line, separated by mist.
+  for(const flip of [false,true]){
+   const axis=flip?z:x;
+   if(Math.abs(axis)<200)continue;
+   for(let k=0;k<13;k++){
+    const far=k<4,s=Math.sign(axis);
+    const u=(flip?X:Z)+96*(far?(k+roll())/4:(k-4+roll())/9);
+    const v=s*(far?268+roll()*24:218+roll()*9);
+    const radius=far?33+12*roll():9+6*roll();
+    const height=far?34+27*roll()+43*Math.pow(cos(u*.024+s),4):7+19*roll();
+    const a=flip?u:v,b=flip?v:u;
+    scenery.crag(a,b,radius,height,k+u,far?'#766e67':'#4b5048',far?16:9)
+   }
+   for(let k=0;k<58;k++){
+    const u=(flip?X:Z)+roll()*96,v=Math.sign(axis)*(205+roll()*13);
+    scenery.fir(flip?u:v,flip?v:u,4+roll()**2*13,u,.65+.36*roll())
    }
   }
   const site=sites.reduce((a,q)=>hypot(q.x-x,q.z-z)<hypot(a.x-x,a.z-z)?q:a);
@@ -129,32 +128,33 @@ function prepareTerritories(){
   const owns=(u,v)=>u>=X&&u<X+96&&v>=Z&&v<Z+96;
   for(const {x:u,z:v} of Wilds.outposts)if(owns(u,v))landmark(u,v,b,true);
   for(const [u,v,h] of Wilds.woods)if(owns(u,v)){
-
-   column(u,v,-.2,h*.76,h*.055,h*.019,'#533e37',-3,7);
-   const evergreen=v< -65;
-   for(let k=0;k<4;k++){
-    const y=h*(.28+.155*k);
-    if(evergreen)column(u,v,y,h*.38,h*(.27-.038*k),0,k%2?'#2b6258':'#417967',-.58,9);
-    else{
-     const a=k*2.4+u,top=[u+cos(a)*h*.21,h*(.66+.16*sin(k+u)),v+sin(a)*h*.21];
-     rod([u,.36*h,v],top,.24,.07,'#59432b',-3,5);
-     for(let j=0;j<4;j++)grass(top[0],top[2],h*.5,j*.86+a,.48,0,top[1]-h*.24)
-    }
+   if(v< -65||sin(u+v)>.46)scenery.fir(u,v,h,u+v,.84+roll()*.34);
+   else scenery.broadleaf(u,v,h,u+v);
+   for(let j=0;j<15;j++){
+    const t=j*2.4,r=.48+roll()*2;
+    scenery.tuft(u+r*cos(t),0,v+r*sin(t),.48,.25+.5*roll(),t,j%4===0)
    }
-
   }
-  const clear=(u,v)=>Math.abs(u)>199||Math.abs(v)>199||Wilds.water(u,v)||Math.abs(v)<13||Math.abs(u)<6||
-    Math.abs(Math.abs(u)-146)<6||Math.abs(Math.abs(v)-120)<6||Math.abs(v)>144&&u*v>0&&Math.abs(u)>110||
+  const hardEnd=idx/10;
+  // Grass grows in patches. Keep the expensive blade layer out of far and
+  // reflected draws, and leave the bridge lanes and attack telegraphs clear.
+  const clear=(u,v)=>Math.abs(u)>199||Math.abs(v)>199||Wilds.water(u,v)||Math.abs(v)<12||Math.abs(u)<4||
+    Math.abs(Math.abs(u)-146)<5||Math.abs(Math.abs(v)-120)<5||Math.abs(v)>144&&u*v>0&&Math.abs(u)>110||
     Math.abs(Math.abs(u)-32)<5&&Math.abs(v)<78||sites.some(a=>hypot(a.x-u,a.z-v)<21);
-
-  for(let k=0;k<570;k++){
+  for(let k=0;k<495;k++){
    const a=X+roll()*96,v=Z+roll()*96;
    if(clear(a,v)||Wilds.rise(a,v)>3.1)continue;
-   grass(a,v,.26+roll()*.67,roll()*TAU,roll(),1,Wilds.rise(a,v))
+   const size=.24+roll()*.49;
+   for(let m=0;m<4;m++){
+    const u=a+1.8*cos(m*2.4)*roll(),w=v+1.8*sin(m*2.4)*roll();
+    if(m&&clear(u,w))continue;
+    const h=size*(.53+roll()*.66);
+    grass(u,w,h,roll()*TAU,roll(),1,Wilds.rise(u,w))
+   }
   }
   if(idx>geometry.length)throw Error('Terrain tile overflow');
   if(idx){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW)}
-  return {i,j,x,z,buffer,start:0,end:idx/10}
+  return {i,j,x,z,buffer,start:0,hardEnd,end:idx/10}
  }
  idx=0;
  sites.forEach(({x,z},i)=>{
@@ -179,12 +179,13 @@ function prepareTerritories(){
     cache.set(i*128+j,layTile(i,j,gl.createBuffer()))
   }finally{geometry=prior;idx=count}
  }
- realmDraw=()=>{
+ realmDraw=(reflected=false)=>{
   stream();
   function drawCell(cell){
    const dx=cell.x-eye[0],dz=cell.z-eye[2];
    if(dx*fw[0]+dz*fw[2]<-92)return;
-   const n=cell.end-cell.start;
+   const skipGrass=reflected||Math.abs(dx)>130||Math.abs(dz)>130;
+   const n=(skipGrass&&cell.hardEnd!=null?cell.hardEnd:cell.end)-cell.start;
    if(!n)return;
    bindGeometry(cell.buffer||realmBuffer);
    gl.drawArrays(gl.TRIANGLES,cell.start,n)
@@ -193,7 +194,12 @@ function prepareTerritories(){
   for(const cell of cache.values())drawCell(cell)
  };
  realmDraw.cacheSize=()=>cache.size;
- realmDraw.stream=stream
+ realmDraw.stream=stream;
+ realmDraw.bake=()=>{
+  stream();
+  draw(realmBuffer,parcels[parcels.length-1].end);
+  for(const cell of cache.values())if(cell.hardEnd)draw(cell.buffer,cell.hardEnd)
+ }
 }
 function drawWilds(){
  skyStar();

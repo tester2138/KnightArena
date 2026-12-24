@@ -31,13 +31,53 @@ async function loadMaterials(src){
  }
  bindMap(3,'skyMap',maps.alps_field);
  gl.uniform1f(uniformFor(prog,'ready'),1);
- portraitMaps(maps);foliage(maps);
+ portraitMaps(maps);foliage(maps);landscapeLight();
  for(const key of Object.keys(maps)){maps[key].removeAttribute('src');delete maps[key]}
  arena();arenaShadow=bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode;requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)
  }catch(e){$('error').textContent='Sahne yüklenemedi · '+e.message;throw e}
 }
+// The red channel keeps the original noise samples. Other channels store
+// soft occlusion and lamp irradiance at ground level, without extra samplers.
+function landscapeLight(){
+ const atlas=new Uint8Array(256*256*4);
+ for(let i=0;i<65536;i++)atlas[i*4]=noisePixels[i];
+ function spot(channel,x,z,w,d,intensity=1){
+  const world=channel===3,scale=world?256/432:256/144;
+  const a=x*scale+127.5,b=(z-(world?0:22))*scale+127.5;
+  const rx=w*scale,rz=d*scale;
+  for(let j=max(0,Math.floor(b-rz));j<=min(255,b+rz);j++){
+   for(let i=max(0,Math.floor(a-rx));i<=min(255,a+rx);i++){
+    const r=max(0,1-((i-a)/rx)**2-((j-b)/rz)**2);
+    const k=(i+j*256)*4+channel;
+    atlas[k]=max(atlas[k],Math.round(255*r*r*intensity))
+   }
+  }
+ }
+ for(const [x,z] of townPlan.houses){
+  spot(1,x,z,7.8,8.3);
+  for(const k of [-1,1])spot(2,x+3.7*k,z,2.9,4,.36)
+ }
+ for(const [x,z] of townPlan.markets){
+  spot(1,x,z,4.2,2.6);
+  for(const k of [-1,1])spot(2,x+2.34*k,z+1.16,2.4,2.4,.63)
+ }
+ for(const [x,z] of townPlan.trees)spot(1,x,z,3.86,3.86);
+ for(const [x,z] of townPlan.lamps){
+  spot(2,x,z,4.35,4.35);spot(1,x,z,1.37,1.37)
+ }
+ for(const [x,z,a,b] of townPlan.pools)for(const side of [-1,1])
+  for(let u=-a;u<=a;u+=4)spot(2,x+u,z+side*b,2.2,2.2,.61);
+ for(const g of townPlan.gates)spot(2,g.x,g.z,5.62,5.62);
+ spot(1,-7,3,4.68,4.68);
+ for(const [x,z,h] of Wilds.woods)spot(3,x,z,h*.38+1,h*.38+1);
+ for(const {x,z} of Wilds.outposts)spot(3,x,z,6,6);
+ for(const lair of Wilds.beasts)for(const [x,z] of Wilds.pillars(lair.x,lair.z))spot(3,x,z,4,4);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+ gl.generateMipmap(gl.TEXTURE_2D)
+}
 let arenaShadow;
-function bakeShadows(buffer=staticBuffer,start=sceneryStart,end=sceneryEnd){
+function bakeShadows(buffer=staticBuffer,start=sceneryStart,end=sceneryEnd,extra){
  const size=phone?1024:2048,fb=gl.createFramebuffer(),dep=gl.createRenderbuffer(),map=gl.createTexture();
  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,map);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -49,7 +89,7 @@ function bakeShadows(buffer=staticBuffer,start=sceneryStart,end=sceneryEnd){
  gl.bindTexture(gl.TEXTURE_2D,null);
  gl.viewport(0,0,size,size);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  let pass=uniformFor(prog,'castShadow');
- gl.uniform1f(pass,2);draw(buffer,end-start,start);
+ gl.uniform1f(pass,2);draw(buffer,end-start,start);extra?.();
  gl.uniform1f(pass,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  gl.deleteRenderbuffer(dep);gl.deleteFramebuffer(fb);
  gl.bindTexture(gl.TEXTURE_2D,map);gl.uniform1i(uniformFor(prog,'shade'),5);
@@ -66,11 +106,11 @@ function foliage(maps){
  for(let i=0;i<pixels.data.length;i+=4)pixels.data[i+3]=mask.data[i];
  branch.putImageData(pixels,0,0);
  a.save();a.beginPath();a.rect(0,0,512,512);a.clip();
- for(let i=0;i<370;i++){
+ for(let i=0;i<237;i++){
  let t=i*2.399,r=rand()**.67*(164+18*sin(5*t));
  let x=256+sin(t)*r,y=255+cos(t)*r;
  a.save();a.translate(x,y);a.rotate(t+rand()*2.6);
- let size=44+rand()*73;
+ let size=32+rand()*62;
  a.drawImage(branch.canvas,545,50,318,577,-size*.28,-size*.74,size*.56,size);
  a.restore()
  }
@@ -84,7 +124,20 @@ function foliage(maps){
  a.fillStyle=i%2?'#fff7df':'#ffd04b';for(let j=0;j<6;j++){
  a.beginPath();a.ellipse(x+d+cos(j)*8,y-h+sin(j)*8,8,4,j,0,TAU);a.fill()}
  }}
- bindMap(4,'plants',a.canvas)
+ // The spare quarter holds a drooping needle spray. Sample the original
+ // branch photograph at varied scales so a whole pine fits in 36 triangles.
+ a.save();a.beginPath();a.rect(512,0,512,512);a.clip();
+ for(let i=0;i<92;i++){
+  const t=i/92,b=1-t,s=i%2?1:-1;
+  const extent=218*b**.72*(.57+.43*scenery.sample(i,9));
+  for(let j=0;j<=4;j++){
+   const u=j/4,x=768+s*u*extent,y=401-356*t+u*b*58+u*u*37;
+   a.save();a.translate(x,y);a.rotate(s*(1.57+.39*u+.33*scenery.sample(i,j)));
+   a.drawImage(branch.canvas,545,50,318,577,-29*b-9,-74*b-25,58*b+18,97*b+33);
+   a.restore()
+  }
+ }
+ a.restore();bindMap(4,'plants',a.canvas)
 }
 function forest(polar){
 
@@ -151,7 +204,8 @@ function forest(polar){
  for(let j=0;j<25700;j++){
  let r=Math.sqrt(105+rand()*2390),a=rand()*TAU,[x,,z]=polar(r,a,0);
  let path=min(Math.abs(x),Math.abs(z))+.48*sin(r*.68);
- if(path<1.7+rand()*.86)continue;
+ if(path<1.7+rand()*.86||Math.abs(r-13.1)<1.46||Math.abs(r-35.6)<1.46||
+   r<36&&Math.abs(Math.abs(x)-Math.abs(z))<1.97)continue;
  let h=(.29+.54*rand()+.15*sin(x*.67)*cos(z))*min(1,(path-1.4)*.73),t=rand()<.064?2:1;
  for(let k=0;k<2;k++)spray(x,-.046,z,h*1.64,h,a+k*1.57,t,.35+.4*rand())
  }

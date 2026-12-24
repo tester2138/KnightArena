@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const read=name=>fs.readFileSync(__dirname+'/'+name+'.js','utf8');
 const r=read('render');
-new Function('assert',[read('wildlands'),read('wardens'),read('frontier'),read('atlas')+'\n;'+read('arena'),r.slice(r.indexOf('const palette'),r.indexOf('let texture=')),r.slice(r.indexOf('const quad='),r.indexOf('function arena()')),r.slice(r.indexOf('function ring('),r.indexOf('const tint=')),read('model'),read('citadel'),read('horizon'),read('mythic'),read('impact').slice(read('impact').indexOf('function energyStrip'),read('impact').indexOf('function resonance')),read('arts').split('function gather')[0]].join('\n;\n')+`
+new Function('assert',[read('wildlands'),read('wardens'),read('frontier'),read('atlas')+'\n;'+read('arena'),r.slice(r.indexOf('const palette'),r.indexOf('let texture=')),r.slice(r.indexOf('const quad='),r.indexOf('function arena()')),r.slice(r.indexOf('function ring('),r.indexOf('const tint=')),read('model'),read('scenery'),read('citadel'),read('horizon'),read('mythic'),read('impact').slice(read('impact').indexOf('function energyStrip'),read('impact').indexOf('function resonance')),read('arts').split('function gather')[0]].join('\n;\n')+`
 let geometry=new Float32Array(15000000),idx=0,time=1.3,halo=()=>{},prog,uniformFor=()=>{},bakeShadows=()=>{},arenaShadow;
 const gl={createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){},uniform1f(){},bufferData(_,v){
  assert(v.length>0&&v.length%30===0&&v.every(Number.isFinite));

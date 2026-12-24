@@ -1,6 +1,6 @@
 const fs=require('node:fs');
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
-const files=['atlas','town','wildlands','frontier','wardens','arena','mobile','display','render','grove','court','optics','motion','actors','relics','model','impact','cinema','arts','interface','cameos','market-words','court-ranks','heraldry','battle-feed','battle-ui','forge','trials','solstice','journey','pursuit','targeting','wire','movement','online','accounts','lobby','citadel','horizon','mythic','world-map','town-view','town-route','town-ui','fellowship','client'];
+const files=['atlas','town','wildlands','frontier','wardens','arena','mobile','display','render','scenery','grove','court','optics','motion','actors','relics','model','impact','cinema','arts','interface','cameos','market-words','court-ranks','heraldry','battle-feed','battle-ui','forge','trials','solstice','journey','pursuit','targeting','wire','movement','online','accounts','lobby','citadel','horizon','mythic','world-map','town-view','town-route','town-ui','fellowship','client'];
 const images={};
 for(let [folder,type] of [['assets','jpg'],['assets/actors','webp']]){
  for(let f of fs.readdirSync(__dirname+'/'+folder).filter(f=>f.endsWith('.'+type))){

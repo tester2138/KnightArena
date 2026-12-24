@@ -42,6 +42,29 @@ function courtGeometry(radius,n){
    rod(Q(10.32),Q(11.18),.099,0,gilt)
   }
   pier(0,0,1);
+  // Silk canopies hang between paired piers. The duel garden uses jade
+  // and parchment, the outer amphitheatre uses red and antique bronze.
+  if(i%4===0){
+   const shade=near?'#1b5b59':'#732425';
+   scenery.roof(P,8.1,3.04,2.61,2.2,near?'#295461':'#25343f',6);
+   for(const k of [-1,1]){
+    scenery.lantern(P,2.23*k,7.81,-1.36,1.09);
+    const point=(u,t)=>P(k*(1.19+.93*u+.07*sin(7*t+2*u)),7.54-t*(4.4+.69*sin(Math.PI*u)),
+     -.41+.18*sin(t*8+u*3)+.21*t);
+    for(let j=0;j<6;j++)for(let l=0;l<7;l++){
+     const u=j/6,t=l/7;
+     quad(point(u,t),point(u+1/6,t),point(u+1/6,t+1/7),point(u,t+1/7),l===6||!j||j===5?gilt:shade,-.24)
+    }
+   }
+  }
+  if(near){
+   const x=radius*sin(theta)+3.4*sin(theta),z=(radius+3.4)*cos(theta);
+   if(i%2===1)scenery.fir(x,z,10+3*cos(i),i,.74);
+   for(let k=0;k<12;k++){
+    const B=P(half*(scenery.sample(i,k)*2-1),0,scenery.sample(k,i)*1.34);
+    scenery.tuft(B[0],0,B[2],.54,.36+.38*scenery.sample(k+1,i),i+k*2.4,k%4===0)
+   }
+  }
   // Oxidised metal brackets, candle glass and vertical brocade standards.
   if(i%3!==1){
    const cloth=i%4<2?'#7c1825':'#173e52';
@@ -91,7 +114,7 @@ function courtGeometry(radius,n){
  if(idx>geometry.length)throw Error('Avlu geometrisi kapasitesi');
  const mesh=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
  gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
- const renderCourt=staticRanges(mesh,idx/10);idx=0;return renderCourt
+ const renderCourt=staticRanges(mesh,idx/10);renderCourt.mesh=mesh;renderCourt.count=idx/10;idx=0;return renderCourt
 }
 function seasons(){
  const inner=inCourt(),x=inner?0:me.x,z=inner?0:me.z;
@@ -151,6 +174,45 @@ function polishBounds(width,height){
  const x=max(0,Math.floor(width*(left-.02))-2),y=max(0,Math.floor(height*(bottom-.02))-2);
  return [x,y,min(width,Math.ceil(width*(right+.02))+2)-x,min(height,Math.ceil(height*(top+.02))+2)-y]
 }
+// Intersect a conservative water footprint with the visible near field.
+// Clip before perspective division so a shoreline behind us costs no extra pass.
+function waterBounds(city,width,height){
+ if(qualityScale<.84||eye[1]<=.09)return null;
+ let left=1,bottom=1,right=0,top=0,nearest=Infinity;
+ const y=(city?.048:0)-eye[1],near=.085;
+ function include(u,v,z){
+  const x=.5+u*F/(W*z),h=.5+v*F/(H*z);
+  left=min(left,x);right=max(right,x);bottom=min(bottom,h);top=max(top,h)
+ }
+ function patch(x,z,a,b){
+  const dx=x-eye[0],dz=z-eye[2];
+  const dist=hypot(max(0,Math.abs(dx)-a),max(0,Math.abs(dz)-b));
+  if(dist>58)return;
+  const x0=max(-60,dx-a),x1=min(60,dx+a),z0=max(-60,dz-b),z1=min(60,dz+b);
+  let u0,v0,d0;
+  for(let j=0;j<=4;j++){
+   const X=j===1||j===2?x1:x0,Z=j===2||j===3?z1:z0;
+   const u=X*rt[0]+Z*rt[2],v=X*up[0]+y*up[1]+Z*up[2],d=X*fw[0]+y*fw[1]+Z*fw[2];
+   if(d>=near)include(u,v,d);
+   if(j&&(d>=near)!==(d0>=near)){
+    const f=(near-d0)/(d-d0);
+    include(u0+f*(u-u0),v0+f*(v-v0),near)
+   }
+   u0=u;v0=v;d0=d
+  }
+  nearest=min(nearest,dist)
+ }
+ if(city){
+  for(const pool of townPlan.pools)patch(...pool)
+ }else{
+  patch(0,0,224,9.76);
+  for(const pool of worldLand.lakes)patch(...pool)
+ }
+ if(left>=right||bottom>=top)return null;
+ const x=max(0,Math.floor(width*(left-.034))),z=max(0,Math.floor(height*(bottom-.034)));
+ return [x,z,min(width,Math.ceil(width*(right+.034)))-x,min(height,Math.ceil(height*(top+.034)))-z,
+  min(1,(58-nearest)/17)]
+}
 function makeMirror(){
  if(!mirrorCapable)return;
  const target=gl.createFramebuffer(),depth=gl.createRenderbuffer(),color=gl.createTexture();
@@ -167,19 +229,30 @@ function makeMirror(){
  const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.uniform1i(U('polish'),9);
  if(!ok)return;
- const basis=s=>{for(let [name,v] of Object.entries({eye,up,rt,fw}))gl.uniform3f(U(name),v[0],v[1]*s,v[2])};
+ const basis=(s,h=0)=>{
+  gl.uniform3f(U('eye'),eye[0],eye[1]*s+2*h,eye[2]);
+  gl.uniform3f(U('up'),up[0],up[1]*s,up[2]);
+  gl.uniform3f(U('fw'),fw[0],fw[1]*s,fw[2])
+ };
  return ()=>{
-  const center=!showTown()&&!inValley()&&(inCourt()||hypot(me.x,me.z)<20);
-  const rect=center&&polishBounds(width,height);
+  const city=showTown(),water=city||inValley();
+  const center=!water&&(inCourt()||hypot(me.x,me.z)<20);
+  const rect=water?waterBounds(city,width,height):center&&polishBounds(width,height);
   gl.uniform2f(U('screenSize'),rect?W:0,H);
   if(!rect)return;
+  gl.uniform1f(U('waterWeight'),water?rect[4]:0);
   gl.activeTexture(gl.TEXTURE0+9);gl.bindTexture(gl.TEXTURE_2D,null);
   gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,width,height);
   gl.clearColor(.14,.19,.28,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.SCISSOR_TEST);gl.scissor(...rect);
-  gl.uniform1f(U('reflection'),1);basis(-1);
-  drawArena(true);(inCourt()?cloister:rampart)(true);
-  drawHumans();draw(dynamic,shadowCount/10);
+  gl.enable(gl.SCISSOR_TEST);gl.scissor(rect[0],rect[1],rect[2],rect[3]);
+  gl.uniform1f(U('reflection'),1);basis(-1,city?.048:0);
+  if(water){
+   if(city)drawTown(true);else drawValley(true);
+   drawHumans();drawCasters(1)
+  }else{
+   drawArena(true);(inCourt()?cloister:rampart)(true);
+   drawHumans();draw(dynamic,shadowCount/10)
+  }
   gl.disable(gl.SCISSOR_TEST);
   basis(1);gl.clearColor(0,0,0,0);gl.uniform1f(U('reflection'),0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.bindTexture(gl.TEXTURE_2D,color);

@@ -1,19 +1,40 @@
 // Kül Hisarı. The outer ring is scenery only. The original playable radius stays clear.
 function citadel(polar){
- for(let i=0;i<36;i++){
- let a=i*TAU/36+.062,r=83+9*sin(i*7.02),h=12+4*sin(3.6*i)+(i%3===0?14:0);
- let T=(y,t=0,d=0)=>polar(r+d,a+t/r,y);
- const pier=(lo,hi,w,v,col)=>rod(T(lo),T(hi),w,v,col,-2,8);
- pier(-4,h,5.9,4.39,'#5b5754');
- pier(h-1,h,4.68,5.04,'#9c8567');pier(h,h+1,5.07,5,'#635848');
- pier(h+1,h+12,5,.24,'#2a3542');pier(h+12,h+15,.17,0,'#bb8a46');
- for(let j=-2;j<=2;j++){
- let t=j*1.39;
- rod(T(h-1,t,-3.9),T(h+6-1.1*Math.abs(j),t,-3.9),.51,0,'#48505b',-2,5);
- for(let k=0;k<2;k++){
- let y=h-4-k*4;
- quad(T(y,t-.27,-4.5),T(y,t+.27,-4.5),T(y+1.99,t+.27,-4.5),T(y+1.99,t-.27,-4.5),(i+j+k)%3?'#25191d':'#fab154',(i+j+k)%3?-.3:1.2)
- }}
+ scenery.peaks(false);
+ // A mountain monastery above the outer ring. Leave the southern and
+ // northern approaches open so the distant peaks still read between the towers.
+ for(let i=0;i<16;i++){
+  const a=i*TAU/16,r=67+6*cos(i*3.2),main=i%4===0;
+  const P=(u,y,d)=>[(r+d)*sin(a)+u*cos(a),y,(r+d)*cos(a)-u*sin(a)];
+  if(i%2){
+   for(let k=-3;k<=3;k++){
+    const [x,,z]=P(k*2.76,0,1.6*sin(7*k));
+    scenery.fir(x,z,10+12*scenery.sample(i,k),i*37+k)
+   }
+   continue
+  }
+  const width=main?9.1:5.7,h=main?12.3:8.6;
+  const column=(u,d,y,height,w,col,mat=-3)=>rod(P(u,y,d),P(u,y+height,d),w,w*.88,col,mat,8);
+  rod(P(0,-1,0),P(0,h,0),width*1.1,width*.9,'#62584b',-2,8);
+  for(let floor=0;floor<(main?3:2);floor++){
+   const y=h+floor*5.4,b=width-floor*1.38;
+   const g=main?'#7d3226':'#3b494b';
+   for(const side of [-1,1]){
+    for(let k=-3;k<=3;k++){
+     const u=b*.244*k;
+     column(u,side*b*.6,y,4.82,.23,g);
+     if(k===3)continue;
+     const Q=(x,H)=>P(u+x*b*.244,y+H,side*b*.588);
+     quad(Q(0,.48),Q(1,.48),Q(1,3.93),Q(0,3.93),'#e7af64',-3.8)
+    }
+    for(const k of [-1,1])scenery.lantern(P,k*b*.81,y+4.23,side*b*.79,1.42)
+   }
+   for(const v of [0,3.88,4.3])rod(P(0,y+v,0),P(0,y+v+.33,0),b,b,'#743b26',-3,8);
+   scenery.roof(P,y+4.46,b*1.18,b*.92,3.47,'#213d43')
+  }
+  const y=h+(main?18.97:13.57);
+  column(0,0,y,2.5,.12,'#d8a654',-.14);
+  rod(P(0,y+2.45,0),P(0,y+4.8,0),.42,0,'#bf924f',-.1,7)
  }
  // Worn metal compass set into the centre court.
  for(let i=0;i<32;i++){

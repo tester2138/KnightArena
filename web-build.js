@@ -19,3 +19,10 @@ for(let i=0;i<pack.length;i+=900000){
 fs.writeFileSync(dir+'index.html',html.slice(0,cut).replace('<style>','<script>window.arenaSocket='+JSON.stringify(endpoint)+'</script><style>').replace('<style>',()=>fs.readFileSync('loading.html','utf8').replace('textContent=label','textContent=kaText(label)').replace("textContent='Yükleme tamamlanamadı. Bağlantını kontrol et.'","textContent=kaText('Yükleme tamamlanamadı. Bağlantını kontrol et.')")+'<style>')+'\n;bootArena('+JSON.stringify(parts)+');</script></html>');
 fs.writeFileSync(dir+'vercel.json',JSON.stringify({headers:[{source:'/(.*).bin',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}]}));
 console.log(JSON.stringify(parts))
+// Only non-production deployments get the offline camera review page.
+if(process.env.VERCEL_ENV==='preview'||process.env.REVIEW_SCENES==='1'&&!process.env.VERCEL){
+ const review=require('./landscape-review.cjs');
+ const page=review(fs.readFileSync(dir+'index.html','utf8'));
+ for(const match of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
+ fs.writeFileSync(dir+'landscapes.html',page)
+}

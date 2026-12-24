@@ -192,10 +192,10 @@ function prepareValley(){
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
  const scene=staticRanges(buffer,idx/10,grassStart,111);
  gl.uniform1f(uniformFor(prog,'valleyPass'),1);
- passShadow=bakeShadows(buffer,first,idx/10);
+ passShadow=bakeShadows(buffer,first,idx/10,typeof realmDraw==='function'?realmDraw.bake:null);
  gl.uniform1f(uniformFor(prog,'valleyPass'),0);
  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,arenaShadow);
- drawValley=()=>{scene();if(!scouting&&w.war?.open)realmDraw?.()};
+ drawValley=(reflected=false)=>{scene(reflected);if(!scouting&&w.war?.open)realmDraw?.(reflected)};
  idx=0
 }
 // Keep all geometry needed by either pass. Project bounds in light space

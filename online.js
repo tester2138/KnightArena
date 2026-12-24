@@ -155,8 +155,8 @@ function enterWorld(url,ticket,choice){
    if(kaReady)syncWallet(packet.privateSelf);
    else wallet={wallet:me.np||0,owned:me.owned||[0,1,2,3,4,5],remaining:0,version:0};
    resetRoom();if(kaReady){awardReceipts(wallet.recent||[]);recoverSale()}
-   if(w.war)prepareValley();
    if(w.war?.open)prepareTerritories();
+   if(w.war)prepareValley();
    if(inTown())prepareTown();
    yaw=me.yaw;
    travelTo=next=>{
