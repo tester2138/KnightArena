@@ -34,11 +34,11 @@ function optics(){
  // Opposing samples cancel the contribution of sloping planar surfaces.
  float shade=0.;
  vec2 axis=vec2(.932,.362);
- for(int i=0;i<8;i++){
+ for(int i=0;i<6;i++){
  // The occlusion weight is exactly zero from 27 m. Keep rotating the
  // axis for the following bloom pass, even when no depth taps are needed.
  if(z<27.){
- float radius=.023+.021*float(i);
+ float radius=.024+.029*float(i);
  vec2 offset=axis*px*clamp(radius/(px.y*z),1.4,36.);
  float a=(z-zAt(uv+offset))/radius,d=(z-zAt(uv-offset))/radius;
  float occ=max(0.,clamp(a,-1.,1.)+clamp(d,-1.,1.)-.105);
@@ -46,13 +46,15 @@ function optics(){
  }
  axis=mat2(.362,.932,-.932,.362)*axis;
  }
- c*=1.-min(.42,shade*.101)*(1.-smoothstep(12.,27.,z));
+ c*=1.-min(.42,shade*.134)*(1.-smoothstep(12.,27.,z));
  // Keep the combat view in focus. In the selection view defocus only distant scenery.
  float blur=smoothstep(10.,37.,z)*lens*.65;
  vec3 haze=vec3(0.),scatter=vec3(0.);
  float total=0.;
  for(int i=0;i<16;i++){
- float t=(float(i)+.5)/16.;
+ // Half as many taps when the focus blur is disabled in combat.
+ if(i>=8&&lens==0.)break;
+ float t=(float(i)+.5)/(lens>0.?16.:8.);
  axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
  vec2 q=uv+axis*px*sqrt(t)*(4.+blur*5.);
  vec3 s=sampleRGB(q);
@@ -64,7 +66,7 @@ function optics(){
  scatter+=s*smoothstep(.66,.99,luma(s))*(1.-t);
  }
  c=mix(c,haze/max(1.,total),blur*.95);
- c+=scatter*.031;
+ c+=scatter*(lens>0.?.031:.062);
  float y=luma(c);
  c=mix(vec3(y),c,1.055);
  c=c*(.88+.23*smoothstep(.04,.69,c));

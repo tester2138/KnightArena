@@ -30,7 +30,7 @@ void main(){
   float gust=sin(clock*1.85+pos.x*.72+pos.z*.4)+.42*sin(clock*3.1+pos.z*.33);
   wp.xz+=vec2(.075,.032)*gust*tip*tip;
   if(glow> -6.5&&valleyPass>.5){
-   float far=smoothstep(32.,56.,length(pos.xz-eye.xz));
+   float far=smoothstep(29.,51.,length(pos.xz-eye.xz));
    wp.y-=far*1.14*tip;
   }
  }
@@ -189,7 +189,7 @@ void main(){
   if(mat<-.5&&mat> -1.5){
    // Only the exposed slopes need to appear above the reflected shoreline.
    if(valleyPass<.5||wp.y<.042)discard;
-   vec3 hill=vec3(.34,.38,.22)*(.86-.34*surface.r);
+   vec3 hill=vec3(.34,.38,.22)*(.86-.34*surface.r)*(1.-.68*eclipse.w);
    gl_FragColor=vec4(mix(hill,vec3(.39,.49,.57),smoothstep(22.,185.,depth)),1.);return;
   }
   #endif
@@ -272,7 +272,12 @@ void main(){
  leaf=texture2D(plants,N.xy,-.86);
  if(leaf.a<(mat< -6.5?.46:.26))discard;
  // Restore blade colour lost to transparent texels in distant mip levels.
- if(mat> -6.5)leaf.rgb=min(vec3(1.),leaf.rgb/max(.4,leaf.a));
+ if(mat> -6.5){
+  leaf.rgb=min(vec3(1.),leaf.rgb/max(.43,leaf.a));
+  // Break up the straight edge of each tuft where it meets the soil.
+  float root=(.996-N.y)*2.;
+  if(root<.17&&root<.135*noise2D(wp.xz*18.))discard;
+ }
  }
  if(castShadow>1.5){gl_FragColor=vec4(clamp(wp.y/64.,0.,1.));return;}
  vec3 V=normalize(eye-wp),L=normalize(vec3(-.88,1.,-.64)),sun=vec3(1.,.865,.66);
@@ -340,6 +345,20 @@ void main(){
  }
  #endif
  vec3 n=normalize(N);if(dot(n,V)<0.)n=-n;
+ #ifndef ACTORS
+ // The reflection is already filtered by the water waves or the rough marble.
+ // Keep the silhouettes and lighting, omit subpixel grooves and wet highlights.
+ if(reflection>.5){
+  vec3 tint=surface;
+  if(mat< -5.5)tint*=leaf.rgb*(.58+.46*N.z);
+  else if(abs(mat+3.4)<.04)tint=mix(tint,vec3(.92,.96,1.),smoothstep(32.,48.,wp.y)*max(0.,n.y));
+  else if(abs(mat+4.25)<.04)tint=vec3(.56,.79,.81);
+  else if(abs(mat+3.8)<.04||mat>.5)tint*=1.21;
+  else tint*=vec3(.58,.64,.71)+sun*.55*max(0.,dot(n,L));
+  tint*=mix(vec3(1.),vec3(.32,.38,.57),twilight*step(mat,.5));
+  gl_FragColor=vec4(mix(tint,mist,1.-exp(-.008*max(0.,depth-8.))),1.);return;
+ }
+ #endif
  float occlusion=mat>0.?1.:cover(wp);
  // Large slow patches of cloud shade also cross rooftops and foliage.
  if(mat<-.5&&mat> -7.5){
@@ -464,8 +483,8 @@ void main(){
  }
  else{
   float blade=clamp((.995-N.y)*2.,0.,1.);
-  float undergrowth=noise2D(wp.xz*.18+.044*clock);
-  c*=vec3(.96,1.04,.85)*(.67+.57*blade)*(.86+.38*undergrowth);
+  float undergrowth=noise2D(wp.xz*.18);
+  c*=vec3(.89,.99,.83)*(.82+.34*blade)*(.78+.46*undergrowth);
   c+=sun*vec3(.23,.31,.105)*pow(shine,3.)*blade*occlusion;
   if(valleyPass>.5){
    float dry=1.-smoothstep(32.,62.,length(wp.xz-vec2(-172.,-56.)));
@@ -474,8 +493,8 @@ void main(){
    c=mix(c,vec3(.55,.75,.98)*(.36+.59*blade),frostvale);
   }
  }
- float autumn=smoothstep(.42,.73,fb(wp.xz*.063+wp.y*.014));
- c=mix(c,c.g*vec3(1.46,.85,.32),autumn*(mat< -6.5?.81:.31));
+ float autumn=smoothstep(.42,.73,noise2D(wp.xz*.063+wp.y*.014));
+ c=mix(c,c.g*vec3(1.46,.85,.32),autumn*(mat< -6.5?.65:.18));
  c+=sun*pow(shine,4.)*.13*leaf.g;
  if(surface.g<.7&&N.x<.5){
   float lightness=.32+.61*leaf.g+.18*N.z+.12*noise2D(wp.xy*9.);
@@ -544,11 +563,11 @@ void main(){
  // Gravel shows through turf on the windward side. Sunken tracks catch
  // light along the lip and retain a darker, damp core.
  if(valleyPass>.5){
-  vec3 shale=earth*vec3(.91,.95,1.02)*(.7+.55*land+.26*patch);
+  vec3 shale=earth*vec3(.78,.91,1.02)*(.55+.51*land+.29*patch);
   grass*=1.-exposed;
   earth=mix(earth,shale,exposed);
   earth*=1.-.29*rut-.16*verge+.081*land;
-  moss*=mix(vec3(.74,.95,.89),vec3(1.16,1.04,.79),turf);
+  moss*=mix(vec3(.56,.84,.72),vec3(1.05,1.01,.74),turf);
  }else if(cityPass<.5){
   // Paved ring and interrupted causeways, with a soft verge of crushed stone.
   float ringRoad=min(abs(r-13.1),abs(r-35.6));
@@ -619,12 +638,12 @@ void main(){
  float wet=smoothstep(.46,.63,land*.43+patch*.57+B.x*.072+.098*rut)*(1.-grass*(1.-plaza));
  wet*=1.-exposed;
  if(cityPass<.5&&valleyPass<.5){
-  float arc=abs(fract(atan(p.y,p.x)*5.092958)-.5);
+  float angle=atan(p.y,p.x),arc=abs(fract(angle*5.092958)-.5);
   float rim=min(abs(r-13.1),abs(r-35.6));
   float key=(1.-smoothstep(.86,1.,rim))*(1.-smoothstep(.012,.07,arc));
   c*=1.-.37*key;
   // Octagonal lantern wells light the stone from the edge of the ring.
-  float angle=atan(p.y,p.x),bearing=abs(fract(angle*1.27323954+.5)-.5)*.785398;
+  float bearing=abs(fract(angle*1.27323954+.5)-.5)*.785398;
   float poolRange=length(vec2(bearing*r,r-(duelPass>.5?22.:46.8)));
   c+=vec3(1.,.47,.108)*(.038+twilight*.37)*(.8+.19*patch)/(1.+.24*poolRange*poolRange);
  }

@@ -247,7 +247,7 @@ function makeMirror(){
  if(!mirrorCapable)return;
  const target=gl.createFramebuffer(),depth=gl.createRenderbuffer(),color=gl.createTexture();
  const U=k=>uniformFor(prog,k);
- const width=768,height=448;
+ const width=640,height=368;
  gl.activeTexture(gl.TEXTURE0+9);gl.bindTexture(gl.TEXTURE_2D,color);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -266,7 +266,7 @@ function makeMirror(){
  };
  return ()=>{
   const city=showTown(),water=city||inValley();
-  const center=!water&&(inCourt()||hypot(me.x,me.z)<20);
+  const center=!water&&qualityScale>=.84&&(inCourt()||hypot(me.x,me.z)<20);
   const rect=water?waterBounds(city,width,height):center&&polishBounds(width,height);
   gl.uniform2f(U('screenSize'),rect?W:0,H);
   if(!rect)return;

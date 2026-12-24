@@ -451,8 +451,9 @@ function warDetails(team){
  for(const [x,z,y] of beacons){
   const a=sin(time*8+z+x),start=idx,mask=detailMask(x,y+.6,z,.7,1.2,.7);
   if(mask){
-  rod([x,y,z],[x+a*.21,y+1.17+.32*a,z],.44,0,'#ff8425',1.9,7);
-  rod([x,y,z],[x-.16,y+.65-.14*a,z],.33,0,'#ffda77',1.7,6);
+  // A low bed of coals casts the shadow. Flare and embers are transparent
+  // and are emitted after the opaque casters in finish().
+  rod([x,y,z],[x+a*.055,y+.12+.045*a,z],.44,.24,'#ff8425',1.19,7);
   recordDetail(start,mask)
   }
   halo([x,y+.4,z],2.15,'#ff8423',.64+a*.1)

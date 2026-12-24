@@ -341,10 +341,24 @@ function plumes(p,P,color,trim,plate,near,detail,hero,power){
  }
 }
 const edgeSpark="#ffe49f";
+function hearth(x,y,z){
+ const d=(x-eye[0])*fw[0]+(z-eye[2])*fw[2];
+ if(d< -2||d>85)return;
+ const k=x*.83+z*.44,gust=sin(time*6.8+k);
+ plume([x+.07*gust,y+.47,z],.72,1.06+.18*gust,.96,k,true);
+ if(d>42)return;
+ plume([x-.085,y+.22,z],.54,.67,.93,k+1.4,true);
+ plume([x+.26,y+1.56,z],.66,1.09,.36,k,false,'#534439');
+ for(let i=0;i<6;i++){
+  const t=(time*.76+Math.abs(k)+i*.618)%1,u=x+sin(i+k+t*4)*(.27+.19*t),w=z+.22*cos(k+i);
+  rod([u,y+t*2,w],[u+.03,y+t*2+.072,w],.017*(1-t),0,'#ffab46',1.42,3)
+ }
+}
 function finish(){
  const field=inValley();
+ if(field)for(const [x,z,y] of beacons)hearth(x,y,z);
  if(!field&&!showTown())for(let [x,y,z] of pillars){
- rod([x,y,z],[x+.15*sin(time*7+x),y+1+.24*sin(time*9+z),z],.44,0,"#ff8525",1.65);
+ hearth(x,y,z);
  if(!frostActive())halo([x,y+.34,z],2.5,"#ff7826",.88)}
  gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.DYNAMIC_DRAW);
  uploadHumans();

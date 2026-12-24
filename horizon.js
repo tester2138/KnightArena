@@ -15,9 +15,10 @@ function prepareTerritories(){
  const polar=(a,r,x,z,y)=>[x+cos(a)*r,y,z+sin(a)*r];
  // Set each end of the roots on the actual surface, even on diagonal slopes.
  function grass(x,z,h,angle,tint,flower){
-  const span=h*(.91+.51*tint),dx=cos(angle)*span,dz=sin(angle)*span;
+  const span=h*(.63+.31*tint),dx=cos(angle)*span,dz=sin(angle)*span;
   const l=Wilds.rise(x-dx,z-dz),r=Wilds.rise(x+dx,z+dz),u=flower?.504:.004;
-  const pt=(i,j)=>vertex([x+(2*i-1)*dx,(i?r:l)-.037+j*h,z+(2*i-1)*dz],
+  const lean=(tint-.5)*.38;
+  const pt=(i,j)=>vertex([x+(2*i-1)*dx+j*lean*dz,(i?r:l)-.043+j*h,z+(2*i-1)*dz-j*lean*dx],
    [u+i*.492,.996-.492*j,.26+.49*tint+.18*j],[1,1,1],-6);
   pt(0,0);pt(1,0);pt(1,1);pt(1,1);pt(0,1);pt(0,0)
  }
@@ -38,10 +39,19 @@ function prepareTerritories(){
     const thicket=.5+.19*sin(u*.24+v*.52)+.17*cos(v*.17-u*.084)+.14*sin(u*.89-v*.41);
     const arid=(u+172)**2+(v+56)**2<52**2||(u-177)**2+(v+92)**2<43**2;
     if(roll()>(.22+thicket*.99)*(arid?.3:1))continue;
-    const height=(.22+.66*roll()**2)*(.47+thicket)*Math.min(1,(lane-2)*.48);
+    const height=(.24+.52*roll()**1.6)*(.61+thicket)*Math.min(1,(lane-2)*.48);
     const angle=roll()*TAU,bloom=thicket>.61&&roll()<.25;
     grass(u,v,height,angle,roll(),bloom);
-    if(thicket>.73&&!lightDevice)grass(u,v,height*.83,angle+1.57,roll(),false)
+    // Interlocking fans leave soil visible between stands. Offset roots to
+    // avoid ruler-straight seams at grass/earth intersections on sloping ground.
+    if(!lightDevice||thicket>.38){
+     const dx=.34*height*cos(angle),dz=.34*height*sin(angle);
+     grass(u+dx,v+dz,height*.86,angle+1.26+.58*roll(),roll(),false);
+     if(!lightDevice&&thicket>.39){
+      grass(u-dz,v+dx,height*(.46+.36*roll()),angle-.76,roll(),false);
+      if(thicket>.58)grass(u-dx*1.67,v-dz*1.67,height*.64,angle+.86,roll(),bloom)
+     }
+    }
    }
    const end=idx/10;if(end>first)blocks.push({x,z,first,end})
   }
@@ -228,15 +238,17 @@ function prepareTerritories(){
    const sign=Math.sign(x),P=(u,h,d=0)=>[sign*(211+d),h,Z+u];
    for(let j=0;j<6;j++){
     const mid=j*16+8,broken=sin((Z+mid)*.06+sign)>.59;
-    const post=mid-8,rise=broken?8+roll()*6:21;
+    const post=mid-8,previousBroken=sin((Z+mid-16)*.06+sign)>.59;
+    const rise=broken&&previousBroken?8+roll()*6:21;
     rod(P(post,-1),P(post,rise),2.78,1.49,'#827966',-2,8);
     for(const h of [2,8,rise])rod(P(post,h),P(post,h+.52),2.26,2.16,'#b39b7a',-2,8);
-    const A=(t,d)=>P(mid+cos(t)*6.62,11.5+sin(t)*7.27,d);
+    if(j===5&&Z===96)rod(P(96,-1),P(96,21),2.78,1.72,'#827966',-2,8);
+    const A=(t,d)=>P(mid+cos(t)*6.92,11.5+sin(t)*7.27,d);
     for(let k=0;k<14;k++){
-     if(broken&&k<11)continue;
+     if(broken&&(rise<21||k<11))continue;
      const a=k*Math.PI/14,b=(k+1)*Math.PI/14;
      for(const d of [-1.25,1.25]){
-      const top=t=>P(mid+cos(t)*6.62,21,d);
+      const top=t=>P(mid+cos(t)*6.92,21,d);
       quad(A(a,d),A(b,d),top(b),top(a),k%3?'#827766':'#988b76',-2);
       rod(A(a,d),A(b,d),.41,.41,'#cab498',-2,4)
      }
@@ -330,7 +342,7 @@ function prepareTerritories(){
    bindGeometry(cell.buffer||realmBuffer);
    if(count)gl.drawArrays(gl.TRIANGLES,cell.start,count);
    if(reflected||!cell.blocks||Math.abs(dx)>126||Math.abs(dz)>126)return;
-   const distance=qualityScale<.84||lightDevice?54:78;
+   const distance=qualityScale<.84||lightDevice?54:66;
    let start=-1,end=0;
    for(const b of cell.blocks){
     const x=b.x-eye[0],z=b.z-eye[2];

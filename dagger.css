@@ -206,7 +206,7 @@ html body #hud:not(.peace) #salute:not(:empty){
  color:var(--metal);animation:unfurl .32s ease-out both
 }
 .glory strong:before{bottom:auto;top:0;opacity:.55}
-.glory .fallen{position:absolute;top:106%;width:100%;color:white;font:700 clamp(13px,2.4vh,19px)/1.3 system-ui}
+.glory .fallen{display:flex;align-items:baseline;justify-content:center;gap:.22em;white-space:nowrap;position:absolute;top:106%;width:100%;color:white;font:700 clamp(13px,2.4vh,19px)/1.3 system-ui}
 .glory .fallen bdi{display:inline-block;max-width:29%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .glory .fallen bdi:only-child{max-width:95%}
 .glory .spoils{position:absolute;top:calc(106% + clamp(19px,3.5vh,28px));width:100%;font:700 clamp(11px,1.8vh,15px)/1.3 system-ui;letter-spacing:.06em}
@@ -236,7 +236,7 @@ html body #hud:not(.peace) #salute:not(:empty){
 }
 .glory:lang(ar) .blow{letter-spacing:normal}
 .glory .fallen small{
- display:inline-block;margin-inline-start:.72em;color:var(--metal);
+ display:inline-block;overflow:hidden;text-overflow:ellipsis;margin-inline-start:.38em;color:var(--metal);
  font:800 .74em/1.35 system-ui;letter-spacing:.05em;vertical-align:middle
 }
 .glory .fallen bdi:has(+small):first-child{max-width:52%}
@@ -267,7 +267,7 @@ html body #hud:not(.peace) #salute:not(:empty){
 .bounty i{font:normal 1.08em/1 Georgia;color:#ffde8f;text-shadow:0 0 6px #ffc14f}
 .bounty i:first-child{animation:gleam .65s .16s both}
 .bounty i:last-of-type{animation:gleam .65s .28s both}
-.bounty sup{position:absolute;right:.85em;font-size:.75em;top:50%;transform:translateY(-50%);color:#ffefcb}
+.bounty sup{position:absolute;right:1.15em;font-size:.75em;top:50%;transform:translateY(-50%);color:#ffefcb}
 @keyframes awardIn{from{opacity:0;transform:translateY(7px) scale(.76)}to{opacity:1;transform:none}}
 @keyframes tally{0%{transform:scale(.72)}55%{transform:scale(1.21)}100%{transform:none}}
 @keyframes gleam{0%{transform:rotate(-90deg) scale(.4)}48%{transform:rotate(0deg) scale(1.5);color:#fff}100%{transform:none}}
