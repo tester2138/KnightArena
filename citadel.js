@@ -133,21 +133,48 @@ function masonry(){
   }
  }
 }
+function reedBed(x,z,seed){
+ const S=i=>scenery.sample(i,seed);
+ for(let j=0;j<10;j++){
+  const a=j*2.4,r=.54*S(j),u=x+cos(a)*r,v=z+sin(a)*r,h=.27+.64*S(j+11);
+  const dx=.043*cos(a),dz=.043*sin(a),k=.03+.33*S(j+26);
+  const P=(w,y)=>[u+w*dx+y*y*k,h*y-.02,v+w*dz+y*y*dz*7];
+  const tint=j%3?'#74844a':'#b2aa65';
+  quad(P(-1,0),P(1,0),P(.66,.6),P(-.66,.6),tint,-.32);
+  triangle(P(-.66,.6),P(.66,.6),P(0,1),tint,-.32);
+  if(j%5===0){
+   const top=[u+.14,h+.14,v+.02];
+   rod([u,0,v],top,.013,.009,'#8c8350',-3,3);
+   rod(top,[u+.17,h+.32,v+.02],.027,.018,'#77432b',-3,4)
+  }
+ }
+ scenery.tuft(x,.012,z,.78,.53,seed);
+ scenery.tuft(x+.48,0,z+.22,.56,.35,seed+1,true)
+}
 function wilds(){
- // Reed beds, flowering lilies and clusters of shoreline lights.
- const start=idx/10;
+ // Detached clusters preserve stretches of open gravel between the reeds.
  for(const [x,z,u,v] of worldLand.lakes||[]){
+  for(let j=0;j<43;j++){
+   const a=TAU*(j+.63*scenery.sample(j,x))/43,S=i=>scenery.sample(i+j*31,z);
+   const at=(t,r)=>[x+cos(t)*(u+r),z+sin(t)*(v+r)];
+   const [X,Z]=at(a,.68*S(0)-.29);
+   if(S(1)>.34)reedBed(X,Z,j+x);
+   if(S(2)<.26)continue;
+   for(let k=0;k<4;k++){
+    const [A,B]=at(a+.031*k,-1.23+S(k+4)*1.71);
+    const radius=(.23+.71*S(k+9))*(1-.19*k);
+    scenery.crag(A,B,radius,radius*(.23+.47*S(k+16)),x+j+k,k%2?'#6d6962':'#646461',6)
+   }
+  }
   for(let j=0;j<112;j++){
    const a=j*2.4,r=.89+.21*sin(j*9.8),X=x+cos(a)*u*r,Z=z+sin(a)*v*r;
-   if(r>1){
-    for(let k=0;k<4;k++)rod([X,.01,Z],[X+.38*cos(k*2),.65+.29*sin(k+j),Z+.38*sin(k*2)],.049,.008,'#809951',-3,4)
-   }else if(j%3===0){
-    rod([X,.018,Z],[X,.06,Z],.34,.32,'#398378',-.68,9);
-    for(let k=0;k<6;k++)rod([X,.071,Z],[X+.15*cos(k),.21,Z+.15*sin(k)],.08,.015,j%2?'#ffadcf':'#fff1bd',1.18,4)
+   if(r<.97&&j%3===0){
+    rod([X,.018,Z],[X,.037,Z],.34,.32,'#42715a',-.21,9);
+    for(let k=0;k<6;k++)rod([X,.038,Z],[X+.15*cos(k),.18,Z+.15*sin(k)],.08,.015,j%2?'#ec8da4':'#ffdd98',-.21,4)
    }
   }
  }
- return start
+ return idx/10
 }
 function prepareValley(){
  if(drawValley)return;
@@ -442,15 +469,16 @@ function skyGates(){
    for(const r of [8,10])quad(P(a,r,1.24),P(b,r,1.24),P(b,r,-1.24),P(a,r,-1.24),stone,-2);
    if(j%3===1)rod(P(a,10,0),P(a,12.3,0),.47*s,0,metal,-3,5)
   }
-  // Flowing ribbons and a pool of foam beneath the keystone.
+  // Separate jets arc outward from the lip and split near the pool.
   if(tall){
-   for(let i=-7;i<=7;i++){
-    const P=(k,y)=>at(k*(.34+.018*(17-y)),y,.23*sin(k*2)+.003*(18-y)**2);
-    quad(P(i,19.8),P(i+1,19.8),P(i+1,.01),P(i,.01),gem,-4.25)
-   }
-   for(let j=0;j<26;j++){
-    const a=j*TAU/26;
-    post(4.5*cos(a),.03,1+2*sin(a),.93,.38,.16+.28*sin(a*4)**2,'#aedfe1',.82)
+   for(let i=-11;i<=11;i++){
+    const speed=.68+scenery.sample(i,x)*1.46;
+    const P=(k,t)=>at((i+k)*(.26+.21*t*t)+.16*t*sin(i),19.82-19.81*t*t,
+     .31*sin(i*2)+speed*t+.12*k);
+    for(let j=0;j<7;j++){
+     const a=j/7,b=(j+1)/7;
+     quad(P(-.56,a),P(.56,a),P(.56,b),P(-.56,b),gem,-4.25)
+    }
    }
   }
  }
@@ -550,10 +578,16 @@ function riverCrossings(){
   }
  }
  for(let j=-100;j<=100;j++)for(const bank of [-1,1]){
-  const x=j*2+sin(j*87);
+  const x=j*2+sin(j*87+bank*3);
   if((worldLand.bridges||crossings).some(b=>Math.abs(x-b)<(b?6:9)))continue;
-  const z=bank*((worldLand.bank?.(x)||8)-.92);
-  rod([x,-.3,z],[x+.31,.22+.36*cos(j*18),z+.25],.9,.37,'#658284',-2,7)
+  const z=bank*((worldLand.bank?.(x)||8)-.46);
+  const seed=j+bank*313,density=scenery.sample(seed);
+  if(density>.46){
+   const r=.34+.78*scenery.sample(seed,6);
+   scenery.crag(x,z,r,r*(.24+.35*density),seed,'#69665c',7);
+   scenery.crag(x+.64,z+.57*bank,r*.45,r*.18,seed+1,'#928579',5)
+  }
+  if(density<.33||density>.91)reedBed(x-.26,z+.57*bank,seed)
  }
  for(const t of [-1,1]){
   const x=51,z=49*t;

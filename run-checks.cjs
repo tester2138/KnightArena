@@ -15,6 +15,7 @@ const checks=[
  "world-test.js",
  "siege-test.js",
  "citadel-test.js",
+ "landscape-test.cjs",
  "arts-test.js",
  "session-test.cjs",
  "bridge-test.cjs",

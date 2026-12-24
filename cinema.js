@@ -56,6 +56,16 @@ function citadel(polar){
 function atmosphere(menu){
  seasons();
  contactShadows(menu);
+ // Draw spray after the opaque pass so it never casts a rectangular shadow.
+ if(!menu&&inValley())for(const [x,z,rx] of worldLand.lakes){
+  if(rx<24||hypot(x-eye[0],z-eye[2])>62)continue;
+  const side=Math.sign(z);
+  for(let j=0;j<26;j++){
+   const t=(time*.71+j*.618)%1,u=4.54*sin(j*2.4),v=1.41+cos(j*5.1)*(1.12+t*1.93);
+   const C=[x+.946*u-.324*side*v,.07+t*(1.46+.54*cos(j)),z+.324*side*u+.946*v];
+   plume(C,1.2+t,.83+t*.54,.59*sin(t*Math.PI),j,false,'#daf3fb')
+  }
+ }
  if(frostActive())return;
  let n=menu?150:260;
  for(let i=1;i<n;i++){

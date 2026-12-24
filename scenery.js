@@ -10,18 +10,33 @@ const scenery=(()=>{
  // Nested contours form buttresses with broken caps and a tilted spine.
  function crag(x,z,r,h,seed,tint='#626269',sides=11){
   const lean=(sample(seed,18)-.5)*r*.82,turn=sample(seed)*TAU;
-  const apex=[x+lean,h,z+.15*r];
+  const peak=h>6,apex=[x+lean,h,z+.15*r];
+  if(peak)sides+=7;
   const flank=j=>{
    const a=turn+TAU*j/sides,t=sample(j,seed),v=.72+.28*sample(seed,j);
    const ridge=(width,y,tilt)=>[x+cos(a+tilt)*r*v*width+lean*y,h*y,z+sin(a+tilt)*r*width*v+.15*r*y];
-   return [ridge(1,-.06,0),ridge(.71+t*.17,.2+.24*t,.03),ridge(.52+.24*t,.51+.24*sample(seed+3,j),.12),
-    ridge(.11+.23*t,.81+.17*sample(seed+6,j),.21)]
+   if(!peak)return [ridge(1,-.29,0),ridge(.91,.31+.23*t,.12),ridge(.49+.25*t,.73+.21*sample(j+1,seed),.21)];
+   const spur=.18*cos(3*a)+.24*(t-.5),cut=sample(seed+3,j);
+   return [ridge(1,-.06,0),ridge(.81+spur*.53,.17+.13*t,.02),ridge(.66+spur,.38+.11*cut,.054),
+    ridge(.51+spur*.94,.51+.13*cut,.06),ridge(.33+spur*.64,.66+.14*t,.14),
+    ridge(.09+.22*t,.84+.15*sample(seed+6,j),.16)]
   };
-  let left=flank(0);
-  for(let j=1;j<=sides;j++){
-   const right=flank(j%sides);
-   for(let k=0;k<3;k++)quad(left[k],right[k],right[k+1],left[k+1],tint,-3.4);
-   triangle(left[3],right[3],apex,tint,-3.4);left=right
+  // Partially average adjacent normals to round the ridges without erasing creases.
+  const rows=Array.from({length:sides},(_,i)=>flank(i)),faces=[],color=rgb(tint);
+  function face(a,b,c){
+   const n=norm(cross(plus(b,a,-1),plus(c,a,-1)));
+   for(const p of [a,b,c])p.sum=p.sum?plus(p.sum,n):n;
+   faces.push([a,b,c,n])
+  }
+  for(let j=0;j<sides;j++){
+   const l=rows[j],b=rows[(j+1)%sides],last=l.length-1;
+   for(let k=0;k<last;k++){
+    face(l[k],l[k+1],b[k+1]);face(l[k],b[k+1],b[k])
+   }
+   face(l[last],apex,b[last])
+  }
+  for(const [a,b,c,n] of faces){
+   for(const p of [a,b,c])vertex(p,mix3(n,norm(p.sum),peak?.78:.54),color,-3.4)
   }
  }
  function peaks(city){

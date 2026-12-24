@@ -178,17 +178,18 @@ function polishBounds(width,height){
 // Clip before perspective division so a shoreline behind us costs no extra pass.
 function waterBounds(city,width,height){
  if(qualityScale<.84||eye[1]<=.09)return null;
- let left=1,bottom=1,right=0,top=0,nearest=Infinity;
+ let left=1,bottom=1,right=0,top=0,nearest=Infinity,l,b,r,t;
  const y=(city?.048:0)-eye[1],near=.085;
  function include(u,v,z){
   const x=.5+u*F/(W*z),h=.5+v*F/(H*z);
-  left=min(left,x);right=max(right,x);bottom=min(bottom,h);top=max(top,h)
+  l=min(l,x);r=max(r,x);b=min(b,h);t=max(t,h)
  }
- function patch(x,z,a,b){
+ function patch(x,z,a,halfZ){
   const dx=x-eye[0],dz=z-eye[2];
-  const dist=hypot(max(0,Math.abs(dx)-a),max(0,Math.abs(dz)-b));
+  const dist=hypot(max(0,Math.abs(dx)-a),max(0,Math.abs(dz)-halfZ));
   if(dist>58)return;
-  const x0=max(-60,dx-a),x1=min(60,dx+a),z0=max(-60,dz-b),z1=min(60,dz+b);
+  const x0=max(-60,dx-a),x1=min(60,dx+a),z0=max(-60,dz-halfZ),z1=min(60,dz+halfZ);
+  l=b=1;r=t=0;
   let u0,v0,d0;
   for(let j=0;j<=4;j++){
    const X=j===1||j===2?x1:x0,Z=j===2||j===3?z1:z0;
@@ -200,13 +201,16 @@ function waterBounds(city,width,height){
    }
    u0=u;v0=v;d0=d
   }
+  // A pool to the left and a pool to the right can both be offscreen.
+  if(l>=r||b>=t||r<=0||l>=1||t<=0||b>=1)return;
+  left=min(left,l);right=max(right,r);bottom=min(bottom,b);top=max(top,t);
   nearest=min(nearest,dist)
  }
  if(city){
   for(const pool of townPlan.pools)patch(...pool)
  }else{
-  patch(0,0,224,9.76);
-  for(const pool of worldLand.lakes)patch(...pool)
+  patch(0,0,224,10.1);
+  for(const [x,z,a,b] of worldLand.lakes)patch(x,z,a+.66,b+.47)
  }
  if(left>=right||bottom>=top)return null;
  const x=max(0,Math.floor(width*(left-.034))),z=max(0,Math.floor(height*(bottom-.034)));

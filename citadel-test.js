@@ -2,14 +2,19 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const read=name=>fs.readFileSync(__dirname+'/'+name+'.js','utf8');
 const r=read('render');
 new Function('assert',[read('wildlands'),read('wardens'),read('frontier'),read('atlas')+'\n;'+read('arena'),r.slice(r.indexOf('const palette'),r.indexOf('let texture=')),r.slice(r.indexOf('const quad='),r.indexOf('function arena()')),r.slice(r.indexOf('function ring('),r.indexOf('const tint=')),read('model'),read('scenery'),read('citadel'),read('horizon'),read('mythic'),read('impact').slice(read('impact').indexOf('function energyStrip'),read('impact').indexOf('function resonance')),read('arts').split('function gather')[0]].join('\n;\n')+`
-let geometry=new Float32Array(15000000),idx=0,time=1.3,halo=()=>{},prog,uniformFor=()=>{},bakeShadows=()=>{},arenaShadow;
+let geometry=new Float32Array(15000000),idx=0,time=1.3,halo=()=>{},prog,uniformFor=()=>{},arenaShadow;
+let baked=0;
+const draw=(buffer,n)=>{assert(buffer&&n>0&&n%3===0);baked++};
+const bakeShadows=(buffer,start,end,extra)=>{assert(end>start);extra()};
 const gl={createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){},uniform1f(){},bufferData(_,v){
  assert(v.length>0&&v.length%30===0&&v.every(Number.isFinite));
  if(v.length>1000000)console.log('Valley vertices',v.length/10)
 }};
-prepareValley();assert(standards.length&&beacons.length);
 const w=world('siege').w;
 prepareTerritories();
+prepareValley();assert(standards.length&&beacons.length);
+assert(baked>1&&realmDraw.cacheSize()===36);
+const passes=baked;prepareValley();assert.equal(baked,passes);
 for(const t of [-1,1]){
  const ray=(x,z,dx,dz)=>cameraClearance(t*x,t*z,t*dx,t*dz,9,1.65,.21,t);
  assert(ray(174,161,1,0)<.5);

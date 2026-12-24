@@ -20,9 +20,13 @@ fs.writeFileSync(dir+'index.html',html.slice(0,cut).replace('<style>','<script>w
 fs.writeFileSync(dir+'vercel.json',JSON.stringify({headers:[{source:'/(.*).bin',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}]}));
 console.log(JSON.stringify(parts))
 // Only non-production deployments get the offline camera review page.
-if(process.env.VERCEL_ENV==='preview'||process.env.REVIEW_SCENES==='1'&&!process.env.VERCEL){
+for(const low of [false,true]){
+ const file=dir+(low?'landscapes-low':'landscapes')+'.html';
+ if(process.env.VERCEL_ENV!=='preview'&&!(process.env.REVIEW_SCENES==='1'&&!process.env.VERCEL)){
+  fs.rmSync(file,{force:true});continue
+ }
  const review=require('./landscape-review.cjs');
- const page=review(fs.readFileSync(dir+'index.html','utf8'));
+ const page=review(fs.readFileSync(dir+'index.html','utf8'),low);
  for(const match of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
- fs.writeFileSync(dir+'landscapes.html',page)
+ fs.writeFileSync(file,page)
 }

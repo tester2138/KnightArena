@@ -170,9 +170,28 @@ function prepareTown(){
    scenery.lantern(P,side*2.34,2.62,1.16,.61);
    for(let k=-2;k<=2;k++)bar(P(k*.91,.15,side*.97),P(k*.91,.94,side*.97),.064,oak)
   }
-  for(let j=0;j<8;j++)for(let k=0;k<4;k++){
-   const u=x+j*.57-2,v=z+k*.4-.6;
-   post(u,v,.94,.26,.18,.21,['#ffb934','#b32333','#9ca832','#784d9d'][j>>1],-.21,6)
+  // Slatted trays, fruit in two layers, and a potter's display.
+  for(let j=0;j<4;j++){
+   const u=x+(j-1.5)*1.09;
+   for(const f of [-1,1]){
+    block(u+f*.51,.94,z,.038,.22,.82,'#a56c3a',-3);
+    block(u,.94,z+f*.79,.49,.2,.035,'#916038',-3)
+   }
+   if((i+j)%4===1){
+    for(let k=-1;k<=1;k++){
+     const v=z+k*.49,h=k?.55:.78;
+     lathe([u,.94,v],[u,.94+h,v],[[0,.14],[.39,.26],[.64,.235],[.83,.112],[.96,.129],[1,.108]],k?'#b1603d':'#318789',9,-.21);
+     post(u,v,.94+h*.94,.04,.142,.14,brass,-.21,9)
+    }
+    continue
+   }
+   for(let k=0;k<11;k++){
+    const r=.125+.038*scenery.sample(j,k),v=z+k%4*.35-(k>=8?.35:.51);
+    const a=u+(k>=8?0:k>=4?.19:-.19)+.067*sin(k*6+j);
+    const y=k>=8?1.147:.96;
+    lathe([a,y,v],[a,y+2*r,v],[[0,.025],[.36,r],[.73,r*.94],[1,.023]],
+     ['#f1a332','#b13624','#91a536','#71395e'][(j+i)%4],6,-.21)
+   }
   }
  }
  function tree(x,z,i){
@@ -298,11 +317,30 @@ function prepareTown(){
  }
  for(const [y,h,r,s,c,m] of [[0,.32,2.28,2.2,rock,-2],[.32,.25,2.24,2.3,lime,-2],[.57,.025,2.07,2.07,'#338eae',-3.6],[.6,1.05,.51,.27,lime,-2],[1.65,.36,.34,1.23,brass,-.2],[2,.06,1.23,1.23,'#7dd8e8',-3.6],[2.06,1.36,.13,.065,brass,0]])
   post(-7,3,y,h,r,s,c,m,24);
+ for(let j=0;j<24;j++){
+  const a=TAU*j/24;
+  const at=(d,h,w=0)=>[-7+cos(a)*d-sin(a)*w,h,3+sin(a)*d+cos(a)*w];
+  const leaf=(r,y,w)=>triangle(at(r,y,-w),at(r,y,w),at(r+.23,y+.28),brass,-.21);
+  leaf(1.09,1.93,.14);
+  if(j%2===0)leaf(.1,3.08,.07);
+  bar(at(2.32,.36,-.18),at(2.32,.36,.18),.041,brass,-.21)
+ }
+ // Keep low planting in its own batch, away from the portal thresholds.
+ const gardenStart=idx/10;
+ for(const [x,z] of townPlan.trees){
+  for(let j=0;j<33;j++){
+   const a=j*2.4,r=1.22+1.97*scenery.sample(j,x+z);
+   const u=x+cos(a)*r,v=z+sin(a)*r;
+   if(hypot(u,v)<10||Math.abs(u)<2.8||Math.abs(v-8)<2.5||
+     townPlan.pools.some(([a,b,w,d])=>Math.abs(a-u)<w+.48&&Math.abs(b-v)<d+.48))continue;
+   scenery.tuft(u,0,v,.31+.24*scenery.sample(j,z),.15+.28*scenery.sample(j,x),a,j%3===1)
+  }
+ }
  if(idx>geometry.length)throw Error('City geometry overflow');
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
- drawTown=staticRanges(buffer,idx/10,idx/10,64);
+ drawTown=staticRanges(buffer,idx/10,gardenStart,64);
  gl.uniform1f(uniformFor(prog,'cityPass'),1);
- townShadow=bakeShadows(buffer,first,idx/10);
+ townShadow=bakeShadows(buffer,first,gardenStart);
  gl.uniform1f(uniformFor(prog,'cityPass'),0);
  idx=0
 }
@@ -324,9 +362,14 @@ function townMotion(){
  for(let j=0;j<12;j++){
   const a=j*TAU/12;
   for(let k=0;k<10;k++){
-   const t=(k+(time*1.8+j*.27)%1)/10;
+   const t=k/10;
    const point=u=>[-7+cos(a)*(.16+1.79*u),3.36+.78*u-3.55*u*u,3+sin(a)*(.16+1.79*u)];
-   rod(point(t),point(t+.074),.025,.021,k%2?'#acffff':'#66caff',1.33,3)
+   const width=.021+.005*sin(k*1.68-time*8+j);
+   rod(point(t),point(t+.101),width,width*.9,'#91c8cf',.87,4);
+   if(k%2===0){
+    const u=t+((time*2.4+j*.31)%1)*.2;
+    rod(point(u),point(u+.017),.028,.026,'#e0faff',1.14,4)
+   }
   }
  }
  for(let j=0;j<7;j++){

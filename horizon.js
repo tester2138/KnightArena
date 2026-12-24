@@ -22,6 +22,21 @@ function prepareTerritories(){
   const {id,light,base,trim}=b;
   const marble=id===5?'#c2e6fc':id===4||id===6?'#d0ad76':id===1?'#678a7f':'#64556a';
   const P=(a,r,y)=>polar(a,r,x,z,y);
+  // A celestial instrument suspended above the eclipse court. The lowest
+  // orbit clears the chase camera and the largest boss's attack silhouette.
+  if(id===10){
+   for(let j=0;j<3;j++){
+    const tilt=j*TAU/3;
+    const orbit=t=>P(tilt+Math.atan2(sin(t)*.53,cos(t)),11*hypot(cos(t),.53*sin(t)),23+9*sin(t));
+    for(let k=0;k<48;k++){
+     const t=TAU*k/48,A=orbit(t);
+     rod(A,orbit(t+TAU/48),.21,.21,k%4?trim:'#d6aa70',-.18,5);
+     if(k%8===0)icon(A[0],A[2],A[1]-.86,1.72,.45,light,.98)
+    }
+   }
+   lathe([x,18,z],[x,28,z],Array.from({length:17},(_,j)=>[j/16,5*sin(j*Math.PI/16)]),'#181631',24,-.25);
+   column(x,z,22.88,.24,5.16,5.16,light,1.18,32)
+  }
   for(const r of [12.8,13.2,17.8,19.8])ring(x,z,r,r===13.2?light:trim,.047,108,r>17?.14:.081);
   for(let i=0;i<40;i++){
    const a=TAU*i/40;
@@ -40,6 +55,61 @@ function prepareTerritories(){
    for(const k of [.91,h-.57,h])column(u,v,k,.23,.98,.98,trim,0);
    column(u,v,h+.23,1,.76,.36,marble);
    icon(u,v,h+1.31,2.63,.53,light,1.2);
+   // Crowns are built above existing collision pillars. Preserve the open
+   // routes between them, and keep the ground free for combat warnings.
+   const tip=(w,y,d=0)=>[u-w*sin(a)+d*cos(a),h+y,v+w*cos(a)+d*sin(a)];
+   if(id===1){
+    for(const s of [-1,1]){
+     let stem=tip(0,.5);
+     for(let j=1;j<=5;j++){
+      const end=tip(s*(.44*j+sin(j*.62)),.64+j*.89,-.31*j);
+      rod(stem,end,.39-.064*j,.33-.064*j,'#bf9960',-3,6);
+      if(j<5)rod(end,tip(s*.58*j,j+2.1,-.27*j),.16,.009,'#ffe2b7',-3,5);
+      stem=end
+     }
+    }
+   }else if(id===2){
+    // Catenary silk and hanging cocoons across alternating high bays.
+    const silk=(f,k)=>P(a+f*Math.PI/4,18-1.21*sin(Math.PI*f),9+k-2.39*sin(Math.PI*f));
+    for(let j=0;j<8;j++){
+     const f=j/8;
+     for(const k of [0,1.2,2.4])rod(silk(f,k),silk(f+.125,k),.04,.04,'#c2b4d6',-.18,3);
+     rod(silk(f,0),silk(f+.125,2.4),.03,.03,'#b99cae',-.18,3)
+    }
+    const A=silk(.5,0);
+    lathe(plus(A,[0,-1.84,0]),A,[[0,.02],[.35,.48],[.58,.42],[1,.04]],'#ad95aa',6,-.28)
+   }else if(id===3||id===9){
+    for(let j=-2;j<=2;j++){
+     const rise=id===9?9-1.75*Math.abs(j):4.5-1.1*Math.abs(j);
+     const end=tip(j*1.2,rise,.3*rise);
+     rod(tip(j*.28,.77),end,.53,.04,id===9?'#403337':'#6a4943',-3.4,5);
+     rod(tip(j*.3,.77,-.38),end,.092,.024,light,1.18,4)
+    }
+   }else if(id===5){
+    for(let j=-3;j<=3;j++){
+     const y=2.7+scenery.sample(j,i)*6;
+     const at=f=>tip(j*(.32+f*.59),.71+y*f,-f*f*1.75);
+     rod(at(0),at(.71),.54,.36,j%2?'#5497c7':'#9ed7ec',-.17,5);
+     rod(at(.71),at(1),.36,0,'#c8f5ff',.71,5);
+     rod(tip(j*.46,-.38,-.38),tip(j*.58,-1.39-y*.39,-.58),.21,0,'#99cee4',-.17,4)
+    }
+   }else if(id===6||id===7||id===4){
+    const crest=(t,r)=>tip(cos(t)*r,3+sin(t)*r);
+    for(let j=0;j<20;j++){
+     const t=j*TAU/20;
+     rod(crest(t,1.93),crest(t+TAU/20,1.93),.124,.124,trim,-.17,5);
+     if(id===6||id===4&&j%5===0)
+      triangle(crest(t,2),crest(t+.29,2),crest(t+.15,2.5+(j%2)*1.19),trim,-.17);
+     if(id===7&&Math.abs(sin(t))<.82)
+      rod(crest(t,1.93),tip(4.55*Math.sign(cos(t)),3.8+3*sin(t)),.31,.04,trim,-.17,5)
+    }
+   }else if(id===8){
+    for(let j=0;j<12;j++){
+     const coil=t=>tip(1.08*cos(t*.46),.2+t*.38,1.08*sin(t*.46));
+     rod(coil(j),coil(j+1),.29,.26,trim,-.21,6);
+     if(j%2)rod(coil(j),plus(coil(j),[0,.79,0]),.15,0,light,.57,5)
+    }
+   }
    for(const s of [-1,1]){
     const U=P(a+.021*s,21.3,1.74),V=P(a+.021*s,21.41,h-.74);
     rod(U,V,.06,.04,light,.95,4)

@@ -143,10 +143,18 @@ vec3 waterSurface(vec2 p,float shore,vec3 V,vec3 L,vec3 sky,vec3 sun,float night
  vec3 water=mix(body,reflected,fresnel);
  float nh=clamp(dot(n,normalize(V+L)),0.,1.);
  water+=sun*(.73*pow(nh,620.)+.137*pow(nh,56.));
- float wavefront=shore+.105*wave.z+.29*(wind-.5);
+ float wavefront=shore+.117*wave.z+.51*(wind-.5);
  float lace=noise2D(q*5.+fine*1.8+.18*t);
- float foam=(1.-smoothstep(.035,.32,abs(wavefront-.19)))*smoothstep(.14,.78,lace);
- foam+=.34*(1.-smoothstep(.016,.11,abs(wavefront-.65+lace*.2)));
+ float bubbles=smoothstep(.43,.77,lace*.7+.35*noise2D(p*1.15+wave.y*.18));
+ float foam=(1.-smoothstep(.02,.34,abs(wavefront-.19)))*bubbles;
+ foam+=.29*bubbles*(1.-smoothstep(.016,.15,abs(wavefront-.68+lace*.2)));
+ if(valleyPass>.5){
+  vec2 delta=(p-vec2(90.,84.)*sign(p.y));
+  vec2 axis=vec2(.946,.324*sign(p.y));
+  vec2 local=vec2(dot(delta,axis),dot(delta,vec2(-axis.y,axis.x))-1.38);
+  float surge=length(local*vec2(.18,.45))+.47*(lace-.5);
+  foam+=1.-smoothstep(.74,1.31,surge);
+ }
  foam+=wake*smoothstep(.18,.91,lace+.35*sin(crest))*.76;
  return mix(water,vec3(.8,.91,.87),min(.9,foam));
 }
@@ -578,7 +586,7 @@ void main(){
   vec2 q=p*sign(p.y);
   float lake=20.*(1.-length((q-vec2(90.,84.))/vec2(28.,20.)));
   lake=max(lake,14.*(1.-length((q-vec2(-95.,49.))/vec2(21.,14.))));
-  float shore=max(lake,bank);
+  float shore=max(lake,bank)+.43*(land-.5)+.19*(noise2D(p*2.41)-.5);
   if(shore> -2.4){
    vec3 pool=waterSurface(p,shore,V,L,mist,sun,twilight);
    c=mix(c,earth*vec3(.78,.76,.66)*(.7+land*.46),smoothstep(-2.4,-.3,shore));
@@ -634,30 +642,39 @@ void main(){
   c+=surface*pow(max(0.,curtain+rim*.16),5.);
   c+=vec3(.18,.19,.22)*exp(-abs(2.44-radius+.41*(drift-.5))*17.);
  }else if(abs(mat+3.4)<.04){
-  // Geological strata. Texture space follows the rock, separate from masonry.
-  vec2 uv=vec2(abs(n.x)>abs(n.z)?wp.z:wp.x,-wp.y);
-  if(abs(n.y)>.76)uv=wp.xz;
-  float seam=noise2D(wp.xz*.075);
-  vec2 rockUV=uv*vec2(.053,.099)+.064*seam;
+  // Continuous, warped layers cross facet boundaries. Erosion cuts channels
+  // through the snow, with moss on lower shelves and a dark wet waterline.
+  float seam=fb(wp.xz*.093+.011*wp.y);
+  vec2 uv=wp.xz+vec2(.17,-.13)*wp.y+seam*2.2;
+  float ravine=fb(uv*.64+seam*2.);
+  float strata=noise2D(vec2((wp.x+wp.z)*.14,wp.y*.83+seam*4.7+ravine*1.8));
+  vec2 rockUV=(wp.xz+vec2(.42,-.79)*wp.y)*mix(.47,.086,smoothstep(.0,4.,wp.y))+.064*seam;
   vec3 stone=tex(groundMap,rockUV,vec2(.5,0.));
   vec3 grain=tex(bumpMap,rockUV,vec2(.5,0.))*2.-1.;
-  float facing=n.y;
-  n=normalize(n+vec3(grain.x,grain.y,grain.x)*.29);
-  float snow=smoothstep(.32,.68,facing+seam*.35)*smoothstep(24.,47.,wp.y+12.*seam+18.*winter);
-  float moss=smoothstep(.23,.68,facing+.17*seam)*(1.-smoothstep(4.,24.,wp.y));
-  c=mix(surface*(.55+stone*1.47),vec3(.157,.253,.18)*(.6+seam),moss*.83);
-  c=mix(c,vec3(.85,.917,.982)*(.66+.6*stone.g),snow);
-  c*=(vec3(.42,.49,.61)+sun*.78*max(0.,dot(n,L)))*occlusion;
+  n=normalize(n+vec3(grain.x,grain.y,-grain.x)*.42+
+    vec3(.8*(strata-.5),.86*(ravine-.5),.72*(seam-.5)));
+  float snow=smoothstep(.3,.57,n.y+.66*(ravine-.5))*smoothstep(29.,43.,wp.y+30.*(seam-.5)+13.*(ravine-.5)+18.*winter);
+  float moss=smoothstep(.29,.78,n.y+.67*(ravine-.5))*(1.-smoothstep(3.,22.,wp.y));
+  c=mix(surface*(.42+stone*1.27),vec3(.174,.254,.146)*(.4+seam),moss*.74);
+  c*=.52+.62*ravine+.31*strata;
+  c=mix(c,vec3(.85,.917,.982)*(.56+.52*ravine+.22*strata),snow);
+  c*=(vec3(.42,.49,.61)+sun*.87*max(0.,dot(n,L)))*occlusion;
+  c*=.61+.39*smoothstep(.01,.34,wp.y);
  }else if(valleyPass>.5&&abs(mat+4.25)<.01){
-  vec2 flow=vec2(dot(wp.xz,vec2(.89,.45))*3.2,wp.y*.24+clock*2.);
+  vec2 axis=vec2(.946,.324*sign(wp.z));
+  float across=dot(wp.xz-vec2(90.,84.)*sign(wp.z),axis);
+  float fall=sqrt(max(.1,22.-wp.y));
+  vec2 flow=vec2(across*3.2+.22*sin(fall*4.-clock*3.),-fall*1.88+clock*2.6);
   float ribbon=fb(flow);
   float foam=1.-smoothstep(.2,3.3,wp.y+ribbon);
   float threads=fb(vec2(flow.x*4.9+ribbon*1.8,wp.y*.39+clock*3.2));
   ribbon=.59*ribbon+.41*threads;
-  if(threads<.21)discard;
-  c=mix(vec3(.055,.36,.45),vec3(.69,.96,1.),smoothstep(.21,.8,ribbon)+.28*foam);
-  c+=.16*pow(max(0.,sin(flow.x*5.+ribbon*3.)),5.);
-  c+=vec3(.39,.48,.51)*smoothstep(.47,.73,ribbon);
+  float fray=smoothstep(2.21,3.09,abs(across)-.123*(19.8-wp.y));
+  if(threads<.16+fray*.51)discard;
+  c=mix(vec3(.087,.29,.345),vec3(.74,.862,.876),smoothstep(.23,.78,ribbon));
+  c+=.11*pow(max(0.,sin(flow.x*5.+ribbon*3.)),5.);
+  c=mix(c,vec3(.83,.93,.94),.62*foam+.29*smoothstep(.53,.8,ribbon));
+  c*=.66+.33*occlusion;
  }else if(mat< -1.5){
  vec2 uv=vec2(abs(n.z)>abs(n.x)?wp.x:wp.z,-wp.y);
  if(abs(n.y)>.84)uv=wp.xz;
@@ -1016,7 +1033,7 @@ function staticRanges(buffer,count,limit=count,extent=51){
    bindGeometry(buffer);
    if(multi&&size)multi.multiDrawArraysWEBGL(gl.TRIANGLES,starts,0,sizes,0,size);
    else for(let j=0;j<size;j++)gl.drawArrays(gl.TRIANGLES,starts[j],sizes[j]);
-   if(meadow)meadow()
+   if(meadow&&!reflected)meadow()
   }
   }
   const main=view(starts,sizes,false);
@@ -1042,7 +1059,7 @@ function staticRanges(buffer,count,limit=count,extent=51){
    }
   }
   if(first<stop)gl.drawArrays(gl.TRIANGLES,first,stop-first);
-  if(meadow)meadow()
+  if(meadow&&!reflected)meadow()
  }
 }
 function arena(){
