@@ -198,12 +198,24 @@ void main(){
   #endif
  }
  #ifdef ACTORS
+ // Hexagonal glacier lances. Local UVs provide veins without a new texture.
+ if(mat>31.5){
+  float s=N.x,h=N.y,facet=surface.x;
+  float veil=noise2D(vec2(s*.91,h*5.3)+surface.y);
+  float seam=abs(fract(h*3.1+veil*.83+s*.17)-.5);
+  float edge=1.-smoothstep(.0,.12,min(s,1.-s));
+  float crack=1.-smoothstep(.008,.032,seam);
+  float shine=pow(max(0.,facet),5.);
+  vec3 glass=mix(vec3(.042,.19,.46),vec3(.39,.81,.95),.14+.57*facet+.29*veil);
+  glass+=vec3(.55,.83,1.)*(.46*edge+.28*crack+.64*shine+.31*h*h);
+  gl_FragColor=vec4(glass,N.z*(.59+.2*facet+.16*edge));return;
+ }
  // Soft turbulent plumes. The same camera-facing patch carries flame, venom,
  // powdered ice and eclipse dust with independent density and updraft.
  if(mat>29.5){
   vec2 st=N.xy;
   float hot=step(30.5,mat);
-  float seed=dot(surface.xy,vec2(7.,5.));
+  float seed=dot(surface.xy,vec2(7.,5.))+fract(mat)*19.;
   vec2 uv=st*vec2(2.21,1.81)+vec2(seed,-clock*(1.34+hot*1.41));
   float eddy=fb(uv+fb(uv*.74+vec2(clock*.69,seed))*1.86);
   float density=.93-dot(st,st)+1.31*(eddy-.51)-max(0.,st.y)*.22;
@@ -211,6 +223,9 @@ void main(){
   vec3 ember=mix(surface*.21,surface*1.42,smoothstep(.22,.96,density));
   ember=mix(ember,vec3(1.,.81,.34),hot*smoothstep(.69,1.11,density));
   ember+=vec3(1.,.92,.81)*smoothstep(1.07,1.32,density)*.86;
+  float flamelet=smoothstep(.46,.72,eddy+.12*sin(uv.x*6.+clock*3.+eddy*8.));
+  ember+=hot*vec3(.68,.44,.08)*flamelet;
+  a*=mix(1.,.54+.39*flamelet,hot);
   gl_FragColor=vec4(ember,min(.92,a*N.z)*smoothstep(1.,4.,depth));return;
  }
  // Hunt decals. Normal.xy is local disc position, z the safe radius.

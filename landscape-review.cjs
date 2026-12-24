@@ -15,7 +15,7 @@ function landscapeReview(){
   West:['siege',-163,70,-.55,.13],Spawn:['siege',146,165,Math.PI,.15]
  };
  for(const {name,x,z} of Wilds.beasts){
-  const t=Math.round(Math.atan2(x,z)*4/Math.PI)*Math.PI/4,d=12;
+  const t=name==='Veyra'?Math.PI:Math.round(Math.atan2(x,z)*4/Math.PI)*Math.PI/4,d=12;
   points[name]=['siege',x-d*Math.sin(t),z-d*Math.cos(t),t,-.12]
  }
  const box=document.createElement('nav'),stats=document.createElement('span');
@@ -65,6 +65,7 @@ function landscapeReview(){
     beastLift=[0,.59,.07,.57,.22,.79,.64,.27,.81,.84,1][b.id]*.62;
     pitch=.094;zoom=[0,5.2,3,4,4,5.3,6.8,4.2,5.1,6.9,8][b.id];
     if(phase==='Cast'||phase==='Impact'||phase==='Echo'){
+     if(phase!=='Cast')pitch=.29;
      q.hp=.45*q.maxHP;
      const echo=phase==='Echo',i=Array.from({length:8},(_,k)=>k).find(k=>Wilds.pattern(q,me,k).kind===4);
      const a=Wilds.pattern(q,me,i,[me],echo);

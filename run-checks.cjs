@@ -3,7 +3,7 @@ const {spawnSync}=require('node:child_process');
 const checks=[
  "encounters-test.cjs","open-world-test.cjs","footpaths-test.cjs",
  "pace-test.cjs","receipts40-test.cjs","network40-test.cjs","fellowship-test.cjs","catalog40-test.cjs",
- "regalia-test.cjs",
+ "regalia-test.cjs","boss-rewards-test.cjs","staging-test.cjs",
  "movement-test.cjs",
  "realtime-test.js",
  "siege-stream-test.js",

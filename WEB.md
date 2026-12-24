@@ -1,6 +1,18 @@
 # KnightArena Online
 
-[Oyunu aç](https://knightarena.vercel.app)
+## V51 · Test ve canlı yayın
+
+[KnightArena test alanı](https://knightarena.vercel.app) aynı Vercel projesinde `staging` dalının son başarılı önizlemesini açar. [Dagger Online](https://daggeronline.com) `main` dalını kullanır. İki adres arasındaki yönlendirmeyi geri getirme.
+
+1. Geliştirmeyi `staging` üzerinde yap. Node 24 ile `npm test`, `VERCEL_ENV=preview node web-build.js` ve `node web-build.js` çalıştır. İkinci derlemede test sayfaları silinir.
+2. Staging dağıtımı hazır olunca Vercel üzerinden iki alan adının dağıtım kimliklerini karşılaştır. [Test sürümündeki](https://knightarena.vercel.app/release.json) `environment`, `branch` ve `commit` alanlarını doğrula. Tüm tarayıcı kontrolleri yalnızca test adresinde yapılır.
+3. Test galerisinde boss seç. Cast hazırlığı, Impact vuruşu, Echo ikinci saldırıyı, Victory son vuruşu ve Assist kişisel asist ödülünü gösterir. Fight yerel simülasyonda karşılaşma başlatır. Finisher tek vuruşluk boss provasıdır. [Noxar](https://knightarena.vercel.app/?boss=Noxar) ve [düşük grafik modu](https://knightarena.vercel.app/landscapes-low.html) doğrudan açılabilir. Şehir, Arena, Düello, köprü ve bölgeler de sahne menüsündedir.
+4. Oyuncu hareketini, görselleri, WebGL durumunu ve değişen akışı doğrula. Başarısızsa düzeltip yeniden test et. Başarıdan sonra aynı SHA'yı fast-forward ile main'e taşı. Üretim derlemesi `release-gate.cjs` ile test adresinin aynı sürümü sunduğunu doğrular. Önizleme oturum koruması etkinse GitHub üzerinde staging dalı ve ilgili Vercel kontrolü birlikte aranır. Tarayıcı incelemesi ayrı bir adımdır.
+5. Üretimde doğru SHA, READY durumu ve iki adresin hâlâ ayrı dağıtımlarda olduğunu Vercel üzerinden doğrula. Gerekirse önceki çalışan üretim dağıtımına dön. Test adresinin dalını ve kayıt sunucusunu değiştirme.
+
+Test galerisinde hesap açılmaz. Dövüş, kayıt onayı ve ödüller tarayıcı belleğindedir. Sayfayı yenilemek provayı sıfırlar. Test sürümü canlı WebSocket adresi içermez. Önizlemede hesap ve ilerleme uçları kapalıdır. Bu ortam gerçek ağ gecikmesini veya kalıcı üretim kayıtlarını sınamaz. Sunucu değişiklikleri için ayrıca yalıtılmış oturum, ağ, kayıt ve ekonomi testlerini çalıştır. Render üzerinde hem `GAME_ORIGIN` hem de `PROGRESS_ORIGIN` değeri `https://daggeronline.com` olmalıdır.
+
+## Oyun sunucusu
 
 Tek Render süreci tüm savaş alanlarını yönetir. Hesap başına tek bağlantı kabul edilir. Üç seçenek aynı NP bakiyesini ve envanteri kullanır. Birden fazla süreç ayrı dünyalar oluşturur. İkinci sunucuya geçmeden önce oyuncuları ortak bir savaş sunucusuna yönlendirmek gerekir.
 
@@ -21,14 +33,12 @@ Tek Render süreci tüm savaş alanlarını yönetir. Hesap başına tek bağlan
 
 ## Yayın
 
-Node.js 24 ile npm install, npm test ve node web-build.js çalıştır. Vercel kök dizinindeki api/account.js ve api/progress.js işlevlerini, dist içindeki sayfayı ve varlıkları yayımla. Vercel'de özel Blob deposu, BLOB_READ_WRITE_TOKEN ve ARENA_SIGNING_KEY gerekir. Render GAME_ORIGIN değeri https://knightarena.vercel.app olmalı. Arena adresi değişirse web-build.js ve api/progress.js birlikte güncellenmeli. Giriş belgesi anahtarının herkese açık karşılığı tickets.js içindedir.
+Node.js 24 ile npm install, npm test ve node web-build.js çalıştır. Vercel kök dizinindeki api/account.js ve api/progress.js işlevlerini, dist içindeki sayfayı ve varlıkları yayımla. Vercel'de özel Blob deposu, BLOB_READ_WRITE_TOKEN ve ARENA_SIGNING_KEY gerekir. Render ortamındaki iki origin değeri canlı alan adına bağlı kalmalı. Arena adresi değişirse web-build.js ve api/progress.js birlikte güncellenmeli. Giriş belgesi anahtarının herkese açık karşılığı tickets.js içindedir.
 
-Önce kayıt işlevini, sonra Render üzerinde world-server.js sürecini, ardından tarayıcı sürümünü yayımla. Sunucu adresinde progress alanının 1, version alanının 31 olduğunu doğrula. Otomatik Render yayınına güvenme.
+Önce kayıt işlevini, sonra Render üzerinde world-server.js sürecini, ardından tarayıcı sürümünü yayımla. Sunucu sürümünü ve protokol uyumunu yayımlanan sunucu paketiyle karşılaştır. Otomatik Render yayınına güvenme.
 
 ## Kayıt ve doğrulama
 
 Bakiye, sahiplik ve takılı ekipman sunucudan imzalı olarak ayrı bir özel hesap kaydına gider. Sunucu anahtarı her başlangıçta yenilenir. Kayıt değişiklikleri sırayla yazılır. Normal çıkışta sunucu kaydı onaylayana kadar beklenir. Ani sunucu kaybında henüz yazılmamış değişiklikler kaybolabilir. Eski oturumların kayıtları yoktur.
 
-node world-test.js yerel testi çalıştırır. node live-world-test.cjs --live iki kalıcı test hesabı oluşturur ve şehirde karşılıklı görünürlük, arenada yetenek ve NP kazanımı, Arven’in yanında alışveriş ve yeniden girişi sınar.
-
-Kale testleri için node siege-test.js ve node citadel-test.js çalıştır. node siege-live-test.cjs --live iki yeni test hesabı oluşturur, kale çıkışlarını, karşılıklı görünürlüğü, düelloyu, muhafızı, ortak arenayı ve geri dönüşte taraf değiştirmeyi kontrol eder. Canlıda kapıları yıkmaz.
+Dünya, kale ve geometri doğrulaması için `node world-test.js`, `node siege-test.js` ve `node citadel-test.js` çalıştır. Tarihî canlı test betikleri yalnız yalıtılmış .test uçlarını kabul eder.

@@ -1,5 +1,13 @@
 # Dagger Online · Kül Hisarı
 
+**V51 · 24 Aralık 2026**
+
+[Canlı oyun](https://daggeronline.com) · [Test alanı](https://knightarena.vercel.app) · [Yayın ve geri dönüş adımları](WEB.md)
+
+On World PvP bossu için yeni model ayrıntıları, özel saldırılar ve kişisel ödül armaları eklendi. Son vuruş bossun KP ödülünü, geçerli bir asist ise 1 KP gösterir. Kum saati kalıcı kayıt onaylanana kadar görünür.
+
+Tüm geliştirmeler önce staging dalında ve yalnız test adresinde denenir. Onaylanan SHA aynı haliyle main dalına alınır. Adresler tek Vercel projesinde ayrı dağıtımlarda kalır. Test hesabı ve KP kalıcı olarak kaydedilmez.
+
 **V40 · 20 Aralık 2026**
 
 [Oyuna gir](https://daggeronline.com). Şehirde bir isme dokun veya Sosyal bölümünde adla ara. Parti lideri Arena veya Kale için hazır kontrolünü başlatır. Beş kişilik partide aynı savaştaki uygun üyeler, mesafeden bağımsız olarak, son vuruş başına birer asist kazanır. Aynı kişiye iki asist yazılmaz. Arven'de bir parçayı denemek, satın almak ve eksik seti tamamlamak ayrı seçimlerdir.
@@ -10,7 +18,7 @@ Node 24 ile `npm test` ve `node web-build.js`. Canlı katalog ka4, ilerleme prot
 
 **V21 · Kale Savaşları**
 
-[Canlı oyunda](https://knightarena.vercel.app) giriş yaptıktan sonra 1v1 Arena, Arena veya Kale Savaşları seç. Kaleni korumak için kırmızı ya da mavi safta yer al. Üç yolun ortasında takımınla birleş, karşı kapıyı yık. Kazanan taraftaki her bağlı oyuncu 500 NP alır. [Yayın ve test notları](WEB.md).
+[Canlı oyunda](https://daggeronline.com) giriş yaptıktan sonra 1v1 Arena, Arena veya Kale Savaşları seç. Kaleni korumak için kırmızı ya da mavi safta yer al. Üç yolun ortasında takımınla birleş, karşı kapıyı yık. Kazanan taraftaki her bağlı oyuncu 500 NP alır. [Yayın ve test notları](WEB.md).
 
 **V19 · Görünürlük ve çizim performansı**
 
@@ -40,11 +48,11 @@ Telefonda yatay oyna. Soldaki çubuk hareket eder, boş alanda sürüklemek kame
 
 Girişte dil listesini kullan. Seçim bu tarayıcıda saklanır. Savaşta değiştirilemez. Fotoğraf modu, yakın inceleme ve tekerlekle yakınlaştırma kaldırıldı.
 
-**V15 · [Hesaplı ortak arena](https://knightarena.vercel.app)**
+**V15 · [Hesaplı ortak arena](https://daggeronline.com)**
 
 Hesap aç, nick ve şifreni gir, ardından dört sınıftan birini kalıcı olarak seç. Sonraki girişlerde aynı karakterle başlarsın. NP ve çevrimiçi alışverişler oturumluk.
 
-**V14 · [Web sürümü](https://knightarena.vercel.app) · [Ortak sunucu kurulumu](WEB.md)**
+**V14 · [Web sürümü](https://daggeronline.com) · [Ortak sunucu kurulumu](WEB.md)**
 
 Tab en yakın üç rakip arasında dolaşır. İlk seçimde, bu üçlüdeyse son 4 saniye içinde sana vuran son kişi önceliklidir. İki saniye ara verirsen öncelik yeniden hesaplanır.
 

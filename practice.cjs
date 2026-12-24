@@ -19,7 +19,7 @@ function practice(){
   if(w.war){
    prepareTerritories();prepareValley();$('hud').classList.add('warring');
    const boss=game.front.wild.hosts[b.id-1];
-   const a=Math.round(Math.atan2(b.x,b.z)*4/Math.PI)*Math.PI/4;
+   const a=b.id===8?Math.PI:Math.round(Math.atan2(b.x,b.z)*4/Math.PI)*Math.PI/4;
    me.x=b.x-12*Math.sin(a);me.z=b.z-12*Math.cos(a);
    me.peace=0;target=boss.id;me.yaw=a;
    if(query.has('finish'))boss.hp=1

@@ -710,10 +710,23 @@ function huntTrail(A,B,lift,r,c,strength,phase=0,swirl=0,n=17){
   return plus(plus(D,U,swirl*v*cos(a)),R,swirl*v*sin(a)+(k-.76*r)*(.33+v*.92))
  },r,c,strength,n)
 }
-function breathCloud(A,r,height,c,power,fire=false){
+function glacierLance(A,B,r,alpha,angle){
+ const axis=norm(sub(B,A)),X=norm(cross(axis,[1,0,0])),Z=cross(axis,X);
+ const mid=mix3(A,B,.46);
+ const side=a=>plus(plus(mid,X,r*cos(a)),Z,r*sin(a));
+ const n=typeof phone!=='undefined'&&phone?4:6;
+ for(let j=0;j<n;j++){
+  const a=angle+j*TAU/n,b=a+TAU/n,U=side(a),V=side(b);
+  const face=[.52+.42*cos((a+b)*.5),j*2.47,0];
+  const put=(p,u,v)=>vertex(p,[u,v,alpha],face,32);
+  put(A,.5,0);put(U,0,.46);put(V,1,.46);
+  put(V,1,.46);put(U,0,.46);put(B,.5,1)
+ }
+}
+function breathCloud(A,r,height,c,power,fire=false,seed=0){
  if(r<=.025||power<.025)return;
  const dye=rgb(c);
- const emit=(u,v)=>vertex(plus(plus(A,rt,u*r),up,v*height),[u,v,power],dye,fire?31:30);
+ const emit=(u,v)=>vertex(plus(plus(A,rt,u*r),up,v*height),[u,v,power],dye,(fire?31:30)+.39*(seed%17)/17);
  emit(-1,-1);emit(1,-1);emit(1,1);emit(1,1);emit(-1,1);emit(-1,-1)
 }
 // Inscribe each signature once, above the caster. Even the fifteen-circle
@@ -776,7 +789,7 @@ function signatureAftermath(e,b,u){
     }
     case 5:{ // branched ice lances
      const p=P(0,.82,H*1.45);
-     for(const s of [-1,1])shard(mix3(core,p,.49),P(s*.23,.91,H*1.13),.29,'#eafcff',fade,a);
+     for(const s of [-1,1])glacierLance(mix3(core,p,.49),P(s*.23,.91,H*1.13),.25,fade,a);
      huntTrail(core,p,.12,.28,'#77beff',fade,a,0,6);break
     }
     case 6:{ // ember pinions curling into a second wing
@@ -870,7 +883,7 @@ function windSign(q,b,a,u,sockets){
     for(let m=0;m<9;m++){
      const F=m/9,at=mix3(A,head,F);
      at[1]+=sin(F*Math.PI)*1.61*flight;
-     breathCloud(at,.62+F*1.45,1+F*1.8,'#ff5217',flight,true)
+     breathCloud(at,.52+F*1.23,.78+F*1.52,'#ff6917',flight*.62,true,m)
     }
    }
    gleam(head,f*2.56,glow,flight)
@@ -903,7 +916,7 @@ function impactSign(e,u,b){
    for(let k=0;k<n;k++){
     const h0=1.4+.52*sin(k*3.71+j)+burst;
     const p=pt(k*TAU/n+j,radius*.89,h0*.16+u);
-    breathCloud(p,h0,h0*(fire?1.56:.79),dye,(fire ? 0.96:.64)*fade,fire)
+    breathCloud(p,h0,h0*(fire?1.39:.79),dye,(fire ? .69:.56)*fade,fire,j+k)
    }
   }
   if(h===0)gleam([x,.58,z],min(10,r*1.42)*fade,c,1.37*fade);
@@ -934,7 +947,8 @@ function impactSign(e,u,b){
     huntTrail(D,end,.39,.36,c,fade,a,.28,10)
    }else if(b.id===3||b.id===5){
     const frost=b.id===5;
-    shard(D,pt(a+.09,R+.67,H*(frost?2.72:1.82)),(frost ? 0.8:1.2)*burst,frost?c:'#e55417',fade*1.7,a);
+    if(frost)glacierLance(D,pt(a+.09,R+.67,H*2.72),.69*burst,min(1,fade*1.67),a);
+    else shard(D,pt(a+.09,R+.67,H*1.82),1.2*burst,'#e55417',fade*1.7,a);
     if(!frost)gleam(pt(a,R,H),3,c,fade)
    }else if(b.id===6||b.id===7){
     const end=pt(a+.25,R+1.39,burst*(6.2+sin(i)*2));
@@ -967,10 +981,15 @@ function impactSign(e,u,b){
    const B=[zone[0],.36,zone[1]];
    const fire=b.id===9;
    for(let j=0;j<2;j++)huntTrail(A,B,.3+j*.39,(fire?2.13:1.57)*fade,j%2?c:fire?'#ff4613':'#6cff39',fade*.52,time*9+j*1.57,.32+j*.27);
-   for(let k=0;k<(fire?19:11);k++){
-    const t=k/(fire?19:11),P=mix3(A,B,t),r=(fire ? 0.87+3.9*t:.59+1.09*t)*(.4+.6*fade);
+   if(fire)for(let k=0;k<4;k++){
+    const a=k*1.57+time*4;
+    const end=circlePoint(B[0],B[2],a,1.46,B[1]+.57);
+    huntTrail(A,end,.64+.42*sin(a),.39*fade,k%2?'#ffcf55':'#ff7621',.78*fade,a,.56,16)
+   }
+   for(let k=0;k<(fire?14:11);k++){
+    const t=k/(fire?14:11),P=mix3(A,B,t),r=(fire ? 0.72+2.41*t:.59+1.09*t)*(.4+.6*fade);
     P[1]+=sin(t*Math.PI)*(.84+.35*cos(11*t-time*21));
-    breathCloud(P,r,1.29*r,fire?'#ff4912':'#9aea31',fade,fire);
+    breathCloud(P,r,1.23*r,fire?'#ff6012':'#9aea31',fade*(fire?.57:.78),fire,k);
     if(fire){
      const end=circlePoint(P[0],P[2],k*2.4,r*.73,P[1]+sin(k)*r*.7);
      shard(end,plus(end,[.06,.27,.21]),.066,'#ffc04c',fade,k)
