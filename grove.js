@@ -171,8 +171,8 @@ function forest(polar){
  let rim=Array.from({length:9},(_,i)=>[sin(TAU*i/9)*(1+rand()*.56),cos(TAU*i/9)*(1+rand()*.31),.48+rand()*.29]);
  let P=(i,t)=>{let [u,v,y]=rim[i%9];return plus(polar(r,a,0),[h*u*[1,.87,.45][t],[-.07,h*y,h*(.85+y*.17)][t],h*v*[1.17,1,.6][t]])};
  for(let i=0;i<9;i++){
- for(let t=0;t<2;t++)quad(P(i,t),P(i+1,t),P(i+1,t+1),P(i,t+1),'#777565',-2);
- triangle(P(i,2),P(i+1,2),polar(r,a,h),'#807969',-2)
+ for(let t=0;t<2;t++)quad(P(i,t),P(i+1,t),P(i+1,t+1),P(i,t+1),'#777565',-3.4);
+ triangle(P(i,2),P(i+1,2),polar(r,a,h),'#807969',-3.4)
  }
  for(let k=0;k<5;k++)spray(...polar(r-1,a+.019*sin(k),-.28),2.4,1.14+rand(),k*1.74,0,.44)
  }

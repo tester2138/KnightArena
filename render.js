@@ -22,7 +22,11 @@ varying vec3 surface,wp,N;varying float depth,mat;
 void main(){
  wp=pos;
  if(glow== -5.)wp+=eye;
- if(glow< -5.5 && glow> -7.5 && castShadow<.5)wp.x+=sin(clock*1.85+pos.x+pos.z*.4)*(glow< -6.5?.093:.064)*(1.-norm.y);
+ if(glow< -5.5 && glow> -7.5 && castShadow<.5){
+  float tip=glow< -6.5?1.-norm.y:clamp((.995-norm.y)*2.,0.,1.);
+  float gust=sin(clock*1.85+pos.x*.72+pos.z*.4)+.42*sin(clock*3.1+pos.z*.33);
+  wp.xz+=vec2(.075,.032)*gust*tip*tip;
+ }
  if(castShadow>2.5){
  gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y-sunBox.xy)/sunBox.z*2.,.99-pos.y*.22,1.);
  N=norm;surface=col;depth=0.;mat=glow;return;
@@ -247,6 +251,8 @@ void main(){
  if(mat< -5.5&&mat> -7.5){
  leaf=texture2D(plants,N.xy,-.86);
  if(leaf.a<(mat< -6.5?.46:.26))discard;
+ // Restore blade colour lost to transparent texels in distant mip levels.
+ if(mat> -6.5)leaf.rgb=min(vec3(1.),leaf.rgb/max(.4,leaf.a));
  }
  if(castShadow>1.5){gl_FragColor=vec4(clamp(wp.y/64.,0.,1.));return;}
  vec3 V=normalize(eye-wp),L=normalize(vec3(-.88,1.,-.64)),sun=vec3(1.,.865,.66);
@@ -444,6 +450,11 @@ void main(){
   float dust=fb(wp.xz*1.87+wp.y*1.34);
   float snow=smoothstep(.37,.93,dust*.63+leaf.g*.41+.27*(.57-N.y));
   c=mix(vec3(.025,.088,.16)+leaf.g*.15,vec3(.81,.99,1.13),snow)*occlusion*(.49+.63*leaf.g+.28*N.z);
+  if(mat> -6.5){
+   float tip=clamp((.995-N.y)*2.,0.,1.);
+   float frost=smoothstep(.24,.67,dust*.47+leaf.g*.19+tip*.68);
+   c=mix(vec3(.31,.43,.52),vec3(.86,.995,1.08),frost)*(.47+.53*occlusion)*(.85+.25*N.z);
+  }
  }
  }else if(mat<-.5&&mat> -1.5){
  vec2 p=wp.xz;float r=length(p);
