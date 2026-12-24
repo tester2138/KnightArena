@@ -357,7 +357,7 @@ function finish(){
  gl.depthMask(false);drawCasters(1);drawHumans();gl.depthMask(true);
  gl.disable(gl.STENCIL_TEST);gl.uniform1f(shadow,0)
  }
- drawHumans();humanFloats=humanCount=0;batches.length=0;drawCasters(1);gl.depthMask(false);draw(dynamic,(idx-shadowCount)/10,shadowCount/10);gl.depthMask(true);lensPass?.present()}
+ figurePass();drawHumans();humanFloats=humanCount=0;batches.length=0;drawCasters(1);gl.depthMask(false);draw(dynamic,(idx-shadowCount)/10,shadowCount/10);gl.depthMask(true);gl.useProgram(prog);lensPass?.present()}
 function animateCharacter(p){
  let before=idx;
  if(p.kind===2){

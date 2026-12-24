@@ -13,7 +13,10 @@ resize();addEventListener('resize',resize);
 const gradients=gl.getExtension('OES_standard_derivatives')&&gl.getExtension('EXT_shader_texture_lod');
 const sunCapable=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=9;
 const mirrorCapable=!phone&&gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=10;
-let prog=gl.createProgram();
+// Static scenery and animated characters have disjoint, expensive materials.
+// Keep the attribute layout identical so the passes can share vertex buffers.
+function sceneProgram(actors){
+const program=gl.createProgram();
 for(let [type,src] of [[gl.VERTEX_SHADER,`
 attribute vec3 pos,norm,col;attribute float glow;
 uniform float valleyPass,castShadow,cityPass;uniform vec3 eye,rt,fw,up;uniform vec2 focal;
@@ -49,6 +52,7 @@ void main(){
  N=norm;surface=col;depth=z;mat=castShadow>.5?22.:glow;
 }`],[gl.FRAGMENT_SHADER,`
 ${gradients?'#extension GL_OES_standard_derivatives : enable\n#extension GL_EXT_shader_texture_lod : enable\n#define GRADIENTS':''}
+${actors?'#define ACTORS':''}
 precision highp float;
 varying vec3 surface,wp,N;varying float depth,mat;
 uniform float valleyPass,winter,cityPass,duelPass;
@@ -181,13 +185,16 @@ void main(){
  }
  if(reflection>.5){
   if(abs(mat+3.6)<.04||wp.y<-.012)discard;
+  #ifndef ACTORS
   if(mat<-.5&&mat> -1.5){
    // Only the exposed slopes need to appear above the reflected shoreline.
    if(valleyPass<.5||wp.y<.042)discard;
-   vec3 hill=tex(groundMap,wp.xz*.083,vec2(0.))*(.67-.27*surface.r);
+   vec3 hill=vec3(.34,.38,.22)*(.86-.34*surface.r);
    gl_FragColor=vec4(mix(hill,vec3(.39,.49,.57),smoothstep(22.,185.,depth)),1.);return;
   }
+  #endif
  }
+ #ifdef ACTORS
  // Soft turbulent plumes. The same camera-facing patch carries flame, venom,
  // powdered ice and eclipse dust with independent density and updraft.
  if(mat>29.5){
@@ -259,6 +266,7 @@ void main(){
  }else gl_FragColor=vec4(surface*(.47+.79*swirl),dens*swirl*(mat-14.));
  return;
  }
+ #endif
  vec4 leaf=vec4(1.);
  if(mat< -5.5&&mat> -7.5){
  leaf=texture2D(plants,N.xy,-.86);
@@ -285,6 +293,7 @@ void main(){
  mist=mix(mist,vec3(.64,.27,.19),cinder);
  mist=mix(mist,vec3(.31,.55,.67),frostvale);
  vec3 c=surface;float alpha=1.;
+ #ifndef ACTORS
  if(mat< -4.5&&mat> -5.5){
  // Only the sky above the photographic horizon is visible. Near and
  // distant ridges are geometry, so the skyline has parallax as the player moves.
@@ -329,6 +338,7 @@ void main(){
  c+=vec3(.36,.12,.69)*voidsky*pow(horizon,1.36);
  gl_FragColor=vec4(c,1.);return;
  }
+ #endif
  vec3 n=normalize(N);if(dot(n,V)<0.)n=-n;
  float occlusion=mat>0.?1.:cover(wp);
  // Large slow patches of cloud shade also cross rooftops and foliage.
@@ -336,6 +346,7 @@ void main(){
   float cloud=noise2D((wp.xz+wp.y*vec2(.88,.64))*.028+clock*vec2(.021,.009));
   occlusion*=.82+.18*smoothstep(.22,.61,cloud);
  }
+ #ifdef ACTORS
  // UVs follow the moving body. The constant per-patch dye is packed in RGB555.
  if(mat< -19.5){
   float key=floor(surface.z+.5);
@@ -432,7 +443,9 @@ void main(){
   c*=vec3(.93,.95,1.)+.16*key;
   c+=vec3(.93,.77,.54)*rim*.37*max(0.,dot(n,normalize(vec3(.68,.52,-.56))));
  }
- }else if(mat>2.9){
+ }else
+ #endif
+ if(mat>2.9){
  alpha=clamp((mat-3.)*.1,0.,1.);
  }else if(mat>0.)c*=mat;
  else if(mat< -5.5){
@@ -479,6 +492,7 @@ void main(){
    c=mix(vec3(.31,.43,.52),vec3(.86,.995,1.08),frost)*(.47+.53*occlusion)*(.85+.25*N.z);
   }
  }
+ #ifndef ACTORS
  }else if(mat<-.5&&mat> -1.5){
  vec2 p=wp.xz;float r=length(p);
  float land=fb(p*.54),patch=fb(p*.148);
@@ -757,6 +771,7 @@ void main(){
   c+=.11*pow(max(0.,sin(flow.x*5.+ribbon*3.)),5.);
   c=mix(c,vec3(.83,.93,.94),.62*foam+.29*smoothstep(.53,.8,ribbon));
   c*=.66+.33*occlusion;
+ #endif
  }else if(mat< -1.5){
  vec2 uv=vec2(abs(n.z)>abs(n.x)?wp.x:wp.z,-wp.y);
  if(abs(n.y)>.84)uv=wp.xz;
@@ -912,8 +927,14 @@ void main(){
  gl_FragColor=vec4(c,alpha);
 }
 `]]){
- let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(prog,s)}
-gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
+ let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s);gl.deleteShader(s)}
+['pos','norm','col','glow'].forEach((a,i)=>gl.bindAttribLocation(program,i,a));
+gl.linkProgram(program);
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+return program
+}
+const prog=sceneProgram(false),figures=sceneProgram(true);
+gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
 // Locations live for the lifetime of a linked program. Avoid querying WebGL during passes.
 const locations=new WeakMap(),hasStencil=gl.getContextAttributes().stencil;
 function uniformFor(program,key){
@@ -921,6 +942,32 @@ function uniformFor(program,key){
  if(!uniforms){uniforms=new Map();locations.set(program,uniforms)}
  if(!uniforms.has(key))uniforms.set(key,gl.getUniformLocation(program,key));
  return uniforms.get(key)
+}
+// Sampler assignments are permanent, even as the bound shadow map changes.
+gl.useProgram(figures);
+['noiseMap','groundMap','bumpMap','skyMap','plants','shade','faces','pores','actorSun'].forEach((name,i)=>{
+ if(i<8||sunCapable)gl.uniform1i(uniformFor(figures,name),i)
+});
+gl.useProgram(prog);
+let lightFrame;
+const actorBox=new Float32Array(3);
+function figurePass(reflected=false){
+ const U=k=>uniformFor(figures,k),city=showTown(),s=reflected?-1:1;
+ gl.useProgram(figures);
+ gl.uniform1f(U('reflection'),reflected?1:0);
+ gl.uniform1f(U('valleyPass'),inValley()?1:0);
+ gl.uniform1f(U('cityPass'),city?1:0);
+ gl.uniform1f(U('duelPass'),!city&&!inValley()&&inCourt()?1:0);
+ gl.uniform1f(U('winter'),frostActive()?1:0);
+ gl.uniform4fv(U('eclipse'),lightFrame.sky);
+ gl.uniform3fv(U('lightPos'),lightFrame.pos);
+ gl.uniform3fv(U('lightTint'),lightFrame.color);
+ gl.uniform3fv(U('sunBox'),actorBox);
+ gl.uniform3f(U('eye'),eye[0],eye[1]*s+(city&&reflected?.096:0),eye[2]);
+ gl.uniform3f(U('up'),up[0],up[1]*s,up[2]);
+ gl.uniform3f(U('fw'),fw[0],fw[1]*s,fw[2]);
+ gl.uniform3fv(U('rt'),rt);gl.uniform2f(U('focal'),2*F/W,2*F/H);
+ gl.uniform1f(U('clock'),time)
 }
 let geometry=new Float32Array(15000000),idx=0,staticBuffer=gl.createBuffer(),dynamic=gl.createBuffer(),staticCount;
 const palette={};
@@ -1212,7 +1259,7 @@ function camera(x,y,z,yaw,pitch,distance){
  gl.uniform1f(uniformFor(prog,'winter'),frostActive()?1:0);
  gl.uniform1f(uniformFor(prog,'duelPass'),!showTown()&&!inValley()&&inCourt()?1:0);
  gl.uniform4fv(uniformFor(prog,'eclipse'),shade);
- illuminate();idx=0;ctx.clearRect(0,0,W,H)}
+ lightFrame=illuminate();lightFrame.sky=shade;idx=0;ctx.clearRect(0,0,W,H)}
 function project(p){
  const x=p[0]-eye[0],y=p[1]-eye[1],z=p[2]-eye[2],depth=x*fw[0]+y*fw[1]+z*fw[2];
  if(depth<.2)return null;

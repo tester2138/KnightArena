@@ -278,13 +278,13 @@ function makeMirror(){
   gl.uniform1f(U('reflection'),1);basis(-1,city?.048:0);
   if(water){
    if(city)drawTown(true);else drawValley(true);
-   drawHumans();drawCasters(1)
+   figurePass(true);drawHumans();drawCasters(1)
   }else{
    drawArena(true);(inCourt()?cloister:rampart)(true);
-   drawHumans();draw(dynamic,shadowCount/10)
+   figurePass(true);drawHumans();draw(dynamic,shadowCount/10)
   }
   gl.disable(gl.SCISSOR_TEST);
-  basis(1);gl.clearColor(0,0,0,0);gl.uniform1f(U('reflection'),0);
+  gl.useProgram(prog);basis(1);gl.clearColor(0,0,0,0);gl.uniform1f(U('reflection'),0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.bindTexture(gl.TEXTURE_2D,color);
  }
 }

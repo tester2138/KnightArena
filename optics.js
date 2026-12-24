@@ -170,7 +170,8 @@ function makeSunMap(){
  let snap=v=>Math.round(v*side/span)*span/side;
  const lift=playing&&inValley()?floorY(me):0;
  x=snap(x+.88*lift);z=snap(z+.64*lift);
- gl.uniform3f(uniformFor(prog,'sunBox'),x,z,span);
+ actorBox[0]=x;actorBox[1]=z;actorBox[2]=span;
+ gl.uniform3fv(uniformFor(prog,'sunBox'),actorBox);
  gl.bindTexture(gl.TEXTURE_2D,null);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,side,side);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

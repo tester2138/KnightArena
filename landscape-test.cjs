@@ -42,3 +42,31 @@ for(const ch of [1,2,3])assert(page.some((v,k)=>k%4===ch&&v>128));
 const prior=page;landscapeLight();assert.deepEqual(page,prior);
 console.log('Lake, river and canal reflection bounds, quality gate and baked light channels OK')
 `)(assert,require('./wildlands'));
+
+// Verify both halves of the terrain triangles (including the shared diagonal),
+// the gradient cap, shorelines and all the existing combat footprints.
+{
+ const {terrain,woods,rise,bridges,beasts,lakes,outposts,overlooks}=require('./wildlands');
+ const {stride:n,edge,pitch}=terrain,g=terrain.relief();
+ assert.equal(g,terrain.relief());assert.equal(n*n,g.length);
+ let peak=0,raised=0;
+ for(let i=0;i<n-1;i++)for(let j=0;j<n-1;j++){
+  const k=i+n*j,x=i*pitch-edge,z=j*pitch-edge;
+  const A=g[k],B=g[k+1],C=g[k+n],D=g[k+n+1];
+  assert(A>=0&&Math.max(Math.abs(A-B),Math.abs(A-C))<=.720001);
+  assert(Math.abs(rise(x+.5,z+1.5)-(.25*A+.5*C+.25*D))<1e-6);
+  assert(Math.abs(rise(x+1.5,z+.5)-(.25*A+.5*B+.25*D))<1e-6);
+  assert(Math.abs(rise(x+1,z+1)-.5*(A+D))<1e-6);
+  if(A>1)raised++;
+  peak=Math.max(peak,A)
+ }
+ assert(peak>7&&raised>6500);
+ for(const x of bridges)for(let z=-22;z<=22;z++)for(const offset of [-7,0,7])assert.equal(rise(x+offset,z),0);
+ for(const [x,z,a,b] of lakes)for(let i=0;i<360;i++)assert.equal(rise(x+(a+1)*Math.cos(i),z+(b+1)*Math.sin(i)),0);
+ for(const {x,z} of beasts)for(let i=0;i<72;i++)assert.equal(rise(x+19*Math.cos(i),z+19*Math.sin(i)),0);
+ for(const {x,z} of outposts)assert.equal(rise(x,z),0);
+ for(const {x,z} of overlooks)assert.equal(rise(x,z),3.2);
+ for(const team of [1,-1])for(let x=113;x<=179;x++)for(let z=148;z<=194;z++)assert.equal(rise(x*team,z*team),0);
+ for(const [x,z] of woods)assert(Number.isFinite(rise(x,z)));
+ console.log('Relief, thresholds and all sanctuary floors OK', {peak,raised})
+}

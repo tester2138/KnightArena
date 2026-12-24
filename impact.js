@@ -7,7 +7,9 @@ function illuminate(){
  amount=(e.boost?2.2:e.k===6?1.72:1.26)*(dt<0?.49:Math.exp(-6*dt))}
  if(typeof w!=='undefined'&&w?.war?.open)pos[1]+=floorY({x:pos[0],z:pos[2],team:1});
  gl.uniform3fv(uniformFor(prog,'lightPos'),pos);
- gl.uniform3fv(uniformFor(prog,'lightTint'),rgb(c).map(v=>v*amount))
+ const color=rgb(c).map(v=>v*amount);
+ gl.uniform3fv(uniformFor(prog,'lightTint'),color);
+ return {pos,color}
 }
 function impact(e,x,z,f,c,U){
  if((e.mine||e.show||e.hurt)&&e.k!==3&&e.k!==5)resonance(e,f,c);
