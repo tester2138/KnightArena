@@ -1,6 +1,8 @@
-// Explicit opt-in. Creates two dedicated QA accounts on the production arena.
+// Historical integration test. Both endpoints must be supplied by an isolated lab.
+const {LAB_ORIGIN:origin,LAB_SOCKET:url}=process.env;
+if(!/^https:\/\/[a-z0-9.-]+\.test$/.test(origin)||!/^wss:\/\/[a-z0-9.-]+\.test$/.test(url))
+ throw Error('Use offline staging at knightarena.vercel.app or supply .test lab endpoints');
 const assert=require('node:assert/strict'),crypto=require('node:crypto'),WS=require('ws');
-const origin='https://knightarena.vercel.app',url='wss://knightarena-kul-hisari.onrender.com';
 const wait=n=>new Promise(r=>setTimeout(r,n));
 const account=()=>({name:'QA'+crypto.randomBytes(5).toString('hex'),password:crypto.randomBytes(24).toString('hex'),c:3});
 async function connect(user,action='register'){

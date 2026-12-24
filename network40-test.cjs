@@ -1,14 +1,14 @@
 'use strict';
 const {createWorld,listen,connect}=require('./test-transport.cjs');
 const assert=require('node:assert/strict'),{once}=require('node:events'),crypto=require('node:crypto');
-const origins=['https://knightarena.vercel.app','https://daggeronline.com'];
+const origin='https://daggeronline.com';
 const pair=crypto.generateKeyPairSync('ed25519'),saved=new Map();
 let graph={revision:0,edges:[],prefs:[]};
 const store={load:async id=>saved.get(id)||{np:0,revision:0},write:async(id,data)=>saved.set(id,structuredClone(data)),
  social:async q=>{if(q.op==='save')graph=structuredClone(q.value);return {value:structuredClone(graph)}}};
-const server=createWorld(origins[0],pair.publicKey,store),clients=[];
+const server=createWorld(origin,pair.publicKey,store),clients=[];
 async function player(n){
- const name='Player'+n,s=connect(server,origins[n%2]);
+ const name='Player'+n,s=connect(server,origin);
  clients.push(s);
  const inbox=[];
  s.on('message',raw=>{
@@ -67,5 +67,5 @@ async function player(n){
  for(const peer of [a,b,c,d,e]){
   await peer.packet('returned',v=>v.w?.mode==='city');await peer.until('party retained',v=>v.party?.members.filter(p=>p.mode==='city').length===5)
  }
- assert(!f.view.party);assert(!f.view.invite);console.log('OK two origins, six connections, friendship, 5/5 capacity, transfer, chat, same siege side, return together')
+ assert(!f.view.party);assert(!f.view.invite);console.log('OK production origin, six connections, friendship, 5/5 capacity, transfer, chat, same siege side, return together')
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{for(const s of clients)s.close();await server.shutdown()})

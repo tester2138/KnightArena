@@ -9,4 +9,6 @@ services:
     healthCheckPath: /
     envVars:
       - key: GAME_ORIGIN
-        value: https://knightarena.vercel.app
+        value: https://daggeronline.com
+      - key: PROGRESS_ORIGIN
+        value: https://daggeronline.com

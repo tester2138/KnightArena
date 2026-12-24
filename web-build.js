@@ -1,5 +1,8 @@
 const fs=require('node:fs'),z=require('node:zlib'),crypto=require('node:crypto');
 require('./build');
+const {VERCEL,VERCEL_ENV,VERCEL_GIT_COMMIT_REF:branch,VERCEL_GIT_COMMIT_SHA:commit}=process.env;
+if(VERCEL&&VERCEL_ENV==='production'&&branch!=='main')throw Error('Only main may serve daggeronline.com');
+const testing=VERCEL_ENV==='preview'||(VERCEL&&VERCEL_ENV!=='production')||(!VERCEL&&VERCEL_ENV!=='production'&&process.env.REVIEW_SCENES==='1');
 const endpoint=process.env.ARENA_SOCKET??'wss://knightarena-kul-hisari.onrender.com';
 if(!/^wss:\/\/[a-z0-9.-]+$/.test(endpoint))throw Error('Invalid ARENA_SOCKET');
 const html=fs.readFileSync('KnightArena.html','utf8');
@@ -16,17 +19,24 @@ for(let i=0;i<pack.length;i+=900000){
  let chunk=pack.subarray(i,i+900000),file=crypto.createHash('sha256').update(chunk).digest('hex').slice(0,20)+'.bin';
  fs.writeFileSync(dir+file,chunk);parts.push(file)
 }
-fs.writeFileSync(dir+'index.html',html.slice(0,cut).replace('<style>','<script>window.arenaSocket='+JSON.stringify(endpoint)+'</script><style>').replace('<style>',()=>fs.readFileSync('loading.html','utf8').replace('textContent=label','textContent=kaText(label)').replace("textContent='Yükleme tamamlanamadı. Bağlantını kontrol et.'","textContent=kaText('Yükleme tamamlanamadı. Bağlantını kontrol et.')")+'<style>')+'\n;bootArena('+JSON.stringify(parts)+');</script></html>');
+const client=html.slice(0,cut).replace('<style>','<script>window.arenaSocket='+JSON.stringify(endpoint)+'</script><style>').replace('<style>',()=>fs.readFileSync('loading.html','utf8').replace('textContent=label','textContent=kaText(label)').replace("textContent='Yükleme tamamlanamadı. Bağlantını kontrol et.'","textContent=kaText('Yükleme tamamlanamadı. Bağlantını kontrol et.')")+'<style>')+'\n;bootArena('+JSON.stringify(parts)+');</script></html>';
+const version=/^[a-f0-9]{40}$/.test(commit)?commit:'local';
+const environment=testing?'staging':'production';
+fs.writeFileSync(dir+'release.json',JSON.stringify({environment,commit:version,branch:branch||'local'}));
+function writePage(file,page){
+ if(testing&&page.includes(endpoint))throw Error('Live socket in preview');
+ for(const match of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
+ fs.writeFileSync(dir+file,page)
+}
+const practice=testing?require('./practice.cjs'):null;
+for(const file of ['landscapes.html','landscapes-low.html','practice.html'])fs.rmSync(dir+file,{force:true});
+if(testing){
+ const review=require('./landscape-review.cjs');
+ const sandbox=practice.isolate(client,version);
+ writePage('index.html',review(sandbox));
+ writePage('landscapes.html',review(sandbox));
+ writePage('landscapes-low.html',review(sandbox,true));
+ writePage('practice.html',practice.play(sandbox))
+}else writePage('index.html',client);
 fs.writeFileSync(dir+'vercel.json',JSON.stringify({headers:[{source:'/(.*).bin',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}]}));
 console.log(JSON.stringify(parts))
-// Only non-production deployments get the offline camera review page.
-for(const low of [false,true]){
- const file=dir+(low?'landscapes-low':'landscapes')+'.html';
- if(process.env.VERCEL_ENV!=='preview'&&!(process.env.REVIEW_SCENES==='1'&&!process.env.VERCEL)){
-  fs.rmSync(file,{force:true});continue
- }
- const review=require('./landscape-review.cjs');
- const page=review(fs.readFileSync(dir+'index.html','utf8'),low);
- for(const match of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
- fs.writeFileSync(file,page)
-}

@@ -47,7 +47,7 @@ function createWorld(origin,key,store=remoteStore()){
   res.end(JSON.stringify({progress:2,version:48,release:"48.0",worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
-  verifyClient:info=>info.origin===origin||(['https://knightarena.vercel.app','https://daggeronline.com'].includes(origin)&&['https://knightarena.vercel.app','https://daggeronline.com'].includes(info.origin))});
+  verifyClient:info=>info.origin===origin});
  hub.on('connection',socket=>{
   let ledger,r,w,game,inputs,frameCache,stream,version;
   let p,profile,standby=false,account,seq=0,last=Date.now(),budget=60,until=last+1000;
@@ -272,6 +272,7 @@ function createWorld(origin,key,store=remoteStore()){
 }
 if(require.main===module){
  if(!process.env.GAME_ORIGIN)throw Error('GAME_ORIGIN required');
+ if(process.env.GAME_ORIGIN==='https://knightarena.vercel.app')throw Error('Staging must not connect to the live world');
  const server=createWorld(process.env.GAME_ORIGIN);
  process.once('SIGTERM',()=>server.shutdown());
  server.listen(Number(process.env.PORT)||8080,'0.0.0.0')

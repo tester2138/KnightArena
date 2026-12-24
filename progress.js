@@ -1,8 +1,8 @@
 const crypto=require('node:crypto');
 function remoteStore(){
  const {publicKey,privateKey}=crypto.generateKeyPairSync('ed25519');
- const endpoint=process.env.PROGRESS_ORIGIN||'https://knightarena.vercel.app';
- if(!['https://knightarena.vercel.app','https://daggeronline.com'].includes(endpoint))throw Error('Progress origin');
+ const endpoint=process.env.PROGRESS_ORIGIN||'https://daggeronline.com';
+ if(endpoint!=='https://daggeronline.com')throw Error('Progress origin');
  async function request(id,save,board,journal,social){
   const data=JSON.stringify({id,time:Date.now(),save,board,journal,social,protocol:'ka3'});
   const sig=crypto.sign(null,Buffer.from(data),privateKey).toString('base64');

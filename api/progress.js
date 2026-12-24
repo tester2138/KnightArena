@@ -4,6 +4,9 @@ const crypto=require('node:crypto');
 module.exports=async function progress(req,res){
  res.setHeader('Cache-Control','private, no-store');
  const fail=status=>res.status(status).json({error:'Progress unavailable'});
+ // Preview functions must never read or mutate the live Blob store.
+ if((process.env.VERCEL_ENV&&process.env.VERCEL_ENV!=='production')||
+    req.headers.host?.split(':')[0].toLowerCase()==='knightarena.vercel.app')return fail(403);
  let phase='verify';const {data,sig}=req.body||{};
  if(req.method!=='POST'||req.headers.origin||typeof data!=='string'||data.length>500000||typeof sig!=='string'||sig.length!==88)return fail(403);
  try{

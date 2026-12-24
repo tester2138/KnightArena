@@ -11,7 +11,7 @@ const mod={};
 new Function('module','require','process','storage',code)(mod,require,{env:{ARENA_SIGNING_KEY:pair.privateKey.export({type:'pkcs8',format:'der'}).toString('base64')}},storage);
 const call=async(action,cookie='',body={})=>{
  let result={};
- await mod.exports({method:'POST',headers:{origin:'https://knightarena.vercel.app','content-type':'application/json',cookie},body:{...body,action}},{
+ await mod.exports({method:'POST',headers:{origin:'https://daggeronline.com','content-type':'application/json',cookie},body:{...body,action}},{
   setHeader(k,v){if(k==='Set-Cookie')result.cookie=v},
   status(status){result.status=status;return this},json(data){result.data=data}
  });
