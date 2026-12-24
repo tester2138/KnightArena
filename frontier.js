@@ -85,7 +85,7 @@ function cameraClearance(x,z,dx,dz,reach,height,slope,team){
     Math.abs(u-side*worldLand.keepX)<6&&Math.abs(Math.abs(v)-valley.gate)<2.5&&(team!==side||y>6.25))return reach*(i-1)/steps;
   const row=cells.get(Math.floor(u/8)*128+Math.floor(v/8));
   if(row)for(const [cx,cz,a,b,circle,top] of row){
-   if(y>top+.2)continue;
+   if(y>top+.2+worldLand.rise(cx,cz))continue;
    if(circle?(u-cx)**2+(v-cz)**2<(a-.14)**2:Math.abs(u-cx)<a-.14&&Math.abs(v-cz)<b-.14)return reach*(i-1)/steps
   }
  }

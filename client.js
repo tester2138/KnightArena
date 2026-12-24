@@ -535,12 +535,17 @@ function drawBattle(dt){
  }else boomReach=Infinity;
  camera(me.x-cos(yaw)*shoulder,focus,me.z+sin(yaw)*shoulder,heading,angle,distance);
  const q=opponent;
- if(q&&!q.dead)ring(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffcb67',.055+floorY(q),32,.082);
+ const marker=(x,z,r,color,y,count,width)=>{
+  const start=idx;
+  ring(x,z,r,color,y,count,width);
+  if(w.war)liftSpells(start)
+ };
+ if(q&&!q.dead)marker(aimX(me,q),q.kind===3?q.z-q.team*2:q.z,1.06,'#ffcb67',.055,32,.082);
  let fighting=0;
  for(let p of fighterOrder())if(!p.dead||p.dead>(p.kind===2?1.26:2.26)){
  let a=project([p.x,1.3+floorY(p)+jumpY(p),p.z]);if(a&&(p===me||a[2]<F/2.6)&&a[1]>-2.3*a[2]&&a[1]<H+2.3*a[2]&&a[0]>-2*a[2]&&a[0]<W+2*a[2]){
   if(w.war){
-   if(p!==me&&dist(me,p)<29&&!p.dead)ring(p.x,p.z,.51,teamInk(p.team),.042+floorY(p),18,.035);
+   if(p!==me&&dist(me,p)<29&&!p.dead)marker(p.x,p.z,.51,teamInk(p.team),.042,18,.035);
    if(frameProbe&&p!==me&&!p.dead&&a[0]>=0&&a[0]<W&&a[1]>=0&&a[1]<H&&dist(p,me)<35){
     if(p.hit||time-attacks[p.id]?.t<2)fighting++
    }

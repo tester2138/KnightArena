@@ -29,11 +29,82 @@ const Wilds=(()=>{
  ].map(([x,z,id])=>({x,z,id}));
  const grounds=()=>dens;
  const overlooks=[{x:80,z:47},{x:-80,z:-47}];
- function rise(x,z){
+ // The original two lookouts determine the historic tree footprints. Keep
+ // that placement stable for clients and servers with different art builds.
+ function lookout(x,z){
   if(x*z<=0||Math.abs(Math.abs(x)-80)>=15)return 0;
   const t=Math.max(0,Math.min(1,(15-Math.hypot(Math.abs(x)-80,Math.abs(z)-47))/11));
   return 3.2*t*t*(3-2*t)
  }
+ // A two-metre lattice is built once on demand, never in the simulation tick.
+ // The client, vegetation and camera sample the same triangle as the renderer.
+ const pitch=2,edge=204,stride=1+2*edge/pitch;
+ let heights;
+ function relief(){
+  if(heights)return heights;
+  const grid=new Float64Array(stride*stride);
+  const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  // Long terraces flank the roads. Each pair is rotated 180 degrees so that
+  // both factions get equivalent approaches and comparable sightlines.
+  const ridges=[
+   [18,56,17,35,4.9,-.16],[-19,82,21,31,5.2,.24],[50,92,28,23,6.4,.37],
+   [-68,94,38,23,7.7,-.15],[91,132,33,17,4.3,.12],[-48,145,26,30,5.7,-.44],
+   [-134,74,26,42,7.4,.19],[123,37,23,32,6.3,.6],[174,113,27,30,7.2,-.4],
+   [-168,153,40,35,9.2,.52],[54,185,49,24,6.4,-.36],[-133,181,32,24,7.5,.75],
+   [181,21,25,23,5.8,.54],[-79,24,35,18,5.3,.13],[28,139,21,19,4.2,.46]
+  ].map(([x,z,a,b,h,t])=>[x,z,1/a,1/b,h,Math.cos(t),Math.sin(t)]);
+  const level=[...beasts.map(p=>[p.x,p.z,22,16]),...outposts.map(p=>[p.x,p.z,5,13]),
+   [51,49,7,12],[51,-49,7,12],[-50,49,15,12],[-50,-49,15,12],
+   [80,47,17,10],[-80,-47,17,10]];
+  function sample(x,z){
+   const s=z<0?-1:1,u=x*s,v=z*s;
+   if(v<=14||v>=edge||Math.abs(x)>=edge)return 0;
+   const tower=lookout(x,z);
+   if(tower){
+    const dx=Math.abs(x)-80,dz=v-47;
+    return tower*ease((14-Math.sqrt(dx*dx+dz*dz))/2)
+   }
+   let fade=ease((v-14)/18)*ease((edge-Math.max(v,Math.abs(x)))/21);
+   // Dry, level thresholds for gates, bridge approaches, water and boss courts.
+   fade*=ease(Math.max(Math.abs(u-146)-40,139-v)/17);
+   if(v<38)for(const b of bridges)fade=Math.min(fade,ease(Math.max(Math.abs(x-b)-10,v-24)/11));
+   for(const [a,b,r,d] of level){
+    const dx=x-a,dz=z-b;
+    if(Math.abs(dx)<r+d&&Math.abs(dz)<r+d)fade=Math.min(fade,ease((Math.sqrt(dx*dx+dz*dz)-r)/d))
+   }
+   for(const [a,b,w,h] of lakes){
+    const dist=Math.sqrt(((x-a)/w)**2+((z-b)/h)**2);
+    fade=Math.min(fade,ease(((dist-1)*h-4)/15))
+   }
+   if(!fade)return 0;
+   const X=u+1.74*Math.sin(v*.121+u*.034),Z=v+1.64*Math.cos(u*.107);
+   let y=.57+.38*Math.sin(.073*X+.048*Z)+.16*Math.cos(.14*Z-.21*X);
+   for(const [a,b,iw,ih,H,c,t] of ridges){
+    const dx=X-a,dz=Z-b;
+    const f=1-((dx*c-dz*t)*iw)**2-((dx*t+dz*c)*ih)**2;
+    if(f>0)y+=H*f*f
+   }
+   const path=Math.min(Math.abs(v-120),Math.abs(u),Math.abs(Math.abs(u)-146),
+    Math.abs(Math.abs(u)-Math.max(0,Math.min(32,(120-v)*.72727)))+Math.max(0,v-120));
+   return y*fade*(.24+.76*ease((path-1)/14))
+  }
+  for(let j=0;j<stride;j++)for(let i=0;i<stride;i++)grid[i+j*stride]=sample(i*pitch-edge,j*pitch-edge);
+  // Limit the grade at narrow passes without moving the protected flat areas.
+  for(const step of [1,-1]){
+   for(let j=1;j<stride-1;j++)for(let i=1;i<stride-1;i++){
+    const k=step===1?j*stride+i:grid.length-1-j*stride-i;
+    grid[k]=Math.min(grid[k],.72+Math.min(grid[k-step],grid[k-step*stride]))
+   }
+  }
+  heights=grid;return grid
+ }
+ function rise(x,z){
+  if(Math.abs(z)<=14||Math.abs(z)>=edge||Math.abs(x)>=edge)return 0;
+  const g=relief(),a=(x+edge)/pitch,b=(z+edge)/pitch,i=a|0,j=b|0,k=i+stride*j;
+  const u=a-i,v=b-j,A=g[k],D=g[k+stride+1];
+  return u>=v?A+(g[k+1]-A)*(u-v)+(D-A)*v:A+(g[k+stride]-A)*(v-u)+(D-A)*u
+ }
+ const terrain={pitch,edge,stride,relief};
  const beasts=[
  // name, territory, form, health, KP, centre, scale, armour, secondary, emissive
  ['Elarion','Zümrüt Korusu','stag',4200,12,75,165,1,'#154b47','#bb8642','#75ffcf'],
@@ -66,7 +137,7 @@ const Wilds=(()=>{
  const woods=[];
  for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++){
   const x=i*15+4*Math.sin(71*i+j*13),z=j*15+4*Math.cos(17*i+j*31);
-  if(Math.abs(z)<30||Math.abs(x)<57||Math.abs(Math.abs(x)-146)<9||Math.abs(Math.abs(z)-120)<10||water(x,z)||rise(x,z)>0||
+  if(Math.abs(z)<30||Math.abs(x)<57||Math.abs(Math.abs(x)-146)<9||Math.abs(Math.abs(z)-120)<10||water(x,z)||lookout(x,z)>0||
    Math.abs(x)>103&&Math.abs(z)>135&&x*z>0||
    beasts.some(b=>Math.hypot(x-b.x,z-b.z)<27)||outposts.some(b=>Math.hypot(x-b.x,z-b.z)<9)||
    dens.some(b=>Math.hypot(x-b.x,z-b.z)<6))continue;
@@ -159,6 +230,6 @@ const Wilds=(()=>{
  const danger=(p,warn)=>warn.zones.some(([x,z,r,h])=>{const d=Math.hypot(x-p.x,z-p.z);return d>=h&&d<=r});
  const inside=(q,a)=>!q.kind&&!q.dead&&!q.peace&&q.team===a.team&&danger(q,a);
  const remaining=(b,a)=>Math.max(0,Math.ceil(a.poise-(a.startHP-b.hp)));
- return {keepX,bridges,starPeriod,starAt,huntBonus,lakes,bank,water,paths,pillars,woods,rise,overlooks,trails,grounds,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
+ return {keepX,bridges,starPeriod,starAt,huntBonus,lakes,bank,water,paths,pillars,woods,rise,terrain,overlooks,trails,grounds,outposts,gate,inside,remaining,beasts,get,specials,echoes,halfX,halfZ,sites,pattern,danger}
 })();
 if(typeof module!=='undefined')module.exports=Wilds;

@@ -132,12 +132,12 @@ function heightProgram(){
  varying float height;
  void main(){
   height=pos.y;
-  gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y-sunBox.xy)/sunBox.z*2.,.99-pos.y*.22,1.);
+  gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y-sunBox.xy)/sunBox.z*2.,.99-pos.y*.106,1.);
  }`],[gl.FRAGMENT_SHADER,`
  precision highp float;
  varying float height;
  void main(){
-  float h=clamp(height*.125,0.,1.)*255.;
+  float h=clamp(height*.0625,0.,1.)*255.;
   gl_FragColor=vec4(floor(h)/255.,fract(h),0.,1.);
  }`]]){
   const shader=gl.createShader(type);
@@ -168,7 +168,8 @@ function makeSunMap(){
   gl.activeTexture(gl.TEXTURE0+8);let playing=me&&!forgeOpen(),span=playing?18:4.65;
  let x=playing?me.x+.78:1,z=playing?me.z+.55:.7;
  let snap=v=>Math.round(v*side/span)*span/side;
- x=snap(x);z=snap(z);
+ const lift=playing&&inValley()?floorY(me):0;
+ x=snap(x+.88*lift);z=snap(z+.64*lift);
  gl.uniform3f(uniformFor(prog,'sunBox'),x,z,span);
  gl.bindTexture(gl.TEXTURE_2D,null);
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,side,side);

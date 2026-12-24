@@ -50,7 +50,7 @@ function masonry(){
    }
   }
   if(roof){
-   post(x,z,h+1.22,r*2.75,r*1.04,.08,'#273449',-3);
+   post(x,z,h+1.22,r*2.75,r*1.04,.08,'#273449',-3.2);
    for(let i=0;i<4;i++)post(x,z,h+1.24+i*r*.53,.19,r*(1.1-.186*i),r*(1.07-.186*i),i?blue:brass,-.14);
    for(let i=0;i<7;i++)rod(ring(i*TAU/7,1.05*r,h+1.22),[x,h+1.22+r*2.75,z],.069,.028,brass,-.1,4)
   }
@@ -101,6 +101,39 @@ function masonry(){
    for(const face of [-1,1]){
     brazier(s*5.72,z+face*3.5,0);
     block(s*5.95,0,z+face*1.52,.51,8,.4,cream)
+   }
+  }
+  // Recessed lancet bays, deep stone sills and a timber hoarding occupy
+  // the wall thickness on both sides, above the walkable ramp.
+  for(const s of [-1,1])for(const side of [-1,1]){
+   const wall=(u,y,d)=>[s*u,y,z+side*(1.97+d)];
+   for(let j=0;j<4;j++){
+    const x=16.25+j*2.42;
+    for(const y of [4.26,8.24]){
+     const P=(u,v,w)=>wall(x+u,y+v,w);
+     const pane=(a,h,d,c,m)=>{
+      quad(P(-a,0,d),P(a,0,d),P(a,h,d),P(-a,h,d),c,m);
+      triangle(P(-a,h,d),P(a,h,d),P(0,h+a*1.35,d),c,m)
+     };
+     pane(.61,1.78,.07,pitch,-3);pane(.43,1.69,.13,(j+t)%3?'#efa349':'#5b5046',-3.8);
+     for(const f of [-1,1]){
+      rod(P(.59*f,-.1,.19),P(.59*f,1.8,.19),.142,.12,cream,-2,6);
+      rod(P(.59*f,1.8,.19),P(0,2.61,.19),.12,.16,cream,-2,6)
+     }
+     rod(P(0,0,.16),P(0,2.26,.16),.044,.048,pitch,-3,4);
+     rod(P(-.47,1.15,.16),P(.47,1.15,.16),.045,.045,pitch,-3,4);
+     block(s*x,y-.16,z+side*2.23,.89,.21,.24,cream)
+    }
+    const B=(u,h,d)=>wall(x+u,h,d);
+    rod(B(0,10.53,.26),B(0,12.35,1.42),.18,.21,pitch,-3,6);
+    rod(B(0,12.35,1.42),B(0,13.7,1.42),.102,.12,pitch,-3,6);
+    if(j%2===0)scenery.lantern(B,0,12.38,1.49,1.17)
+   }
+   for(const h of [12.23,13.48])rod(wall(14.7,h,1.43),wall(25.41,h,1.43),.136,.124,pitch,-3,6);
+   for(let j=0;j<16;j++){
+    const u=14.8+j*.66;
+    quad(wall(u,12.29,.15),wall(u+.656,12.29,.15),wall(u+.656,12.29,1.55),wall(u,12.29,1.55),j%3?pitch:'#593b29',-3);
+    quad(wall(u,14.32,0),wall(u+.656,14.32,0),wall(u+.656,13.67,1.81),wall(u,13.67,1.81),'#324557',-3.2)
    }
   }
   block(0,0,z+26*t,30,18,2,ash);
@@ -176,6 +209,36 @@ function wilds(){
  }
  return idx/10
 }
+// Shared vertices give continuous lighting across patches. The whole playable
+// surface fits in a single WebGL 1 index buffer without 32-bit index support.
+function valleySurface(){
+ const {stride:n,pitch:step,edge,relief}=worldLand.terrain,g=relief();
+ const vertices=gl.createBuffer(),indices=gl.createBuffer();
+ if(n*n>65535)throw Error('Relief index overflow');
+ const mesh=new Float32Array(n*n*10),faces=new Uint16Array((n-1)**2*6);
+ let end=0;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const k=j*n+i,y=g[k],x=i*step-edge,z=j*step-edge,ptr=k*10;
+  // The spare colour channels store local concavity and the slope of the
+  // underlying triangle. Retain creases when the interpolated normal softens.
+  const l=g[k-1]||0,r=g[k+1]||0,b=g[k-n]||0,t=g[k+n]||0;
+  const nx=(l-r)/(2*step),nz=(b-t)/(2*step);
+  const cavity=Math.max(0,Math.min(1,((l+r+b+t)*.25-y)*2.8));
+  mesh.set([x,y,z,nx,1,nz,cavity,Math.sqrt(nx*nx+nz*nz),0,-1],ptr);
+  if(i+1<n&&j+1<n){
+   faces[end++]=k;faces[end++]=k+n+1;faces[end++]=k+1;
+   faces[end++]=k;faces[end++]=k+n;faces[end++]=k+n+1
+  }
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,vertices);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faceBuffer);
+ return ()=>{
+  bindGeometry(vertices);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
+  gl.drawElements(gl.TRIANGLES,end,gl.UNSIGNED_SHORT,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,faceBuffer)
+ }
+}
 function prepareValley(){
  if(drawValley)return;
  const buffer=gl.createBuffer();idx=0;
@@ -185,13 +248,7 @@ function prepareValley(){
   quad(P(i,-60),P(i+1,-60),P(i+1,d),P(i,d),dark,-5);
   triangle(P(i,d),P(i+1,d),[0,d,0],dark,-5)
  }
- // Tessellate the ground so near-plane clipping stays stable at the two ends.
- for(let z=-160;z<160;z+=16)for(let x=-96;x<96;x+=16){
-  const step=worldLand.overlooks?.some(p=>Math.abs(p.x-x-8)<23&&Math.abs(p.z-z-8)<23)?1:16;
-  const point=(u,v)=>[u,step===1?worldLand.rise(u,v):0,v];
-  for(let u=x;u<x+16;u+=step)for(let v=z;v<z+16;v+=step)
-   quad(point(u,v),point(u+step,v),point(u+step,v+step),point(u,v+step),dark,-1)
- }
+ const surface=valleySurface();
  // Broken stone compass roses with twin signal spires. All four approaches stay clear.
  for(const {x,z} of worldLand.overlooks||[]){
   const y=worldLand.rise(x,z),ink=hues(Math.sign(z)),gold='#daa458';
@@ -219,10 +276,10 @@ function prepareValley(){
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW);
  const scene=staticRanges(buffer,idx/10,grassStart,111);
  gl.uniform1f(uniformFor(prog,'valleyPass'),1);
- passShadow=bakeShadows(buffer,first,idx/10,typeof realmDraw==='function'?realmDraw.bake:null);
+ passShadow=bakeShadows(buffer,first,idx/10,()=>{surface();realmDraw?.bake()});
  gl.uniform1f(uniformFor(prog,'valleyPass'),0);
  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,arenaShadow);
- drawValley=(reflected=false)=>{scene(reflected);if(!scouting&&w.war?.open)realmDraw?.(reflected)};
+ drawValley=(reflected=false)=>{surface();scene(reflected);if(!scouting&&w.war?.open)realmDraw?.(reflected)};
  idx=0
 }
 // Keep all geometry needed by either pass. Project bounds in light space

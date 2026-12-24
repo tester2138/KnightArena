@@ -115,15 +115,27 @@ function foliage(maps){
  a.restore()
  }
  a.restore();
+ // Different blade silhouettes for meadow and flowering verge. Clip the
+ // atlas edges so that a seed head cannot bleed into the neighbouring fir.
+ a.save();a.beginPath();a.rect(0,512,1024,512);a.clip();
  for(let k=0;k<2;k++)for(let i=0;i<76;i++){
- let x=68+rand()*370+512*k,y=1038-rand()*32,h=(95+rand()*352)*(.66+.34*sin((x%512)/162)),w=2+rand()*3,d=(rand()-.5)*144;
+ let x=68+rand()*370+512*k,y=1038-rand()*32,h=(88+rand()*344)*(.43+.57*sin((x%512)/162)),w=2+rand()*3,d=(rand()-.5)*106;
+ if(i%11===3)h*=1.17;
+ d+=16*sin(x*.033);
  let g=a.createLinearGradient(x,y,x,y-h);
- g.addColorStop(0,'#313416');g.addColorStop(.5,['#808e32','#97a341','#9daa53','#617532'][i%4]);g.addColorStop(1,['#dee993','#aec358','#fff5b0'][i%3]);
+ g.addColorStop(0,'#26321d');g.addColorStop(.55,['#63713b','#7b8840','#839442','#416242'][i%4]);g.addColorStop(1,['#c6c978','#94ad62','#e3d896'][i%3]);
  a.fillStyle=g;a.beginPath();a.moveTo(x-w,y);a.quadraticCurveTo(x+d*.21,y-h*.73,x+d,y-h);a.quadraticCurveTo(x+d*.22+w,y-h*.71,x+w,y);a.fill();
+ if(!k&&i%13===1){
+  for(let m=0;m<9;m++){
+   a.fillStyle=m%2?'#b6a761':'#d7c084';
+   a.beginPath();a.ellipse(x+d+m*1.2+(m%2)*5,y-h-m*3.6,2.5,7,m%2?.54:-.41,0,TAU);a.fill()
+  }
+ }
  if(k&&i%7===0){
- a.fillStyle=i%2?'#fff7df':'#ffd04b';for(let j=0;j<6;j++){
+ a.fillStyle=['#fff6d1','#e9ad40','#bc9ddd','#fcc693'][i%4];for(let j=0;j<6;j++){
  a.beginPath();a.ellipse(x+d+cos(j)*8,y-h+sin(j)*8,8,4,j,0,TAU);a.fill()}
  }}
+ a.restore();
  // The spare quarter holds a drooping needle spray. Sample the original
  // branch photograph at varied scales so a whole pine fits in 36 triangles.
  a.save();a.beginPath();a.rect(512,0,512,512);a.clip();
@@ -203,10 +215,13 @@ function forest(polar){
  sceneryEnd=idx/10;
  for(let j=0;j<25700;j++){
  let r=Math.sqrt(105+rand()*2390),a=rand()*TAU,[x,,z]=polar(r,a,0);
- let path=min(Math.abs(x),Math.abs(z))+.48*sin(r*.68);
- if(path<1.7+rand()*.86||Math.abs(r-13.1)<1.46||Math.abs(r-35.6)<1.46||
-   r<36&&Math.abs(Math.abs(x)-Math.abs(z))<1.97)continue;
- let h=(.29+.54*rand()+.15*sin(x*.67)*cos(z))*min(1,(path-1.4)*.73),t=rand()<.064?2:1;
- for(let k=0;k<2;k++)spray(x,-.046,z,h*1.64,h,a+k*1.57,t,.35+.4*rand())
+ const path=min(Math.abs(x),Math.abs(z),Math.abs(r-13.1),Math.abs(r-35.6),
+  .707*Math.abs(Math.abs(x)-Math.abs(z))+max(0,r-36));
+ const patch=.47+.22*sin(x*.52-z*.13)+.18*cos(z*.91)+.13*cos(x*1.67+z*.38);
+ const fringe=path+.41*sin(x*2.6)*cos(z*1.73);
+ if(fringe<1.21+rand()*.61||rand()>.48+.84*patch)continue;
+ const h=(.22+.55*rand())*(.44+patch*.84)*min(1,(fringe-.87)*.78);
+ const t=patch>.54&&rand()<.22?2:1;
+ for(let k=0;k<2;k++)spray(x,-.032,z,h*1.73,h,a+k*1.57,t,.42+.36*rand())
  }
 }

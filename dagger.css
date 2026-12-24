@@ -234,9 +234,49 @@ html body #hud:not(.peace) #salute:not(:empty){
  display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  font-size:clamp(16px,min(5.1vw,5vh),32px);line-height:1.35
 }
-.glory.single .spoils{top:111%;color:#ffe8af}
-.glory.single .spoils:before,.glory.single .spoils:after{
- content:"";display:inline-block;vertical-align:middle;margin:0 10px;width:5px;height:5px;
- transform:rotate(45deg);background:var(--metal);box-shadow:0 0 6px var(--fire)
-}
 .glory:lang(ar) .blow{letter-spacing:normal}
+.glory .fallen small{
+ display:inline-block;margin-inline-start:.72em;color:var(--metal);
+ font:800 .74em/1.35 system-ui;letter-spacing:.05em;vertical-align:middle
+}
+.glory .fallen bdi:has(+small):first-child{max-width:52%}
+.glory .fallen:has(bdi:nth-of-type(2)) bdi{max-width:18%}
+.glory.single .spoils{top:111%}
+.glory .spoils{display:flex;justify-content:center;letter-spacing:0}
+.glory .bounty{
+ position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;
+ gap:.62em;padding:.18em 2.36em .25em;
+ color:#ffdb81;font:850 clamp(12px,min(2.85vw,2vh),17px)/1 system-ui;
+ text-shadow:0 1px 3px #150800,0 0 9px #ec8c3052;
+ animation:awardIn .41s .068s cubic-bezier(.2,.9,.29,1.25) both
+}
+.bounty:before,.bounty:after{
+ content:"";position:absolute;inset:0;z-index:-2;
+ clip-path:polygon(0 50%,10% 0,90% 0,100% 50%,90% 100%,10% 100%);
+ background:linear-gradient(110deg,#895225,#ffe297 18%,#ac6e27 37%,#fff3b8 58%,#c29144 76%,#ffda80)
+}
+.bounty:after{
+ inset:1.4px 3px;z-index:-1;
+ background:radial-gradient(ellipse at 37% 130%,#7a4418,transparent 61%),linear-gradient(#371e13,#15101a 60%,#1d1212)
+}
+.bounty em{
+ font:bold 2.05em/.98 Georgia,serif;color:#fff0ae;letter-spacing:-.035em;
+ text-shadow:0 0 13px #ff9a30,0 1px 2px #381700;animation:tally .43s .1s both
+}
+.bounty div{letter-spacing:.105em;white-space:nowrap}
+.bounty i{font:normal 1.08em/1 Georgia;color:#ffde8f;text-shadow:0 0 6px #ffc14f}
+.bounty i:first-child{animation:gleam .65s .16s both}
+.bounty i:last-of-type{animation:gleam .65s .28s both}
+.bounty sup{position:absolute;right:.85em;font-size:.75em;top:50%;transform:translateY(-50%);color:#ffefcb}
+@keyframes awardIn{from{opacity:0;transform:translateY(7px) scale(.76)}to{opacity:1;transform:none}}
+@keyframes tally{0%{transform:scale(.72)}55%{transform:scale(1.21)}100%{transform:none}}
+@keyframes gleam{0%{transform:rotate(-90deg) scale(.4)}48%{transform:rotate(0deg) scale(1.5);color:#fff}100%{transform:none}}
+@media(max-height:470px){
+ .glory .bounty{font-size:10px}
+ .glory .fallen{font-size:11px}
+ .glory .spoils{top:calc(106% + 16px)}
+ .glory.single .spoils{top:111%}
+}
+@media(prefers-reduced-motion:reduce){
+ .glory .bounty,.glory .bounty i,.glory .bounty em{animation:none}
+}

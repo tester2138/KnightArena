@@ -6,8 +6,15 @@ let geometry=new Float32Array(15000000),idx=0,time=1.3,halo=()=>{},prog,uniformF
 let baked=0;
 const draw=(buffer,n)=>{assert(buffer&&n>0&&n%3===0);baked++};
 const bakeShadows=(buffer,start,end,extra)=>{assert(end>start);extra()};
-const gl={createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){},uniform1f(){},bufferData(_,v){
- assert(v.length>0&&v.length%30===0&&v.every(Number.isFinite));
+const faceBuffer={},bindGeometry=()=>{};
+const gl={drawElements(_,count){assert.equal(count,204*204*6)},createBuffer:()=>({}),bindBuffer(){},activeTexture(){},bindTexture(){},uniform1f(){},bufferData(_,v){
+ assert(v.length>0&&v.every(Number.isFinite));
+ if(v instanceof Uint16Array){assert(v.every(i=>i<205*205));return}
+ if(v.length===205*205*10){
+  for(let k=0;k<v.length;k+=10)assert(Math.abs(Wilds.rise(v[k],v[k+2])-v[k+1])<.00001);
+  return
+ }
+ assert.equal(v.length%30,0);
  if(v.length>1000000)console.log('Valley vertices',v.length/10)
 }};
 const w=world('siege').w;

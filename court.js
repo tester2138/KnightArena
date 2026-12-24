@@ -42,6 +42,31 @@ function courtGeometry(radius,n){
    rod(Q(10.32),Q(11.18),.099,0,gilt)
   }
   pier(0,0,1);
+  if(!near){
+   // Raised spectators' galleries shelter the upper walk. Keep the lower
+   // arcade open for the views of the peaks and sanctuary lanterns.
+   const halfBay=half+.12;
+   for(let j=-3;j<3;j++){
+    const k=halfBay/3,u=k*j;
+    for(const h of [11.82,13.13])rod(P(u,h),P(u+k,h),.11,.11,gilt,-.19,5);
+    const bay=(v,h,d)=>P(u+v*k,h,d);
+    quad(bay(0,10.34,0),bay(1,10.34,0),bay(1,11.81,0),bay(0,11.81,0),j%2?darkAsh:block,-2);
+    rod(bay(0,11.82,0),bay(0,15.53,0),.135,.118,'#643122',-3,6);
+    if(i%2===0)quad(bay(0,13.33,.44),bay(1,13.33,.44),bay(1,15.4,.44),bay(0,15.4,.44),'#d89043',-3.8);
+    for(let k=1;k<=3;k++)rod(bay(k*.25,11.92,0),bay(k*.25,13.12,0),.046,.058,'#653122',-3,4)
+   }
+   for(const side of [-1,1]){
+    const x=side*halfBay*.84;
+    rod(P(x,9.7),P(x,11.67,-1.27),.126,.147,'#573626',-3,6);
+    scenery.lantern(P,x,11.68,-1.28,1.39)
+   }
+   if(i%2===0)scenery.roof(P,15.37,halfBay*1.13,2.94,2.53,'#233e4e',5);
+   else{
+    for(const s of [-1,1])rod(P(halfBay*s,15.31),P(0,14.48),.053,.053,gilt,-3,4);
+    scenery.lantern(P,0,14.48,0,1.29)
+   }
+  }
+
   // Silk canopies hang between paired piers. The duel garden uses jade
   // and parchment, the outer amphitheatre uses red and antique bronze.
   if(i%4===0){
@@ -136,6 +161,7 @@ function seasons(){
   let f=(time*(.105+.034*cos(i))+i*.618)%1,a=i*2.399,spin=3*time+a;
   let R=(inner?11:16)*(.13+.86*((i*.31415)%1));
   let C=[x+sin(a)*R+1.27*sin(5*f+a),7.1*(1-f),z+cos(a)*R+2.2*f+.36*cos(11*f+i)];
+  if(!inner&&inValley())C[1]+=worldLand.rise(C[0],C[2]);
   let u=[.041*cos(spin),.026*sin(spin),.039*sin(spin)],v=[-.024*sin(spin),.016*cos(spin*2),.019*cos(spin)];
   let color=i%3?'#ffb4b7':'#ffe5c6';
   if(snow){

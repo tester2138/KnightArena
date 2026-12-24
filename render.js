@@ -26,9 +26,13 @@ void main(){
   float tip=glow< -6.5?1.-norm.y:clamp((.995-norm.y)*2.,0.,1.);
   float gust=sin(clock*1.85+pos.x*.72+pos.z*.4)+.42*sin(clock*3.1+pos.z*.33);
   wp.xz+=vec2(.075,.032)*gust*tip*tip;
+  if(glow> -6.5&&valleyPass>.5){
+   float far=smoothstep(32.,56.,length(pos.xz-eye.xz));
+   wp.y-=far*1.14*tip;
+  }
  }
  if(castShadow>2.5){
- gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y-sunBox.xy)/sunBox.z*2.,.99-pos.y*.22,1.);
+ gl_Position=vec4((pos.xz+vec2(.88,.64)*pos.y-sunBox.xy)/sunBox.z*2.,.99-pos.y*.106,1.);
  N=norm;surface=col;depth=0.;mat=glow;return;
  }
  if(castShadow>1.5){
@@ -41,7 +45,7 @@ void main(){
  float z=dot(d,fw);
  gl_Position=vec4(dot(d,rt)*focal.x,dot(d,up)*focal.y,z*(valleyPass>.5?1.00026:1.0006)-.17,z);
  if(glow== -5.)gl_Position.z=z*.999997;
- if(glow< -5.5 && glow> -6.5)gl_Position.y-=smoothstep(32.,68.,z)*.56*focal.y;
+ if(glow< -5.5 && glow> -6.5 && valleyPass<.5)gl_Position.y-=smoothstep(32.,68.,z)*.56*focal.y;
  N=norm;surface=col;depth=z;mat=castShadow>.5?22.:glow;
 }`],[gl.FRAGMENT_SHADER,`
 ${gradients?'#extension GL_OES_standard_derivatives : enable\n#extension GL_EXT_shader_texture_lod : enable\n#define GRADIENTS':''}
@@ -78,7 +82,7 @@ float movingCover(vec3 p){
  float y=p.y+.012+sunBox.z*.0011;
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
  vec2 h=texture2D(actorSun,q+vec2(float(i),float(j))/1536.).rg;
- shadow+=smoothstep(y,y+.027,dot(h,vec2(8.,8./255.)));
+ shadow+=smoothstep(y,y+.027,dot(h,vec2(16.,16./255.)));
  }
  return 1.-weight*shadow*.048;
 }
@@ -172,10 +176,18 @@ float cover(vec3 p){
 }
 void main(){
  if(castShadow>2.5){
- float h=clamp(wp.y*.125,0.,1.)*255.;
+ float h=clamp(wp.y*.0625,0.,1.)*255.;
  gl_FragColor=vec4(floor(h)/255.,fract(h),0.,1.);return;
  }
- if(reflection>.5&&((mat<-.5&&mat> -1.5)||abs(mat+3.6)<.04||wp.y<-.012))discard;
+ if(reflection>.5){
+  if(abs(mat+3.6)<.04||wp.y<-.012)discard;
+  if(mat<-.5&&mat> -1.5){
+   // Only the exposed slopes need to appear above the reflected shoreline.
+   if(valleyPass<.5||wp.y<.042)discard;
+   vec3 hill=tex(groundMap,wp.xz*.083,vec2(0.))*(.67-.27*surface.r);
+   gl_FragColor=vec4(mix(hill,vec3(.39,.49,.57),smoothstep(22.,185.,depth)),1.);return;
+  }
+ }
  // Soft turbulent plumes. The same camera-facing patch carries flame, venom,
  // powdered ice and eclipse dust with independent density and updraft.
  if(mat>29.5){
@@ -437,7 +449,18 @@ void main(){
   if(N.x>.5)c=c.g*vec3(.54,.88,.72)*(.84+.27*N.z);
   c+=vec3(.26,.154,.048)*pow(shine,4.)*leaf.g*occlusion;
  }
- else c*=vec3(1.09,1.11,.87)*(1.03+.19*sin(.81*wp.x+wp.z));
+ else{
+  float blade=clamp((.995-N.y)*2.,0.,1.);
+  float undergrowth=noise2D(wp.xz*.18+.044*clock);
+  c*=vec3(.96,1.04,.85)*(.67+.57*blade)*(.86+.38*undergrowth);
+  c+=sun*vec3(.23,.31,.105)*pow(shine,3.)*blade*occlusion;
+  if(valleyPass>.5){
+   float dry=1.-smoothstep(32.,62.,length(wp.xz-vec2(-172.,-56.)));
+   dry=max(dry,1.-smoothstep(19.,70.,length(wp.xz-vec2(4.,166.))));
+   c=mix(c,vec3(1.4,1.03,.55)*c.g,dry);
+   c=mix(c,vec3(.55,.75,.98)*(.36+.59*blade),frostvale);
+  }
+ }
  float autumn=smoothstep(.42,.73,fb(wp.xz*.063+wp.y*.014));
  c=mix(c,c.g*vec3(1.46,.85,.32),autumn*(mat< -6.5?.81:.31));
  c+=sun*pow(shine,4.)*.13*leaf.g;
@@ -459,6 +482,7 @@ void main(){
  }else if(mat<-.5&&mat> -1.5){
  vec2 p=wp.xz;float r=length(p);
  float land=fb(p*.54),patch=fb(p*.148);
+ float rut=0.,exposed=0.,verge=0.;
  float path=min(abs(p.x),abs(p.y))+.48*sin(r*.68)+2.7*(land-.5);
  if(valleyPass>.5)path=50.;
  float grass=smoothstep(1.15,2.95,path+1.45*(patch-.5));
@@ -469,6 +493,12 @@ void main(){
   road=min(road,abs(a.x-clamp((120.-a.y)*.72727,0.,32.))+max(0.,a.y-120.));
   vec2 home=abs(p-vec2(146.,152.)*sign(p.y));
   road=min(road,home.x+max(0.,120.-a.y));
+  // Parallel cart ruts follow the actual roads and soften into gravel.
+  float tread=abs(road-1.14+.16*(patch-.5)+.034*(land-.5));
+  rut=(1.-smoothstep(.063,.24,tread))*(1.-smoothstep(3.,6.,home.x)*.34)*smoothstep(.13,.56,patch);
+  verge=1.-smoothstep(.4,2.1,abs(road-3.35+.93*(land-.5)));
+  exposed=smoothstep(.16,.37,surface.g+.23*(land-.47)+.17*(patch-.48))+.34*surface.r;
+  exposed=clamp(exposed,0.,1.)*smoothstep(1.,4.,road);
   grass=smoothstep(2.35,5.3,road+land+patch);
   grass*=.68+.32*smoothstep(.14,.58,abs(road-1.8)+.16*land);
   plaza=max(plaza,(1.-smoothstep(24.,29.,home.x))*(1.-smoothstep(10.,19.,abs(a.y-163.))));
@@ -497,7 +527,26 @@ void main(){
  float turf=smoothstep(.38,.68,patch+.21*(land-.5));
  moss=mix(moss,tex(groundMap,turn*.061,vec2(0.))*vec3(.68,.96,.72),turf*.69);
  earth=mix(earth,tex(groundMap,turn*.107,off)*vec3(1.26,1.14,1.06),turf*.48);
+ // Gravel shows through turf on the windward side. Sunken tracks catch
+ // light along the lip and retain a darker, damp core.
+ if(valleyPass>.5){
+  vec3 shale=earth*vec3(.91,.95,1.02)*(.7+.55*land+.26*patch);
+  grass*=1.-exposed;
+  earth=mix(earth,shale,exposed);
+  earth*=1.-.29*rut-.16*verge+.081*land;
+  moss*=mix(vec3(.74,.95,.89),vec3(1.16,1.04,.79),turf);
+ }else if(cityPass<.5){
+  // Paved ring and interrupted causeways, with a soft verge of crushed stone.
+  float ringRoad=min(abs(r-13.1),abs(r-35.6));
+  float width=min(min(abs(p.x),abs(p.y)),min(abs(abs(p.x)-abs(p.y))*.707+max(0.,r-36.),ringRoad));
+  verge=1.-smoothstep(.25,1.27,abs(width-1.44)+.39*(land-.5));
+  grass=smoothstep(1.4,2.32,width+.76*(land-.5)+.72*(patch-.5));
+  moss*=mix(vec3(.6,.88,.79),vec3(1.11,1.06,.8),smoothstep(.25,.7,patch));
+  earth*=vec3(.88,.79,.67)*(.86+.28*patch);
+  plaza=max(plaza,1.-smoothstep(.69,1.61,width+.51*(patch-.5)));
+ }
  c=mix(mix(earth,moss,grass),stone,plaza);
+ c*=1.-.15*verge*(.42+land);
  if(valleyPass>.5){
   float rim=smoothstep(90.,148.,max(abs(p.x),abs(p.y)*.68)+patch*21.);
   vec3 tint=mix(vec3(.72,1.19,1.07),vec3(1.18,.67,.67),smoothstep(-110.,154.,p.x));
@@ -523,7 +572,18 @@ void main(){
   c+=vec3(.28,.61,.92)*(1.-smoothstep(.1,.61,abs(border)))*(.74+.18*sin(clock*3.));
  }
  vec3 B=mix(mix(tex(bumpMap,a,off),tex(bumpMap,b,vec2(0.)),grass),tex(bumpMap,d,upoff),plaza)*2.-1.;
- n=normalize(vec3(.68*B.x,max(.55,B.z),-.68*B.y));
+ vec3 slope=valleyPass>.5?normalize(N):vec3(0.,1.,0.);
+ float relief=mix(.42,.87,max(exposed,verge))*(1.-.56*smoothstep(14.,56.,depth));
+ n=normalize(slope+vec3(relief*B.x,0.,-relief*B.y));
+ if(valleyPass>.5)c*=1.-.34*surface.r-.086*exposed;
+ // Local mineral flecks and broken clods below foot level. Fade before
+ // subpixel detail can alias, including on devices without texture gradients.
+ if(depth<22.&&cityPass<.5){
+  float grit=noise2D(p*26.+B.xy*.33);
+  float gravel=smoothstep(.37,.76,land+.28*verge);
+  c*=1.+(grit-.5)*(.12+.26*gravel)*(1.-smoothstep(9.,22.,depth));
+  c+=vec3(.08,.079,.061)*gravel*smoothstep(.84,.95,grit)*(1.-smoothstep(8.,21.,depth));
+ }
  if(cityPass<.5&&valleyPass<.5){
   // A worn ring of eight radiating causeways leads to the arena dais.
   float radius=r+(land-.5)*.37;
@@ -540,9 +600,20 @@ void main(){
  c=mix(c,vec3(.85,.63,.29),1.-smoothstep(.014,.05,circle));
  c*=.72+.37*land+.26*patch;
  c*=.92+.16*noise2D(p*.047);
- c*=vec3(.38,.44,.53)+sun*max(dot(n,L),0.)*1.18;
+ c*=vec3(.36,.43,.53)+sun*max(dot(n,L),0.)*1.05;
  c+=sun*.21*pow(max(0.,dot(reflect(-L,n),V)),19.)*(1.-grass*(1.-plaza));
- float wet=smoothstep(.46,.63,land*.43+patch*.57+B.x*.072)*(1.-grass*(1.-plaza));
+ float wet=smoothstep(.46,.63,land*.43+patch*.57+B.x*.072+.098*rut)*(1.-grass*(1.-plaza));
+ wet*=1.-exposed;
+ if(cityPass<.5&&valleyPass<.5){
+  float arc=abs(fract(atan(p.y,p.x)*5.092958)-.5);
+  float rim=min(abs(r-13.1),abs(r-35.6));
+  float key=(1.-smoothstep(.86,1.,rim))*(1.-smoothstep(.012,.07,arc));
+  c*=1.-.37*key;
+  // Octagonal lantern wells light the stone from the edge of the ring.
+  float angle=atan(p.y,p.x),bearing=abs(fract(angle*1.27323954+.5)-.5)*.785398;
+  float poolRange=length(vec2(bearing*r,r-(duelPass>.5?22.:46.8)));
+  c+=vec3(1.,.47,.108)*(.038+twilight*.37)*(.8+.19*patch)/(1.+.24*poolRange*poolRange);
+ }
  vec3 mirror=reflect(-V,normalize(vec3(B.x*.19,1.,-B.y*.19)));
  float fres=.155+.62*pow(1.-abs(V.y),4.);
  c=mix(c,c*.67+texture2D(skyMap,panorama(mirror),3.).rgb*fres*.67,wet);
@@ -699,13 +770,24 @@ void main(){
  c*=.85+.25*patina;
  c*=.61+.39*smoothstep(-.15,1.8,wp.y+.35*patina);
  if(abs(n.y)<.65){
-  vec2 course=uv*vec2(.76,1.57);
-  course.x+=.5*mod(floor(course.y),2.);
-  vec2 joint=abs(fract(course)-.5);
-  float mortar=smoothstep(.435,.497,max(joint.x,joint.y))*(1.-smoothstep(23.,78.,depth));
-  c*=1.15-.48*mortar+.23*(noise2D(floor(course))-.5);
-  float moss=smoothstep(.37,.78,fb(uv*.72))*(1.-smoothstep(.0,4.2,wp.y));
-  c=mix(c,c*vec3(.5,.83,.32),moss);
+  // Variable ashlar courses with a recessed grout bed and worn, bevelled edges.
+  float weather=fb(uv*.72);
+  vec2 course=uv*vec2(.81,1.61)+.042*b.xy+.045*(weather-.5);
+  float row=floor(course.y);
+  course.x*=.81+.38*noise2D(vec2(34.5,row+.5));
+  course.x+=.5*mod(row,2.)+.29*noise2D(vec2(13.5,row+.5));
+  vec2 joint=fract(course)-.5;
+  vec2 width=vec2(.5)-abs(joint);
+  float seam=min(width.x*1.71,width.y),near=1.-smoothstep(23.,83.,depth);
+  float mortar=(1.-smoothstep(.006,.04,seam))*near;
+  float block=noise2D(floor(course)+.5);
+  vec2 bevel=sign(joint)*(1.-smoothstep(vec2(.01),vec2(.071,.105),width))*near;
+  n=normalize(n+.47*vec3(bevel.x*abs(n.z),-bevel.y,bevel.x*abs(n.x)));
+  float leak=noise2D(uv*vec2(2.63,.21)+.48*weather);
+  c*=1.01-.43*mortar+.38*(block-.5)+.27*(leak-.5)+.16*weather;
+  c*=mix(vec3(.86,.91,1.),vec3(1.12,1.,.85),block);
+  float moss=smoothstep(.39,.77,weather+.21*mortar+.27*(leak-.5))*(1.-smoothstep(.0,5.3,wp.y));
+  c=mix(c,c*vec3(.38,.73,.29),moss);
  }
  if(deck){
   vec2 bond=uv*vec2(.69,1.22);

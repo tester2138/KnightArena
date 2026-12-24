@@ -68,6 +68,7 @@ assert.equal($('div').innerHTML.match(/<article>/g).length,5);
 assert.equal(salutes.length,1);
 playSalute();
 assert($('salute').innerHTML.includes('+9 KP'));
+assert($('salute').innerHTML.includes('<em>+9</em><div>KILL POINTS</div>'));
 assert.equal($('sup').hidden,true);
 for(let i=1;i<=15;i++){
  const medal=commendation({step:i*5100,pvpStreak:i});
@@ -89,6 +90,9 @@ reportDeath({killId:'fourth',assists:[],step:95100,pvpStreak:4,from:uid,victim:'
 playSalute();
 assert($('salute').innerHTML.includes('<strong><bdi>Atlas</bdi></strong>'));
 assert($('salute').innerHTML.includes('SERİ ×4'));
+assert($('salute').innerHTML.includes('<em>+3</em><div>KILL POINTS</div>'));
+assert(!$('sup').hidden);
+awardReceipts([{killId:'fourth'}]);assert($('sup').hidden);
 assert(!$('salute').innerHTML.includes('KILLING SPREE'));
 assert.equal(commendation({step:101000,pvpStreak:5,bounty:2}).title,'KINGSLAYER');
 `,env);

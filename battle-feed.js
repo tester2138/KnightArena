@@ -83,10 +83,15 @@ function playSalute(){
  const streak=count>1?kpText('SERİ ×'+count,'STREAK ×'+count,'سلسلة '+count):'';
  const detail=[medal.combo,streak&&burst!==count?streak:'',list.some(e=>e.bounty)&&title!=='KINGSLAYER'?'♛':''].filter(Boolean).join(' · ');
  const personal=medal.personal&&list.length===1;
- const label=personal?'<div class="blow">'+title+'</div><strong>'+names+'</strong>':
-  '<strong dir="auto">'+title+'</strong><div class="fallen">'+names+'</div>';
- bar.innerHTML='<div class="glory tier'+tier+(personal?' single':'')+'" style="--life:'+duration+'ms">'+victorySigil+label+
-  '<div class="spoils" dir="ltr">'+(detail?detail+'　·　':'')+'+'+points+' KP<sup> ⧖</sup></div></div>';
+ const chain=detail?'<small dir="auto">'+detail+'</small>':'';
+ const label=personal?'<div class="blow">'+title+(detail?' · '+detail:'')+'</div><strong>'+names+'</strong>':
+  '<strong dir="auto">'+title+'</strong><div class="fallen">'+names+chain+'</div>';
+ // One plaque per displayed group. The hourglass is removed exclusively by
+ // the durable account receipt, independently of the entrance animation.
+ const reward='<div class="spoils" dir="ltr"><div class="bounty" aria-label="+'+points+' KP">'+
+  '<i aria-hidden="true">✦</i><em>+'+points+'</em><div>KILL POINTS</div>'+
+  '<i aria-hidden="true">✦</i><sup>⧖</sup></div></div>';
+ bar.innerHTML='<div class="glory tier'+tier+(personal?' single':'')+'" style="--life:'+duration+'ms">'+victorySigil+label+reward+'</div>';
  paidSalute();
  if(!document.hidden){
   const base=[392,440,494,523,587,659][tier];

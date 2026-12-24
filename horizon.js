@@ -13,10 +13,39 @@ function prepareTerritories(){
   column(x,z,y,h*.46,0,r,c,g,5);column(x,z,y+h*.46,h*.54,r,0,c,g,5)
  };
  const polar=(a,r,x,z,y)=>[x+cos(a)*r,y,z+sin(a)*r];
- function grass(x,z,h,angle,tint,tuft,bottom=0){
-  const dx=cos(angle)*h,dz=sin(angle)*h;
-  const pt=(i,j)=>vertex([x+(2*i-1)*dx,bottom-.04+j*h,z+(2*i-1)*dz],[.004+i*.492,.004+tuft*.5+(1-j)*.492,tint],[1,1,1],tuft?-6:-7);
+ // Set each end of the roots on the actual surface, even on diagonal slopes.
+ function grass(x,z,h,angle,tint,flower){
+  const span=h*(.91+.51*tint),dx=cos(angle)*span,dz=sin(angle)*span;
+  const l=Wilds.rise(x-dx,z-dz),r=Wilds.rise(x+dx,z+dz),u=flower?.504:.004;
+  const pt=(i,j)=>vertex([x+(2*i-1)*dx,(i?r:l)-.037+j*h,z+(2*i-1)*dz],
+   [u+i*.492,.996-.492*j,.26+.49*tint+.18*j],[1,1,1],-6);
   pt(0,0);pt(1,0);pt(1,1);pt(1,1);pt(0,1);pt(0,0)
+ }
+ const lightDevice=typeof phone!=='undefined'&&phone;
+ function meadow(X,Z){
+  const blocks=[];
+  for(let a=0;a<6;a++)for(let b=0;b<6;b++){
+   const x=X+8+a*16,z=Z+8+b*16,first=idx/10;
+   if(Math.abs(x)>207||Math.abs(z)>207)continue;
+   const neighbors=sites.filter(q=>(q.x-x)**2+(q.z-z)**2<34*34);
+   for(let k=0;k<(lightDevice?116:232);k++){
+    const u=x+16*(roll()-.5),v=z+16*(roll()-.5),U=Math.abs(u),V=Math.abs(v);
+    if(U>199||V>199||V<12||V>142&&u*v>0&&U>109||
+     Wilds.water(u,v)||neighbors.some(q=>(u-q.x)**2+(v-q.z)**2<21*21))continue;
+    const diagonal=Math.abs(U-Math.max(0,Math.min(32,(120-V)*.72727)))+Math.max(0,V-120);
+    const lane=Math.min(U,Math.abs(U-146),Math.abs(V-120),diagonal);
+    if(lane<2.7+roll()*.89)continue;
+    const thicket=.5+.19*sin(u*.24+v*.52)+.17*cos(v*.17-u*.084)+.14*sin(u*.89-v*.41);
+    const arid=(u+172)**2+(v+56)**2<52**2||(u-177)**2+(v+92)**2<43**2;
+    if(roll()>(.22+thicket*.99)*(arid?.3:1))continue;
+    const height=(.22+.66*roll()**2)*(.47+thicket)*Math.min(1,(lane-2)*.48);
+    const angle=roll()*TAU,bloom=thicket>.61&&roll()<.25;
+    grass(u,v,height,angle,roll(),bloom);
+    if(thicket>.73&&!lightDevice)grass(u,v,height*.83,angle+1.57,roll(),false)
+   }
+   const end=idx/10;if(end>first)blocks.push({x,z,first,end})
+  }
+  return blocks
  }
  function shrine(x,z,b){
   const {id,light,base,trim}=b;
@@ -173,7 +202,7 @@ function prepareTerritories(){
   const X=i*96,Z=j*96,x=X+48,z=Z+48;
   seed=(Math.imul(i,219899)+Math.imul(j,827687)+3011087)>>>0;
   for(let u=X;u<X+96;u+=4)for(let v=Z;v<Z+96;v+=4)
-   if(u< -96||u>=96||v< -160||v>=160)quad([u,0,v],[u+4,0,v],[u+4,0,v+4],[u,0,v+4],dark,-1);
+   if(Math.abs(u+2)>Wilds.terrain.edge||Math.abs(v+2)>Wilds.terrain.edge)quad([u,0,v],[u+4,0,v],[u+4,0,v+4],[u,0,v+4],dark,-1);
   // Beyond the playable 400 m square, build two differently scaled mountain
   // chains. Low foothills sit in front of the snow line, separated by mist.
   for(const flip of [false,true]){
@@ -193,38 +222,72 @@ function prepareTerritories(){
     scenery.fir(flip?u:v,flip?v:u,4+roll()**2*13,u,.65+.36*roll())
    }
   }
+  // Ruined cliffside water carriers. Their broken arches frame the outer
+  // forests and stop before the fortress silhouettes. All piers lie outside bounds.
+  if(Math.abs(x)>200&&Math.abs(z)<160){
+   const sign=Math.sign(x),P=(u,h,d=0)=>[sign*(211+d),h,Z+u];
+   for(let j=0;j<6;j++){
+    const mid=j*16+8,broken=sin((Z+mid)*.06+sign)>.59;
+    const post=mid-8,rise=broken?8+roll()*6:21;
+    rod(P(post,-1),P(post,rise),2.78,1.49,'#827966',-2,8);
+    for(const h of [2,8,rise])rod(P(post,h),P(post,h+.52),2.26,2.16,'#b39b7a',-2,8);
+    const A=(t,d)=>P(mid+cos(t)*6.62,11.5+sin(t)*7.27,d);
+    for(let k=0;k<14;k++){
+     if(broken&&k<11)continue;
+     const a=k*Math.PI/14,b=(k+1)*Math.PI/14;
+     for(const d of [-1.25,1.25]){
+      const top=t=>P(mid+cos(t)*6.62,21,d);
+      quad(A(a,d),A(b,d),top(b),top(a),k%3?'#827766':'#988b76',-2);
+      rod(A(a,d),A(b,d),.41,.41,'#cab498',-2,4)
+     }
+     quad(A(a,-1.25),A(b,-1.25),A(b,1.25),A(a,1.25),'#5d5654',-2)
+    }
+    if(!broken){
+     for(const h of [20.7,22])rod(P(post,h,-1.26),P(post+16,h,-1.26),.27,.28,'#c3ac8b',-2,4);
+     for(let k=0;k<8;k++)rod(P(post+k*2,21,-1.23),P(post+k*2,22,-1.23),.14,.14,'#524132',-3,4)
+    }
+   }
+  }
   const site=sites.reduce((a,q)=>hypot(q.x-x,q.z-z)<hypot(a.x-x,a.z-z)?q:a);
   const b=Wilds.get(sites.indexOf(site)+1);
   const owns=(u,v)=>u>=X&&u<X+96&&v>=Z&&v<Z+96;
   for(const {x:u,z:v} of Wilds.outposts)if(owns(u,v))landmark(u,v,b,true);
   for(const [u,v,h] of Wilds.woods)if(owns(u,v)){
+   const start=idx,height=Wilds.rise(u,v);
    if(v< -65||sin(u+v)>.46)scenery.fir(u,v,h,u+v,.84+roll()*.34);
    else scenery.broadleaf(u,v,h,u+v);
+   if(height)for(let k=start+1;k<idx;k+=10)geometry[k]+=height;
    for(let j=0;j<15;j++){
     const t=j*2.4,r=.48+roll()*2;
-    scenery.tuft(u+r*cos(t),0,v+r*sin(t),.48,.25+.5*roll(),t,j%4===0)
+    scenery.tuft(u+r*cos(t),Wilds.rise(u+r*cos(t),v+r*sin(t)),v+r*sin(t),.48,.25+.5*roll(),t,j%4===0)
    }
   }
-  const hardEnd=idx/10;
-  // Grass grows in patches. Keep the expensive blade layer out of far and
-  // reflected draws, and leave the bridge lanes and attack telegraphs clear.
-  const clear=(u,v)=>Math.abs(u)>199||Math.abs(v)>199||Wilds.water(u,v)||Math.abs(v)<12||Math.abs(u)<4||
-    Math.abs(Math.abs(u)-146)<5||Math.abs(Math.abs(v)-120)<5||Math.abs(v)>144&&u*v>0&&Math.abs(u)>110||
-    Math.abs(Math.abs(u)-32)<5&&Math.abs(v)<78||sites.some(a=>hypot(a.x-u,a.z-v)<21);
-  for(let k=0;k<495;k++){
-   const a=X+roll()*96,v=Z+roll()*96;
-   if(clear(a,v)||Wilds.rise(a,v)>3.1)continue;
-   const size=.24+roll()*.49;
-   for(let m=0;m<4;m++){
-    const u=a+1.8*cos(m*2.4)*roll(),w=v+1.8*sin(m*2.4)*roll();
-    if(m&&clear(u,w))continue;
-    const h=size*(.53+roll()*.66);
-    grass(u,w,h,roll()*TAU,roll(),1,Wilds.rise(u,w))
+  // Low stones, dry scree and eroded shelves reuse the already blocked
+  // trunks. The scattered fragments are below ankle height on the paths.
+  for(const [u,v,h] of Wilds.woods)if(owns(u,v)){
+   for(let j=0;j<4;j++){
+    const a=j*2.4+u,r=.19+roll()*.67;
+    const X=u+r*cos(a),Z=v+r*sin(a),base=idx;
+    scenery.crag(X,Z,r,.07+roll()*r*.63,j+v,'#736c5b',5);
+    const y=Wilds.rise(X,Z);
+    if(y)for(let k=base+1;k<idx;k+=10)geometry[k]+=y-.061
    }
   }
+  for(let j=0;j<130;j++){
+   const u=X+roll()*96,v=Z+roll()*96;
+   if(Math.abs(u)>199||Math.abs(v)>199||Math.abs(v)<14||Wilds.water(u,v))continue;
+   const y=Wilds.rise(u,v);
+   if(y<.25)continue;
+   for(let k=0;k<4;k++){
+    const a=u+roll()*1.4,b=v+roll()*1.4,d=.072+roll()**2*.27;
+    const G=Wilds.rise(a,b),P=i=>[a+d*cos(i),G-.073,b+d*.72*sin(i)];
+    for(let i=0;i<5;i++)triangle(P(i*TAU/5),P((i+1)*TAU/5),[a+.26*d,G+d*.43,b],k%2?'#70695b':'#938470',-3.4)
+   }
+  }
+  const hardEnd=idx/10,blocks=meadow(X,Z);
   if(idx>geometry.length)throw Error('Terrain tile overflow');
   if(idx){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STATIC_DRAW)}
-  return {i,j,x,z,buffer,start:0,hardEnd,end:idx/10}
+  return {i,j,x,z,buffer,start:0,hardEnd,blocks,end:idx/10}
  }
  idx=0;
  sites.forEach(({x,z},i)=>{
@@ -244,21 +307,39 @@ function prepareTerritories(){
   if(cache.size===36)return;
   const prior=geometry,count=idx;
   try{
-   geometry=new Float32Array(720000);
+   geometry=new Float32Array(1750000);
    for(let i=-3;i<3;i++)for(let j=-3;j<3;j++)
     cache.set(i*128+j,layTile(i,j,gl.createBuffer()))
   }finally{geometry=prior;idx=count}
  }
  realmDraw=(reflected=false)=>{
   stream();
+  // Horizontal camera planes, plus a conservative margin for the height,
+  // roots and sway. Coalesce visible neighbouring meadow runs.
+  const f=2*F/W,margin=Math.sqrt(1+f*f);
+  function visible(dx,dz,radius,height){
+   const front=dx*fw[0]+dz*fw[2],side=Math.abs(dx*rt[0]+dz*rt[2]);
+   return front+radius*margin+Math.abs(fw[1])*(height+eye[1])>=side*f
+  }
   function drawCell(cell){
    const dx=cell.x-eye[0],dz=cell.z-eye[2];
-   if(dx*fw[0]+dz*fw[2]<-92)return;
-   const skipGrass=reflected||Math.abs(dx)>130||Math.abs(dz)>130;
-   const n=(skipGrass&&cell.hardEnd!=null?cell.hardEnd:cell.end)-cell.start;
-   if(!n)return;
+   const rim=Math.abs(cell.x)>200||Math.abs(cell.z)>200;
+   if(!visible(dx,dz,cell.buffer?(rim?132:83):25,rim?113:43))return;
+   const count=(cell.hardEnd??cell.end)-cell.start;
+   if(!count&&!cell.blocks?.length)return;
    bindGeometry(cell.buffer||realmBuffer);
-   gl.drawArrays(gl.TRIANGLES,cell.start,n)
+   if(count)gl.drawArrays(gl.TRIANGLES,cell.start,count);
+   if(reflected||!cell.blocks||Math.abs(dx)>126||Math.abs(dz)>126)return;
+   const distance=qualityScale<.84||lightDevice?54:78;
+   let start=-1,end=0;
+   for(const b of cell.blocks){
+    const x=b.x-eye[0],z=b.z-eye[2];
+    if(x*x+z*z>distance*distance||!visible(x,z,13,12))continue;
+    if(start>=0&&b.first!==end){gl.drawArrays(gl.TRIANGLES,start,end-start);start=-1}
+    if(start<0)start=b.first;
+    end=b.end
+   }
+   if(start>=0)gl.drawArrays(gl.TRIANGLES,start,end-start)
   }
   for(const cell of parcels)drawCell(cell);
   for(const cell of cache.values())drawCell(cell)

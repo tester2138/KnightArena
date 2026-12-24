@@ -5,6 +5,7 @@ function illuminate(){
  let dt=time-e.t-contactDelay(e.c,e.k);
  if(dt<0)pos=[e.x,1.58,e.z];
  amount=(e.boost?2.2:e.k===6?1.72:1.26)*(dt<0?.49:Math.exp(-6*dt))}
+ if(typeof w!=='undefined'&&w?.war?.open)pos[1]+=floorY({x:pos[0],z:pos[2],team:1});
  gl.uniform3fv(uniformFor(prog,'lightPos'),pos);
  gl.uniform3fv(uniformFor(prog,'lightTint'),rgb(c).map(v=>v*amount))
 }

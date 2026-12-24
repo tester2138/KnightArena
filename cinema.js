@@ -55,7 +55,9 @@ function citadel(polar){
 }
 function atmosphere(menu){
  seasons();
+ const shadowStart=idx;
  contactShadows(menu);
+ if(!menu&&w?.war)liftSpells(shadowStart);
  // Draw spray after the opaque pass so it never casts a rectangular shadow.
  if(!menu&&inValley())for(const [x,z,rx] of worldLand.lakes){
   if(rx<24||hypot(x-eye[0],z-eye[2])>62)continue;
@@ -72,6 +74,7 @@ function atmosphere(menu){
  let r=menu?2+9*((i*.732)%1):6+29*((i*.791)%1),a=i*2.4+time*.048;
  let x=(menu?0:me.x)+sin(a)*r+.37*sin(time*1.7+i),z=(menu?0:me.z)+cos(a)*r;
  let h=(i*7.43+time*(.27+.15*cos(i)))%6;
+ if(!menu&&inValley())h+=worldLand.rise(x,z);
  let A=[x,h,z],q=project(A);
  if(!q||q[2]>H*.66||q[0]<0||q[0]>W||q[1]<0||q[1]>H)continue;
  let w=(menu?.013:.029)*(.68+.32*cos(i+time*2));
