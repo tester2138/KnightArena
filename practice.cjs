@@ -11,7 +11,7 @@ function practice(){
  const query=new URLSearchParams(location.search),b=Wilds.beasts.find(b=>b.name===query.get('boss'))||Wilds.beasts[0];
  const mode=['city','arena','duel'].includes(query.get('mode'))?query.get('mode'):'siege';
  const back='/?boss='+b.name;
- mute=true;
+ mute=true;selected=2;
  if(mode==='city'){startTour()}
  else{
   game=world(mode);w=game.w;me=game.add('Voyager',2);uid=me.id;me.team=1;
@@ -19,7 +19,7 @@ function practice(){
   if(w.war){
    prepareTerritories();prepareValley();$('hud').classList.add('warring');
    const boss=game.front.wild.hosts[b.id-1];
-   const a=Math.atan2(b.x,b.z);
+   const a=Math.round(Math.atan2(b.x,b.z)*4/Math.PI)*Math.PI/4;
    me.x=b.x-12*Math.sin(a);me.z=b.z-12*Math.cos(a);
    me.peace=0;target=boss.id;me.yaw=a;
    if(query.has('finish'))boss.hp=1
@@ -38,7 +38,8 @@ function practice(){
   if(!dt||touring)return;
   const steps=Math.ceil(dt/.025);
   for(let i=0;i<steps;i++)game.tick(dt/steps,{[uid]:control()});
-  events()
+  const sequence=lastEvent;events();
+  if(lastEvent!==sequence)awardReceipts(w.events.filter(e=>e.n>sequence&&e.killId&&shareOf(e)>0))
  };
  requestAnimationFrame(frame)
 }

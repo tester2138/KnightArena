@@ -26,7 +26,10 @@ function awardReceipts(rows){
 // PvP streak is authoritative. Burst timing uses simulation timestamps, never network arrival.
 let burstCount=0,lastFinish=-Infinity,activeSalute=null;
 function commendation(e){
- if(e.hunt)return {count:0,burst:0,title:e.hunt>=12?'BOSS SLAYER':kpText('AV BAŞARILI','HUNT COMPLETE','صيد ناجح'),tier:e.hunt>=12?2:0};
+ if(e.hunt){
+  const boss=e.hunt>=12;
+  return {count:0,burst:0,boss,title:boss?(e.from!=null&&e.from!==uid?'BOSS ASSIST':'BOSS SLAYER'):kpText('AV BAŞARILI','HUNT COMPLETE','صيد ناجح'),tier:boss?2:0}
+ }
  const count=e.pvpStreak??e.streak??0;
  if(count>1&&e.step>=lastFinish&&e.step-lastFinish<=4000)burstCount++;
  else burstCount=1;
@@ -45,10 +48,10 @@ function reportDeath(e){
  knownDeaths.add(e.killId);
  if(knownDeaths.size>256)knownDeaths.delete(knownDeaths.values().next().value);
  reports.unshift({...e,at:performance.now(),clock:new Date().toLocaleTimeString(kaLocale,{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})});if(reports.length>30)reports.pop();
- if(e.from===uid&&!e.lava){
+ if(!e.lava&&(e.from===uid||(e.hunt>=12&&shareOf(e)>0))){
   const medal=commendation(e),last=salutes.at(-1);
   // Show every name from an area attack. Never bury a milestone under the next hit.
-  if(last&&last.step===e.step&&last.list.length<3&&!!last.list[0].hunt===!!e.hunt){
+  if(last&&!medal.boss&&!last.medal.boss&&last.step===e.step&&last.list.length<3&&!!last.list[0].hunt===!!e.hunt){
    last.list.push(e);
    if(last.medal.milestone&&last.medal.tier===medal.tier){
     medal.combo=medal.title;medal.title=last.medal.title;medal.milestone=true
@@ -56,7 +59,7 @@ function reportDeath(e){
    last.medal=medal
   }else salutes.push({step:e.step,list:[e],medal});
   if(!saluteTimer)saluteTimer=setTimeout(playSalute,0);
-  huntVictory(e.to)
+  if(e.from===uid)huntVictory(e.to)
  }
  if($('chronicle')?.open)drawHistory()
 }
@@ -67,6 +70,27 @@ const victorySigil='<svg viewBox="0 0 280 66" aria-hidden="true" fill="currentCo
  '<path d="M140 6L163 30L140 56L117 30Z" fill="none" stroke="currentColor"/>'+
  '<path d="M140 10L145 21L142 36L151 33L149 38L142 40L142 46L140 50L138 46L138 40L131 38L129 33L138 36L135 21Z"/>'+
  '<path fill="#fff8da" d="M140 11L144 21L140 34Z M104 13L107 20L104 24L101 20Z M176 13L179 20L176 24L173 20Z"/></svg>';
+// Ten heraldic silhouettes, indexed by the stable encounter id. Only local
+// atlas data can select colours or paths. Server-provided names are escaped.
+const wardenCrests=[
+ 'M0 15L-5 9L-6 1L-14 -4L-16 -16L-10 -7L-7 -16L-7 -4L0 0L7 -4L7 -16L10 -7L16 -16L14 -4L6 1L5 9Z',
+ 'M0 -14L6 -7L13 -12L8 -3L16 0L7 3L13 12L4 7L0 16L-4 7L-13 12L-7 3L-16 0L-8 -3L-13 -12L-6 -7Z',
+ 'M-15 -12H15V-1L10 -4H3V14H-3V-4H-10L-15 -1Z',
+ 'M-11 -10L-3 -5L-8 -1L-5 7L4 7L9 1L5 -8L1 -5L4 -16L14 -5L13 6L4 14L-8 11L-15 -1Z',
+ 'M0 -18L3 -6L13 -10L7 -1L15 5L5 5L0 18L-5 5L-15 5L-7 -1L-13 -10L-3 -6Z',
+ 'M0 16L-7 7L-16 1L-8 2L-18 -11L-3 -2L0 -14L3 -2L18 -11L8 2L16 1L7 7Z',
+ 'M0 -16L6 -10L0 -4L-6 -10ZM-2 -2L-14 -8L-12 7L-2 15ZM2 -2L14 -8L12 7L2 15Z',
+ 'M0 16L-14 1L-12 -10L-6 -5L-10 0L-3 6L-4 -9L0 -16L4 -9L3 6L10 0L6 -5L12 -10L14 1Z',
+ 'M0 16L-5 6L-16 10L-12 -4L-3 -13L-8 1L0 -5L8 1L3 -13L12 -4L16 10L5 6Z',
+ 'M5 -15A16 16 0 1 0 15 4A14 14 0 1 1 5 -15ZM6 -11L8 -5L14 -3L8 -1L6 6L4 -1L-2 -3L4 -5Z'
+];
+function wardenSeal(b){
+ const crest=wardenCrests[(b?.id||1)-1];
+ const wing='<path d="M29 2L64 -4L130 -11L82 -1L99 0L40 7L49 9L31 11Z M35 14L76 9L45 16Z M57 -8L63 -12L69 -10L63 -7Z"/>';
+ return '<svg viewBox="-135 -34 270 69" fill="currentColor" aria-hidden="true">'+wing+'<g transform="scale(-1 1)">'+wing+'</g>'+
+  '<path d="M0 -32L32 0L0 32L-32 0Z" stroke="currentColor" fill="#100c18"/><circle r="23" stroke="currentColor" fill="none"/>'+
+  '<circle r="26" stroke="currentColor" stroke-dasharray="1 4.1" fill="none"/><path d="'+crest+'"/></svg>'
+}
 function paidSalute(){
  if(!activeSalute)return;
  const mark=$('salute').querySelector('sup');
@@ -78,20 +102,23 @@ function playSalute(){
  if(!activeSalute)return;
  const {list,medal}=activeSalute,{count,burst,tier,title}=medal;
  const names=list.map(e=>'<bdi>'+esc(e.victim)+'</bdi>').join('  ·  ');
- const duration=salutes.length>1?1050:tier||burst>1?1950:1530;
+ const species=medal.boss&&Wilds.beasts.find(v=>v.name===list[0].victim);
+ const duration=medal.boss?2650:salutes.length>1?1050:tier||burst>1?1950:1530;
  const points=list.reduce((sum,e)=>sum+shareOf(e),0);
  const streak=count>1?kpText('SERİ ×'+count,'STREAK ×'+count,'سلسلة '+count):'';
  const detail=[medal.combo,streak&&burst!==count?streak:'',list.some(e=>e.bounty)&&title!=='KINGSLAYER'?'♛':''].filter(Boolean).join(' · ');
  const personal=medal.personal&&list.length===1;
  const chain=detail?'<small dir="auto">'+detail+'</small>':'';
- const label=personal?'<div class="blow">'+title+(detail?' · '+detail:'')+'</div><strong>'+names+'</strong>':
+ const label=medal.boss?'<div class="edict">'+title+'</div><strong>'+names+'</strong>':personal?'<div class="blow">'+title+(detail?' · '+detail:'')+'</div><strong>'+names+'</strong>':
   '<strong dir="auto">'+title+'</strong><div class="fallen">'+names+chain+'</div>';
  // One plaque per displayed group. The hourglass is removed exclusively by
  // the durable account receipt, independently of the entrance animation.
  const reward='<div class="spoils" dir="ltr"><div class="bounty" aria-label="+'+points+' KP">'+
   '<i aria-hidden="true">✦</i><em>+'+points+'</em><div>KILL POINTS</div>'+
   '<i aria-hidden="true">✦</i><sup>⧖</sup></div></div>';
- bar.innerHTML='<div class="glory tier'+tier+(personal?' single':'')+'" style="--life:'+duration+'ms">'+victorySigil+label+reward+'</div>';
+ const enamel=species?';--metal:'+species.light+';--fire:'+species.trim:'';
+ bar.innerHTML='<div class="glory tier'+tier+(medal.boss?' warden':personal?' single':'')+'" style="--life:'+duration+'ms'+enamel+'">'+
+  (medal.boss?wardenSeal(species):victorySigil)+label+reward+'</div>';
  paidSalute();
  if(!document.hidden){
   const base=[392,440,494,523,587,659][tier];

@@ -390,10 +390,18 @@ void main(){
   float border=1.-smoothstep(.006,.095,lip);
   float bars=sin(uv.y*22.+3.*sin(uv.x*6.))+sin(uv.y*31.+uv.x*3.);
   float groove=scales*(ridge-.67*border)*(1.-smoothstep(25.,58.,depth));
+  // Attachment-space microrelief. Fade at distance to avoid sparkling on
+  // tiny scales, and reuse noise already sampled for the surface.
+  float detail=1.-smoothstep(19.,43.,depth);
+  float quill=abs(fract(uv.x*.42)-.5);
+  float barbs=sin(uv.y*11.+quill*13.+weave*2.);
+  float bevel=1.-smoothstep(.014,.087,abs(fract(uv.y*.43)-.5));
+  float fracture=1.-smoothstep(.005,.046,abs(veins*.77+.23*weave-.49));
+  float facets=(plate*bevel+.62*crystal*fracture+.43*shell*ridge+.29*feather*barbs)*detail;
   float filament=fur+feather;
   vec3 tangent=cross(n,abs(n.y)>.96?vec3(1.,0.,0.):vec3(0.,1.,0.));
   n=normalize(n+tangent*(groove*u*.84+(streak-.5)*(.08+.36*filament))+
-    cross(tangent,n)*(.22*groove+.047*(grain-.5)+.034*bone*bars));
+    cross(tangent,n)*(.22*groove+.047*(grain-.5)+.034*bone*bars+.27*facets));
   float nv=clamp(dot(n,V),0.,1.),nl=dot(n,L),rim=pow(1.-nv,3.);
   float wrap=.44+.53*max(0.,.26+nl*.74)+.21*n.y;
   float spec=max(0.,dot(normalize(L+V),n));
@@ -407,6 +415,11 @@ void main(){
   c+=crystal*dye*(.19+.7*smoothstep(.32,.83,veins));
   c+=sheen*(glint+rim*(.14+.26*plate+.3*crystal))*(.78+.36*grain);
   c+=vec3(.41,.59,.94)*pow(max(0.,dot(n,normalize(vec3(.55,.6,.65)))),5.)*(.28+rim*.85);
+  c+=detail*(crystal*fracture*vec3(.18,.39,.52)+plate*bevel*vec3(.19,.13,.06)*(.37+spec)
+    +shell*rim*(.55+.45*sin(6.28*(nv+veins)))*vec3(.11,.32,.37)
+    +dye*feather*(.23*barbs+.41*(1.-smoothstep(.0,.05,quill)))
+    +dye*fur*(.25*streak+.13)*pow(1.-nv,2.)+wing*dye*.27*fracture);
+  c+=sheen*spec*rim*(.11+.19*filament);
   c*=mix(.64,1.,occlusion)*(.65+.35*smoothstep(.0,.74,wp.y));
  }else if(mat< -7.5){
  float part=-mat-8.;

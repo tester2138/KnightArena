@@ -280,3 +280,25 @@ html body #hud:not(.peace) #salute:not(:empty){
 @media(prefers-reduced-motion:reduce){
  .glory .bounty,.glory .bounty i,.glory .bounty em{animation:none}
 }
+
+/* World boss trophy. Keep the plaque and the receipt mark readable on touch HUDs. */
+html body #hud:not(.peace) #salute:has(.warden){width:min(96vw,650px);top:49%}
+.glory.warden{
+ --size:clamp(24px,min(9.1vw,6.6vh),56px);
+ background:linear-gradient(90deg,transparent,#0d0914c9 24% 76%,transparent);
+ padding:0 0 .12em
+}
+.glory.warden:before{inset:-88% -2% -103%;background:radial-gradient(ellipse,#080410fa 12%,#10081bde 38%,transparent 72%)}
+.glory.warden svg{width:5.75em;bottom:97%;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 7px var(--fire))}
+.warden .edict{font:800 clamp(11px,min(3.4vw,2.1vh),17px)/1.65 system-ui;letter-spacing:.34em;padding-inline-start:.34em;text-shadow:0 0 12px var(--fire),0 2px 3px black}
+.glory.warden strong{font-weight:700;letter-spacing:.095em;text-transform:uppercase;line-height:1.27}
+.glory.warden strong bdi{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.glory.warden .spoils{top:105%}
+.glory.warden .bounty{font-size:clamp(11px,min(3.35vw,2.5vh),20px);gap:.53em}
+.warden .bounty em{font-size:2.28em}
+.warden .bounty:before{background:linear-gradient(110deg,var(--metal),#ffdf87 25%,#9e6f31 40%,#fff3bb 52%,var(--metal) 70%,#bd9148)}
+.warden .bounty i{color:var(--metal)}
+@media(prefers-reduced-motion:no-preference){
+ .glory.warden svg{animation:coronation .5s cubic-bezier(.14,.78,.32,1) both}
+ @keyframes coronation{from{opacity:0;transform:translate(-50%,-16%) scale(.43)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+}

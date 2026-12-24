@@ -15,7 +15,7 @@ function landscapeReview(){
   West:['siege',-163,70,-.55,.13],Spawn:['siege',146,165,Math.PI,.15]
  };
  for(const {name,x,z} of Wilds.beasts){
-  const t=Math.atan2(x,z),d=12.5;
+  const t=Math.round(Math.atan2(x,z)*4/Math.PI)*Math.PI/4,d=12;
   points[name]=['siege',x-d*Math.sin(t),z-d*Math.cos(t),t,-.12]
  }
  const box=document.createElement('nav'),stats=document.createElement('span');
@@ -60,7 +60,10 @@ function landscapeReview(){
    overlay.style.display='none';
    const b=species(),q=b&&game.front.wild.hosts[b.id-1];
    if(q){
-    pitch=[0,-.14,-.042,-.12,-.076,-.135,-.14,-.065,-.16,-.19,-.19][b.id];
+    q.yaw=ay+Math.PI+.32;
+    target=q.id;beastZoom=1;
+    beastLift=[0,.59,.07,.57,.22,.79,.64,.27,.81,.84,1][b.id]*.62;
+    pitch=.094;zoom=[0,5.2,3,4,4,5.3,6.8,4.2,5.1,6.9,8][b.id];
     if(phase==='Cast'||phase==='Impact'||phase==='Echo'){
      q.hp=.45*q.maxHP;
      const echo=phase==='Echo',i=Array.from({length:8},(_,k)=>k).find(k=>Wilds.pattern(q,me,k).kind===4);
@@ -85,7 +88,7 @@ function landscapeReview(){
   review(bossView());
   const q=game.front.wild.hosts[species().id-1];
   const ally=assist?game.add('Ranger',2):me;
-  if(assist){ally.team=1;game.bind(ally,'ranger');game.spawn(ally,true);ally.peace=0;game.hit(me,q,1,0)}
+  if(assist){ally.team=1;game.bind(ally,'ranger');game.spawn(ally,true);Object.assign(ally,{peace:0,x:me.x+1,z:me.z});game.hit(me,q,1,0)}
   game.hit(ally,q,q.hp,0);
   const e=w.events.find(v=>v.killId&&v.to===q.id);
   if(!e)throw Error('Missing kill event');

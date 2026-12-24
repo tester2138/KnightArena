@@ -5,6 +5,21 @@ function illuminate(){
  let dt=time-e.t-contactDelay(e.c,e.k);
  if(dt<0)pos=[e.x,1.58,e.z];
  amount=(e.boost?2.2:e.k===6?1.72:1.26)*(dt<0?.49:Math.exp(-6*dt))}
+ // Share the existing dynamic light. The player's own skill has priority.
+ if(!e&&me&&typeof w!=='undefined'&&w?.war?.open&&typeof impacts41!=='undefined'){
+  let best=Infinity;
+  for(let j=impacts41.length-1;j>=0;j--){
+   const q=impacts41[j],age=time-q.at;
+   if(q.interrupted||age<0||age>.57||q.beast>10)continue;
+   for(const [x,z,r,h] of q.zones){
+    const d=hypot(me.x-x,me.z-z);
+    if(d>=best||d>r+9)continue;
+    const k=h&&d>0?h/d:0;
+    pos=[x+(me.x-x)*k,1.54,z+(me.z-z)*k];c=Wilds.get(q.beast).light;
+    best=d;amount=1.96*(1-age/.57)**2
+   }
+  }
+ }
  if(typeof w!=='undefined'&&w?.war?.open)pos[1]+=floorY({x:pos[0],z:pos[2],team:1});
  gl.uniform3fv(uniformFor(prog,'lightPos'),pos);
  const color=rgb(c).map(v=>v*amount);

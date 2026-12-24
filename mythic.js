@@ -68,6 +68,10 @@ function mythic(p,d){
  const sockets=[];beastSockets.set(p.id,sockets);
  const socket=a=>sockets.push(point(a));
  const P=(a,x=0,y=0,z=0)=>[a[0]+x,a[1]+y,a[2]+z];
+ const ornate=!mid&&(typeof qualityScale==='undefined'||qualityScale>=.75);
+ const etched=!low&&d<44;
+ // Tapered, folded plates on a moving joint. The raised spine catches
+ // directional light even on hardware with no screen derivatives.
  // Parallel transport prevents a sudden twist as a neck or tail bends past the vertical.
  function loft(path,c=base,m=skin,n=10,side=[1,0,0],flute=0){
   const count=low?max(4,n>>1):mid?max(5,Math.round(n*.74)):n;
@@ -123,6 +127,14 @@ function mythic(p,d){
   beam(P(a,0,-r*1.29),a,0,r,c,g,7);beam(a,P(a,0,r*1.54),r,0,c,g,7);
   if(!mid&&amp)halo(point(a),S*r*4.2,c,amp)
  }
+ function vane(a,b,c,width,col,material,edge=light){
+  loft([R(a,width*.18,.04),R(mix3(a,b,.62),width,.155),R(b,.87*width,.117),R(c,.004)],col,material,ornate?8:6,[0,1,0],.12);
+  if(ornate){
+   const h=P(b,0,0,.15);
+   beam(a,h,.021,.037,edge,.96+.43*open,4);
+   beam(h,c,.037,.004,edge,1.22,4)
+  }
+ }
  function eyelet(a,s,r,tilt=.04){
   const outer=P(a,s*r*1.16,tilt,-.046);
   beam(P(a,-s*r,-tilt),outer,r*.54,r*.34,light,2.26);
@@ -169,6 +181,27 @@ function mythic(p,d){
   beam(J(0,.15,.09),J(0,.17,1.6),.29*r,.17*r,open>.46?light:'#812342',.77+open);
   for(const s of sides){
    const top=A(s*.53,.4,-.32),bend=A(s*1.11,1.31,-1.14);
+   // A hydra flares three separate, ribbed hoods. The dragon has a
+   // serrated ember frill, the eclipse beast carries a split ivory mask.
+   if(etched&&form==='hydra'){
+    for(let j=0;j<6;j++){
+     const k=j/5,f=sin(k*Math.PI),span=1.39+f*(.58+.47*open);
+     vane(A(.54*s,.39-k*1.3,-.42),A(s*span*.82,.85-k*2.23,-.69),
+      A(s*span,1.09-k*3.16,-1.15),.31*r,j%2?'#316f58':'#496759',shell);
+     if(ornate&&j===2)gem(A(s*span*.82,.85-k*2.23,-.52),r*.143)
+    }
+   }else if(etched&&form==='dragon'){
+    for(let j=0;j<4;j++){
+     const h=.61-j*.39;
+     vane(A(.69*s,h*.58,-.27),A(s*1.48,h*1.21,-.72),A(s*(2.36-j*.21),h*2.34,-1.8),.29*r,j%2?'#ac3423':'#62202a',shell,'#ff9c33')
+    }
+    fang(J(.21*s,-.14,.88),J(.51*s,-.63,.74),J(.29*s,-1.26,.19),.18*r,ivory)
+   }else if(etched&&form==='eclipse'){
+    const crest=A(s*.35,1.07,.68);
+    vane(A(s*.13,.09,1.66),A(s*.25,.58,.85),crest,.21*r,'#d9c599',iron);
+    fang(crest,A(s*.67,1.92,.37),A(s*1.28,2.52,-.34),.253*r,'#d3bfff',ice);
+    for(let i=0;i<3;i++)cut(A(.64*s,-.08,.58),A(s*(1.04+.31*i),-.83+.32*i,-.064*i),.16*r,'#bd9867',iron)
+   }
    loft([R(top,r*.39),R(A(s*.84,.92,-.57),.29*r),R(bend,.21*r),R(A(s*1.32,1.68,-1.95),.12*r),R(A(s*1.14,1.97,-2.57),0)],ivory,horn,10,[1,0,0],.19);
    band(top,mix3(top,bend,.27),.37*r);
    cut(A(s*.15,.28,.94),A(s*1.15,.71,-.59),.33*r,trim,skin);
@@ -235,6 +268,13 @@ function mythic(p,d){
     const u=k/5;
     const tip=[s*(1.95+u*7.43),y-1.81-1.03*sin(u*2.8)+u*u*3.92+flare*(.36+1.46*u),-5.4+u*1.97];
     membrane(wrist,last,tip,s);
+    if(etched){
+     // Separate moving, scalloped trailing edges from the main sail.
+     const a=mix3(last,tip,.54),f=sin(t*3+k*.73);
+     const end=P(a,s*.51,-.72+.16*f,-.76-.44*open);
+     vane(last,a,end,.31,form==='dragon'?'#8e2118':'#4b2969',hide);
+     if(ornate)cut(P(a,0,.01,.03),P(end,0,-.29,-.12),.093,trim,iron)
+    }
     curve([wrist,mix3(wrist,tip,.53),tip],.14,.029,base,skin);
     fang(mix3(wrist,tip,.92),tip,P(tip,s*.086,-.27,-.31),.069);
     if(!mid)cut(P(wrist,s*.22,0,0),mix3(wrist,tip,.52),.087,trim);
@@ -351,6 +391,21 @@ function mythic(p,d){
    cut(A(s*.35,.22,-.09),A(s*1.31,.69,-.41),.236,'#996d52',fur);
    const tree=[A(s*.32,.51,-.24),A(s*.72,1.27,-.43),A(s*1.68,1.61,-.76),A(s*2.6,1.82,-1.12),A(s*3.46,2.32,-1.33),A(s*3.87,3.23,-1.44),A(s*3.55,4.31,-1.67)];
    socket(tree[5]);
+   if(etched){
+    for(let j=1;j<6;j++){
+     const a=tree[j],h=.37+.34*sin(j*2+t*.87),b=P(a,.31*s,-.49,.34);
+     const end=P(b,s*(.26+h*.41),-.4-h+.13*sin(j+t*2.17),.09);
+     vane(a,b,end,.205,j%2?'#277853':'#89ba69',plume);
+     if(ornate){
+      const tip=P(end,.14*sin(t*2+j),-.42,.01);
+      curve([end,tip],.028,.016,brass,iron,4);gem(tip,.086,light,0)
+     }
+    }
+    for(let j=0;j<4;j++){
+     const a=A(s*.71,-2.12+j*.32,.11);
+     vane(a,P(a,-s*.39,-.32,.38),P(a,-s*.69,-.66,.46),.17,j%2?brass:trim,iron)
+    }
+   }
    curve(tree,.245,.016,'#dec087',horn,10);
    for(let i=1;i<6;i++){
     const k=tree[i],b=P(k,s*.13,.77,.27),e=P(k,-s*(i%2 ? 0.64:.24),1.44+.27*sin(i),.43);
@@ -388,6 +443,17 @@ function mythic(p,d){
    eyelet(P(head,s*.494,.077,.64),s,.155);
    for(let i=0;i<5;i++)cut(P(head,s*.19,i*.093),P(head,s*(1.16-i*.2),.84+i*.26,-1.11-i*.42),.25,i%2?base:golden,plume);
    const wrist=[s*4.01,y+2.09+flap*1.38+load,-.7];
+   if(etched){
+    // A second flight-feather fan with sun eyes. Each tip lags its wrist.
+    for(let j=0;j<7;j++){
+     const f=j/6,h=flap*(1+f)+load-.93*strike;
+     const root=mix3([s*.86,y+.62,.62],wrist,.23+.72*f);
+     const tip=[s*(2.39+f*5.64),y+.5+sin(f*2.05)*3.71+h+.27*sin(t*4-j*.5),-.42-f*.99];
+     const elbow=P(mix3(root,tip,.54),s*.16,.18,.52);
+     quill(root,elbow,tip,.39,j%2?'#c9391e':'#ffd666');
+     if(ornate){const v=mix3(elbow,tip,.42);gem(P(v,0,0,.17),.112,'#fff6b7',0)}
+    }
+   }
    curve([[s*.84,y+.39,.16],[s*2.82,y+1+flap*.58,-1],wrist],.76,.41,base,plume,12);
    for(let i=0;i<19;i++){
     const f=i/18,a=mix3([s*.62,y+.13,.1],wrist,f),arc=sin(f*Math.PI);
@@ -439,6 +505,25 @@ function mythic(p,d){
    band(mix3(elbow,hand,.3),mix3(elbow,hand,.46),1,trim);
    band(mix3(elbow,hand,.72),mix3(elbow,hand,.79),.82,brass);
    mass(root,1.48,1.01,1.34,trim,m,14);
+   if(etched){
+    for(let j=0;j<5;j++){
+     const k=j*.56-.99,a=P(root,s*1.18*sin(k),.42,1.17*cos(k));
+     if(frost){
+      const q=P(a,s*.44,-.71,.43);
+      vane(a,q,P(q,s*.13,-1.1-.41*cos(j*4),.31),.29,j%2?'#bdffff':'#619fde',ice);
+      if(ornate)fang(a,P(a,-.33*s,-.39,.14),P(a,-.2*s,-1.13,.76),.17,'#8abcef',ice)
+     }else{
+      // Overlapping furnace louvres and heated rivets on the pauldrons.
+      const end=P(a,s*.31,-1.29+.39*sin(k),.11);
+      vane(a,P(a,s*.39,-.72,.32),end,.38,j%2?'#80513b':'#3a3035',iron,'#ff5c18');
+      gem(P(a,0,-.27,.27),.104,light,0)
+     }
+    }
+    if(frost)for(let i=1;i<=3;i++){
+     const a=P(head,s*i*.23,.72,.37);
+     fang(a,P(a,s*i*.14,.79,.22),P(a,s*i*.21,2.23-i*.36,-.02),.19,'#93daff',ice)
+    }
+   }
    for(let j=0;j<6;j++){
     const a=j*1.09,k=P(root,.89*s*cos(a),.56,.73*sin(a));
     fang(k,P(k,s*.41,.66,.26),P(k,s*(.78+cos(a)),(frost?2.14:1.11)+.62*sin(a),sin(a)*.75),.38,frost?'#abedff':coal,m)
@@ -456,6 +541,12 @@ function mythic(p,d){
     const hammer=(x,r)=>R(A(x,3.25,0),r);
     loft([hammer(-1.61,.01),hammer(-1.59,1.28),hammer(-1.28,1.35),hammer(-.93,1.09),hammer(.93,1.09),hammer(1.28,1.35),hammer(1.59,1.28),hammer(1.61,.01)],steel,iron,8,[0,1,0],.06);
     for(const j of sides)band(A(j*1.02,3.25,0),A(j*1.29,3.25,0),1.38,trim);
+    if(etched)for(let i=0;i<8;i++){
+     const a=i*TAU/8;
+     const bar=r=>A(sin(a)*r,3.25+cos(a)*r,1.07);
+     cut(bar(.4),bar(1.02),.128,brass,iron);
+     beam(bar(.47),bar(.9),.06,.025,light,1.22+open)
+    }
     gem(A(0,3.25,1.05),.45);socket(A(0,3.25,1.05))
    }else{
     gem(P(hand,0,.19,.87),.26+open*.19);
@@ -499,6 +590,16 @@ function mythic(p,d){
    }
    if(bug){
     const orb=[s*.84,y+.11,2.32];
+    if(etched){
+     // Hinged lapis inlay on the scarab wing cases.
+     for(let j=0;j<6;j++){
+      const h=(j-2.5)*.38,v=[s*.39,y+1.13+h,.71];
+      const middle=P(v,s*1.52,1.09+.25*cos(h*2)+open,.08);
+      const end=P(v,s*(2.48+open*1.29),2.27-.24*j+open*1.72,-.72);
+      vane(v,middle,end,.29,j%2?'#006f73':'#205052',shell,golden);
+      if(ornate)gem(P(middle,0,0,.16),.121,j%2?golden:light,0)
+     }
+    }
     mass(orb,.38,.58,.39,'#084247',shell);
     for(let i=0;i<5;i++)eyelet(P(orb,.029*s,i*.155-.31,.364-.028*(i-2)**2),s,.129,.044);
     fang(P(orb,-.45*s,.22),P(orb,.56*s,.83,-.16),P(orb,1.07*s,.69,-1.22),.34,brass,iron)
@@ -523,12 +624,35 @@ function mythic(p,d){
     const h=[s*(3.29-.93*strike),y+.37+load,4.33+.47*strike];
     curve([[s*1.08,y,1.57],[s*2.76,y-.53,2.87],h],.45,.56,base,shell);
     mass(h,.89,.67,1.13,trim,shell);
+    if(etched)for(let j=0;j<5;j++){
+     const a=P(h,s*(.24+.62*sin(j*.72)),.48,.77-j*.39);
+     fang(a,P(a,s*.27,.31,.06),P(a,s*.43,.73+.36*sin(j*.72),.23),.18,ivory);
+     if(ornate)for(const side of sides){
+      const v=P(h,side*(.5+.33*sin(j*.63)+.39*load),.026,1+j*.19);
+      fang(v,P(v,-side*.22,.05,.07),P(v,-side*.37,.045,.22),.091,'#d89b47',horn)
+     }
+    }
     for(const j of sides)fang(P(h,j*.39,0,.38),P(h,j*(.94+.39*load),0,1.43),P(h,j*(.11+.38*load),0,2.29),.46,base,shell)
    }else if(bug){
     const a=P(rear,.4*s,1.22,.7),end=P(a,s*(2.73+open*1.73),1.11+open*2.07,-2.33);
     loft([R(a,.21),R(mix3(a,end,.24),.7,1.76),R(mix3(a,end,.78),.57,1.69),R(end,.02)],trim,shell,14,[0,1,0]);
     for(let k=0;k<7;k++)cut(P(a,0,0,-.29*k),P(end,s*(.76+k*.32),.32*sin(k+t*8)-k*.27,-.47*k),.36,k%2?light:base,hide)
    }else{
+    if(etched){
+     // The widow carries a crown of silk spun between hooked spines.
+     let last=null;
+     for(let i=0;i<6;i++){
+      const f=i/5,k=[s*(.26+f*1.37),y+1.71-.34*f,-.19-f*.52];
+      const tip=P(k,s*(.31+1.27*f),1.53+.86*cos(f*3)+open,-.23+.59*f);
+      fang(k,P(k,s*.94,.98,.29),tip,.245,'#76436e',shell);
+      if(last)for(const u of [.54,.78,.95]){
+       const a=mix3(last.k,last.tip,u),b=mix3(k,tip,u);
+       const bend=P(mix3(a,b,.5),0,-.18,.086*sin(t*2+u));
+       curve([a,bend,b],.029,.023,'#f9c6ec',hide,4)
+      }
+      last={k,tip};gem(tip,.101,light,0)
+     }
+    }
     for(let i=0;i<6;i++){
      const z=-3.27+i*.64,h=y+2.35-.31*(z+1.54)**2;
      cut([0,h,z],[1.69*s,h-.77,z+.52],.22,i%2?trim:base,shell);
@@ -592,7 +716,101 @@ function breathCloud(A,r,height,c,power,fire=false){
  const emit=(u,v)=>vertex(plus(plus(A,rt,u*r),up,v*height),[u,v,power],dye,fire?31:30);
  emit(-1,-1);emit(1,-1);emit(1,1);emit(1,1);emit(-1,1);emit(-1,-1)
 }
+// Inscribe each signature once, above the caster. Even the fifteen-circle
+// attacks use a single seal. All collision outlines still come from zones.
+function invocation(q,b,u,echo){
+ const n=[0,7,8,4,5,6,12,8,3,9,10][b.id];
+ const height=[0,7.4,4.6,5.5,4.4,6.3,5.9,4.9,5.2,5.1,6.1][b.id]*b.size;
+ const c=b.light,grow=beastClamp(u*4),alpha=grow*beastClamp((1-u)*4);
+ if(alpha<.02)return;
+ const radius=(echo?3.2:4.12)*b.size*grow,spin=(echo?-1:1)*(.25*time+u*u*.51);
+ const xy=(a,r,h=0)=>[q.x+r*cos(a)*cos(q.yaw)-sin(q.yaw)*1.6,
+  height+r*sin(a)+h,q.z-r*cos(a)*sin(q.yaw)-cos(q.yaw)*1.6];
+ const s=TAU/n;
+ for(let j=0;j<n;j++){
+  const a=j*s+spin;
+  const A=xy(a,radius*.89),B=xy(a,radius*(1.11+.12*u));
+  shard(A,B,radius*.045,c,alpha*.77,a);
+  streamer((f,v)=>xy(a+s*(f-.5)*.89,radius*(.962+.038*cos(f*TAU))+v),.095,c,.81*alpha,6);
+  if(j%2===0)gleam(B,1.52,c,.73*alpha);
+  if(echo||n<9)huntTrail(A,xy(a+s*(echo?2:1),radius*.89),0,.112,b.trim,.78*alpha,a,0,5)
+ }
+}
+// A secondary arc follows the hit. Radial positions stay between the
+// server's inner and outer radii. Travel is reversed for the echo.
+function signatureAftermath(e,b,u){
+ const fade=(1-u)**2,echo=e.kind===7;
+ if(fade<.03)return;
+ const arc=4*u*(1-u),c=b.light,roll=(echo?-1:1)*u;
+ const n=Math.max(2,Math.floor((typeof phone!=='undefined'&&phone?16:31)/e.zones.length));
+ for(let j=0;j<e.zones.length;j++){
+  const [x,z,r,h]=e.zones[j];
+  for(let i=0;i<n;i++){
+   const a=TAU*i/n+2.397*j,seed=sin(i*117.3+j*4.2),H=arc*(3.6+1.37*seed);
+   const P=(v,f,y)=>circlePoint(x,z,a+v,h+(r-h)*f,y+.09);
+   const f=.6+.21*seed;
+   const core=P(0,f,.1);
+   switch(b.id){
+    case 1:{ // leaf pairs tumble clear of the roots
+     const leaf=P(roll,f,H+.11),tip=P(roll+.08,f+.13,H+.62);
+     shard(leaf,tip,.21,'#83ffb6',fade,a+time*6);
+     shard(leaf,P(roll-.063,f-.11,H+.35),.13,'#f4d870',fade,-a);break
+    }
+    case 2:{ // rising silk lattice
+     const A=P(roll*.43,.71,H*.68);
+     huntTrail(P(0,.96,0),A,.3,.088,'#ffd4fb',fade,a,0,6);
+     huntTrail(A,P(TAU/n,.38,.21),.24,.109,c,fade,a,0,6);break
+    }
+    case 3:{ // stress cracks and ballistic slag
+     const mid=P(.07,.46,.04);
+     huntTrail(P(0,.06,.03),mid,0,.24,'#ffdf8a',fade,a,0,4);
+     huntTrail(mid,P(-.034,.96,.04),0,.28,'#ff4b12',fade,a,0,4);
+     const ember=P(0,f+.12*u,H);shard(ember,plus(ember,[.13,.32,.16]),.18,b.trim,fade,a+time*6);break
+    }
+    case 4:{ // pairs of hooked stings
+     for(const s of [-1,1]){
+      const p=P(s*.24,.68,H*.78);
+      shard(core,p,.31,b.trim,fade,a);
+      shard(p,P(s*.08,.47,H),.19,'#ebff65',fade,a)
+     }break
+    }
+    case 5:{ // branched ice lances
+     const p=P(0,.82,H*1.45);
+     for(const s of [-1,1])shard(mix3(core,p,.49),P(s*.23,.91,H*1.13),.29,'#eafcff',fade,a);
+     huntTrail(core,p,.12,.28,'#77beff',fade,a,0,6);break
+    }
+    case 6:{ // ember pinions curling into a second wing
+     const tail=P(.51*roll,.44,H*.43),tip=P(.96*roll,.88,H*1.73);
+     huntTrail(core,tail,.1,.56,'#ff4813',fade,a,.12,6);
+     shard(tail,tip,.39,'#ffba27',fade,a+roll);gleam(tip,1.25,c,fade);break
+    }
+    case 7:{ // gilt solar teeth, aligned along both boundaries
+     const t=echo?.26:.73;
+     const tip=P(roll*.21,t,arc*3.31);
+     shard(P(roll*.21,.48,.16),tip,.42,'#ffc968',fade,a);
+     huntTrail(tip,P(roll*.21+TAU/n,t,arc*3.31),0,.21,c,fade,a,0,5);break
+    }
+    case 8:{ // two-tone venom droplets
+     const droplet=P(roll*.32,f,H*.71);
+     huntTrail(core,droplet,.69,.19,i%2?c:'#31b976',fade,a,.22,6);
+     gleam(droplet,1.13,c,fade);break
+    }
+    case 9:{ // ribbons of updraft in the breath corridor
+     const tip=P(roll*.76,.81,H*1.31);
+     huntTrail(core,tip,.39,.54,'#ff6018',fade,a,.56,7);
+     shard(tip,plus(tip,[.21,.51,.07]),.11,'#ffeb98',fade,a);break
+    }
+    case 10:{ // violet fragments spiral back into the singularity
+     const tip=P(roll*1.77,.84-.79*u,arc*4.8);
+     huntTrail(P(roll*.88,.92,H*.41),tip,.73,.27,'#ac66ff',fade,a,.16,8);
+     shard(tip,plus(tip,[.13,.67,-.13]),.26,c,fade,a+time*4);break
+    }
+   }
+  }
+ }
+}
 function windSign(q,b,a,u,sockets){
+ if((a.kind===4||a.kind===7)&&b.id<=10&&dist(q,me)<46&&idx<12600000)invocation(q,b,u,a.kind===7);
  const stack=a.kind===5,breakable=a.kind===6;
  const col=stack?(a.team===me.team?'#38ffe5':'#7898ab'):breakable?'#b855ff':'#ff321d';
  const glow=stack||breakable?col:b.light;
@@ -673,6 +891,7 @@ function impactSign(e,u,b){
   }
   return
  }
+ if(special&&b.id<=10&&idx<12600000&&zones.some(v=>hypot(v[0]-me.x,v[1]-me.z)<43))signatureAftermath(e,b,u);
  const count=max(5,Math.floor(36/zones.length));
  for(const [j,[x,z,r,h]] of zones.entries()){
   const pt=(a,d,y)=>circlePoint(x,z,a,d,y);
@@ -767,6 +986,16 @@ function omenArt(){
   if(!sockets?.length)continue;
   if(q.dead){
    const u=((q.kind===5?48:50+16*q.beast)-q.dead)/1.55;
+   if(q.kind===4&&u>0&&u<1&&idx<12600000&&dist(q,me)<45){
+    const fade=sin(Math.PI*u),R=b.size*(1+6*u);
+    streamer((f,v)=>circlePoint(q.x,q.z,f*TAU,R+v,.17),.54,b.light,fade,38);
+    for(let j=0;j<7;j++){
+     const a=j*TAU/7+u*2;
+     const A=circlePoint(q.x,q.z,a,4.8*(1-u),.36+u*2);
+     const B=circlePoint(q.x,q.z,a+1.2,.38+u*.49,2.4+u*10);
+     huntTrail(A,B,.76,.47,b.light,fade*.59,a+u*6,.52,11)
+    }
+   }
    if(u>=0&&u<1)for(let i=0;i<36;i++){
     const a=i*2.4,p=circlePoint(q.x,q.z,a,3+sin(i*8)*2,1.31+u*(5+sin(i)*3.6));
     gleam(p,(1-u)*2.03,b.light,1-u);
