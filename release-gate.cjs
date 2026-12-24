@@ -18,17 +18,36 @@ async function verifyRelease(commit,request=fetch){
  if(![401,403].includes(res.status)&&!([302,307].includes(res.status)&&
    /^https:\/\/vercel\.com\//.test(res.headers.get('location')||'')))
   throw Error('Staging manifest HTTP '+res.status);
- const [ref,checks]=await Promise.all([get(api+'git/ref/heads/staging'),get(api+'commits/'+commit+'/status')]);
- if(!ref.ok||!checks.ok)throw Error('Cannot verify the protected staging deployment');
- const status=await checks.json();
- const vercel=status.statuses.find(s=>/^Vercel [–-] knightarena$/.test(s.context));
- if((await ref.json()).object?.sha!==commit||vercel?.state!=='success')
-  throw Error('Protected staging branch has not passed its Vercel build');
+ const ref=await get(api+'git/ref/heads/staging');
+ if(!ref.ok||(await ref.json()).object?.sha!==commit)throw Error('Staging ref has not passed for this SHA');
+ if(!await successfulBuild(commit,get))throw Error('Protected staging branch has not passed its Vercel build');
  return 'protected staging via GitHub'
+}
+async function successfulBuild(commit,get){
+ const checks=await get(api+'commits/'+commit+'/statuses?per_page=100');
+ if(!checks.ok)throw Error('GitHub status history HTTP '+checks.status);
+ // The combined status becomes pending as soon as main starts building.
+ // Inspect the full history for this SHA. Keep only the newest status for
+ // each project deployment and exclude this build, failures and other apps.
+ const previous=new Map();
+ for(const row of await checks.json()){
+  if(!/^Vercel [–-] knightarena$/.test(row.context)||row.creator?.login!=='vercel[bot]')continue;
+  const match=/^https:\/\/vercel\.com\/kerem-projects\/knightarena\/([a-zA-Z0-9]+)$/.exec(row.target_url);
+  if(!match||'dpl_'+match[1]===process.env.VERCEL_DEPLOYMENT_ID)continue;
+  if(!previous.has(match[1]))previous.set(match[1],row.state)
+ }
+ return [...previous.values()].includes('success')
 }
 module.exports=verifyRelease;
 if(require.main===module){
  const {VERCEL_ENV,VERCEL_GIT_COMMIT_REF:branch,VERCEL_GIT_COMMIT_SHA:commit}=process.env;
+ // Diagnose access to the status history during previews, before promotion.
+ const prior=process.env.VERCEL_GIT_PREVIOUS_SHA;
+ if(VERCEL_ENV==='preview'&&branch==='staging'&&/^[a-f0-9]{40}$/.test(prior||'')){
+  successfulBuild(prior,path=>fetch(path,{redirect:'error',signal:AbortSignal.timeout(6000)}))
+   .then(ok=>console.log('Previous staging history verified:',ok,prior))
+   .catch(e=>console.warn('Preview status check unavailable',e.message))
+ }
  if(VERCEL_ENV==='production'){
   if(branch!=='main')throw Error('Only main may ship');
   verifyRelease(commit).then(source=>console.log('Staging verified',source,commit))

@@ -41,9 +41,15 @@ const verify=require('./release-gate.cjs');
  for(const invalid of [{...stage,environment:'production'},{...stage,commit:'0'.repeat(40)},{...stage,branch:'main'}])
   await assert.rejects(verify(sha,ok(invalid)),/not serving/);
  await assert.rejects(verify(sha,async()=>Response.redirect('https://daggeronline.com',307)),/manifest HTTP/);
- const protectedStage=state=>async url=>url.includes('vercel.app')?new Response('',{status:401}):url.includes('git/ref')?
-  Response.json({object:{sha}}):Response.json({statuses:[{context:'Vercel – knightarena',state}]});
- await verify(sha,protectedStage('success'));
- await assert.rejects(verify(sha,protectedStage('pending')),/not passed/);
+ const row=(id,state)=>({creator:{login:'vercel[bot]'},context:'Vercel – knightarena',
+  target_url:'https://vercel.com/kerem-projects/knightarena/'+id,state});
+ const protectedStage=(rows,ref=sha)=>async url=>url.includes('vercel.app')?new Response('',{status:401}):url.includes('git/ref')?
+  Response.json({object:{sha:ref}}):Response.json(rows);
+ const current=row('production','pending'),passed=row('preview','success');
+ await verify(sha,protectedStage([current,passed]));
+ for(const rows of [[current],[current,row('preview','failure'),passed],
+  [{...passed,context:'Vercel – another'}],[{...passed,creator:{login:'someone'}}]])
+  await assert.rejects(verify(sha,protectedStage(rows)),/not passed/);
+ await assert.rejects(verify(sha,protectedStage([passed],'8'.repeat(40))),/not passed/);
  console.log('Release gate rejects stale, unverified and production redirects')
 })()
