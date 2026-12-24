@@ -50,7 +50,7 @@ function landscapeReview(){
   for(const b of scenes.children)b.setAttribute('aria-pressed',b.textContent===key);
   try{
    const [mode,x,z,ay,ap]=points[key];point=key;
-   game=world(mode);w=game.w;me=game.add('Voyager',2);uid=me.id;me.team=1;game.bind(me,'rehearsal');game.spawn(me,true);resetRoom();
+   game=world(mode);w=game.w;me=game.add('Voyager',2);uid=me.id;me.team=1;if(mode!=='city')game.bind(me,'rehearsal');game.spawn(me,true);resetRoom();
    if(mode==='city')prepareTown();
    if(w.war){prepareTerritories();prepareValley()}
    mute=true;time=w.time=3.22+offset;me.peace=0;me.x=x;me.z=z;me.yaw=yaw=ay;pitch=ap;skyMode=season;
@@ -80,7 +80,8 @@ function landscapeReview(){
    const p=new Uint8Array(4);gl.readPixels(4,4,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);
    const active=mirrorPass&&gl.getUniform(prog,uniformFor(prog,'screenSize'))[0]>0;
    stats.textContent=key+' '+phase+' · GL '+gl.getError()+' · '+(active?'Reflection':mirrorPass?'Culled':'Fallback');
-  }catch(e){stats.textContent=e.stack?.slice(0,380);document.title=e.message}
+   return stats.textContent.includes('GL 0')
+  }catch(e){stats.textContent=e.stack?.slice(0,380);document.title=e.message;return false}
  }
  for(const b of Wilds.beasts)button(b.name,()=>review(b.name),scenes);
  const bossView=()=>species()?point:'Noxar';
@@ -114,6 +115,38 @@ function landscapeReview(){
   // Identical fixed-length orbit on every build. Count actual frame intervals
  // after warmup and drain the final GPU frame before reporting the result.
  let running=false;
+ button('Check all',async()=>{
+  if(running)return;
+  running=true;box.inert=true;
+  let checks=0,label='';
+  try{
+   const next=()=>new Promise(done=>requestAnimationFrame(done));
+   for(const key in points){
+    label=key;
+    if(!review(key))throw Error(stats.textContent);
+    checks++;await next();
+    const b=species();
+    if(!b)continue;
+    for(const phase of ['Cast','Impact','Echo']){
+     label=key+' '+phase;
+     if(!review(key,phase))throw Error(stats.textContent);
+     checks++;await next()
+    }
+    for(const assist of [false,true]){
+     label=key+(assist?' assist':' victory');
+     trophy(assist);
+     const reward='+'+(assist?1:b.kp);
+     const bar=$('salute');
+     if(!stats.textContent.includes('GL 0')||bar.querySelector('strong bdi')?.textContent!==b.name||
+       bar.querySelector('em')?.textContent!==reward||bar.querySelector('.edict')?.textContent!==(assist?'BOSS ASSIST':'BOSS SLAYER'))
+      throw Error('Expected '+reward+' KP');
+     checks++;await next()
+    }
+   }
+   stats.textContent='Passed · '+checks+' checks · GL 0'
+  }catch(e){stats.textContent='Failed · '+label+' · '+e.message}
+  finally{box.inert=false;running=false}
+ });
  button('Benchmark',async()=>{
   if(running)return;running=true;
   const results=[];

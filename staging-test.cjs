@@ -1,5 +1,13 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const staging='knightarena.vercel.app',live='daggeronline.com';
+const {world}=require('./arena');
+const source=fs.readFileSync('landscape-review.cjs','utf8');
+const init=source.slice(source.indexOf('game=world(mode)'),source.indexOf('resetRoom();'));
+assert(init.includes('game.spawn('));
+for(const mode of ['city','duel','arena','siege']){
+ const start=new Function('world','mode','let game,w,me,uid;'+init+'return me');
+ assert.equal(start(world,mode).name,'Voyager')
+}
 const {isolate,play}=require('./practice.cjs'),review=require('./landscape-review.cjs');
 const socket='wss://knightarena-kul-hisari.onrender.com';
 const input='<meta charset="utf-8"><title>Game</title><script>window.arenaSocket="'+socket+'"</script><body><script>if(w.mode===\'city\'&&touring)tourTick(dt);requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)</script>';

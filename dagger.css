@@ -295,7 +295,7 @@ html body #hud:not(.peace) #salute:has(.warden){width:min(96vw,650px);top:49%}
 .glory.warden strong bdi{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .glory.warden .spoils{top:105%}
 .glory.warden .bounty{font-size:clamp(11px,min(3.35vw,2.5vh),20px);gap:.53em}
-.warden .bounty em{font-size:2.28em}
+.warden .bounty em{font-size:2.28em;transform-origin:72% 50%;margin-inline-end:.12em}
 .warden .bounty:before{background:linear-gradient(110deg,var(--metal),#ffdf87 25%,#9e6f31 40%,#fff3bb 52%,var(--metal) 70%,#bd9148)}
 .warden .bounty i{color:var(--metal)}
 @media(prefers-reduced-motion:no-preference){

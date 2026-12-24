@@ -39,7 +39,11 @@ function practice(){
   const steps=Math.ceil(dt/.025);
   for(let i=0;i<steps;i++)game.tick(dt/steps,{[uid]:control()});
   const sequence=lastEvent;events();
-  if(lastEvent!==sequence)awardReceipts(w.events.filter(e=>e.n>sequence&&e.killId&&shareOf(e)>0))
+  if(lastEvent!==sequence){
+   const rows=w.events.filter(e=>e.n>sequence&&e.killId&&shareOf(e)>0);
+   for(const e of rows)wallet.wallet=String(Number(wallet.wallet)+shareOf(e));
+   if(rows.length)awardReceipts(rows)
+  }
  };
  requestAnimationFrame(frame)
 }
