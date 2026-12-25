@@ -33,7 +33,8 @@ async function loadMaterials(src){
  gl.uniform1f(uniformFor(prog,'ready'),1);
  portraitMaps(maps);foliage(maps);landscapeLight();
  for(const key of Object.keys(maps)){maps[key].removeAttribute('src');delete maps[key]}
- arena();arenaShadow=bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode; if(window.arenaSocket && new URLSearchParams(location.search).get('tour')==='1'){
+ arena();arenaShadow=bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode;
+ if(window.arenaSocket && new URLSearchParams(location.search).get('tour')==='1'){
   startTour();exitWorld=()=>location.assign('/');requestAnimationFrame(frame);return
  }
  requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)

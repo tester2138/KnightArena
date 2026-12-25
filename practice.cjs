@@ -58,7 +58,7 @@ exports.city=page=>{
  const start='requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)';
  if(!page.includes(start))throw Error('Tour hook missing');
  return page.replace(start,()=>`
-  const choice=Number(sessionStorage.getItem('demoClass')??2);
+  let choice=2;  try{choice=Number(sessionStorage.getItem('demoClass')??2)}catch{}
   if(Number.isInteger(choice)&&choice>=0&&choice<4)selected=choice;
   startTour();
   exitWorld=()=>location.assign('/');

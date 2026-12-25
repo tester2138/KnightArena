@@ -14,7 +14,7 @@ const copy = tr ? {
  show:'Şifreyi göster',watch:'Sadece videoyu izle',close:'Giriş kutusunu göster',pause:'Duraklat',start:'Oynat',scene:'Sahne',
  badName:'Adın 1–16 karakter olabilir. Harf, rakam, tire ve alt çizgi kullan.',mismatch:'Şifreler aynı olmalı.',
  error:'Bağlantı kurulamadı. Lütfen tekrar dene.',busy:'Bağlanıyor…',
- classes:['Savaşçı','Suikastçı','Okçu','Büyücü'],test:'Önizleme · Örnek karakterle şehri gez.'
+ classes:['Savaşçı','Suikastçı','Okçu','Büyücü'],test:'Test sürümü · Hesap kaydedilmez.'
 } : {
  login:'Log in',register:'Register',choose:'Choose your class · This choice is permanent',welcome:'Welcome back',
  continue:'Continue',switch:'Use another account',tour:'Explore the city as a guest',discover:'Discover the game',
@@ -22,7 +22,7 @@ const copy = tr ? {
  show:'Show password',watch:'Watch gameplay only',close:'Show sign-in panel',pause:'Pause',start:'Play',scene:'Scene',
  badName:'Use 1–16 letters, numbers, hyphens or underscores.',mismatch:'Your passwords must match.',
  error:'Could not connect. Please try again.',busy:'Connecting…',
- classes:['Warrior','Assassin','Archer','Mage'],test:'Preview · Explore the city with a sample hero.'
+ classes:['Warrior','Assassin','Archer','Mage'],test:'Preview · No account will be saved.'
 };
 document.documentElement.lang = lang;
 $('lang').value = lang;
@@ -85,9 +85,9 @@ function controls(video,button) {
  draw();
  movies.push(state);
  const observer = new IntersectionObserver(([item])=>{
-  state.visible=item.isIntersecting;
+  state.visible=item.isIntersecting && item.intersectionRatio>=.02;
   state.sync();
- });
+ },{threshold:.02});
  observer.observe(video);
  return state;
 }
@@ -101,7 +101,7 @@ const reel = controls(hero,$('pauseHero'));
 function cut(i) {
  current = i;
  const src = media(scenes[i]);
- hero.poster=src+'.jpg';
+ hero.poster=reel.enabled?'':src+'.jpg';
  hero.src=src+'.mp4';
  for(const [j,btn] of Array.from($('chapters').children).entries())btn.setAttribute('aria-current',j===i);
  reel.sync();
@@ -113,6 +113,8 @@ scenes.forEach((name,i)=>{
  btn.onclick=()=>cut(i);
  $('chapters').append(btn);
 });
+hero.onplaying=()=>{ $('cinema').classList.add('playing'); };
+hero.onerror=()=>{hero.poster=media(scenes[current])+'.jpg';};
 hero.onended=()=>cut((current+1)%scenes.length);
 $('watch').setAttribute('aria-label',copy.watch);
 $('watch').onclick=()=>{
@@ -153,6 +155,7 @@ $('show').onclick=()=>{
 function mode(create) {
  if(busy)return;
  registering=create;
+ $('home').classList.toggle('registering',create);
  $('login').setAttribute('aria-pressed',!create);
  $('register').setAttribute('aria-pressed',create);
  $('repeat').hidden=$('choice').hidden=!create;
@@ -184,7 +187,7 @@ entry.addEventListener('submit',async event=>{
  event.preventDefault();
  if(busy)return;
  if(preview){
-  sessionStorage.setItem('demoClass',registering?role.value:'2');
+  try {sessionStorage.setItem('demoClass',registering?role.value:'2');} catch {}
   location.assign('/game');
   return;
  }

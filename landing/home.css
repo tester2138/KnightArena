@@ -123,3 +123,22 @@ footer small{display:block;margin-top:50px;font-size:10px;color:#aaa39a}
 }
 @media(max-width:375px){#chapters button{width:11px}#panel{padding-inline:21px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+#cinema.playing,.watching #cinema{background:#090c10}
+@media(max-width:760px){
+ #home{padding-top:clamp(135px,100svh - 534px,340px)}
+ #home.registering{padding-top:clamp(86px,100svh - 666px,290px)}
+ .watching#home{height:100svh;padding:0}
+ .watching #panel,.watching #explore{display:none}
+}
+@media(max-width:760px) and (max-height:740px){
+ #home{padding-bottom:52px;padding-top:clamp(113px,100svh - 465px,250px)}
+ #home.registering{padding-top:clamp(74px,100svh - 590px,165px)}
+ #panel{padding-block:22px 14px}
+ h1{margin-bottom:10px}h1 svg{height:43px;margin-top:-11px}h1 strong{font-size:40px}
+ #tabs{margin-bottom:12px}#tabs button{padding:4px 0 8px}
+ .field,#role{height:42px}
+ #tour,#status:not(:empty){margin-top:8px;font-size:12px}
+ .gold{min-height:44px;margin-top:12px}
+ #explore{bottom:6px}
+ .flourish{margin-top:6px}
+}
