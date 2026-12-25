@@ -150,41 +150,16 @@ function relic(c,t,side,detail=true){
  }
  const mesh={facets,seams,stones};relicLibrary.set(key,mesh);return mesh
 }
-// Build once in grip coordinates. The two bow limbs bend independently
-// about the grip. Cofactor normals follow their shear during a draw.
-const forgedParts=new WeakMap();
-function forgePart(shape,detail){
- const start=idx,ends=new Set();
- for(const [a,b,d,e,col] of shape.facets)
-  suitQuad(a,b,d,e,col,-33,0,a[0],1,d[0]);
- for(const [a] of shape.seams)ends.add(a);
- for(const [a,b,w,col,g,end] of shape.seams)
-  rod([a[0],a[1],a[2]||0],[b[0],b[1],b[2]||0],w,end,col,g,detail?6:3,!ends.has(b));
- for(const [[x,y,z],w,col] of shape.stones)
-  lathe([x-w,y,z],[x+w,y,z],[[0,0],[.41,w],[.68,w*.84],[1,0]],col,detail?9:5,1.32);
- const part=geometry.slice(start,idx);idx=start;
- forgedParts.set(shape,part);return part
-}
 function drawRelic(c,t,s,detail,T){
  const shape=relic(c,t,s,detail);
- const part=forgedParts.get(shape)||forgePart(shape,detail);
- const O=T(0,0,0),X=sub(T(1,0,0),O),Y=sub(T(0,1,0),O),Z=sub(T(0,0,1),O);
- const left=c===2?sub(O,T(-1,0,0)):X;
- const U=cross(Y,Z),V=cross(Z,X),W=cross(X,Y);
- const lv=c===2?cross(Z,left):V,lw=c===2?cross(left,Y):W;
- if(idx+part.length>geometry.length)return;
- geometry.set(part,idx);
- for(let i=0,j=idx;i<part.length;i+=10,j+=10){
-  const x=part[i],y=part[i+1],z=part[i+2],nx=part[i+3],ny=part[i+4],nz=part[i+5];
-  const A=x<0?left:X,B=x<0?lv:V,C=x<0?lw:W;
-  for(let k=0;k<3;k++){
-   geometry[j+k]=O[k]+x*A[k]+y*Y[k]+z*Z[k];
-   geometry[j+3+k]=nx*U[k]+ny*B[k]+nz*C[k]
-  }
+ for(const [a,b,d,e,col] of shape.facets)quad(T(...a),T(...b),T(...d),T(...e),col);
+ for(const [a,b,w,col,g,end] of shape.seams)rod(T(...a),T(...b),w,end,col,g,detail?6:3);
+ for(const [[x,y,z],w,col] of shape.stones){
+  lathe(T(x-w,y,z),T(x+w,y,z),[[0,0],[.41,w],[.68,w*.84],[1,0]],col,detail?9:5,1.32);
+  if(detail&&w>.036)halo(T(x,y,z),w*2.4,col,.21)
  }
- idx+=part.length;
- if(detail)for(const [a,w,col] of shape.stones)if(w>.036)halo(T(...a),w*2.4,col,.21)
 }
+
 // Die-struck clasps, carved outlines and recessed enamel follow the articulated chest.
 function houseArms(p,r,t,near){
  const [,light,steel,gold,cloth]=houses[t],{P}=r;

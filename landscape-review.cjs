@@ -1,6 +1,9 @@
 // Preview-only visual regression fixture. Uses the shipping renderer and asset pack.
 // Never opens a socket, signs in or submits a match result.
 function landscapeReview(){
+ // Keep the review framebuffer fixed even when the browser chrome changes.
+ // Live play and practice retain the game's normal adaptive resize handler.
+ removeEventListener('resize',resize);
  const points={
   City:['city',0,13,Math.PI,.153],Gate:['city',0,-11,Math.PI,.1],Market:['city',34,11,1.98,.17],
   Canal:['city',8,40,1.01,.21],Garden:['city',-45,19,3.21,.24],
@@ -201,7 +204,7 @@ function landscapeReview(){
    el.value=initial;el.onchange=()=>{change(+el.value);show()};parent.append(el);return el
   };
   let c=0,tier=5,k=-1,view=0,angle=.47,phase=.49;
-  const people=menu('Class',classes.map(row=>row[0]),c,v=>{c=v;skills()});
+  menu('Class',classes.map(row=>row[0]),c,v=>{c=v;skills()});
   menu('Set',houses.map((h,j)=>j+' · '+h[0]),tier,v=>tier=v);
   menu('Lens',['Portrait','Full','Close','Crowd'],view,v=>view=v);
   const ability=menu('Ability',[],0,v=>k=v-1);
@@ -276,6 +279,7 @@ function landscapeReview(){
   });
   run('Hero FPS',async()=>{
    const results=[];
+   if(W!==1280||H!==720||gl.drawingBufferWidth!==W||gl.drawingBufferHeight!==H)throw Error('Viewport changed');
    for(const lens of [0,1,3]){
     poses.clear();ribbons.clear();
     let begin;const samples=[];
@@ -291,7 +295,7 @@ function landscapeReview(){
     results.push(Math.round(80000/(performance.now()-begin))+' fps '+samples[40].toFixed(1)+' ms');
     stats.textContent=results.join(' / ')
    }
-   stats.textContent='Hero benchmark · '+results.join(' / ')+' · GL '+gl.getError()
+   stats.textContent='Hero benchmark · '+W+'×'+H+' · '+results.join(' / ')+' · GL '+gl.getError()
   });
   box.append(stats);
   button('Maps',()=>location.assign('/'),scenes);
