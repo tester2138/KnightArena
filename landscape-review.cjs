@@ -233,6 +233,7 @@ function landscapeReview(){
   button('Turn',()=>{angle+=.84;k=-1;skills();show()});
   button('Play',()=>{
    cancelAnimationFrame(loop);
+   poses.clear();ribbons.clear();
    const start=performance.now(),step=now=>{
     const t=(now-start)*.001;time=5.2+t;
     render(c,tier,k,view,(t*.71)%1,angle+t*.61);loop=requestAnimationFrame(step)
@@ -282,7 +283,7 @@ function landscapeReview(){
   box.append(stats);
   button('Maps',()=>location.assign('/'),scenes);
   for(const [i,title] of ['Windup','Strike','Fade'].entries())button(title,()=>{phase=[.12,.51,.81][i];show()},scenes);
-  show();return
+  loop=requestAnimationFrame(show);return
  }
  button('Heroes',()=>location.assign('/?heroes=1'));
  review(point)

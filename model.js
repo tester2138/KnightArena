@@ -7,11 +7,26 @@ function vertex(p,n,c,g){
 }
 const plus=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t],mix3=(a,b,t)=>plus(a,plus(b,a,-1),t);
 // Only two adjacent rings are needed to generate an entire surface.
+// A material patch carries a constant RGB555 dye and two coordinates in
+// garment space. Reuse the existing ten-float vertex layout for shadows too.
+function suitDye(color){
+ const c=rgb(color);
+ return Math.round(31*c[0])*1024+Math.round(31*c[1])*32+Math.round(31*c[2])
+}
+function suitQuad(A,B,C,D,color,mat,u,v,x,y){
+ const dye=suitDye(color),start=idx;
+ quad(A,B,C,D,color,mat);
+ for(let i=0,j=start+6;i<6;i++,j+=10){
+  geometry[j]=(i===1||i===2||i===4)?x:u;
+  geometry[j+1]=(i===2||i>=4)?y:v;
+  geometry[j+2]=dye
+ }
+}
 const latheRows=[[],[]];
 function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1]){
  const axis=plus(B,A,-1),len=hypot(axis[0],axis[1],axis[2]);if(len<.001)return;
  const d=[axis[0]/len,axis[1]/len,axis[2]/len];
- const u=norm(cross(d,Math.abs(dot(side,d))>.98?[1,0,0]:side)),v=cross(d,u),co=rgb(color),circle=unitCircle(n);
+ const u=norm(cross(d,Math.abs(dot(side,d))>.98?[1,0,0]:side)),v=cross(d,u),co=rgb(color),circle=unitCircle(n),marked=g< -29.5,dye=marked?suitDye(color):0;
  for(let j=0;j<profile.length;j++){
   const item=profile[j],t=item[0],r=item[1],w=item[2]===undefined?r:item[2];
   const a=profile[max(0,j-1)],b=profile[min(profile.length-1,j+1)],slope=(a[1]-b[1])/max(.001,(b[0]-a[0])*len);
@@ -26,10 +41,13 @@ function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1]){
    // Bounded profile normals do not need scaled arbitrary-range hypot.
    const length=Math.sqrt(normal[0]*normal[0]+normal[1]*normal[1]+normal[2]*normal[2])||1;
    normal[0]/=length;normal[1]/=length;normal[2]/=length;
+   if(marked){
+    const st=h[2]??(h[2]=[0,0,0]);st[0]=i/n;st[1]=t;st[2]=dye
+   }
    if(i&&j){
     const l=last[i-1],m=last[i],q=row[i-1];
-    vertex(l[0],l[1],co,g);vertex(m[0],m[1],co,g);vertex(q[0],q[1],co,g);
-    vertex(m[0],m[1],co,g);vertex(h[0],h[1],co,g);vertex(q[0],q[1],co,g)
+    vertex(l[0],l[1],marked?l[2]:co,g);vertex(m[0],m[1],marked?m[2]:co,g);vertex(q[0],q[1],marked?q[2]:co,g);
+    vertex(m[0],m[1],marked?m[2]:co,g);vertex(h[0],h[1],marked?h[2]:co,g);vertex(q[0],q[1],marked?q[2]:co,g)
    }
   }
  }
@@ -41,7 +59,10 @@ function knight(p,unused,hero=false){
  const rank=tierOf(p,1),cape=tierOf(p,3),[,color,base,trim,cloth]=houses[rank];
  const plate=p.hit?'#8e574c':base,hide='#311e18',iron='#65707b';
  const f=chest[2],N=detail?16:near?9:6;
- const cap=(A,B,prof,col,g=0,n=N)=>lathe(A,B,prof,col,n,g,f);
+ const cap=(A,B,prof,col,g=0,n=N)=>{
+  const type=!near||g>0?g:col===plate||col===iron?-30:col===hide?-31:col===cloth?-32:g;
+  lathe(A,B,prof,col,n,type,f)
+ };
  const line=(A,B,w,col,g=0)=>rod(A,B,w,w*.94,col,g,detail?5:3);
  const stud=(A,w,col,g=0)=>cap(plus(A,chest[1],-w),plus(A,chest[1],w),[[0,0],[.42,w,w*.7],[1,0]],col,g,6);
  const loop=(A,B,t,w,col,h=.056)=>cap(mix3(A,B,t),mix3(A,B,t+h),[[0,w*.96],[.32,w],[1,w]],col);
@@ -208,7 +229,7 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  if(tier)rod(B(.11),B(.237,w*1.09*j),.046,0,gold);
  for(let h of [-1,1]){
  let A=B(.114,0,.032*h),C=B(.238,w*j),E=B(.806,.64*w*j),T=B(1),R=B(.8,0,.018*h);
- quad(A,C,E,R,j*h===1?'#9097a1':steel);triangle(R,E,T,'#a7bacb');
+ suitQuad(A,C,E,R,j*h===1?'#9097a1':steel,-33,1,.114,0,.806);triangle(R,E,T,'#a7bacb');
  line(C,E,.006,'#e4efff',1.08);line(E,T,.005,'#e4efff',1.1);
  if(tier)line(A,R,.003+tier*.0015,col,shine+power);
  if(tier&&detail)for(let i=0;i<7;i++){
@@ -244,7 +265,13 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  }
  A=B
  }
- line(A,nock,.003,'#e9dcbe',1.1);gem(A,.023,gold)
+ line(A,nock,.003,'#e9dcbe',1.1);gem(A,.023,gold);
+ if(detail){
+  const foot=T(0,h*.105,0),spur=T(.012,h*.257,.143),end=T(.019,h*.4,.106);
+  const mid=plus(spur,aim[0],h*.021);
+  suitQuad(foot,spur,end,mid,gold,-33,0,0,1,.38);
+  rod(foot,spur,.011,.005,gold);rod(spur,end,.006,.002,gold);gem(spur,.016,col,1.1)
+ }
  }
  }
  if(!released&&pull>.11){
@@ -257,7 +284,16 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  let T=(h,u=0,v=0)=>offset3(G,[D,F[0],F[2]],h,u,v);
  if(tier)return drawRelic(c,tier,s,detail,T);
  line(T(-.96),T(.94),.022,'#442e23');line(T(.66),T(.93),.038,gold);
- gem(T(1),.077,steel)
+ gem(T(1),.071,col,1.12);
+ if(!r.far){
+  for(let j=0;j<5;j++){
+   const a=j*TAU/5,Q=(h,r)=>T(h,r*sin(a),r*cos(a));
+   const base=Q(.78,.022),rim=Q(.984,.122),tip=Q(1.138,.064);
+   suitQuad(base,rim,tip,Q(1,.086),steel,-33,0,0,1,.45);
+   rod(base,rim,.024,.013,gold);rod(rim,tip,.013,.002,gold)
+  }
+  if(detail)halo(T(1),.14,col,.18)
+ }
  }
 }
 const clothRows=[[],[]];
@@ -279,19 +315,9 @@ function cloak(p,r,cloth,gold,detail){
  }
  fabricGrid(n,rows,sample,(i,j,A,B,C,D)=>{
  let border=i===0||i===n-1||j===rows-1;
- if(detail&&j>2&&j<rows-1){
-  const style=(tier+p.c)%4;
-  const x=i-n/2,y=j-7;
-  if(style===0?Math.abs(x)+Math.abs(y)===5:style===1?Math.abs(x*x+y*y-15)<4:style===2?Math.abs(x)===Math.abs(y):Math.abs(x)===Math.round(3+2*sin(y)))
-   rod(A,C,.006,.006,gold,.08,4)
- }
- quad(A,B,C,D,border?gold:cloth,border?0:-.25);
+ if(border)quad(A,B,C,D,gold);
+ else suitQuad(A,B,C,D,cloth,-34-p.c,i/n,j/rows,(i+1)/n,(j+1)/rows);
  if(detail&&tier>1&&(j===rows-3||i===2||i===n-3))rod(A,j===rows-3?B:D,.005,.005,gold,0,3);
- if(detail&&tier>=3){
- let u=i-n/2+.5,v=j-5.5;
- if(Math.abs(u)+Math.abs(v)===4)rod(u*v>0?B:A,u*v>0?D:C,.008,.008,gold,0,3);
- if(tier>=4&&i===n/2&&j>=3&&j<=9)rod(A,D,.011,.011,gold,0,3)
- }
  })
 }
 function plumes(p,P,color,trim,plate,near,detail,hero,power){
@@ -520,7 +546,7 @@ function regalia(p,r,detail,plate,cloth,gold,color){
  return P(scale*rad*sin(a),h,rad*f*(1-.1*t))
  }
  fabricGrid(n,rows,fold,(i,j,a,b,e,d)=>{
- quad(a,b,e,d,j===rows-1?'#644932':cloth,-.23);
+ suitQuad(a,b,e,d,j===rows-1?'#644932':cloth,-32,i/n,j/rows,(i+1)/n,(j+1)/rows);
  if(j===rows-1)wire(d,e,.004)
  })
  for(let {s,shoulder,elbow} of hands){
@@ -536,7 +562,7 @@ function regalia(p,r,detail,plate,cloth,gold,color){
  let steps=detail?26:10;
  for(let j=0;j<steps;j++){
  let t=j/steps,u=(j+1)/steps,A=S(t,0),B=S(u,0),C=S(u,1),D=S(t,1);
- quad(A,B,C,D,k===1?'#363738':plate);
+ suitQuad(A,B,C,D,k===1?'#363738':plate,-30,t,0,u,1);
  if(!k)triangle(at(0,.165,0),A,B,plate);
  wire(C,D,.007,k===1?'#92816b':gold);
  if(detail&&j%5===2)pin(S(t,.74),.008)
@@ -659,7 +685,7 @@ function tailoring(p,r,detail,rank,metal,trim,cloth){
   };
   const steps=detail?42:16,rows=detail?10:4;
   fabricGrid(steps,rows,(i,j)=>fold(i*TAU/steps,j/rows),(i,j,A,B,C,D)=>{
-   quad(A,B,C,D,fabric,-.31);
+   suitQuad(A,B,C,D,fabric,-32,i/steps,j/rows,(i+1)/steps,(j+1)/rows);
    if(j===rows-1)seam(C,D,.004,edge)
   })
   let back=(t,x)=>{
@@ -667,7 +693,7 @@ function tailoring(p,r,detail,rank,metal,trim,cloth){
    return P(.12*W+t*(.184+.08*wave)+x*(.071+.036*t),Y-.051-t*length+.052*x*t+.069*wave*t+.29*motion.m.run*t,-.131-.35*t-.055*wave-.44*motion.m.run*t+.041*x*x)
   };
   fabricGrid(12,4,(i,j)=>back(i/12,j*.5-1),(i,j,A,B,C,D)=>{
-   quad(A,D,C,B,fabric,-.31);
+   suitQuad(A,D,C,B,fabric,-32,j/4,i/12,(j+1)/4,(i+1)/12);
    if(j===0)seam(A,B,.003)
   })
   // Stitch the diagonal strap to the chest, not the hand holding the weapon.
@@ -677,7 +703,7 @@ function tailoring(p,r,detail,rank,metal,trim,cloth){
   }
   for(let j=0;j<19;j++){
    let a=j/19,b=(j+1)/19;
-   quad(strap(a,-1),strap(b,-1),strap(b,1),strap(a,1),leather,-.24);
+   suitQuad(strap(a,-1),strap(b,-1),strap(b,1),strap(a,1),leather,-31,a,0,b,1);
    for(let s of [-1,1]){
     seam(strap(a,s),strap(b,s),.004,'#70422a');
     if(detail)seam(strap(a,s*.76),strap(a+.022,s*.76),.0019,'#c8aa78')
@@ -695,7 +721,7 @@ function tailoring(p,r,detail,rank,metal,trim,cloth){
     const shell=(a,v)=>offset3(center,chest,s*(.015+(.83+.2*v)*width*cos(a)),.126-.057*v-.057*Math.abs(sin(a))-.043*k+.019*cos(a*4),.015+width*sin(a));
     for(let i=0;i<14;i++){
      let a=i*.248-1.736,b=a+.248,A=shell(a,0),B=shell(b,0),C=shell(b,1),D=shell(a,1);
-     quad(A,B,C,D,k%2?'#303538':steel);
+     suitQuad(A,B,C,D,k%2?'#303538':steel,-30,i/14,0,(i+1)/14,1);
      if(!k)triangle(A,B,plus(center,chest[1],.138),steel);
      seam(C,D,.006,i%4?'#88837a':edge);
      if(i%4===1&&detail)rivet(C,.008)
@@ -707,7 +733,7 @@ function tailoring(p,r,detail,rank,metal,trim,cloth){
  let belt=(a,h,w=.253)=>offset3(root,pelvis,w*sin(a),h,.212*cos(a));
  for(let i=0;i<28;i++){
   let a=TAU*i/28,b=TAU*(i+1)/28;
-  quad(belt(a,-.065),belt(a,.009),belt(b,.009),belt(b,-.065),leather,-.22);
+  suitQuad(belt(a,-.065),belt(b,-.065),belt(b,.009),belt(a,.009),leather,-31,i/28,0,(i+1)/28,1);
   if(i%2===0)rivet(belt(a,-.026),.012)
  }
  for(let s of [-1,1]){
@@ -720,14 +746,14 @@ function tailoring(p,r,detail,rank,metal,trim,cloth){
     return offset3(root,pelvis,sin(a)*R,-.05-t*([.52,.32,.43][c]-.14*u)+.033*t*sin(9*u+time),cos(a)*R*.88+.046+t*(s*motion.gait*.33+.044*sin(time*3+u)))
    };
    let a=i/6,b=(i+1)/6,u=j/9,v=(j+1)/9,A=hem(a,u),B=hem(b,u),C=hem(b,v),D=hem(a,v);
-   quad(A,B,C,D,fabric,-.31);
+   suitQuad(A,B,C,D,fabric,-32,a,u,b,v);
    if(j===8)seam(C,D,.005);
    if(!i)seam(A,D,.004)
   }
  }
  if(detail){
   let pocket=(y,z=0)=>offset3(root,pelvis,-.249,y,.064+z);
-  lathe(pocket(-.212),pocket(-.014),[[0,.051,.036],[.17,.088,.056],[.68,.089,.059],[1,.068,.044]],leather,12,-.24,pelvis[2]);
+  lathe(pocket(-.212),pocket(-.014),[[0,.051,.036],[.17,.088,.056],[.68,.089,.059],[1,.068,.044]],leather,12,-31,pelvis[2]);
   seam(pocket(-.098,.064),pocket(.011,.048),.019,'#714b34');rivet(pocket(-.086,.078),.014)
  }
 }

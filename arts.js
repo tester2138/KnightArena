@@ -31,8 +31,40 @@ function shard(A,B,w,col,life,roll=0){
   triangle(B,F,H,[col,'#fff6e2',col,'#282039'][j],g);
  }
 }
+// Spend detail on the local cast and nearby threats only. Keep the ground
+// indicator independent of the camera-facing flash and secondary particles.
+function skillLight(e,A,t,col,charge){
+ if(!(e.show||e.mine||e.hurt)||idx+2400>geometry.length||t<=0&&charge)return;
+ const {c,k}=e,range=hypot(eye[0]-A[0],eye[2]-A[2]);
+ if(range>22)return;
+ const power=k===6?1.35:k===5?.83:1;
+ const radius=(charge?.19+.39*t:.39+.61*Math.sqrt(t))*power;
+ const hue=rgb(col),tag=34+c*7+k;
+ for(const [u,v] of [[-1,-1],[1,-1],[1,1],[1,1],[-1,1],[-1,-1]])
+  vertex(plus(plus(A,rt,u*radius),up,v*radius),[u,v,charge?-t:t],hue,tag);
+ if(charge||range>13)return;
+ const count=k===6?17:k===5?6:9;
+ const frost=c===3&&(k===1||k===3),drift=c===1||k===5;
+ for(let i=0;i<count;i++){
+  const phase=i*2.39996+k*.61,side=sin(phase);
+  const reach=power*(.42+.66*cos(i*7.89)**2);
+  const path=u=>{
+   const a=phase+u*(drift?2.68:c===2?-.57:.17);
+   const height=(drift?.62*u:(.78+side*.43)*u-1.48*u*u)*reach;
+   const r=reach*(1-(1-u)**3);
+   return [A[0]+r*sin(a),A[1]+height,A[2]+r*cos(a)]
+  };
+  const B=path(t),tail=path(max(0,t-(frost?.148:.061)));
+  if(B[1]<.055)continue;
+  const tint=i%3?col:['#fff1bc','#ffcafa','#d9fff6','#fff6dc'][c];
+  if(frost)shard(tail,B,.027*(1-t),tint,1-t,phase);
+  else triangle(tail,B,plus(B,rt,(1-t)*.019),tint,3.2+8.6*(1-t));
+  if(i%3===1)gleam(B,.084*(1-t),tint,1.46*(1-t))
+ }
+}
 function gather(e,u,col){
  const {x,z,c,k,yaw:a}=e;
+ skillLight(e,e.origin||circlePoint(x,z,a,c===2?.7:.56,1.44),u,col,true);
  if(k===3&&c<2){passage(e,u,1,col);return}
  if(k===3)controlField(e,u,0,col);
  const high=k===6,important=e.show||e.mine||e.hurt;
@@ -225,6 +257,11 @@ function solarCore(e,f,col){
 }
 function signature(e,f,col){
  const {tx:x,tz:z,c,k,yaw}=e,life=1-f;
+ if(f<.63){
+  const self=k===5,ground=k===4||k===6||k===3&&c>=2;
+  const point=[self?e.x:x,ground?.21:1.13,self?e.z:z];
+  skillLight(e,point,f/.63,col,false)
+ }
  for(const b of e.spots)if(b.blocked&&f<.48){
   const t=f/.48,D=[sin(yaw),0,cos(yaw)],S=[cos(yaw),0,-sin(yaw)];
   const A=plus([b.x,1.24,b.z],D,-.47);
