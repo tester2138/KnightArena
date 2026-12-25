@@ -19,6 +19,10 @@ async function earlyRegister(js,submit){
  assert.deepEqual(calls,['status']);
  assert(!$('entry').inert);
  $('register').onclick();
+ $('login').onclick();
+ assert.equal($('choice').hidden,true);
+ assert.equal($('again').required,false);
+ $('register').onclick();
  assert.equal($('choice').hidden,false);
  assert.equal($('again').required,true);
  $('nick').value='Test';
@@ -41,6 +45,10 @@ try{
  for(const test of [false,true]){
   build(dir,test);
   const html=read('index.html'),js=read('landing/home.js');
+  const css=read('landing/home.css');
+  for(const selector of ['#tabs button','.remember']){
+   assert(css.split(selector+'{').slice(1).some(rule=>rule.split('}')[0].includes('min-height:44px')),selector);
+  }
   assert(html.includes('placeholder="Nickname"')&&html.includes('placeholder="Password"'));
   assert(!js.includes('Voyager')&&!js.includes("value='preview'"));
   assert(!/<input[^>]+\bvalue=/.test(html));
