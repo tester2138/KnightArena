@@ -192,6 +192,99 @@ function landscapeReview(){
  button('Double',()=>prize(true,true));
  button('Season',()=>{season=season%3+1;review(point)});
  button('+1s',()=>{offset++;review(point)});
+ if(new URLSearchParams(location.search).has('heroes')){
+  review('Arena');
+  box.replaceChildren(badge,scenes);scenes.replaceChildren();
+  const menu=(name,titles,initial,change,parent=box)=>{
+   const el=document.createElement('select');el.setAttribute('aria-label',name);
+   titles.forEach((title,i)=>el.add(new Option(title,i)));
+   el.value=initial;el.onchange=()=>{change(+el.value);show()};parent.append(el);return el
+  };
+  let c=0,tier=5,k=-1,view=0,angle=.26,phase=.49;
+  const people=menu('Class',classes.map(row=>row[0]),c,v=>{c=v;skills()});
+  menu('Set',houses.map((h,j)=>j+' · '+h[0]),tier,v=>tier=v);
+  menu('Lens',['Portrait','Full','Close','Crowd'],view,v=>view=v);
+  const ability=menu('Ability',[],0,v=>k=v-1);
+  function skills(){ability.replaceChildren();['Idle',...classes[c][5]].forEach((name,i)=>ability.add(new Option(name,i)));ability.value=k+1}
+  skills();
+  const equip=(actor,t)=>{actor.gear=slots.map((_,i)=>6*t+i)};
+  const crowd=w.players.filter(p=>p.kind===1);
+  crowd.forEach((p,i)=>{p.x=(i%4-1.5)*2.26;p.z=-2-Math.floor(i/4)*3;p.yaw=i*.32;equip(p,1+i%10)});
+  function render(role,t,skill,lens,age,rotation){
+   const battle=skill>=0;
+   selected=me.c=role;me.x=me.z=0;me.yaw=battle?-1.16:rotation;
+   equip(me,t);fx.length=0;delete attacks[uid];
+   if(battle){
+    const x=skill===5?0:role<2?-1.19:-1.91;
+    const e={c:role,k:skill,from:uid,x:0,z:0,tx:x,tz:.32,yaw:me.yaw,mine:true,show:true,n:1,spots:[],hits:[],boost:skill===6,rad:min(2.52,size(me,skill)),fired:true};
+    e.t=time-age*spellLife(e);attacks[uid]=e;fx.push(e)
+   }
+   const d=lens===3?8:battle?5.8:[1.27,3.12,.61][lens];
+   camera(battle?-.57:0,lens===3?1.35:battle?1.37:[1.59,1.14,1.91][lens],0,Math.PI,lens===3?.17:battle?.135:.035,d);
+   knight(me,0,true);
+   if(lens===3)for(const peer of crowd)knight(peer);
+   shadowCount=idx;if(battle)effects();finish()
+  }
+  function show(){
+   cancelAnimationFrame(loop);poses.clear();ribbons.clear();time=5.2;
+   render(c,tier,k,view,phase,angle);
+   stats.textContent='GL '+gl.getError()+' · '+classes[c][0]+' · '+(classes[c][5][k]||houses[tier][0])
+  }
+  button('Turn',()=>{angle+=.84;k=-1;skills();show()});
+  button('Play',()=>{
+   cancelAnimationFrame(loop);
+   const start=performance.now(),step=now=>{
+    const t=(now-start)*.001;time=5.2+t;
+    render(c,tier,k,view,(t*.71)%1,angle+t*.61);loop=requestAnimationFrame(step)
+   };loop=requestAnimationFrame(step)
+  });
+  button('Stop',show);
+  const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  const drain=()=>gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+  function run(label,fn){
+   button(label,async()=>{
+    cancelAnimationFrame(loop);box.inert=true;
+    try{await fn()}catch(e){stats.textContent='Failed · '+e.message}finally{box.inert=false}
+   })
+  }
+  run('Hero test',async()=>{
+   let n=0;
+   const check=async(...args)=>{
+    time+=.04;poses.clear();ribbons.clear();render(...args);
+    if(gl.getError()||gl.isContextLost()||idx>geometry.length||!geometry.subarray(0,idx).every(Number.isFinite))throw Error(args.join('/'));
+    stats.textContent='Checking '+(++n);await next()
+   };
+   for(let role=0;role<4;role++){
+    for(let level=0;level<=10;level++)await check(role,level,-1,1,.5,.32);
+    for(let skill=0;skill<7;skill++)for(const age of [.12,.51,.81])await check(role,8,skill,1,age,0)
+   }
+   drain();stats.textContent='Heroes passed · '+n+' · GL '+gl.getError()
+  });
+  run('Hero FPS',async()=>{
+   const results=[];
+   for(const lens of [0,1,3]){
+    poses.clear();ribbons.clear();
+    let begin;const samples=[];
+    for(let i=-16;i<80;i++){
+     await next();
+     if(i===0){drain();begin=performance.now()}
+     time=7+i/60;
+     const cpu=performance.now();
+     render(Math.floor((i+16)/12)%4,8,lens===0?-1:6,lens,((i+16)%24)/24,.33+i*.008);
+     if(i>=0)samples.push(performance.now()-cpu)
+    }
+    drain();samples.sort((a,b)=>a-b);
+    results.push(Math.round(80000/(performance.now()-begin))+' fps '+samples[40].toFixed(1)+' ms');
+    stats.textContent=results.join(' / ')
+   }
+   stats.textContent='Hero benchmark · '+results.join(' / ')+' · GL '+gl.getError()
+  });
+  box.append(stats);
+  button('Maps',()=>location.assign('/'),scenes);
+  for(const [i,title] of ['Windup','Strike','Fade'].entries())button(title,()=>{phase=[.12,.51,.81][i];show()},scenes);
+  show();return
+ }
+ button('Heroes',()=>location.assign('/?heroes=1'));
  review(point)
 }
 module.exports=function reviewBuild(page,low=false){
