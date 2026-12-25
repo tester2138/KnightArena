@@ -3,6 +3,39 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const build=require('./landing/build.cjs');
 const dir=fs.mkdtempSync(os.tmpdir()+'/dagger-landing-')+'/';
 const read=file=>fs.readFileSync(dir+file,'utf8');
+async function earlyRegister(js,submit){
+ const fields={},calls=[],routes=[];
+ const $=id=>fields[id]??={id,classList:{toggle(){},remove(){}},setAttribute(){},
+  add(){},addEventListener(event,fn){this[event]=fn}};
+ const delayed=Promise.withResolvers();
+ const context={$,AbortSignal,Option:class{},preview:false,addEventListener(){},
+  copy:{classes:[]},location:{assign:path=>routes.push(path)},
+  fetch:async(url,{body})=>{
+   const {action}=JSON.parse(body);
+   calls.push(action);
+   return action==='status'?delayed.promise:Response.json({active:true});
+  }};
+ require('node:vm').runInNewContext(js.slice(js.indexOf('const entry=')),context);
+ assert.deepEqual(calls,['status']);
+ assert(!$('entry').inert);
+ $('register').onclick();
+ assert.equal($('choice').hidden,false);
+ assert.equal($('again').required,true);
+ $('nick').value='Test';
+ $('secret').value=$('again').value='test';
+ const send=()=>$('entry').submit({preventDefault(){}});
+ if(submit){send();send();assert($('entry').inert)}
+ assert.deepEqual(calls,['status']);
+ delayed.resolve(Response.json({active:true}));
+ await new Promise(resolve=>setImmediate(resolve));
+ if(submit){
+  assert.deepEqual(calls,['status','register']);
+  assert.deepEqual(routes,['/game']);
+ }else{
+  assert(!$('entry').hidden && !$('choice').hidden);
+  assert.equal($('again').value,'test');
+ }
+}
 try{
  assert(require('./vercel.json').rewrites.some(r=>r.source==='/game'&&r.destination==='/game.html'));
  for(const test of [false,true]){
@@ -21,6 +54,9 @@ try{
   assert(html.includes('href="#rewards" id="explore"'));
   assert(js.includes('kripto kazan')&&js.includes('Earn crypto'));
   if(!test){
+   Promise.all([earlyRegister(js,false),earlyRegister(js,true)])
+    .then(()=>console.log('First Register click and single submit during delayed session restore OK'))
+    .catch(error=>{console.error(error);process.exitCode=1});
    assert(js.includes("request('status')")&&!js.includes("request('resume')"));
    assert(js.includes('remember:')&&js.includes('landing:true'));
   }

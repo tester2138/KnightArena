@@ -1,14 +1,21 @@
+// Status can renew or clear a cookie. Serialize writes behind it without
+// blocking tab selection, typing or the first submit.
+let pendingStatus;
 async function request(action,body={}){
  if(busy)return;
- busy=true;
- entry.inert=$('return').inert=true;
- statusLine.textContent=action==='status'?'':copy.busy;
+ const checking=action==='status';
+ if(!checking){
+  busy=entry.inert=$('return').inert=true;
+  statusLine.textContent=copy.busy;
+ }
  try{
+  if(!checking && pendingStatus)await pendingStatus;
   const response=await fetch('/api/account',{
    method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(25000)
   });
   const result=await response.json();
+  if(checking)return response.ok?result:null;
   if(!response.ok){
    const message={
     401:'Incorrect nickname or password.',
@@ -20,8 +27,8 @@ async function request(action,body={}){
   }
   statusLine.textContent='';
   return result;
- }catch{statusLine.textContent=copy.error;}
- finally{busy=entry.inert=$('return').inert=false;}
+ }catch{if(!checking)statusLine.textContent=copy.error;}
+ finally{if(!checking)busy=entry.inert=$('return').inert=false;}
 }
 $('switch').onclick=async()=>{
  const result=await request('logout');
@@ -30,8 +37,11 @@ $('switch').onclick=async()=>{
  }
 };
 async function restore(){
- const result=await request('status');
- profile(result?.active===true);
+ if(busy||pendingStatus)return;
+ pendingStatus=request('status');
+ const result=await pendingStatus;
+ pendingStatus=null;
+ if(!busy && !registering)profile(result?.active===true);
 }
 restore();
 // Back/forward cache must never restore the previous form values.
