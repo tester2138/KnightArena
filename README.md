@@ -1,8 +1,14 @@
 # Dagger Online · Kül Hisarı
 
-**V51 · 24 Aralık 2026**
+**V52 · 25 Aralık 2026**
 
 [Canlı oyun](https://daggeronline.com) · [Test alanı](https://knightarena.vercel.app) · [Yayın ve geri dönüş adımları](WEB.md)
+
+Dört sınıfın yüz ve saç ışığı, zırh kaplamaları, pelerin armaları, kanatları ve silahları güncellendi. Beceri ışıkları 28 saldırı ve savunma hareketinin mevcut zamanlamasını izler. Silahlar eldeki konuma taşınmadan önce bir kez oluşturulur. Uzak karakterlerin küçük zırh parçaları sadeleştirilir.
+
+[Karakter galerisi](https://knightarena.vercel.app/?heroes=1) yalnız test ortamında çalışır. Hero test düğmesi 44 ekipman görünümünü iki açıdan, 28 beceriyi üç aşamada denetler. Hero FPS düğmesi 1280×720 çözünürlükte portre, beceri ve 13 karakterli sahne sırasıyla kare hızını ve kare başına ortanca çizim çağrısı süresini gösterir. Karşılaştırmayı aynı tarayıcıda, sekme öndeyken üç kez tekrarlayın.
+
+**V51 · 24 Aralık 2026**
 
 On World PvP bossu için yeni model ayrıntıları, özel saldırılar ve kişisel ödül armaları eklendi. Son vuruş bossun KP ödülünü, geçerli bir asist ise 1 KP gösterir. Kum saati kalıcı kayıt onaylanana kadar görünür.
 

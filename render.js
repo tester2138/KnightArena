@@ -198,6 +198,48 @@ void main(){
   #endif
  }
  #ifdef ACTORS
+ // Hero skills. One camera-facing patch, depth-tested with the weapon.
+ // N.z is negative while energy gathers, then advances with contact time.
+ if(mat>33.5){
+  float id=floor(mat+.5)-34.,role=floor(id/7.),skill=mod(id,7.);
+  float t=abs(N.z),charge=1.-step(0.,N.z);
+  vec2 q=N.xy;
+  float r=length(q);
+  if(r>1.)discard;
+  float a=atan(q.y,q.x+.00001)+.39*skill;
+  float sweep=mix(t,1.-t,charge);
+  float pulse=noise2D(q*5.7+vec2(.31*id,-3.7*sweep));
+  float ray=cos((4.+mod(skill,3.))*a);
+  float scale=.39+.41*sweep;
+  float value=0.;
+  if(role<.5){
+   // The flare of a struck edge and a broken circular shock front.
+   value=exp(-abs(sin(a+.42)*r)*38.)+.45*pow(abs(ray),14.);
+   value+=.61*exp(-39.*abs(r-scale*.63))*(.24+pulse);
+  }else if(role<1.5){
+   // Counter-rotating hooked slashes surrounding a dark violet core.
+   float curl=cos((3.+mod(skill,2.))*a+5.*r-4.*sweep);
+   value=pow(max(0.,curl),8.)+.7*exp(-52.*abs(r-.24-pulse*.07));
+  }else if(role<2.5){
+   // Split vanes and a narrow shaft of wind.
+   float u=abs(sin(a)*r);
+   value=exp(-47.*u)+.8*exp(-41.*abs(u-.18*abs(cos(a))*r-.031));
+   value+=.48*pow(abs(cos(3.*a+r*3.-sweep*4.)),17.);
+  }else if(skill==1.||skill==3.||skill==5.){
+   float facet=abs(cos(3.*a));
+   value=pow(facet,27.)+.85*exp(-72.*abs(r*(1.+.14*facet)-scale*.68));
+  }else if(skill==2.){
+   value=pow(abs(sin(2.*a+2.1*pulse)),19.)*1.48;
+  }else{
+   float blaze=r+(.5-pulse)*.47+.05*ray;
+   value=.89*exp(-6.*abs(blaze-.29))+.72*pow(abs(ray),17.);
+  }
+  float core=exp(-r*10.);
+  float light=core+.72*value*(1.-smoothstep(.0,.89,r))*(.62+.74*pulse);
+  float life=mix(1.-smoothstep(.02,1.,t),smoothstep(0.,.98,t),charge);
+  vec3 tint=mix(surface*.83,vec3(1.,.984,.86),clamp(core*1.41+.47*light,0.,1.));
+  gl_FragColor=vec4(tint,min(.94,light*life)*smoothstep(.38,1.51,depth));return;
+ }
  // Hexagonal glacier lances. Local UVs provide veins without a new texture.
  if(mat>31.5){
   float s=N.x,h=N.y,facet=surface.x;
@@ -262,7 +304,9 @@ void main(){
   vec2 st=N.xy;
   float flow=fb(vec2(st.x*12.-clock*5.,st.y*4.+clock*.6));
   float y=st.y+.21*(flow-.5)*(1.-st.y);
-  float core=exp(-abs(y-.82)*33.);
+  float core=exp(-abs(y-.82)*39.);
+  float strand=exp(-abs(y-.54-.09*sin(st.x*19.+flow*6.))*67.);
+  core+=strand*(.22+.59*flow);
   float filament=pow(.5+.5*sin(y*61.+flow*12.-clock*4.),6.);
   float veil=smoothstep(.01,.82,y)*(1.-smoothstep(.82,1.,y));
   vec3 fire=mix(surface*1.28,vec3(1.,.985,.89),min(1.,core*1.85+filament*.18));
@@ -385,7 +429,86 @@ void main(){
  }
  #ifdef ACTORS
  // UVs follow the moving body. The constant per-patch dye is packed in RGB555.
- if(mat< -19.5){
+ // Suit panels, from the skin out. Filter thread-scale detail as it
+ // recedes. The ornament stays registered to the animated mesh.
+ if(mat< -29.5){
+  vec2 uv=surface.xy;
+  vec3 dye=mod(floor(floor(surface.z+.5)/vec3(1024.,32.,1.)),32.)/31.;
+  float nv=clamp(dot(n,V),0.,1.),rim=1.-nv;
+  float nearField=1.-smoothstep(2.,9.,depth);
+  float thread=nearField;
+  #ifdef GRADIENTS
+  thread*=1.-smoothstep(.002,.014,max(fwidth(uv.x),fwidth(uv.y)));
+  #endif
+  float grain=texture2D(pores,vec2(.001,.501)+.498*fract(uv*vec2(3.,1.5))).r-.5;
+  float grain2=noise2D(uv*vec2(91.,72.))-.5;
+  float nl=max(0.,dot(n,L));
+  vec3 fill=vec3(.36,.45,.61)+sun*(nl*.87+.1);
+  vec3 H=normalize(V+L);
+  float nh=clamp(dot(n,H),0.,1.);
+  if(mat< -37.5){
+   float shaft=abs(uv.x-.5)*2.;
+   float barbs=sin(uv.y*252.-shaft*26.+grain2*1.7);
+   float rachis=1.-smoothstep(.0,.094,shaft);
+   float sheen=pow(clamp(dot(n,H),0.,1.),16.)*(.37+.15*barbs*thread);
+   vec3 iridescence=mix(vec3(.19,.33,.56),vec3(.45,.23,.16),nv);
+   c=dye*(.34+.64*uv.y+.17*nl+.1*barbs*thread)+sun*sheen;
+   c+=iridescence*rim*rim+vec3(.9,.79,.61)*rachis*.45;
+  }else if(mat> -30.5||abs(mat+33.)<.5){
+   bool blade=mat< -32.5;
+   float t=uv.y;
+   float ridge=cos(uv.x*75.39822);
+   float score=sin(t*113.+6.*sin(uv.x*4.2+2.*sin(t*24.))+grain2*1.6);
+   float bevel=blade?1.-smoothstep(.02,.19,uv.x):smoothstep(.8,.99,ridge);
+   float edge=blade?abs(uv.x-.76):abs(abs(t-.5)-.36+.039*ridge);
+   float wire=(1.-smoothstep(.006,.021,edge))*nearField;
+   float inlay=blade?1.-smoothstep(.01,.05,abs(abs(fract(t*9.)-.5)+abs(uv.x-.76)-.142)):
+    smoothstep(.43,.89,cos(uv.x*150.7964+sin(t*51.)))*smoothstep(.35,.46,abs(t-.5));
+   wire=max(wire,inlay*thread);
+   float relief=blade?.017*score:.054*sin(uv.x*75.39822);
+   vec3 tangent=normalize(cross(n,abs(n.y)>.97?vec3(1.,0.,0.):vec3(0.,1.,0.)));
+   vec3 polished=normalize(n+tangent*(relief*nearField+grain2*.037*thread)+vec3(.03,.065,-.02)*grain);
+   vec3 R=reflect(-V,polished);
+   float shineLine=1.-smoothstep(.0,.087,abs(R.y-.29));
+   vec3 env=texture2D(skyMap,panorama(R),blade?.82:1.65).rgb;
+   vec3 alloy=mix(dye,vec3(.89,.63,.31),wire*.88);
+   alloy=mix(alloy,vec3(.79,.86,.96),bevel*(blade?.69:.11));
+   float sheen=pow(max(0.,dot(polished,H)),blade?138.:76.);
+   float fresnel=.18+.74*rim*rim*rim;
+   c=alloy*(fill*.5+env*.95+.07)*(1.+grain*.59+grain2*.12+thread*score*(blade?.11:.025));
+   c+=env*fresnel*.54+sun*sheen*.47+vec3(.37,.39,.44)*shineLine*(.23+.56*bevel);
+   c+=vec3(.75,.51,.23)*wire*.34;
+   if(blade)c+=vec3(.53,.69,.87)*bevel*pow(max(0.,1.-abs(R.x-.27+t*.42)),18.);
+  }else if(mat> -31.5){
+   float seam=abs(abs(uv.y-.5)-.374);
+   float stitch=(1.-smoothstep(.012,.033,seam))*smoothstep(.32,.58,sin(uv.x*276.46))*nearField;
+   float wax=pow(nh,24.)*(.22+grain*.64);
+   c=dye*fill*(.91+.56*grain2+1.13*grain)+vec3(.81,.64,.52)*(wax+rim*rim*.12);
+   c=mix(c,vec3(.73,.49,.25)*fill,stitch*.81);
+  }else{
+   vec2 st=uv*vec2(289.,169.);
+   float twill=sin(st.x+st.y)*sin(st.x-st.y);
+   float damask=cos(uv.x*75.39822+1.7*sin(uv.y*24.))*sin(uv.y*42.);
+   float braid=abs(abs(uv.y-.5)-.403+.021*sin(uv.x*113.097));
+   float gilt=(1.-smoothstep(.003,.017,braid))*.81;
+   if(mat< -33.5){
+    // Four embroidered seals. Polar petals, an inner compass and a split tail.
+    vec2 p=(uv-vec2(.5,.457))*vec2(2.96,4.3);
+    float r=length(p),a=atan(p.y,p.x+.00001),order=floor(-mat+.5)-34.;
+    float rays=cos((4.+order)*a-1.5708*order);
+    float curve=.48+.21*rays+.073*cos(2.*(4.+order)*a);
+    float crest=min(abs(r-curve),min(abs(r-.395),abs(r-.296-.082*rays)));
+    crest=min(crest,abs(abs(p.x)+abs(p.y)*.72-.145));
+    if(p.y>.55&&p.y<1.51)crest=min(crest,abs(abs(p.x)-.16*(1.51-p.y)));
+    float border=min(abs(abs(uv.x-.5)-.398),abs(uv.y-.86));
+    gilt=max(1.-smoothstep(.012,.034,crest),1.-smoothstep(.004,.014,border));
+   }
+   vec3 silk=dye*(.94+.15*damask+.43*grain+.15*grain2+.12*twill*thread);
+   c=silk*fill+vec3(.23,.21,.24)*rim*rim*.73+sun*pow(nh,13.)*.068;
+   c=mix(c,vec3(.87,.606,.28)*(fill*.81+.15+.23*twill*thread),gilt*(.43+.57*nearField));
+  }
+  c*=mix(.54,1.,occlusion)*(.7+.3*smoothstep(.02,.61,wp.y));
+ }else if(mat< -19.5){
   float key=floor(surface.z+.5);
   vec3 dye=mod(floor(key/vec3(1024.,32.,1.)),32.)/31.;
   vec2 uv=surface.xy;
@@ -441,7 +564,7 @@ void main(){
  float role=floor(surface.z+.5);
  vec2 st=vec2((mod(role,4.)+.002+.996*clamp(surface.x,0.,1.))*.25,(floor(role*.25)+.002+.996*clamp(surface.y,0.,1.))*.25);
  if(part<1.5){
- vec4 base=texture2D(faces,st+vec2(0.,part>.5?.5:0.));
+ vec4 base=texture2D(faces,st+vec2(0.,part>.5?.5:0.),-.46);
  if(part>.5&&base.a<.38)discard;
  c=base.rgb;
  if(part<.5){
@@ -452,7 +575,7 @@ void main(){
  vec3 T=cross(py,n)*tx.x+cross(n,px)*ty.x;
  vec3 Bn=cross(py,n)*tx.y+cross(n,px)*ty.y;
  float inv=inversesqrt(max(1.e-18,max(dot(T,T),dot(Bn,Bn))));
- n=normalize(n+.41*(T*b.x+Bn*b.y)*inv);
+ n=normalize(n+.53*(T*b.x+Bn*b.y)*inv);
  #else
  n=normalize(n+.15*vec3(b.x,b.y,0.));
  #endif
@@ -473,11 +596,20 @@ void main(){
  float poresFine=noise2D(surface.xy*530.)-.5;
  c*=1.+.048*poresFine;
  float gloss=pow(max(0.,dot(n,normalize(V+L))),58.);
- c+=vec3(.092,.079,.068)*gloss*(1.+poresFine)*occlusion;
+ c+=vec3(.106,.093,.086)*gloss*(1.+poresFine)*occlusion;
+ // Soft red transmission across the light terminator and cool sky fill.
+ float terminator=1.-smoothstep(.0,.46,abs(nl+.08));
+ c+=vec3(.054,.014,.008)*terminator*(.3+.7*front)*occlusion;
+ c+=vec3(.017,.024,.039)*max(.0,n.y)*(1.-light);
+ c=mix(vec3(.34),c,1.065);
  c+=vec3(.091,.027,.013)*pow(max(0.,dot(V,-L)),3.)*rim;
  }else if(part<1.5){
  float streak=pow(max(0.,dot(n,normalize(vec3(-.48,.54,.68)))),6.);
- c+=vec3(.086,.065,.049)*streak*(.38+noise2D(surface.xy*vec2(345.,46.)));
+ float strands=noise2D(surface.xy*vec2(381.,39.));
+ float lobe=dot(n,normalize(L+V));
+ float satin=exp(-19.*(lobe-.48)*(lobe-.48));
+ c*=.86+.27*strands;
+ c+=(vec3(.122,.093,.073)*streak+vec3(.079,.085,.11)*satin)*(.23+strands)*occlusion;
  }
  if(part<.5){
  float scatter=max(.0,dot(n,normalize(vec3(.72,.41,.65))));
@@ -920,6 +1052,13 @@ void main(){
  c*=.83+.17*smoothstep(.05,.42,wp.y);
  c*=(1.+scratch*.19+bevel*.08)*(.64+.36*occlusion)*(.67+.33*smoothstep(.0,.7,wp.y));
  }
+ #ifdef ACTORS
+ // Keep colour in gold highlights when the sky and specular lobe coincide.
+ if((mat>-.5&&mat<=0.)||mat< -29.5){
+  float peak=max(max(c.r,c.g),c.b);
+  c/=1.+.66*max(0.,peak-.72);
+ }
+ #endif
  if(mat< -7.5||mat>-.5&&mat<=0.){
  float edge=pow(1.-max(0.,dot(n,V)),3.);
  c+=edge*max(0.,dot(n,normalize(vec3(.65,.59,-.6))))*vec3(.69,.41,.18);
@@ -1047,7 +1186,7 @@ function unitCircle(n,half=false){
  return table[n]=pair
 }
 const rodPoints=Array.from({length:4},()=>[0,0,0]);
-function rod(a,b,r,s,c,g=0,n=5){
+function rod(a,b,r,s,c,g=0,n=5,cap=true){
  const d=norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
  const u=norm(cross(d,Math.abs(d[1])>.98?[0,0,1]:[0,1,0])),v=cross(d,u),circle=unitCircle(n,true);
  let A=rodPoints[0],B=rodPoints[1],C=rodPoints[2],D=rodPoints[3];
@@ -1057,7 +1196,7 @@ function rod(a,b,r,s,c,g=0,n=5){
    const m=u[k]*x+v[k]*y;
    C[k]=a[k]+m*r;D[k]=b[k]+m*s
   }
-  if(i){triangle(A,C,B,c,g);if(s){triangle(B,C,D,c,g);triangle(B,D,b,c,g)}}
+  if(i){triangle(A,C,B,c,g);if(s){triangle(B,C,D,c,g);if(cap)triangle(B,D,b,c,g)}}
   const prevA=A,prevB=B;A=C;B=D;C=prevA;D=prevB
  }
 }
