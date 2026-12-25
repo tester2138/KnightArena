@@ -39,7 +39,10 @@ async function startSession(resume){
   $('start').disabled=true;
  }
  try{
-  if(!await signIn(resume)){$('start').disabled=false;return}
+  if(!await signIn(resume)){
+   if(resume && location.pathname==='/game')location.replace('/');
+   $('start').disabled=false;return
+  }
   if(resume){
    const unlock=()=>{try{audio??=new AudioContext();audio.resume()}catch{}
     removeEventListener('keydown',unlock);removeEventListener('pointerdown',unlock)};

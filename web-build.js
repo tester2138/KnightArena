@@ -28,15 +28,16 @@ function writePage(file,page){
  for(const match of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
  fs.writeFileSync(dir+file,page)
 }
+require('./landing/build.cjs')(dir,!!testing);
 const practice=testing?require('./practice.cjs'):null;
 for(const file of ['landscapes.html','landscapes-low.html','practice.html'])fs.rmSync(dir+file,{force:true});
 if(testing){
  const review=require('./landscape-review.cjs');
  const sandbox=practice.isolate(client,version);
- writePage('index.html',review(sandbox));
+ writePage('game.html',practice.city(sandbox));
  writePage('landscapes.html',review(sandbox));
  writePage('landscapes-low.html',review(sandbox,true));
  writePage('practice.html',practice.play(sandbox))
-}else writePage('index.html',client);
+}else writePage('game.html',client);
 fs.writeFileSync(dir+'vercel.json',JSON.stringify({headers:[{source:'/(.*).bin',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}]}));
 console.log(JSON.stringify(parts))

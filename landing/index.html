@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090c10">
+<meta name="description" content="Play Dagger Online in your browser. Cross the bridges of World PvP, hunt ten bosses, fight in the Arena or challenge a rival to a duel.">
+<title>Dagger Online · Browser PvP MMORPG</title>
+<link rel="icon" href="/dagger-32.png">
+<link rel="stylesheet" href="/landing/home.css">
+<script defer src="/landing/home.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff6d1"/><stop offset=".45" stop-color="#e7bb74"/><stop offset=".55" stop-color="#bd8244"/><stop offset="1" stop-color="#f6d498"/></linearGradient>
+  <symbol id="sword" viewBox="0 0 60 100">
+   <path d="M30 1 36 9 32 14 34 29 48 26 57 18 55 30 39 37 37 78 30 99 23 78 21 37 5 30 3 18 12 26 26 29 28 14 24 9Z" fill="url(#metal)" stroke="none"/>
+   <path d="M30 41 35 38 34 77 30 92Z M6 24 12 29 24 32 20 34 8 29Z M54 24 48 29 36 32 40 34 52 29Z" fill="#75401c" stroke="none"/>
+   <path d="M30 24 38 32 30 42 22 32Z" fill="#382015" stroke="#fff1bc"/><path d="M30 27 34 32 30 38 26 32Z" fill="#f6cb75" stroke="none"/>
+  </symbol>
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a8 7 0 0 1 16 0v1"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol>
+  <symbol id="corner" viewBox="0 0 76 76"><path d="M1 75V20L20 1H75M7 55V25L25 7H55M1 32 32 1M7 7h10L7 17Z"/><path d="M11 11 2 2 4 10Z M26 13l15-3-18 8-13 23 3-15Z" fill="currentColor" stroke="none"/></symbol>
+ </defs>
+</svg>
+<main>
+ <section id="home" aria-label="Dagger Online">
+  <div id="cinema"><video muted playsinline preload="none" poster="/landing/media/flame.jpg"></video></div>
+  <label class="language"><svg><use href="#world"/></svg><select id="lang" aria-label="Language / Dil"><option value="en">EN</option><option value="tr">TR</option></select></label>
+  <div id="panel">
+   <div class="edges" aria-hidden="true"></div>
+   <h1><svg><use href="#sword"/></svg><strong>Dagger</strong><span>Online</span></h1>
+   <form id="entry" method="post">
+    <div id="tabs">
+     <button type="button" id="login" aria-pressed="true" data-copy="login"></button>
+     <button type="button" id="register" aria-pressed="false" data-copy="register"></button>
+    </div>
+    <label class="field"><svg><use href="#person"/></svg><input id="nick" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" required></label>
+    <div class="field"><svg><use href="#lock"/></svg><input id="secret" type="password" autocomplete="current-password" maxlength="1024" required><button type="button" id="show"><svg><use href="#eye"/></svg></button></div>
+    <label class="field" id="repeat" hidden><svg><use href="#lock"/></svg><input id="again" type="password" autocomplete="new-password" maxlength="1024"></label>
+    <div id="choice" hidden>
+     <label for="role" data-copy="choose"></label>
+     <select id="role"></select>
+    </div>
+    <button class="gold" id="submit"></button>
+   </form>
+   <div id="return" hidden>
+    <small data-copy="welcome"></small><h2 id="player" dir="auto"></h2><p id="className"></p>
+    <button class="gold" id="continue" data-copy="continue"></button>
+    <button id="switch" data-copy="switch"></button>
+   </div>
+   <div id="status" role="status"></div>
+   <a id="tour" href="/game?tour=1" data-copy="tour"></a>
+   <div class="flourish" aria-hidden="true">◆</div>
+  </div>
+  <div id="controls">
+   <button class="round" id="pauseHero"><svg><use href="#pause"/></svg></button>
+   <div id="chapters"></div>
+   <button class="round" id="watch"><svg><use href="#expand"/></svg></button>
+  </div>
+  <a href="#world-pvp" id="explore"><span data-copy="discover"></span><svg viewBox="0 0 40 20"><path d="m4 3 16 10L36 3m-24 9 8 5 8-5"/></svg></a>
+ </section>
+ <div id="features"></div>
+</main>
+<footer><div class="flourish">◆</div><a class="gold" href="#home" data-copy="play"></a><small>© 2026 Dagger Online</small></footer>
+</body></html>

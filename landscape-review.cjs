@@ -298,11 +298,11 @@ function landscapeReview(){
    stats.textContent='Hero benchmark · '+W+'×'+H+' · '+results.join(' / ')+' · GL '+gl.getError()
   });
   box.append(stats);
-  button('Maps',()=>location.assign('/'),scenes);
+  button('Maps',()=>location.assign('/landscapes.html'),scenes);
   for(const [i,title] of ['Windup','Strike','Fade'].entries())button(title,()=>{phase=[.12,.51,.81][i];show()},scenes);
   loop=requestAnimationFrame(show);return
  }
- button('Heroes',()=>location.assign('/?heroes=1'));
+ button('Heroes',()=>location.assign('/landscapes.html?heroes=1'));
  review(point)
 }
 module.exports=function reviewBuild(page,low=false){

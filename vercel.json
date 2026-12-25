@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "node release-gate.cjs && node staging-test.cjs && node boss-rewards-test.cjs && node web-build.js",
+  "buildCommand": "node release-gate.cjs && node web-build.js && npm test",
   "outputDirectory": "dist",
   "headers": [
     {
@@ -39,6 +39,12 @@
           "value": "private, no-store"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/game",
+      "destination": "/game.html"
     }
   ]
 }

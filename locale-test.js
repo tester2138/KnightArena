@@ -8,7 +8,7 @@ for(const code of Object.keys(table)){
  assert.equal(context.labels[2],context.translate('Okçu'));
  assert.deepEqual(context.translate('🎮 42 NP'),'🎮 42 NP')
 }
-const source=fs.readFileSync('dist/index.html','utf8');
+const source=fs.readFileSync('dist/game.html','utf8');
 for(const [,script] of source.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script);
 assert(!/captureFrame|inspectHands|photoMode|KeyP"|KeyO'|id="photo"|bindDirector|handView\(/.test(source));
 assert(!/solo=1|Play solo|Leaving resets|NP and items reset on exit|Oturumluk NP|Alımlar oturumluk/.test(source));

@@ -10,7 +10,7 @@ exports.isolate=(html,version)=>{
 function practice(){
  const query=new URLSearchParams(location.search),b=Wilds.beasts.find(b=>b.name===query.get('boss'))||Wilds.beasts[0];
  const mode=['city','arena','duel'].includes(query.get('mode'))?query.get('mode'):'siege';
- const back='/?boss='+b.name;
+ const back='/landscapes.html?boss='+b.name;
  mute=true;selected=2;
  if(mode==='city'){startTour()}
  else{
@@ -52,4 +52,15 @@ exports.play=page=>{
  const tick="if(w.mode==='city'&&touring)tourTick(dt);";
  if(!page.includes(start)||!page.includes(tick))throw Error('Practice hooks missing');
  return page.replace(start,()=> '('+practice+')()').replace(tick,tick+'else window.practiceStep(dt);')
+};
+// Preview /game is the same offline tour offered on the sign-in page.
+exports.city=page=>{
+ const start='requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)';
+ if(!page.includes(start))throw Error('Tour hook missing');
+ return page.replace(start,()=>`
+  const choice=Number(sessionStorage.getItem('demoClass')??2);
+  if(Number.isInteger(choice)&&choice>=0&&choice<4)selected=choice;
+  startTour();
+  exitWorld=()=>location.assign('/');
+  requestAnimationFrame(frame);`);
 };

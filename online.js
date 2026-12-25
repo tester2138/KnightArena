@@ -141,7 +141,7 @@ function enterWorld(url,ticket,choice){
    return
   }
   if(leaving){
-   if(packet.saved===true){socket.onclose=null;socket.close(1000);location.reload()}
+   if(packet.saved===true){socket.onclose=null;socket.close(1000);location.replace('/')}
    return
   }
   if(packet.w&&destination){
@@ -178,7 +178,7 @@ function enterWorld(url,ticket,choice){
     try{await accountRequest({action:'logout'})}
     catch{leaving=false;townBusy(false);message(kaText('Yeniden dene.'),4);return}
     stop();
-    if(socket.readyState!==1){location.reload();return}
+    if(socket.readyState!==1){location.replace('/');return}
     $('exit').textContent='…';
     socket.send(JSON.stringify({leave:true}));
     setTimeout(()=>{if(socket.readyState===1)$('error').textContent='Kayıt bekleniyor…'},5000)
@@ -238,7 +238,7 @@ function enterWorld(url,ticket,choice){
   if(result)result.cancel();
   if($('travelling'))townBusy(false);sendTown=travelTo=null;
   if(returning||result){$('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.';return}
-  if(leaving&&e.code===1000&&e.reason==='saved'){location.reload();return}
+  if(leaving&&e.code===1000&&e.reason==='saved'){location.replace('/');return}
   if(!joined)reject(Object.assign(Error(e.code===4002?'Bu hesap zaten arenada. Önce diğer oturumu kapat.':e.code===4001?'Giriş süren doldu. Tekrar giriş yap.':e.code===1013?'Arena dolu. Biraz sonra tekrar dene.':'Arenaya ulaşılamadı. Sunucu uyanıyor olabilir. Tekrar dene.'),{code:e.code}));
   else $('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.'
  }
