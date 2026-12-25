@@ -9,17 +9,17 @@ try {
 const tr = lang === 'tr';
 const copy = tr ? {
  login:'Giriş yap',register:'Kayıt ol',choose:'Karakter sınıfı · Seçimin kalıcıdır',welcome:'Tekrar hoş geldin',
- continue:'Devam et',switch:'Başka hesap kullan',tour:'Hesapsız şehri gez',discover:'Oyunu keşfet',
+ continue:'Devam et',switch:'Bu cihazdan çıkış yap',tour:'Hesapsız şehri gez',discover:'Oyunu keşfet',
  play:'Oyuna gir',create:'Karakter oluştur',nick:'Oyuncu adı',secret:'Şifre',again:'Şifreni tekrar yaz',
- show:'Şifreyi göster',watch:'Sadece videoyu izle',close:'Giriş kutusunu göster',pause:'Duraklat',start:'Oynat',scene:'Sahne',
+ remember:'Bu kişisel cihazda beni hatırla',saved:'Bu tarayıcıda açık bir oturum var.',watch:'Sadece videoyu izle',close:'Giriş kutusunu göster',pause:'Duraklat',start:'Oynat',scene:'Sahne',
  badName:'Adın 1–16 karakter olabilir. Harf, rakam, tire ve alt çizgi kullan.',mismatch:'Şifreler aynı olmalı.',
  error:'Bağlantı kurulamadı. Lütfen tekrar dene.',busy:'Bağlanıyor…',
  classes:['Savaşçı','Suikastçı','Okçu','Büyücü'],test:'Test sürümü · Hesap kaydedilmez.'
 } : {
  login:'Log in',register:'Register',choose:'Choose your class · This choice is permanent',welcome:'Welcome back',
- continue:'Continue',switch:'Use another account',tour:'Explore the city as a guest',discover:'Discover the game',
+ continue:'Continue',switch:'Sign out on this device',tour:'Explore the city as a guest',discover:'Discover the game',
  play:'Enter game',create:'Create character',nick:'Nickname',secret:'Password',again:'Confirm password',
- show:'Show password',watch:'Watch gameplay only',close:'Show sign-in panel',pause:'Pause',start:'Play',scene:'Scene',
+ remember:'Remember me on this private device',saved:'You are signed in on this browser.',watch:'Watch gameplay only',close:'Show sign-in panel',pause:'Pause',start:'Play',scene:'Scene',
  badName:'Use 1–16 letters, numbers, hyphens or underscores.',mismatch:'Your passwords must match.',
  error:'Could not connect. Please try again.',busy:'Connecting…',
  classes:['Warrior','Assassin','Archer','Mage'],test:'Preview · No account will be saved.'
@@ -51,8 +51,8 @@ const stories = [
   ['Friends & parties','Bring four friends.','Meet in Dawnwatch, add friends and build a party of up to five. In the same PvP battle, a teammate’s kill gives you assist credit even across the map.'],
   ['Arkadaşlar ve parti','Dört arkadaşını çağır.','Gündoğumu’nda buluş, arkadaş ekle ve beş kişiye kadar parti kur. Aynı PvP savaşındaysanız haritanın diğer ucunda olsan bile takım arkadaşının aldığı kill sana asist kazandırır.']],
  ['rewards','rewards',
-  ['Play-to-Earn · P2E','Make every hit count.','Earn 3 Kill Points for a PvP kill and 1 KP for an assist. Bosses carry their own bounties. Spend your KP on gear in the city.'],
-  ['Play-to-Earn · P2E','Her vuruşun bir değeri var.','PvP’de son vuruş sana 3 Kill Point, asist ise 1 KP kazandırır. Her bossun ayrı bir ödülü var. Biriktirdiğin KP ile şehirde ekipman al.']],
+  ['Play-to-Earn · P2E','Earn crypto in PvP.','A PvP kill earns you 3 Kill Points. An assist earns you 1 KP. Spend your points on gear or request a crypto payout for eligible combat rewards. Our team reviews each request.'],
+  ['Play-to-Earn · P2E','PvP’de kripto kazan.','Son vuruşla 3 KP, asistle 1 KP kazan. Puanlarınla ekipman alabilir veya uygun savaş ödüllerin için kripto çekim talebi oluşturabilirsin. Ekibimiz her talebi tek tek inceler.']],
  ['shop','gear',
   ['Shop & equipment','Forge your look.','Visit Arven in the city and try on a set before you buy. Mix weapons, armour, wings, capes, crowns and auras. Your first weapon upgrade costs 200 KP.'],
   ['Mağaza ve ekipman','Tarzını kuşan.','Şehirde Arven’e uğra. Satın almadan önce setleri dene. Silah, zırh, kanat, pelerin, taç ve aurayı dilediğin gibi eşleştir. İlk silah yükseltmesi 200 KP.']],
@@ -93,29 +93,100 @@ function controls(video,button) {
 }
 document.addEventListener('visibilitychange',()=>movies.forEach(m=>m.sync()));
 const media = name => '/landing/media/'+name;
-const hero = $('cinema').querySelector('video');
+const cinema = $('cinema');
 const scenes = ['flame','bridge','ice','duel','eclipse'];
-let current = 0;
-hero.dataset.src=media(scenes[0])+'.mp4';
-const reel = controls(hero,$('pauseHero'));
+const front = cinema.querySelector('video');
+const spare = front.cloneNode(false);
+spare.removeAttribute('poster');
+spare.classList.add('standby');
+cinema.append(spare);
+let active = front, next = spare, current = 0, pending = null;
+let inView = false, autoplay = !reduced && !navigator.connection?.saveData;
+const playing = () => autoplay && inView && !document.hidden;
+function setClip(video,i) {
+ if (video.dataset.clip===String(i) && !video.error) return;
+ video.dataset.clip=String(i);
+ video.muted=true;
+ video.preload='auto';
+ video.src=media(scenes[i])+'.mp4';
+}
+function drawControls() {
+ $('pauseHero').innerHTML=icon(autoplay?'pause':'play');
+ $('pauseHero').setAttribute('aria-label',autoplay?copy.pause:copy.start);
+ for (const [i,b] of Array.from($('chapters').children).entries())
+  b.setAttribute('aria-current',i===current);
+}
+function run(video) {
+ video.play().catch(err=>{
+  if (err.name==='AbortError'||(video!==active&&pending===null))return;
+  if (video.error)video.poster=media(scenes[Number(video.dataset.clip)])+'.jpg';
+  autoplay=false;
+  syncReel();
+ });
+}
+function queueNext() {
+ if(!playing()||pending!==null||navigator.connection?.saveData)return;
+ setClip(next,(current+1)%scenes.length);
+}
+function reveal(video) {
+ if(video!==next || pending===null || Number(video.dataset.clip)!==pending)return;
+ current=pending;
+ pending=null;
+ active.pause();
+ active.classList.add('standby');
+ next.classList.remove('standby');
+ [active,next]=[next,active];
+ drawControls();
+ if(playing())queueNext();
+}
 function cut(i) {
- current = i;
- const src = media(scenes[i]);
- hero.poster=reel.enabled?'':src+'.jpg';
- hero.src=src+'.mp4';
- for(const [j,btn] of Array.from($('chapters').children).entries())btn.setAttribute('aria-current',j===i);
- reel.sync();
+ if(i===current && !active.ended) {
+  pending=null;
+  next.pause();
+  if(playing())run(active);
+  return;
+ }
+ pending=i;
+ setClip(next,i);
+ if(playing())run(next);
+ else if(next.readyState>=2)reveal(next);
+}
+function syncReel() {
+ drawControls();
+ if(!playing()) {
+  active.pause();next.pause();
+  if(pending!==null&&next.readyState>=2)reveal(next);
+  return;
+ }
+ if(pending!==null){run(next);return;}
+ if(active.ended){cut((current+1)%scenes.length);return;}
+ setClip(active,current);
+ run(active);
+}
+for(const video of [front,spare]){
+ video.onended=()=>{if(video===active && pending===null && playing())cut((current+1)%scenes.length);};
+ video.onloadeddata=()=>{if(!playing())reveal(video);};
+ video.onplaying=()=>{
+  if(video===active){queueNext();return;}
+  if(pending===null){video.pause();return;}
+  // Hold the last frame until the new clip has a decoded frame on screen.
+  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(()=>reveal(video));
+  else requestAnimationFrame(()=>reveal(video));
+ };
 }
 scenes.forEach((name,i)=>{
  const btn=document.createElement('button');
  btn.setAttribute('aria-label',copy.scene+' '+(i+1));
- btn.setAttribute('aria-current',i===0);
  btn.onclick=()=>cut(i);
  $('chapters').append(btn);
 });
-hero.onplaying=()=>{ $('cinema').classList.add('playing'); };
-hero.onerror=()=>{hero.poster=media(scenes[current])+'.jpg';};
-hero.onended=()=>cut((current+1)%scenes.length);
+$('pauseHero').onclick=()=>{autoplay=!autoplay;syncReel();};
+new IntersectionObserver(([entry])=>{
+ inView=entry.intersectionRatio>=.02;
+ syncReel();
+},{threshold:.02}).observe(cinema);
+document.addEventListener('visibilitychange',syncReel);
+drawControls();
 $('watch').setAttribute('aria-label',copy.watch);
 $('watch').onclick=()=>{
  const watching=$('home').classList.toggle('watching');
@@ -146,12 +217,6 @@ for (const input of [nick,password,repeat]) {
  input.setAttribute('aria-label',input.placeholder);
 }
 copy.classes.forEach((name,i)=>role.add(new Option(name,i)));
-$('show').setAttribute('aria-label',copy.show);
-$('show').onclick=()=>{
- const show=password.type==='password';
- password.type=show?'text':'password';
- $('show').setAttribute('aria-pressed',show);
-};
 function mode(create) {
  if(busy)return;
  registering=create;
@@ -162,7 +227,6 @@ function mode(create) {
  repeat.required=create;
  repeat.value='';
  password.type='password';
- $('show').setAttribute('aria-pressed',false);
  password.autocomplete=create?'new-password':'current-password';
  $('submit').textContent=create?copy.create:copy.play;
  statusLine.textContent=preview?copy.test:'';
@@ -176,17 +240,23 @@ function mode(create) {
 $('login').onclick=()=>mode(false);
 $('register').onclick=()=>mode(true);
 mode(false);
-function profile(user){
- entry.hidden=!!user;
- $('return').hidden=!user;
- $('player').textContent=user?.name||'';
- $('className').textContent=copy.classes[user?.c]||'';
+function profile(active){
+ entry.hidden=active;
+ $('return').hidden=!active;
+ if(active){
+  nick.value=password.value=repeat.value='';
+  $('home').classList.remove('registering');
+ }
 }
 $('continue').onclick=()=>location.assign('/game');
 entry.addEventListener('submit',async event=>{
  event.preventDefault();
  if(busy)return;
  if(preview){
+  try {
+   if($('remember').checked)localStorage.setItem('demoRemember','1');
+   else localStorage.removeItem('demoRemember');
+  }catch{}
   try {sessionStorage.setItem('demoClass',registering?role.value:'2');} catch {}
   location.assign('/game');
   return;
@@ -200,11 +270,23 @@ entry.addEventListener('submit',async event=>{
   statusLine.textContent=copy.mismatch;
   return;
  }
- const data=await request(registering?'register':'login',{name,password:password.value,c:Number(role.value)});
- if(data?.ticket){
+ const data=await request(registering?'register':'login',{name,password:password.value,c:Number(role.value),remember:$('remember').checked,landing:true});
+ if(data?.active){
   password.value=repeat.value='';
-  profile(data);
+  profile(true);
   location.assign('/game');
  }
 });
+if(preview){
+ // Visual rehearsal only. This flag never identifies or authenticates a player.
+ const demo=()=>{
+  try{profile(localStorage.getItem('demoRemember')==='1');}catch{}
+ };
+ demo();
+ addEventListener('pageshow',demo);
+ $('switch').onclick=()=>{
+  try{localStorage.removeItem('demoRemember');sessionStorage.removeItem('demoClass');}catch{}
+  entry.reset();profile(false);mode(false);
+ };
+}
 /*ACCOUNT*/

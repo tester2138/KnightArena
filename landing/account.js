@@ -2,10 +2,10 @@ async function request(action,body={}){
  if(busy)return;
  busy=true;
  entry.inert=$('return').inert=true;
- statusLine.textContent=action==='resume'?'':copy.busy;
+ statusLine.textContent=action==='status'?'':copy.busy;
  try{
   const response=await fetch('/api/account',{
-   method:'POST',headers:{'Content-Type':'application/json'},
+   method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(25000)
   });
   const result=await response.json();
@@ -26,12 +26,17 @@ async function request(action,body={}){
 $('switch').onclick=async()=>{
  const result=await request('logout');
  if(result?.active===false){
-  entry.reset();profile(null);mode(false);nick.focus();
+  entry.reset();profile(false);mode(false);nick.focus();
  }
 };
 async function restore(){
- const result=await request('resume');
- if(result)profile(result.ticket?result:null);
+ const result=await request('status');
+ profile(result?.active===true);
 }
 restore();
+// Back/forward cache must never restore the previous form values.
+addEventListener('pagehide',()=>{
+ nick.value=password.value=repeat.value='';
+ $('remember').checked=false;
+});
 addEventListener('pageshow',event=>{if(event.persisted)restore();});

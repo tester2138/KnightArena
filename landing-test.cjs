@@ -8,6 +8,13 @@ try{
  for(const test of [false,true]){
   build(dir,test);
   const html=read('index.html'),js=read('landing/home.js');
+  assert(!html.includes('id="player"')&&!html.includes('id="show"'));
+  assert(html.includes('id="remember"')&&html.includes('type="password"'));
+  assert(js.includes('kripto kazan')&&js.includes('Earn crypto'));
+  if(!test){
+   assert(js.includes("request('status')")&&!js.includes("request('resume')"));
+   assert(js.includes('remember:')&&js.includes('landing:true'));
+  }
   assert(!/initActors|arenaSocket|bootArena/.test(html+js));
   assert.equal(js.includes('/api/account'),!test);
   assert.equal(html.includes('connect-src'),test);

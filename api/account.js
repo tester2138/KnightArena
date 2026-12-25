@@ -9,8 +9,8 @@ function limited(key,limit){
  return ++row.count>limit
 }
 const cookieName='__Host-knight',lifetime=365*86400;
-function cookie(res,token=''){
- res.setHeader('Set-Cookie',cookieName+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+(token?lifetime:0))
+function cookie(res,token='',remember=true){
+ res.setHeader('Set-Cookie',cookieName+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax'+(!token?'; Max-Age=0':remember?'; Max-Age='+lifetime:''))
 }
 const sessionPath=token=>'sessions/v1/'+crypto.createHash('sha256').update(token).digest('hex')+'.json';
 const options={access:'private',addRandomSuffix:false,contentType:'application/json'};
@@ -30,7 +30,7 @@ module.exports=async function account(req,res){
  const {name,password,action,c}=req.body||{};
  const token=(req.headers.cookie||'').split(/;\s*/).find(p=>p.startsWith(cookieName+'='))?.slice(cookieName.length+1);
  const pathForCookie=/^[a-f0-9]{64}$/.test(token||'')?sessionPath(token):null;
- if(action==='logout'||action==='resume'){
+ if(action==='logout'||action==='resume'||action==='status'){
   const end=()=>{cookie(res);return res.status(200).json({active:false})};
   if(!pathForCookie)return action==='logout'?end():res.status(200).json({active:false});
   try{
@@ -46,11 +46,12 @@ module.exports=async function account(req,res){
    if(!record)return end();
    const profile=await new Response(record.stream).json();
    if((profile.generation||0)!==(session.generation||0))return end();
-   if(session.until-Date.now()<(lifetime-86400)*1000&&row.blob?.etag){
+   if(session.remember!==false&&session.until-Date.now()<(lifetime-86400)*1000&&row.blob?.etag){
     session.until=Date.now()+lifetime*1000;
     await put(pathForCookie,JSON.stringify(session),{...options,allowOverwrite:true,ifMatch:row.blob.etag});
     cookie(res,token)
    }
+   if(action==='status')return res.status(200).json({active:true});
    return admit(res,session,signingKey())
   }catch{return reply(503,'Hesap servisine ulaşılamadı. Lütfen yeniden dene.')}
  }
@@ -87,10 +88,15 @@ module.exports=async function account(req,res){
     {...options,allowOverwrite:true,ifMatch:existing.blob.etag});
    cookie(res);return res.status(200).json({changed:true})
   }
-  const session={id,name:profile.name,c:profile.c,generation:profile.generation||0,until:Date.now()+lifetime*1000};
+  // Keep a separate random session per login. Only a trusted browser gets
+  // persistent renewal. Browser-session cookies also have a server-side cap.
+  const remember=req.body.remember===true;
+  const session={id,name:profile.name,c:profile.c,generation:profile.generation||0,remember,
+   until:Date.now()+(remember?lifetime:8*3600)*1000};
   const fresh=crypto.randomBytes(32).toString('hex');
   await put(sessionPath(fresh),JSON.stringify(session),{...options,allowOverwrite:false});
-  cookie(res,fresh);
+  cookie(res,fresh,remember);
+  if(req.body.landing===true)return res.status(200).json({active:true});
   return admit(res,session,key)
  }catch(e){
   console.error('Account operation failed',e.name,e.code||'',!!process.env.BLOB_READ_WRITE_TOKEN);

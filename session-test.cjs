@@ -19,7 +19,37 @@ const call=async(action,cookie='',body={})=>{
 };
 (async()=>{
  assert.equal((await call('resume')).data.active,false);
- const profile={name:'Test',password:crypto.randomUUID(),c:2};
+ // A cookie belongs to one browser profile. Opening the landing page
+ // reveals neither login names nor game tickets, even for remembered users.
+ const hero={name:'First',password:crypto.randomUUID(),c:1,landing:true,remember:true};
+ const browser1=await call('register','',hero);
+ const browser2=await call('login','',hero);
+ const browser3=await call('register','',{...hero,name:'Second',c:3,remember:false});
+ const cookies=[browser1,browser2,browser3].map(r=>{
+  assert.deepEqual(r.data,{active:true});
+  assert(!r.cookie.includes(hero.name)&&!r.cookie.includes(hero.password));
+  return r.cookie.split(';')[0];
+ });
+ assert.equal(new Set(cookies).size,3);
+ assert.equal(browser3.cookie.includes('Max-Age'),false);
+ assert.match(browser1.cookie,/Max-Age=31536000/);
+ assert.deepEqual((await call('status')).data,{active:false});
+ for(const [i,cookie] of cookies.entries()){
+  assert.deepEqual((await call('status',cookie)).data,{active:true});
+  const player=verify((await call('resume',cookie)).data.ticket);
+  assert.equal(player.name,i===2?'Second':'First');
+ }
+ await call('logout',cookies[0]);
+ assert.deepEqual((await call('status',cookies[0])).data,{active:false});
+ assert.deepEqual((await call('status',cookies[1])).data,{active:true});
+ const epoch=Date.now;
+ try{
+  Date.now=()=>epoch()+9*3600000;
+  assert.deepEqual((await call('status',cookies[2])).data,{active:false});
+  assert.deepEqual((await call('status',cookies[1])).data,{active:true});
+ }finally{Date.now=epoch}
+ console.log('Separate device cookies, private status, local logout and short sessions OK');
+ const profile={name:'Test',password:crypto.randomUUID(),c:2,remember:true};
  for(const action of ['register','login']){
   const auth=await call(action,'',profile);
   assert.equal(auth.status,200);
