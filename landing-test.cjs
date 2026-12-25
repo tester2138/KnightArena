@@ -8,8 +8,17 @@ try{
  for(const test of [false,true]){
   build(dir,test);
   const html=read('index.html'),js=read('landing/home.js');
+  assert(html.includes('placeholder="Nickname"')&&html.includes('placeholder="Password"'));
+  assert(!js.includes('Voyager')&&!js.includes("value='preview'"));
+  assert(!/<input[^>]+\bvalue=/.test(html));
   assert(!html.includes('id="player"')&&!html.includes('id="show"'));
   assert(html.includes('id="remember"')&&html.includes('type="password"'));
+  const chapters=Array.from(js.matchAll(/^ \['([a-z-]+)','[a-z]+',/gm),m=>m[1]);
+  assert.equal(chapters[0],'rewards');
+  assert.equal(chapters[1],'world-pvp');
+  assert.equal(chapters.length,9);
+  assert.equal(new Set(chapters).size,9);
+  assert(html.includes('href="#rewards" id="explore"'));
   assert(js.includes('kripto kazan')&&js.includes('Earn crypto'));
   if(!test){
    assert(js.includes("request('status')")&&!js.includes("request('resume')"));

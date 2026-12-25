@@ -32,6 +32,9 @@ $('lang').onchange = e => {
 };
 for (const el of document.querySelectorAll('[data-copy]')) el.textContent = copy[el.dataset.copy];
 const stories = [
+ ['rewards','rewards',
+  ['Play-to-Earn · P2E','Earn crypto in PvP.','A PvP kill earns you 3 Kill Points. An assist earns you 1 KP. Spend your points on gear or request a crypto payout for eligible combat rewards. Our team reviews each request.'],
+  ['Play-to-Earn · P2E','PvP’de kripto kazan.','Son vuruşla 3 KP, asistle 1 KP kazan. Puanlarınla ekipman alabilir veya uygun savaş ödüllerin için kripto çekim talebi oluşturabilirsin. Ekibimiz her talebi tek tek inceler.']],
  ['world-pvp','bridge',
   ['World PvP','Hold the bridge.','Two castles face each other across a 400 × 400 metre valley. Take the bridge for a straight fight, or slip along the river and catch the other party on the far bank.'],
   ['World PvP','Köprüyü tut.','400 × 400 metrelik vadide iki kale karşı karşıya. Köprüde rakiple yüzleş ya da nehir kıyısından dolanıp karşı takımı çıkışta yakala.']],
@@ -50,9 +53,6 @@ const stories = [
  ['party','party',
   ['Friends & parties','Bring four friends.','Meet in Dawnwatch, add friends and build a party of up to five. In the same PvP battle, a teammate’s kill gives you assist credit even across the map.'],
   ['Arkadaşlar ve parti','Dört arkadaşını çağır.','Gündoğumu’nda buluş, arkadaş ekle ve beş kişiye kadar parti kur. Aynı PvP savaşındaysanız haritanın diğer ucunda olsan bile takım arkadaşının aldığı kill sana asist kazandırır.']],
- ['rewards','rewards',
-  ['Play-to-Earn · P2E','Earn crypto in PvP.','A PvP kill earns you 3 Kill Points. An assist earns you 1 KP. Spend your points on gear or request a crypto payout for eligible combat rewards. Our team reviews each request.'],
-  ['Play-to-Earn · P2E','PvP’de kripto kazan.','Son vuruşla 3 KP, asistle 1 KP kazan. Puanlarınla ekipman alabilir veya uygun savaş ödüllerin için kripto çekim talebi oluşturabilirsin. Ekibimiz her talebi tek tek inceler.']],
  ['shop','gear',
   ['Shop & equipment','Forge your look.','Visit Arven in the city and try on a set before you buy. Mix weapons, armour, wings, capes, crowns and auras. Your first weapon upgrade costs 200 KP.'],
   ['Mağaza ve ekipman','Tarzını kuşan.','Şehirde Arven’e uğra. Satın almadan önce setleri dene. Silah, zırh, kanat, pelerin, taç ve aurayı dilediğin gibi eşleştir. İlk silah yükseltmesi 200 KP.']],
@@ -232,9 +232,12 @@ function mode(create) {
  statusLine.textContent=preview?copy.test:'';
  if(preview) {
   // Only a visual rehearsal. Never accept credentials on a preview host.
-  for (const field of [nick,password,repeat]) field.readOnly=true;
-  nick.value='Voyager';
-  password.value=repeat.value='preview';
+  for (const field of [nick,password,repeat]) {
+   field.readOnly=true;
+   field.required=false;
+   field.autocomplete='off';
+   field.value='';
+  }
  }
 }
 $('login').onclick=()=>mode(false);
