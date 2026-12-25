@@ -446,7 +446,15 @@ void main(){
   vec3 fill=vec3(.36,.45,.61)+sun*(nl*.87+.1);
   vec3 H=normalize(V+L);
   float nh=clamp(dot(n,H),0.,1.);
-  if(mat> -30.5||abs(mat+33.)<.5){
+  if(mat< -37.5){
+   float shaft=abs(uv.x-.5)*2.;
+   float barbs=sin(uv.y*252.-shaft*26.+grain2*1.7);
+   float rachis=1.-smoothstep(.0,.094,shaft);
+   float sheen=pow(clamp(dot(n,H),0.,1.),16.)*(.37+.15*barbs*thread);
+   vec3 iridescence=mix(vec3(.19,.33,.56),vec3(.45,.23,.16),nv);
+   c=dye*(.34+.64*uv.y+.17*nl+.1*barbs*thread)+sun*sheen;
+   c+=iridescence*rim*rim+vec3(.9,.79,.61)*rachis*.45;
+  }else if(mat> -30.5||abs(mat+33.)<.5){
    bool blade=mat< -32.5;
    float t=uv.y;
    float ridge=cos(uv.x*75.39822);

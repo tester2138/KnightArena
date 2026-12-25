@@ -55,10 +55,14 @@ function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1]){
 function knight(p,unused,hero=false){
  const {x,z,id,c}=p,r=articulate(p,hero),{hands,legs,neck,root,motion,P,chest,pelvis,act}=r;
  const {power,sweep,k,phase,gait,wind,strike}=motion;
- const near=hero||p===me||hypot(x-eye[0],z-eye[2])<12,detail=hero||p===me;
+ const detail=hero||p===me,distance=hypot(x-eye[0],z-eye[2]);
+ const near=detail||distance<12;
+ // At normal battle distances, the silhouette and crest still matter. Hide
+ // only the tiny individual stitches and finger shells of the other avatars.
+ const fitted=detail||distance<6.5;
  const rank=tierOf(p,1),cape=tierOf(p,3),[,color,base,trim,cloth]=houses[rank];
  const plate=p.hit?'#8e574c':base,hide='#311e18',iron='#65707b';
- const f=chest[2],N=detail?16:near?9:6;
+ const f=chest[2],N=detail?16:fitted?9:near?7:6;
  const cap=(A,B,prof,col,g=0,n=N)=>{
   const type=!near||g>0?g:col===plate||col===iron?-30:col===hide?-31:col===cloth?-32:g;
   lathe(A,B,prof,col,n,type,f)
@@ -155,13 +159,14 @@ function knight(p,unused,hero=false){
  cap(D,E,[[0,.126],[.19,.138],[1,.121]],c===3?cloth:iron);
  loop(D,E,.12,.139,trim,.081)
  }
- if(near)gauntlet(hands[s>0?1:0],plate,trim,detail);
+ if(fitted)gauntlet(hands[s>0?1:0],plate,trim,detail);
+ else cap(wrist,grip,[[0,.052],[.64,.06],[1,.049]],hide,-.24,6);
  if(s<0&&c!==1)continue;
  weapon(p,r,grip,s,detail,color,trim,plate)
  }
- if(near&&p.kind!==2)tailoring(p,r,detail,rank,plate,trim,cloth);
- if(rank>=2&&near)regalia(p,r,detail,plate,cloth,trim,color);
- if(rank||c===3)finery(p,r,detail,plate,cloth,trim,color);
+ if(fitted&&p.kind!==2)tailoring(p,r,detail,rank,plate,trim,cloth);
+ if(rank>=2&&near)regalia(p,r,detail,plate,cloth,trim,color,fitted);
+ if(rank||c===3)finery(p,r,detail,plate,cloth,trim,color,fitted);
  if(p.kind!==2){
  if(cape)cloak(p,r,houses[cape][4],houses[cape][3],detail);
  if(rank&&near)houseArms(p,r,rank,detail);
@@ -354,7 +359,12 @@ function plumes(p,P,color,trim,plate,near,detail,hero,power){
  let A=sample(0,-1),B=sample(0,0),C=sample(0,1),lastEdge=near?sample(0,.9):null,lastVein;
  for(let j=1;j<=m;j++){
  let q=j/m,D=sample(q,-1),E=sample(q,0),F=sample(q,1);
- quad(A,B,E,D,layer?trim:plate);quad(B,C,F,E,color,.11+(.41+.14*min(5,tier))*q*q);
+ if(near){
+  suitQuad(A,B,E,D,layer?trim:plate,-38,0,(j-1)/m,.5,q);
+  suitQuad(B,C,F,E,color,-38,.5,(j-1)/m,1,q)
+ }else{
+  quad(A,B,E,D,layer?trim:plate);quad(B,C,F,E,color,.11+(.41+.14*min(5,tier))*q*q)
+ }
  if(near){let edge=sample(q,.9);quad(C,F,edge,lastEdge,color,1.6);lastEdge=edge}
  if(tier>2&&detail&&j>m*.46){const vein=sample(q,.12);quad(B,E,vein,lastVein||sample((j-1)/m,.12),"#fff5da",1.36);lastVein=vein}
  A=D;B=E;C=F}
@@ -428,14 +438,14 @@ function animateCharacter(p){
 }
 const mannequins=new Map();
 // Raised heraldry, articulated cloth panels and fitted class regalia.
-function finery(p,r,detail,plate,cloth,trim,color){
+function finery(p,r,detail,plate,cloth,trim,color,fitted=true){
  let {P,motion,neck,head,chest,pelvis,root,variant}=r,{c}=p;
  let W=c===1||c===2?.83:1;
  let H=(x,y,z)=>offset3(neck,head,x,y,z);
  let edge=(A,B,w=.006,col=trim)=>rod(A,B,w,w*.86,col,0,detail?5:3);
  let jewel=(A,w,col=trim,g=0)=>lathe(plus(A,head[1],-w*1.36),plus(A,head[1],w*1.36),[[0,0],[.49,w],[1,0]],col,6,g);
  let Y=dot(sub(neck,P(0,0,0)),chest[1]);
- if(!r.far&&tierOf(p,1))for(let s of [-1,1]){
+ if(fitted&&tierOf(p,1))for(let s of [-1,1]){
  // The contour follows the breastplate rather than crossing through its front.
  let at=(a,t)=>P(W*s*sin(a)*(.29-.036*t),Y-.073-.169*t+.058*sin(a),cos(a)*(.178+.05*t)+.013);
  for(let i=0;i<(detail?11:5);i++){
@@ -482,34 +492,33 @@ function finery(p,r,detail,plate,cloth,trim,color){
  }
  if(c===2&&!r.far){
  let A=P(-.174,.964,-.431),B=P(.28,1.694,-.35);
- lathe(A,B,[[0,.069],[.91,.099],[1,.119]],'#39221a',10,-.24);
+ lathe(A,B,[[0,.069],[.91,.099],[1,.119]],'#39221a',10,-31);
  edge(mix3(A,B,.94),B,.118);
  for(let i=0;i<7;i++){
  let E=P(.411+.065*sin(i*3.53),1.979+.062*cos(i*6.8),-.383+.057*cos(i*2.34));
  edge(B,E,.007,'#815433');rod(mix3(B,E,.65),E,.025,.011,i%2?color:'#e6d29b')
  }}
  if(c===3){
- let n=c===3?(detail?36:18):8,rows=detail?8:4;
+ let n=detail?36:18,rows=detail?8:4;
  let point=(i,j)=>{
  let t=j/rows,a=c===0?.73*(i*2/n-1):TAU*i/n,wave=.027*sin(a*9+time*2)*t;
  let R=.255+t*(c===0?.075:.176)+wave;
  let y=1.04-t*(c===0?.52:.887)+.061*t*Math.abs(sin(a));
  return offset3(root,pelvis,sin(a)*R,y-1.05,cos(a)*R*.86+motion.gait*sin(a)*t*.38+.043*t)
  };
- for(let i=0;i<n;i++)for(let j=0;j<rows;j++){
- let A=point(i,j),B=point(i+1,j),C=point(i+1,j+1),D=point(i,j+1);
- quad(A,B,C,D,c===3&&i%6===0?plate:cloth,-.21);
- if(j===rows-1||j===rows-2)edge(C,D,j===rows-1?.01:.004);
- if(i===0||i===n-1||c===3&&i%6===0)edge(A,D,.006);
- if(c===0&&detail&&Math.abs(i-3.5)+Math.abs(j-3.5)===3){if((i-3.5)*(j-3.5)>0)edge(B,D,.007);else edge(A,C,.007)}
- }}
+ fabricGrid(n,rows,point,(i,j,A,B,C,D)=>{
+  suitQuad(A,B,C,D,i%6===0?plate:cloth,i%6===0?-30:-32,i/n,j/rows,(i+1)/n,(j+1)/rows);
+  if(j===rows-1||j===rows-2)edge(C,D,j===rows-1?.01:.004);
+  if(i===0||i===n-1||i%6===0)edge(A,D,.006)
+ })
+ }
 }
 
 function gauntlet(hand,plate,trim,detail){
  if(!hand.at)return;
  let {at,fingers,wrist,grip,back}=hand;
  let leather='#392823';
- lathe(wrist,at(0,.023,.031),[[0,.044,.035],[.46,.058,.035],[1,.056,.022]],leather,10,-.24,back);
+ lathe(wrist,at(0,.023,.031),[[0,.044,.035],[.46,.058,.035],[1,.056,.022]],leather,10,-31,back);
  for(let i=0;i<5;i++){
  let [a,b,c,d]=fingers[i];
  let r=i===4?.016:.013;
@@ -526,19 +535,19 @@ function gauntlet(hand,plate,trim,detail){
  }
  for(let i=0;i<3;i++){
  let v=-.064+i*.024;
- lathe(at(0,v,.044),at(0,v+.025,.043),[[0,.049,.019],[.78,.056,.024],[1,.055,.022]],plate,12,0,back)
+ lathe(at(0,v,.044),at(0,v+.025,.043),[[0,.049,.019],[.78,.056,.024],[1,.055,.022]],plate,12,-30,back)
  }
 }
 
 // Mantle, overlapping lames and field gear are anchored to the articulated body.
-function regalia(p,r,detail,plate,cloth,gold,color){
+function regalia(p,r,detail,plate,cloth,gold,color,fitted=true){
  const {P,chest,neck,hands}=r,c=p.c;
  const height=dot(sub(neck,P(0,0,0)),chest[1]);
  const wire=(a,b,w,col=gold,g=0)=>rod(a,b,w,w,col,g,detail?5:3);
  const pin=(a,w,col=gold)=>lathe(plus(a,chest[2],-.006),plus(a,chest[2],w*.63),[[0,w],[.5,w*.93],[1,.001]],col,detail?9:5,0,chest[1]);
  const scale=c===1||c===2?.86:1;
  // Curved surfaces wrap a padded collar. A class-specific facing peeks through.
- let rows=detail?12:6,n=detail?52:24;
+ let rows=detail?12:fitted?6:4,n=detail?52:fitted?24:16;
  function fold(i,j){
  let a=i*TAU/n,t=j/rows,f=cos(a),flute=sin(t*17+2*sin(a*2)+.4*cos(7*a));
  let h=height+.067-t*(.16+.104*max(0,f)**4)+.023*sin(a*3+t*2)+.009*flute;
@@ -559,7 +568,7 @@ function regalia(p,r,detail,plate,cloth,gold,color){
  let a=t*3.68-1.84,R=wide*(.94+.095*k+.096*v+.045*cos(4*a));
  return at(R*cos(a)+.024*k,.147-.079*k-.087*v-.055*Math.abs(sin(a))+.02*cos(3*a),R*sin(a))
  };
- let steps=detail?26:10;
+ let steps=detail?26:fitted?10:7;
  for(let j=0;j<steps;j++){
  let t=j/steps,u=(j+1)/steps,A=S(t,0),B=S(u,0),C=S(u,1),D=S(t,1);
  suitQuad(A,B,C,D,k===1?'#363738':plate,-30,t,0,u,1);
@@ -570,7 +579,7 @@ function regalia(p,r,detail,plate,cloth,gold,color){
  }
  // Layered short fur follows the collar around to the back.
  if(c===0||c===2){
- let count=detail?570:93;
+ let count=detail?570:fitted?93:36;
  for(let i=0;i<count;i++){
  let a=.56+(i*.618034%1)*2.57,t=(i*.754877%1),u=sin(a),v=cos(a);
  let R=.139+.145*t,L=(.033+.061*(i*.3383%1))*(c===0?1:.72);

@@ -200,7 +200,7 @@ function landscapeReview(){
    titles.forEach((title,i)=>el.add(new Option(title,i)));
    el.value=initial;el.onchange=()=>{change(+el.value);show()};parent.append(el);return el
   };
-  let c=0,tier=5,k=-1,view=0,angle=.26,phase=.49;
+  let c=0,tier=5,k=-1,view=0,angle=.47,phase=.49;
   const people=menu('Class',classes.map(row=>row[0]),c,v=>{c=v;skills()});
   menu('Set',houses.map((h,j)=>j+' · '+h[0]),tier,v=>tier=v);
   menu('Lens',['Portrait','Full','Close','Crowd'],view,v=>view=v);
@@ -225,10 +225,20 @@ function landscapeReview(){
    if(lens===3)for(const peer of crowd)knight(peer);
    shadowCount=idx;if(battle)effects();finish()
   }
+  const sample=new Uint8Array(4*W);
+  function contrast(){
+   gl.readPixels(0,H/2,W,1,gl.RGBA,gl.UNSIGNED_BYTE,sample);
+   let lo=255,hi=0;
+   for(let i=0;i<sample.length;i+=4){
+    const level=max(sample[i],sample[i+1],sample[i+2]);
+    lo=min(lo,level);hi=max(hi,level)
+   }
+   return hi-lo
+  }
   function show(){
    cancelAnimationFrame(loop);poses.clear();ribbons.clear();time=5.2;
    render(c,tier,k,view,phase,angle);
-   stats.textContent='GL '+gl.getError()+' · '+classes[c][0]+' · '+(classes[c][5][k]||houses[tier][0])
+   stats.textContent='GL '+gl.getError()+' · '+classes[c][0]+' · '+(classes[c][5][k]||houses[tier][0])+' · Δ '+contrast()
   }
   button('Turn',()=>{angle+=.84;k=-1;skills();show()});
   button('Play',()=>{
@@ -244,7 +254,7 @@ function landscapeReview(){
   const drain=()=>gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
   function run(label,fn){
    button(label,async()=>{
-    cancelAnimationFrame(loop);box.inert=true;
+    cancelAnimationFrame(loop);box.inert=true;stats.textContent='Running…';
     try{await fn()}catch(e){stats.textContent='Failed · '+e.message}finally{box.inert=false}
    })
   }
@@ -252,11 +262,14 @@ function landscapeReview(){
    let n=0;
    const check=async(...args)=>{
     time+=.04;poses.clear();ribbons.clear();render(...args);
-    if(gl.getError()||gl.isContextLost()||idx>geometry.length||!geometry.subarray(0,idx).every(Number.isFinite))throw Error(args.join('/'));
+    if(contrast()<24||gl.getError()||gl.isContextLost()||idx>geometry.length||!geometry.subarray(0,idx).every(Number.isFinite))throw Error(args.join('/'));
     stats.textContent='Checking '+(++n);await next()
    };
    for(let role=0;role<4;role++){
-    for(let level=0;level<=10;level++)await check(role,level,-1,1,.5,.32);
+    for(let level=0;level<=10;level++){
+     await check(role,level,-1,1,.5,.32);
+     await check(role,level,-1,0,.5,.26)
+    }
     for(let skill=0;skill<7;skill++)for(const age of [.12,.51,.81])await check(role,8,skill,1,age,0)
    }
    drain();stats.textContent='Heroes passed · '+n+' · GL '+gl.getError()
