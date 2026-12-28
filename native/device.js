@@ -16,6 +16,10 @@
   }
   document.body.append(layer)
  }
+ if(window.daggerTraining){
+  addEventListener('error',event=>{if(event.error&&document.body)recover()});
+  addEventListener('unhandledrejection',()=>{if(document.getElementById('practiceLoading'))recover()});
+ }
  document.addEventListener('webglcontextlost',e=>{e.preventDefault();recover()},true);
  addEventListener('DOMContentLoaded',()=>{
   const css=document.createElement('style');

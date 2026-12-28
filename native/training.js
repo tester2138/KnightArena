@@ -7,11 +7,7 @@
  $('menu').hidden=true;$('hud').hidden=false;skillBelt();
  $('exit').textContent=tr?'Antrenmandan çık':'Leave practice';
  exitWorld=()=>location.assign('https://knightarena.vercel.app/mobile.html#return');
- const back=document.createElement('button');
- back.textContent=tr?'‹  ANTRENMAN':'‹  PRACTICE';
- back.id='practiceBack';
- back.style='position:fixed;bottom:var(--b,10px);left:50%;transform:translateX(-50%);min-height:36px;padding:0 14px;z-index:9;border:1px solid #cead6a88;background:#09131ddd;color:#ffe2a3;font:600 11px system-ui;letter-spacing:1px';
- back.onclick=exitWorld;document.body.append(back);
+ $('practiceLoading')?.remove();
  message(tr?'Çevrimdışı arena · Puanlar kaydedilmez':'Offline arena · No progress saved',4);
  window.trainingTick=dt=>{
   if(!(dt>0))return;

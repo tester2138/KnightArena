@@ -71,8 +71,42 @@ final class ArenaController: UIViewController, WKNavigationDelegate, WKUIDelegat
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(pause), name: UIApplication.willResignActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-PracticeTest") {
+            openGame(role: 3)
+            checkArena(80)
+            return
+        }
+        #endif
         openGame()
     }
+
+    #if DEBUG
+    // In a simulator test only, wait for the packaged engine to run a real
+    // match. No account request, network dependency or live progress.
+    private func checkArena(_ attempts: Int) {
+        guard attempts > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }
+            let probe = """
+            (() => {
+              const stick = document.getElementById('stick')
+              return !!stick && stick.getBoundingClientRect().width > 60 &&
+                document.querySelectorAll('#skills button').length === 7 &&
+                !document.getElementById('gameRecovery') && !document.getElementById('practiceLoading') &&
+                typeof w !== 'undefined' && w?.mode === 'arena' && w.time > 1 &&
+                me.c === 3 && !gl.isContextLost() && window.daggerTraining === true
+            })()
+            """
+            self.web.evaluateJavaScript(probe) { result, _ in
+                if result as? Bool == true {
+                    let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("arena-ok")
+                    try? "ok".write(to: file, atomically: true, encoding: .utf8)
+                } else { self.checkArena(attempts - 1) }
+            }
+        }
+    }
+    #endif
 
     @objc private func pause() {
         shield.isHidden = false

@@ -8,7 +8,8 @@ const runtime=read('native/device.js');
 const previewBrowser={navigator:{language:'en',userAgent:'Macintosh'},document:{addEventListener(){}},addEventListener(){},window:{}};
 vm.runInNewContext('window.daggerTraining=true;'+runtime,previewBrowser);
 assert.equal(previewBrowser.window.daggerTouch,true);
-const packed=require('./pack.cjs').training('<meta charset="utf-8"><script>'+[
+const packed=require('./pack.cjs').training('<meta charset="utf-8"><canvas id="view"></canvas><script>'+[
+ 'function shareOf(e){}', 'const popup=seal+label+reward+""',
  "if(location.protocol==='file:')location.replace('https://daggeronline.com/')",
  "function net(){const socket=new WebSocket(url);fetch('/api/account',{})}",
  "const signIn=accountMenu();","if(w.mode==='city'&&touring)tourTick(dt);",
@@ -51,7 +52,7 @@ async function exercise(preview){
  await exercise(true);await exercise(false);
  const arena=read('native/training.js'),{world}=require('../arena');
  for(let role=0;role<4;role++){
-  const dummy={style:{},classList:{add(){}},append(){}};
+  const dummy={remove(){},style:{},classList:{add(){}},append(){}};
   const context={world,kaLocale:'en',selected:0,location:{hash:'#'+role},window:{},$:()=>dummy,
    document:{createElement:()=>dummy,body:dummy},chooseClass:i=>context.selected=i,
    resetRoom(){},skillBelt(){},message(){},addEventListener(){},requestAnimationFrame(){},frame(){},

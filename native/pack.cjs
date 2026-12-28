@@ -14,6 +14,13 @@ function training(source){
  let page=edit(source,"if(location.protocol==='file:')location.replace('https://daggeronline.com/')",'');
  page=page.replace(/<link [^>]+>/g,'');
  page=edit(page,'<meta charset="utf-8">',`<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"><script>window.daggerTraining=true</script>`);
+ const icon=fs.readFileSync(path.join(root,'identity/dagger-180.png')).toString('base64');
+ page=page.replaceAll(/src="\/dagger-\d+.png"/g,'src="data:image/png;base64,'+icon+'"')
+  .replace('value="Murat"','value=""').replace(/<meta property="og:image"[^>]+>/,'');
+ const loader=`<div id="practiceLoading" role="status" style="position:fixed;inset:0;z-index:2000000;display:grid;place-content:center;text-align:center;gap:16px;color:#ffedbf;background:radial-gradient(ellipse at 50% 110%,#49291e,#0b141d 55%,#060910);font:28px Georgia"><img src="data:image/png;base64,${icon}" style="width:96px;margin:auto;border-radius:20px" alt="">Dagger Online<progress aria-label="Loading" style="width:180px;accent-color:#d9af67"></progress></div>`;
+ page=edit(page,'<canvas id="view">',loader+'<canvas id="view">');
+ page=edit(page,'function shareOf(e){','function shareOf(e){return 0;');
+ page=edit(page,'+label+reward+', '+label+');
  page=edit(page,'requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)',read('training.js'));
  const step="if(w.mode==='city'&&touring)tourTick(dt);";
  page=edit(page,step,step+'else window.trainingTick(dt);');
