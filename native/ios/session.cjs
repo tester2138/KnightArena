@@ -18,7 +18,8 @@ function ticket(name){
 }
 const cookie='__Host-probe='+crypto.randomBytes(24).toString('hex');
 let active=true,joins=0,reported=false,heard=false,filtered=true,session;
-const expected=['city','chat','report','arena','siege','duel','drop','retry','returned','logout'];
+let opponent;
+const expected=['support','city','chat','report','arena','siege','duel','match','drop','retry','returned','logout'];
 const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/server.pem')},async(req,res)=>{
  const path=req.url.split('?')[0];
  res.setHeader('Cache-Control','no-store');
@@ -31,6 +32,11 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
   if(path==='/probe'){
    console.log('Simulator:',b.step,b.detail||'');
    assert.equal(b.step,expected.shift());
+   if(b.step==='duel')opponent.start();
+   if(b.step==='match'){
+    await opponent.finish(b.detail);
+    console.log('Duel winner and round scores agree on the simulator and the independent peer')
+   }
    if(b.step==='drop'){assert(session);session.destroy()}
    if(b.step==='logout'){
     assert(!active&&joins===2&&reported&&heard&&filtered);
@@ -78,9 +84,11 @@ server.on('upgrade',(req,s,head)=>{
 });
 server.listen(18443,'127.0.0.1',()=>{
  const peer=new WS(socket,{ca:read(dir+'/ca.pem'),origin,headers:{'x-fixture-peer':'1'}});
+ opponent=require('./partner.cjs')(message=>peer.send(JSON.stringify(message)));
  peer.on('open',()=>peer.send(JSON.stringify({ticket:ticket('Partner'),catalog:require('../../atlas').version,mode:'city'})));
  peer.on('message',raw=>{
   const packet=JSON.parse(raw);
+  opponent.receive(packet);
   if(packet.w)fs.writeFileSync(dir+'/ready','ok');
   if(packet.chat?.name==='Pilot'){
    if(packet.chat.text==='https://example.invalid')filtered=false;

@@ -13,7 +13,20 @@
  try{
   if(location.pathname==='/mobile.html'){
    await restore;
-   if(!el('known').hidden){el('resume').click();return}
+   if(!el('known').hidden){
+    if(!sessionStorage.getItem('rejoin')){
+     const sheet=el('sheet'),title=el('title');
+     const atStart=()=>sheet.open&&sheet.scrollTop===0&&document.activeElement===title&&
+      title.getBoundingClientRect().top>=sheet.getBoundingClientRect().top;
+     el('help').click();await pause(200);
+     if(!atStart())throw Error('Support text scrolled off screen');
+     sheet.scrollTop=sheet.scrollHeight;
+     el('choices').querySelector('button').click();await pause(200);
+     if(!atStart()||!sheet.querySelector('form input[type=email]'))throw Error('Missing deletion notice');
+     el('close').click();await step('support')
+    }
+    el('resume').click();return
+   }
    if(!el('auth').hidden)await step('logout');
    return
   }
@@ -55,6 +68,27 @@
    // A duel with one entrant waits for the opponent and does not advance time.
    await until(mode+' simulation',()=>!gl.isContextLost()&&(mode==='duel'?w.players.length===1:w.time>timeAtEntry+.25));
    await step(mode);
+   if(mode==='duel'){
+    await until('opponent',()=>w.players.some(p=>p.name==='Partner'));
+    const hp=me.hp;
+    let hit=false;
+    await until('two-player match',()=>{
+     if(!online||gl.isContextLost())throw Error('Disconnected during duel');
+     const match=w.contest;
+     if(me.hp<hp)hit=true;
+     if(match.champion)return true;
+     if(match.point||w.time<match.start||me.lock||me.dead)return false;
+     const rival=w.players.find(p=>p.name==='Partner');
+     if(!rival||Math.hypot(me.x-rival.x,me.z-rival.z)>3.6)return false;
+     const k=[6,2,1,4].find(i=>!me.cd[i]);
+     if(k!==undefined)document.querySelectorAll('#skills button')[k].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));
+     return false
+    });
+    const {champion,round,score}=w.contest;
+    if(!hit||w.players.find(p=>p.kills===2)?.name!==champion)throw Error('Combat or score mismatch');
+    await until('visible duel result',()=>!el('front').hidden&&el('front').querySelector('.duelScore strong')?.textContent.includes(champion));
+    await step('match',{champion,round,score})
+   }
    el('quickMenu').click();el('exit').click();await until('city after '+mode,city)
   }
   sessionStorage.setItem('rejoin','1');

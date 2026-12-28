@@ -55,7 +55,7 @@ dialog p{font-size:15px;white-space:pre-line;margin:0 0 12px}#close{width:100%;m
 <p role="status" id="notice"></p>
 </section>
 </main>
-<dialog id="sheet"><h2 id="title"></h2><p id="body"></p><section id="choices"></section><button id="close">Close</button></dialog>
+<dialog id="sheet" aria-labelledby="title"><h2 id="title" tabindex="-1" autofocus></h2><p id="body"></p><section id="choices"></section><button id="close">Close</button></dialog>
 <script>
 'use strict';
 const preview=/*preview*/true;
@@ -125,8 +125,12 @@ $('auth').onsubmit=e=>{
   if(r.active){known(true);play()}else throw Error()
  })
 };
+function readFromStart(){
+ // In landscape WebKit otherwise focuses Close and scrolls past the explanation.
+ $('title').focus({preventScroll:true});$('sheet').scrollTop=0
+}
 function show(title,text){
- $('title').textContent=title;$('body').textContent=text;$('choices').replaceChildren();$('sheet').showModal()
+ $('title').textContent=title;$('body').textContent=text;$('choices').replaceChildren();$('sheet').showModal();readFromStart()
 }
 $('close').onclick=()=>$('sheet').close();
 $('practice').onclick=()=>{
@@ -147,11 +151,12 @@ function privacy(){
 function deletion(){
  $('title').textContent=t('Delete account','Hesabı sil');
  $('body').textContent=t('This permanently removes your character, gear, KP and friends on every platform. We will confirm by email within 30 days.','Karakterin, eşyaların, KP ve arkadaşların tüm platformlarda kalıcı olarak silinir. En geç 30 gün içinde e-postayla onay göndereceğiz.');
- if(preview){$('choices').replaceChildren(document.createTextNode(info));return}
+ if(preview){$('choices').replaceChildren(document.createTextNode(info));readFromStart();return}
  const form=document.createElement('form');form.method='post';
  form.innerHTML='<input autocomplete="username" autocapitalize="none" maxlength="16" required><input type="password" autocomplete="current-password" maxlength="1024" required><input type="email" autocomplete="email" maxlength="254" required><label><input type="checkbox" required><span></span></label><button class="gold"></button><output role="status"></output>';
  const [name,pass,email,confirm]=form.querySelectorAll('input');
  name.placeholder=$('nick').placeholder;pass.placeholder=$('pass').placeholder;email.placeholder=t('Confirmation email','Onay e-postası');
+ for(const field of [name,pass,email])field.setAttribute('aria-label',field.placeholder);
  form.querySelector('span').textContent=t('I understand this is permanent','İşlemin kalıcı olduğunu anlıyorum');
  form.querySelector('button').textContent=t('Request deletion','Silme talebi gönder');
  form.onsubmit=async e=>{
@@ -160,11 +165,11 @@ function deletion(){
    const r=await request('requestDeletion',{name:name.value,password:pass.value,email:email.value,confirm:confirm.checked});
    if(!r.receipt)throw Error();
    $('body').textContent=t('Request received. Save this reference. ','Talep alındı. Bu numarayı sakla. ')+r.receipt+' · '+new Date(r.deadline).toLocaleDateString();
-   form.remove()
+   form.remove();readFromStart()
   }catch{form.querySelector('output').textContent=t('Could not confirm. Check your details or try again.','Doğrulanamadı. Bilgilerini kontrol edip tekrar dene.')}
   finally{pass.value='';form.inert=false}
  };
- $('choices').replaceChildren(form)
+ $('choices').replaceChildren(form);readFromStart()
 }
 $('sheet').onclose=()=>$('choices').replaceChildren();
 $('help').onclick=privacy;
