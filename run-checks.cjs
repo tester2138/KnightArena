@@ -29,6 +29,7 @@ const checks=[
  "journal-test.cjs",
  "atlas-test.cjs",
  "mobile-test.js",
+ "mobile-online-test.cjs",
  "locale-test.js",
  "loading-test.cjs",
  "actor-stream-test.cjs",
