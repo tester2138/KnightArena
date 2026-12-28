@@ -22,6 +22,29 @@ for(const text of ['hTtPs://example.org','kill yourSelf','sİktİr git','f.u.c.k
 for(const userAgent of ['iPad','Macintosh','Android 12 Tablet']){
  assert.equal(vm.runInNewContext(read('mobile.js')+'\nphone',{daggerTouch:true,navigator:{userAgent,maxTouchPoints:5},screen:{width:1366,height:1024}}),true)
 }
+async function checkConnectionScreen(){
+ const hook='if(window.arenaSocket)startSession(true)';
+ const page='<meta charset="utf-8"><script>async function loadMaterials(){'+hook+'}</script>';
+ const pack=require('./pack.cjs');
+ assert(pack.game(page,true).includes(hook));
+ const script=pack.game(page,false).split('<script>').at(-1).split('</script>')[0];
+ for(const mobile of [false,true]){
+  const session=Promise.withResolvers(),stage={},calls=[];
+  const context={window:{arenaSocket:'fixture',daggerTouch:mobile},townCopy:{8:'Travelling…'},
+   $:id=>{assert.equal(id,'loadStage');return stage},
+   startSession:resume=>{calls.push(resume);return session.promise}};
+  const load=vm.runInNewContext(script+';loadMaterials()',context);
+  let ready=false;
+  load.then(()=>ready=true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(ready,!mobile);
+  assert.equal(stage.textContent,mobile?'Travelling…':undefined);
+  session.resolve();
+  await load;
+  assert(ready);
+  assert.deepEqual(calls,[true])
+ }
+}
 async function exercise(preview){
  const nodes={},requests=[],routes=[],sessionStorage=new Map();
  const el=id=>nodes[id]??={id,value:'',add(){},reset(){},setAttribute(){},replaceChildren(){},append(){},showModal(){}};
@@ -49,6 +72,7 @@ async function exercise(preview){
  else assert(requests[1].remember&&requests[1].landing&&requests[1].c===3)
 }
 (async()=>{
+ await checkConnectionScreen();
  await exercise(true);await exercise(false);
  const arena=read('native/training.js'),{world}=require('../arena');
  for(let role=0;role<4;role++){

@@ -37,8 +37,8 @@ function ticket(name){
 }
 const cookie='__Host-probe='+crypto.randomBytes(24).toString('hex');
 let active=true,joins=0,reported=false,heard=false,filtered=true,session;
-let opponent;
-const expected=['support','city','chat','report','arena','siege','duel','match','arena','drop','retry','returned','logout'];
+let opponent,screen=Promise.withResolvers();
+const expected=['support','covered','city','chat','report','arena','siege','duel','match','arena','drop','retry','covered','returned','logout'];
 const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/server.pem')},async(req,res)=>{
  const path=req.url.split('?')[0];
  res.setHeader('Cache-Control','no-store');
@@ -51,6 +51,7 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
   if(path==='/probe'){
    console.log('Simulator:',b.step,b.detail||'');
    assert.equal(b.step,expected.shift());
+   if(b.step==='covered')screen.resolve();
    if(b.step==='duel')opponent.start();
    if(b.step==='match'){
     await opponent.finish(b.detail);
@@ -72,7 +73,13 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
    return json({active})
   }
   assert(active&&req.headers.cookie?.includes(cookie));
-  if(b.action==='resume'){joins++;return json({name:'Pilot',c:1,ticket:ticket('Pilot')})}
+  if(b.action==='resume'){
+   joins++;
+   // Keep authentication pending long enough to expose a premature fade.
+   await screen.promise;
+   screen=Promise.withResolvers();
+   return json({name:'Pilot',c:1,ticket:ticket('Pilot')})
+  }
   if(b.action==='report'){
    assert(/^[0-9A-F]{12}$/.test(b.tag)&&b.reason==='spam'&&b.details==='fixture');
    reported=true;return json({receipt:'test-receipt'})

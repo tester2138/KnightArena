@@ -21,7 +21,7 @@ for(let i=0;i<pack.length;i+=900000){
 }
 const native=require('./native/pack.cjs');
 const loader=fs.readFileSync('loading.html','utf8');
-const client=native.game(html.slice(0,cut)).replace('<style>',()=>'<script>window.arenaSocket='+JSON.stringify(endpoint)+'</script>'+loader+'<style>')+'\n;bootArena('+JSON.stringify(parts)+');</script></html>';
+const client=native.game(html.slice(0,cut),testing).replace('<style>',()=>'<script>window.arenaSocket='+JSON.stringify(endpoint)+'</script>'+loader+'<style>')+'\n;bootArena('+JSON.stringify(parts)+');</script></html>';
 if(client.indexOf('function kaText(')<0||client.indexOf('function kaText(')>=client.indexOf(loader))throw Error('Locale must precede the loading screen');
 const version=/^[a-f0-9]{40}$/.test(commit)?commit:'local';
 const environment=testing?'staging':'production';

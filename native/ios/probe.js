@@ -40,6 +40,12 @@
   }
   const city=()=>online&&kaReady&&w?.mode==='city'&&!touring&&me?.name==='Pilot'&&
     w.players.some(p=>p.name==='Partner')&&!el('hud').hidden&&!el('arrival')&&!gl.isContextLost();
+  await until('mobile connection screen',()=>el('loadStage')?.textContent===townCopy[8]);
+  await pause(850);
+  const cover=el('arrival');
+  if(!cover||getComputedStyle(cover).opacity!=='1'||!el('menu').inert)
+   throw Error('Desktop login exposed before mobile authentication finished');
+  await step('covered');
   await until('city',city);
   if(sessionStorage.getItem('rejoin')){
    await step('returned');

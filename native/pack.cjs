@@ -6,7 +6,16 @@ function edit(source,needle,content){
  if(!source.includes(needle))throw Error('Game integration changed: '+needle);
  return source.replace(needle,()=>content)
 }
-function game(html){
+function game(html,testing){
+ // In the app, keep the loader above the desktop login until the existing
+ // session settles. Preview replaces this hook with its own offline tour.
+ if(!testing)html=edit(html,'if(window.arenaSocket)startSession(true)',`if(window.arenaSocket){
+  const connecting=startSession(true);
+  if(window.daggerTouch){
+   $('loadStage').textContent=townCopy[8];
+   await connecting
+  }
+ }`);
  return edit(html,'<meta charset="utf-8">','<meta charset="utf-8"><script>'+read('device.js')+'</script>')
 }
 function training(source){
