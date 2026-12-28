@@ -3,9 +3,17 @@
  const el=id=>document.getElementById(id);
  const step=(step,detail)=>fetch('/probe',{method:'POST',body:JSON.stringify({step,detail})});
  const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
+ let last=performance.now(),maxPause=0;
+ const monitor=setInterval(()=>{
+  const now=performance.now();
+  maxPause=Math.max(maxPause,Math.round(now-last));last=now
+ },250);
  async function until(label,fn){
   const end=Date.now()+60000;
   while(!fn()){
+   if(label.includes(' gate')&&!online){
+    throw Error(label+' disconnected, max timer gap '+maxPause+' ms, visible '+document.visibilityState+', context lost '+gl.isContextLost())
+   }
    if(Date.now()>end)throw Error(label+' '+[el('error'),el('mode'),el('loadStage')].map(x=>x?.textContent?.slice(0,100)).join(' '));
    await pause(100)
   }
@@ -54,7 +62,7 @@
   await until('receipt',()=>form.querySelector('output').textContent.includes('test-receipt'));
   form.closest('dialog').close();el('company').close();
   await step('report');
-  for(const [gate,mode] of [[1,'arena'],[2,'siege'],[0,'duel']]){
+  for(const [gate,mode] of [[1,'arena'],[2,'siege'],[0,'duel'],[1,'arena']]){
    el('way'+gate).click();
    await until(mode+' gate',()=>el('passage').open&&el('joinGate'));
    if(mode==='siege')document.querySelector('[data-team="1"]').click();
@@ -67,7 +75,7 @@
    const timeAtEntry=w.time;
    // A duel with one entrant waits for the opponent and does not advance time.
    await until(mode+' simulation',()=>!gl.isContextLost()&&(mode==='duel'?w.players.length===1:w.time>timeAtEntry+.25));
-   await step(mode);
+   await step(mode,{maxTimerGapMs:maxPause});
    if(mode==='duel'){
     await until('opponent',()=>w.players.some(p=>p.name==='Partner'));
     const hp=me.hp;
@@ -97,4 +105,5 @@
   await step('retry');
   el('gameRecovery').querySelector('button').click()
  }catch(e){await step('failure',String(e).slice(0,300))}
+ finally{clearInterval(monitor)}
 })();

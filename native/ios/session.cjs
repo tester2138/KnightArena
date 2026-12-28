@@ -9,7 +9,26 @@ const mobile=read('dist/mobile.html'),game=read('dist/game.html');
 assert(mobile.includes('const preview=false;') && game.includes('window.arenaSocket="wss://127.0.0.1"'));
 assert(!game.includes('onrender.com'));
 const pair=crypto.generateKeyPairSync('ed25519');
-const world=require('../../world-server')(origin,pair.publicKey,{
+// Observe the fixture sockets without changing the game server or its timeouts.
+const Server=WS.WebSocketServer;
+WS.WebSocketServer=class extends Server{
+ constructor(options){
+  super(options);
+  this.on('connection',(ws,req)=>{
+   const label=req.headers['x-fixture-peer']?'peer':'simulator';
+   let last=Date.now(),gap=0,count=0;
+   ws.on('message',()=>{
+    const now=Date.now();
+    gap=Math.max(gap,now-last);last=now;count++
+   });
+   ws.on('error',e=>console.log('Fixture transport error',label,e.code));
+   ws.on('close',code=>console.log('Fixture socket closed',label,{code,count,gap,idle:Date.now()-last}))
+  })
+ }
+};
+const createWorld=require('../../world-server');
+WS.WebSocketServer=Server;
+const world=createWorld(origin,pair.publicKey,{
  load:async()=>({revision:0,np:0}),write:async()=>{}
 });
 function ticket(name){
@@ -19,7 +38,7 @@ function ticket(name){
 const cookie='__Host-probe='+crypto.randomBytes(24).toString('hex');
 let active=true,joins=0,reported=false,heard=false,filtered=true,session;
 let opponent;
-const expected=['support','city','chat','report','arena','siege','duel','match','drop','retry','returned','logout'];
+const expected=['support','city','chat','report','arena','siege','duel','match','arena','drop','retry','returned','logout'];
 const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/server.pem')},async(req,res)=>{
  const path=req.url.split('?')[0];
  res.setHeader('Cache-Control','no-store');
@@ -40,7 +59,7 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
    if(b.step==='drop'){assert(session);session.destroy()}
    if(b.step==='logout'){
     assert(!active&&joins===2&&reported&&heard&&filtered);
-    console.log('Two secure sessions, peer chat and filtering, report, three transfers, interruption and logout OK');
+    console.log('Two secure sessions, peer chat and filtering, report, four transfers, interruption and logout OK');
     return process.exit(0)
    }
    return json({})
