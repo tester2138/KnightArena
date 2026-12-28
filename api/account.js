@@ -30,7 +30,8 @@ module.exports=async function account(req,res){
  const {name,password,action,c}=req.body||{};
  const token=(req.headers.cookie||'').split(/;\s*/).find(p=>p.startsWith(cookieName+'='))?.slice(cookieName.length+1);
  const pathForCookie=/^[a-f0-9]{64}$/.test(token||'')?sessionPath(token):null;
- if(action==='logout'||action==='resume'||action==='status'){
+ if(action==='logout'||action==='resume'||action==='status'||action==='report'){
+  if(action==='report'&&!pathForCookie)return reply(403,'Oturum gerekli.');
   const end=()=>{cookie(res);return res.status(200).json({active:false})};
   if(!pathForCookie)return action==='logout'?end():res.status(200).json({active:false});
   try{
@@ -46,6 +47,15 @@ module.exports=async function account(req,res){
    if(!record)return end();
    const profile=await new Response(record.stream).json();
    if((profile.generation||0)!==(session.generation||0))return end();
+   if(action==='report'){
+    const {tag,reason,details}=req.body;
+    if(typeof tag!=='string'||!/^[0-9A-F]{12}$/.test(tag)||!['abuse','spam','other'].includes(reason)||
+      typeof details!=='string'||details.length>500)return reply(400,'Geçersiz istek.');
+    if(limited('report:'+session.id,5))return reply(429,'Bir dakika bekle.');
+    const receipt=crypto.randomUUID();
+    await put('support/reports/'+receipt+'.json',JSON.stringify({id:session.id,tag,reason,details,created:Date.now()}),{...options,allowOverwrite:false});
+    return res.status(201).json({receipt})
+   }
    if(session.remember!==false&&session.until-Date.now()<(lifetime-86400)*1000&&row.blob?.etag){
     session.until=Date.now()+lifetime*1000;
     await put(pathForCookie,JSON.stringify(session),{...options,allowOverwrite:true,ifMatch:row.blob.etag});
@@ -58,8 +68,8 @@ module.exports=async function account(req,res){
  const display=typeof name==='string'?name.trim().normalize('NFC'):'';
  if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(display))return reply(400,'Nick için 1–16 harf, rakam, tire veya alt çizgi kullan.');
  if(typeof password!=='string'||!password||password.length>1024)return reply(400,'Şifreni kontrol et.');
- const signup=action==='register',rotate=action==='password';
- if(signup?(!Number.isInteger(c)||c<0||c>3):action!=='login'&&!rotate)return reply(400,'Geçersiz seçim.');
+ const signup=action==='register',rotate=action==='password',erase=action==='requestDeletion';
+ if(signup?(!Number.isInteger(c)||c<0||c>3):action!=='login'&&!rotate&&!erase)return reply(400,'Geçersiz seçim.');
  const id=crypto.createHash('sha256').update(display.toLowerCase().replace(/i\u0307|ı/g,'i')).digest('hex');
  if(limited('ip:'+req.headers['x-forwarded-for'],35)||limited(id,8))return reply(429,'Çok fazla deneme. Bir dakika bekle.');
  const path='fighters/v1/'+id+'.json';
@@ -74,6 +84,21 @@ module.exports=async function account(req,res){
    profile.hash=hash.toString('hex');
    await put(path,JSON.stringify(profile),{access:'private',allowOverwrite:false,addRandomSuffix:false,contentType:'application/json'})
   }else if(!existing||!crypto.timingSafeEqual(hash,Buffer.from(profile.hash,'hex')))return reply(401,'Nick veya şifre hatalı.');
+  if(erase){
+   // Verification is identical to login. Queue a manual review, never delete an
+   // active ledger or expose the password, session token or hash to support.
+   const {confirm,email}=req.body;
+   if(confirm!==true||typeof email!=='string'||email.length>254||!/^\S+@[^@\s]+\.[^@\s]+$/.test(email))return reply(400,'Geçersiz istek.');
+   const path='support/deletion/'+id+'.json';
+   const prior=await get(path,{access:'private',useCache:false});
+   if(prior){
+    const {receipt,deadline}=await new Response(prior.stream).json();
+    return res.status(200).json({receipt,deadline})
+   }
+   const receipt=crypto.randomUUID(),created=Date.now(),deadline=created+30*86400000;
+   await put(path,JSON.stringify({id,receipt,created,deadline,email}),{...options,allowOverwrite:false});
+   return res.status(202).json({receipt,deadline})
+  }
   if(rotate){
    if(!pathForCookie||!existing?.blob?.etag)return reply(403,'Oturum gerekli.');
    const row=await get(pathForCookie,{access:'private',useCache:false});

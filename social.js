@@ -211,7 +211,7 @@ function social(store,board,join,now=Date.now){
    else if(op==='chat'||op==='ping'){
     limit(id,'',op,700);
     const text=typeof b.text==='string'?b.text.replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,160):'';
-    if(op==='chat'&&!text)return;
+    if(op==='chat'&&(!text||!require('./moderation.cjs')(text)))return;
     const p=me.player();
     for(const k of party.members)if(!muted(k,id)&&(op==='chat'||peers.get(k)?.room()===me.room()))
      send(k,{partyEvent:{tag:code(id),name:p.name,...(op==='chat'?{text}:{x:p.x,z:p.z})}});

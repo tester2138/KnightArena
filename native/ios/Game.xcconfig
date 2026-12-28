@@ -1,0 +1,15 @@
+PRODUCT_NAME = DaggerOnline
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+CODE_SIGN_STYLE = Automatic
+TARGETED_DEVICE_FAMILY = 1,2
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+SUPPORTS_MACCATALYST = NO
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = Dagger Online
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.role-playing-games
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UIStatusBarHidden = YES
+INFOPLIST_KEY_UIRequiresFullScreen = YES
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight

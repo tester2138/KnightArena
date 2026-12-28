@@ -19,7 +19,8 @@ for(let i=0;i<pack.length;i+=900000){
  let chunk=pack.subarray(i,i+900000),file=crypto.createHash('sha256').update(chunk).digest('hex').slice(0,20)+'.bin';
  fs.writeFileSync(dir+file,chunk);parts.push(file)
 }
-const client=html.slice(0,cut).replace('<style>','<script>window.arenaSocket='+JSON.stringify(endpoint)+'</script><style>').replace('<style>',()=>fs.readFileSync('loading.html','utf8').replace('textContent=label','textContent=kaText(label)').replace("textContent='Yükleme tamamlanamadı. Bağlantını kontrol et.'","textContent=kaText('Yükleme tamamlanamadı. Bağlantını kontrol et.')")+'<style>')+'\n;bootArena('+JSON.stringify(parts)+');</script></html>';
+const native=require('./native/pack.cjs');
+const client=native.game(html.slice(0,cut)).replace('<style>','<script>window.arenaSocket='+JSON.stringify(endpoint)+'</script><style>').replace('<style>',()=>fs.readFileSync('loading.html','utf8').replace('textContent=label','textContent=kaText(label)').replace("textContent='Yükleme tamamlanamadı. Bağlantını kontrol et.'","textContent=kaText('Yükleme tamamlanamadı. Bağlantını kontrol et.')")+'<style>')+'\n;bootArena('+JSON.stringify(parts)+');</script></html>';
 const version=/^[a-f0-9]{40}$/.test(commit)?commit:'local';
 const environment=testing?'staging':'production';
 fs.writeFileSync(dir+'release.json',JSON.stringify({environment,commit:version,branch:branch||'local'}));
@@ -29,6 +30,7 @@ function writePage(file,page){
  fs.writeFileSync(dir+file,page)
 }
 require('./landing/build.cjs')(dir,!!testing);
+native.online(dir,testing,html);
 const practice=testing?require('./practice.cjs'):null;
 for(const file of ['landscapes.html','landscapes-low.html','practice.html'])fs.rmSync(dir+file,{force:true});
 if(testing){

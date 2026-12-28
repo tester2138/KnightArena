@@ -27,6 +27,7 @@ function socialSetup(){
  d.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   const {op,tag,tab,slot}=b.dataset;
+  if(op==='report')return reportPlayer(tag);
   if(op==='close')return d.close();
   if(tab)return showCompany(tab);
   if(op==='profile')return openProfile(tag);
@@ -228,6 +229,7 @@ function companyDraw(){
   if(companyTab==='profile'){
    html+=btn('inspect',t('Ekipmanı incele','Inspect equipment','فحص المعدات'),'','class="primary"');
    if(!m.self){
+    html+=btn('report',t('Oyuncuyu bildir','Report player','إبلاغ'),id);
     if(m.blocked)html+=btn('unblock',t('Engeli kaldır','Unblock','رفع الحظر'),id);
     else{
      if(m.friend)html+=btn('unfriend',t('Arkadaşlıktan çıkar','Remove friend','إزالة الصديق'),id);
@@ -254,4 +256,29 @@ function companyDraw(){
  if($('peopleTerm'))$('peopleTerm').value=term;
  if($('partyText'))$('partyText').value=draft;
  paintPartyChat();if(focused)$(focused)?.focus({preventScroll:true});body.scrollTop=scroll
+}
+
+function reportPlayer(tag){
+ if(!online||touring)return;
+ const tr=kaLocale==='tr',d=document.createElement('dialog');
+ d.style='background:#101927;color:#ffe9bf;border:1px solid #a17b4b;width:min(92vw,440px);max-height:85dvh;padding:20px';
+ d.innerHTML='<form style="display:grid;gap:10px;font:16px system-ui"><strong></strong><select style="min-height:44px"></select><textarea rows="3" maxlength="500"></textarea><output role="status"></output><button type="submit" style="min-height:44px"></button><button type="button" style="min-height:44px"></button></form>';
+ const select=d.querySelector('select'),details=d.querySelector('textarea'),note=d.querySelector('output'),[send,close]=d.querySelectorAll('button');
+ d.querySelector('strong').textContent=(tr?'Oyuncuyu bildir':'Report player')+' #'+tag;
+ ['abuse','spam','other'].forEach((reason,i)=>select.add(new Option((tr?['Taciz','Spam','Diğer']:['Abuse','Spam','Other'])[i],reason)));
+ details.placeholder=tr?'Mesaj veya açıklama. Kişisel bilgi paylaşma.':'Message or details. Omit private information.';
+ send.textContent=tr?'Bildir':'Report';close.textContent=tr?'Kapat':'Close';close.onclick=()=>d.close();
+ d.onkeydown=d.onkeyup=e=>e.stopPropagation();
+ d.onclose=()=>d.remove();
+ d.onsubmit=async e=>{
+  e.preventDefault();if(send.disabled)return;
+  send.disabled=true;note.textContent='…';
+  try{
+   const {receipt}=await accountRequest({action:'report',tag,reason:select.value,details:details.value.trim()});
+   if(!receipt)throw Error();
+   note.textContent=(tr?'Bildirim alındı. ':'Report received. ')+receipt;
+   select.disabled=details.disabled=true
+  }catch{send.disabled=false;note.textContent=tr?'Gönderilemedi. Tekrar dene.':'Could not send. Try again.'}
+ };
+ document.body.append(d);d.showModal()
 }

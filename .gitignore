@@ -5,3 +5,16 @@ yedek/
 .vercel/
 .DS_Store
 KnightArena.html
+native/generated/
+native/ios/Assets.xcassets/AppIcon.appiconset/Dagger.png
+native/ios/DerivedData/
+xcuserdata/
+*.xcarchive/
+*.ipa
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.gradle/
+local.properties
+native/android/**/build/

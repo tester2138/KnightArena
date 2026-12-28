@@ -101,7 +101,7 @@ function createWorld(origin,key,store=remoteStore()){
   function chat(message){
    if(w.mode!=='city'&&!w.war?.open||typeof message!=='string')return;
    const text=message.normalize('NFC').replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/gu,' ').trim();
-   if(!text||text.length>160)return;
+   if(!text||text.length>160||!require('./moderation.cjs')(text))return;
    const now=Date.now();
    if(now-lastChat<900)return socket.send(JSON.stringify({slowChat:true}));
    lastChat=now;

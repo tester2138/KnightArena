@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!--policy-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e15">
+<title>Dagger Online</title>
+<style>
+:root{color-scheme:dark;--gold:#ebc98c;--edge:#b6925866;--muted:#bdb7ae}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:15px/1.4 system-ui;color:#f8efe0;background:#090d14}
+body:before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#090d1430 12%,#090d14c9 56%,#090d14 83%),linear-gradient(0deg,#090d14 0%,transparent 69%),url('/landing/media/flame.jpg') 85% 42%/cover}
+main{min-height:100dvh;display:grid;align-items:center;justify-content:center;grid-template-columns:minmax(218px,1fr) minmax(290px,420px);gap:5vw;max-width:1180px;margin:auto;padding:max(14px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
+header{align-self:end;text-shadow:0 2px 13px #000;text-align:center;padding-bottom:4vh}
+h1{font:normal clamp(42px,7vw,80px)/.92 Georgia;text-transform:uppercase;margin:0;color:#ffebc8;letter-spacing:-.05em}
+h1 span{display:flex;gap:12px;align-items:center;justify-content:center;font:500 clamp(11px,1.5vw,17px) Georgia;letter-spacing:.54em;color:var(--gold);margin:9px auto 0;max-width:18em;padding-left:.54em}
+h1 span:before,h1 span:after{content:'';height:1px;width:3em;background:var(--edge)}
+button,select,input{font:inherit;color:inherit;accent-color:var(--gold);border:0;border-radius:5px;min-height:44px}
+button,select{cursor:pointer;touch-action:manipulation}button{background:transparent;padding:0 12px}
+button:active{filter:brightness(1.3)}button:disabled{opacity:.6}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--edge);margin-bottom:12px}
+nav button{flex:1;font:19px Georgia;color:var(--muted);border-bottom:2px solid transparent;border-radius:0}
+button[aria-pressed=true]{color:#ffe4b0;border-color:#f0bd6f}
+input:not([type=checkbox]),select{padding:0 13px;font-size:16px;background:#070b12d9;border:1px solid #d7cbaf55;width:100%}
+input::placeholder{color:#c5c0b7}
+form,section{display:grid;gap:9px}
+label{display:flex;align-items:center;font-size:13px;color:#e3d9cb;min-height:38px;gap:9px}
+input[type=checkbox]{width:20px;min-height:20px;margin:0}
+.gold{font:600 17px Georgia;background:linear-gradient(#fce4aa,#cea058);color:#201408;border:1px solid #f5d498}
+#practice{margin:22px 0 4px;padding:0 20px;min-width:65%;background:#0d121ccc;border:1px solid var(--edge);color:#ffe1ab}
+#help{font-size:13px;color:#e4dacc;display:block;margin:auto}
+small,p{color:var(--muted);font-size:13px;margin:0}
+#notice{color:#ffce96;margin-top:8px;font-size:13px;min-height:18px;text-align:center}
+dialog{background:#111823;border:1px solid var(--edge);border-radius:10px;color:#fff6df;max-height:85dvh;max-width:min(90vw,510px);width:100%;padding:22px}
+dialog::backdrop{background:#02040acc}h2{font:24px Georgia;color:var(--gold);margin:0 0 8px}
+dialog p{font-size:15px;white-space:pre-line;margin:0 0 12px}#close{width:100%;margin-top:12px;border:1px solid var(--edge)}
+@media(max-height:500px){header{padding-bottom:0}nav{margin-bottom:8px}form{gap:6px}#practice{margin-top:15px}#notice:empty{display:none}section{gap:4px}main:has(#again:not([hidden])){align-items:start}main:has(#again:not([hidden])) header{align-self:center}}
+@media(max-width:600px) and (orientation:portrait){main{grid-template-columns:min(90vw,400px);align-content:center;gap:20px}body:before{background-position:center}header{padding:0}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Dagger<span>Online</span></h1><button id="practice">Offline arena</button><button id="help">Privacy & support</button></header>
+<section>
+<nav id="tabs"><button id="login" aria-pressed="true">Log in</button><button id="join" aria-pressed="false">Register</button></nav>
+<form id="auth" method="post">
+<input id="nick" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nickname" maxlength="16" required>
+<input id="pass" autocomplete="current-password" type="password" placeholder="Password" maxlength="1024" required>
+<input id="again" autocomplete="new-password" type="password" placeholder="Confirm password" maxlength="1024" hidden>
+<select id="role" aria-label="Character class" hidden></select>
+<label><input id="remember" type="checkbox"><span id="save">Remember me on this device</span></label>
+<button id="enter" class="gold">Enter city</button></form>
+<section id="known" hidden><h2 id="welcome">Welcome back</h2><button id="resume" class="gold">Continue</button><button id="logout">Sign out on this device</button></section>
+<p role="status" id="notice"></p>
+</section>
+</main>
+<dialog id="sheet"><h2 id="title"></h2><p id="body"></p><section id="choices"></section><button id="close">Close</button></dialog>
+<script>
+'use strict';
+const preview=/*preview*/true;
+const $=id=>document.getElementById(id);
+const tr=navigator.language.startsWith('tr'),t=(en,tu)=>tr?tu:en;
+document.documentElement.lang=tr?'tr':'en';
+const roles=t(['Warrior','Assassin','Archer','Mage'],['Savaşçı','Suikastçı','Okçu','Büyücü']);
+roles.forEach((name,i)=>$('role').add(new Option(name+t(' · permanent',' · kalıcı'),i)));
+if(tr)for(const [id,value] of Object.entries({login:'Giriş yap',join:'Kayıt ol',save:'Bu cihazda beni hatırla',practice:'Çevrimdışı arena',help:'Gizlilik ve destek',close:'Kapat',welcome:'Tekrar hoş geldin',resume:'Devam et',logout:'Bu cihazdan çıkış yap',nick:'Oyuncu adı',pass:'Şifre',again:'Şifreyi tekrarla'})){
+ const el=$(id);if(el.tagName==='INPUT')el.placeholder=value;else el.textContent=value
+}
+for(const id of ['nick','pass','again'])$(id).setAttribute('aria-label',$(id).placeholder);
+let joining=false,busy=false;
+const note=text=>$('notice').textContent=text;
+const info=preview?t('Preview · No accounts or saved progress','Test · Hesap ve kalıcı kayıt yok'):'';
+function mode(create){
+ if(busy)return;
+ joining=create;
+ $('login').setAttribute('aria-pressed',!create);
+ $('join').setAttribute('aria-pressed',create);
+ $('again').hidden=$('role').hidden=!create;
+ $('again').value='';$('again').required=create&&!preview;
+ $('pass').autocomplete=create?'new-password':'current-password';
+ $('enter').textContent=create?t('Create character','Karakter oluştur'):t('Enter city','Şehre gir');
+ note(info)
+}
+function known(active){
+ $('known').hidden=!active;$('auth').hidden=$('tabs').hidden=active;
+ if(active)$('auth').reset()
+}
+$('join').onclick=()=>mode(true);$('login').onclick=()=>mode(false);
+mode(false);
+if(preview)for(const id of ['nick','pass','again']){
+ $(id).required=false;$(id).readOnly=true;$(id).autocomplete='off'
+}
+const play=()=>location.replace('/game?mobile=1');
+$('resume').onclick=play;
+async function request(action,data={}){
+ if(preview)throw Error();
+ const r=await fetch('/api/account',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(25000)});
+ if(!r.ok)throw Error(String(r.status));
+ return r.json()
+}
+const restore=preview?Promise.resolve():request('status').then(r=>{
+ if(!busy&&!joining&&r.active)known(true)
+}).catch(()=>{});
+async function transact(fn){
+ if(busy)return;
+ busy=true;$('auth').inert=$('known').inert=true;
+ note(t('Connecting…','Bağlanıyor…'));
+ try{await restore;await fn()}catch(e){
+  note(({'401':t('Check your nickname and password.','Adını ve şifreni kontrol et.'),'409':t('Name taken. Choose another.','Bu isim alınmış.'),'429':t('Try again in a minute.','Bir dakika sonra tekrar dene.')})[e.message]||t('Could not connect. Please retry.','Bağlantı kurulamadı. Tekrar dene.'))
+ }finally{busy=false;$('auth').inert=$('known').inert=false}
+}
+$('logout').onclick=()=>transact(async()=>{
+ if((await request('logout')).active===false){known(false);note('')}
+});
+$('auth').onsubmit=e=>{
+ e.preventDefault();
+ const c=joining?Number($('role').value):2;
+ if(preview){try{sessionStorage.setItem('demoClass',String(c))}catch{}play();return}
+ const name=$('nick').value.trim().normalize('NFC'),password=$('pass').value;
+ if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(name))return note(t('Use 1–16 letters, numbers, _ or -','1–16 harf, rakam, _ veya - kullan.'));
+ if(joining&&password!==$('again').value)return note(t('Passwords do not match.','Şifreler eşleşmiyor.'));
+ transact(async()=>{
+  const r=await request(joining?'register':'login',{name,password,c,remember:$('remember').checked,landing:true});
+  if(r.active){known(true);play()}else throw Error()
+ })
+};
+function show(title,text){
+ $('title').textContent=title;$('body').textContent=text;$('choices').replaceChildren();$('sheet').showModal()
+}
+$('close').onclick=()=>$('sheet').close();
+$('practice').onclick=()=>{
+ show($('practice').textContent,t('Choose your class. No account needed. Progress stays in this match.','Sınıfını seç. Hesap gerekmez. İlerleme bu maçta kalır.'));
+ roles.forEach((role,i)=>{
+  const button=document.createElement('button');button.className='gold';button.textContent=role;
+  button.onclick=()=>location.assign('/training.html#'+i);$('choices').append(button)
+ })
+};
+const support='keremuk67@gmail.com';
+function privacy(){
+ show($('help').textContent,t(
+ 'Dagger Online uses your nickname, account ID, password verifier, session cookie, scores, gear, friends and gameplay to operate the multiplayer game. Other players see your name, rank and messages. Vercel and Render process game and connection data. We do not use it for ad tracking.\n\nProfile and progress stay with your account. Remembered sessions renew for up to a year at a time. Use Sign out to revoke this device. Use Social → player profile to report or block abuse. Reports include player IDs and the details you submit. We use your contact email only to handle your deletion request and confirm completion.\n\nYou can request deletion below. We manually remove the account and associated data within 30 days, except where retention is legally required. For access, corrections or support contact ',
+ 'Dagger Online çevrimiçi oyun için adını, hesap kimliğini, şifre doğrulama kaydını, oturum çerezini, puanlarını, ekipmanını, arkadaşlıklarını ve oyun verilerini kullanır. Diğer oyuncular adını, sıralamanı ve mesajlarını görebilir. Oyun ve bağlantı verilerini Vercel ve Render işler. Reklam takibi yapmıyoruz.\n\nHesap bilgileri ve ilerleme hesabında saklanır. Hatırlanan oturumlar her yenilemede bir yıla kadar uzar. Cihazdan çıkış yaparak oturumu iptal edebilirsin. Sosyal → oyuncu profilinden bildirim yapabilir veya oyuncuyu engelleyebilirsin. Bildirimler oyuncu kimliklerini ve yazdığın açıklamayı içerir. İletişim adresini yalnızca silme talebini işlemek ve sonucu bildirmek için kullanırız.\n\nAşağıdan hesabının silinmesini isteyebilirsin. Yasal saklama zorunlulukları dışında hesabını ve ilgili verileri en geç 30 gün içinde manuel olarak sileriz. Erişim, düzeltme ve destek için ')+support);
+ const button=document.createElement('button');
+ button.textContent=t('Delete account','Hesabı sil');button.onclick=deletion;$('choices').append(button)
+}
+function deletion(){
+ $('title').textContent=t('Delete account','Hesabı sil');
+ $('body').textContent=t('This permanently removes your character, gear, KP and friends on every platform. We will confirm by email within 30 days.','Karakterin, eşyaların, KP ve arkadaşların tüm platformlarda kalıcı olarak silinir. En geç 30 gün içinde e-postayla onay göndereceğiz.');
+ if(preview){$('choices').replaceChildren(document.createTextNode(info));return}
+ const form=document.createElement('form');form.method='post';
+ form.innerHTML='<input autocomplete="username" autocapitalize="none" maxlength="16" required><input type="password" autocomplete="current-password" maxlength="1024" required><input type="email" autocomplete="email" maxlength="254" required><label><input type="checkbox" required><span></span></label><button class="gold"></button><output role="status"></output>';
+ const [name,pass,email,confirm]=form.querySelectorAll('input');
+ name.placeholder=$('nick').placeholder;pass.placeholder=$('pass').placeholder;email.placeholder=t('Confirmation email','Onay e-postası');
+ form.querySelector('span').textContent=t('I understand this is permanent','İşlemin kalıcı olduğunu anlıyorum');
+ form.querySelector('button').textContent=t('Request deletion','Silme talebi gönder');
+ form.onsubmit=async e=>{
+  e.preventDefault();if(form.inert)return;form.inert=true;
+  try{
+   const r=await request('requestDeletion',{name:name.value,password:pass.value,email:email.value,confirm:confirm.checked});
+   if(!r.receipt)throw Error();
+   $('body').textContent=t('Request received. Save this reference. ','Talep alındı. Bu numarayı sakla. ')+r.receipt+' · '+new Date(r.deadline).toLocaleDateString();
+   form.remove()
+  }catch{form.querySelector('output').textContent=t('Could not confirm. Check your details or try again.','Doğrulanamadı. Bilgilerini kontrol edip tekrar dene.')}
+  finally{pass.value='';form.inert=false}
+ };
+ $('choices').replaceChildren(form)
+}
+$('sheet').onclose=()=>$('choices').replaceChildren();
+$('help').onclick=privacy;
+if(location.hash==='#privacy'||location.hash==='#delete'){privacy();if(location.hash==='#delete')deletion()}
+addEventListener('pagehide',()=>{$('pass').value=$('again').value=''});
+</script></body></html>

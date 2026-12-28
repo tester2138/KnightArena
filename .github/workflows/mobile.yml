@@ -1,0 +1,30 @@
+name: Mobile builds
+on:
+  push:
+    branches: [staging]
+    paths: ['native/**', '.github/workflows/mobile.yml', 'mobile.js', 'web-build.js']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sh native/ios/prepare.sh
+      - run: |
+          xcodebuild -version
+          xcodebuild -project native/ios/DaggerOnline.xcodeproj -scheme DaggerOnline -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project native/ios/DaggerOnline.xcodeproj -scheme DaggerOnline -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          test -s build/Build/Products/Release-iphoneos/DaggerOnline.app/training.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DaggerOnline-Simulator
+          path: build/Build/Products/Debug-iphonesimulator/DaggerOnline.app
+          retention-days: 7
+          if-no-files-found: error

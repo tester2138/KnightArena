@@ -1,5 +1,5 @@
-// Keep desktop and tablets on the keyboard layout.
-const phone=!!(typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px)').matches||navigator.userAgentData?.mobile||/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)||
+// Native iPad and tablet clients also need the touch HUD.
+const phone=!!(globalThis.daggerTouch||typeof matchMedia==='function'&&matchMedia('(pointer:coarse) and (max-width:1024px)').matches||navigator.userAgentData?.mobile||/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)||
  (navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=600&&!/iPad|Macintosh|Android/i.test(navigator.userAgent)));
 const pad={x:0,z:0,attack:false,stick:null,fire:null,look:null};
 function releasePad(keepMenu=false){
