@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -26,5 +26,30 @@ jobs:
         with:
           name: DaggerOnline-Simulator
           path: build/Build/Products/Debug-iphonesimulator/DaggerOnline.app
+          retention-days: 7
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - run: gradle -p native/android :app:assembleDebug :app:bundleRelease --no-daemon
+      - run: unzip -l native/android/app/build/outputs/bundle/release/app-release.aab | grep 'base/assets/training.html'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DaggerOnline-Android-preview
+          path: native/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
           if-no-files-found: error

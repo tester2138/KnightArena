@@ -20,7 +20,7 @@ function training(source){
  page=edit(page,"const signIn=accountMenu();","const signIn=async()=>false;");
  page=edit(page,"const socket=new WebSocket(url);","throw Error('Offline');");
  page=edit(page,"fetch('/api/account',","Promise.reject(");
- page=game(page);
+ page=edit(page,'window.daggerTraining=true','window.daggerTraining=true;'+read('device.js'));
  if(/wss:\/\/|\/api\/account|startSession\(true\)|new WebSocket\(/.test(page))throw Error('Training network path');
  for(const [,script] of page.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script);
  return page

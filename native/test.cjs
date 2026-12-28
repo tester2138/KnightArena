@@ -4,6 +4,18 @@ const read=p=>fs.readFileSync(p,'utf8');
 const source=read('native/mobile.html');
 const script=source.match(/<script>([\s\S]*?)<\/script>/)[1];
 const allowed=require('../moderation.cjs');
+const runtime=read('native/device.js');
+const previewBrowser={navigator:{language:'en',userAgent:'Macintosh'},document:{addEventListener(){}},addEventListener(){},window:{}};
+vm.runInNewContext('window.daggerTraining=true;'+runtime,previewBrowser);
+assert.equal(previewBrowser.window.daggerTouch,true);
+const packed=require('./pack.cjs').training('<meta charset="utf-8"><script>'+[
+ "if(location.protocol==='file:')location.replace('https://daggeronline.com/')",
+ "function net(){const socket=new WebSocket(url);fetch('/api/account',{})}",
+ "const signIn=accountMenu();","if(w.mode==='city'&&touring)tourTick(dt);",
+ 'requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)'
+].join(';')+'</script>');
+assert(packed.includes('window.daggerTraining=true;'+runtime));
+assert(!packed.includes('/api/account')&&packed.includes("connect-src 'none'"));
 for(const text of ['gg','Meet at the bridge','Hep birlikte gidelim','epic'])assert(allowed(text));
 for(const text of ['hTtPs://example.org','kill yourSelf','sİktİr git','f.u.c.k y.o.u'])assert(!allowed(text));
 for(const userAgent of ['iPad','Macintosh','Android 12 Tablet']){

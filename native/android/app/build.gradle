@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.daggeronline.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.daggeronline.game'
+        minSdk 29
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+    }
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        debug { applicationIdSuffix ".preview" }
+        release { minifyEnabled false }
+    }
+    sourceSets {
+        main {
+            assets.srcDir '../../generated'
+            res.srcDir 'build/identity'
+        }
+    }
+}
+def prepareArena = tasks.register('prepareArena', Exec) {
+    workingDir rootProject.projectDir.parentFile.parentFile
+    commandLine 'node','native/pack.cjs'
+}
+def prepareIcon = tasks.register('prepareIcon', Copy) {
+    from '../../../identity/dagger-512.png'
+    into layout.buildDirectory.dir('identity/drawable-nodpi')
+    rename { 'dagger.png' }
+}
+tasks.named('preBuild').configure { dependsOn prepareArena, prepareIcon }

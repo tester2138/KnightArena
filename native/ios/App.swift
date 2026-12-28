@@ -3,13 +3,21 @@ import WebKit
 
 @main
 final class App: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let config = UISceneConfiguration(name: "Dagger", sessionRole: session.role)
+        config.delegateClass = GameScene.self
+        return config
+    }
+}
+
+final class GameScene: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let window = UIWindow(frame: UIScreen.main.bounds)
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: scene)
         window.rootViewController = ArenaController()
         self.window = window
         window.makeKeyAndVisible()
-        return true
     }
 }
 
@@ -36,7 +44,7 @@ final class Impact: NSObject, WKScriptMessageHandler {
     }
 }
 
-final class ArenaController: UIViewController, WKNavigationDelegate {
+final class ArenaController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     private var web: WKWebView!
     private let shield = UIView()
     private let loader = UIActivityIndicatorView(style: .large)
@@ -102,6 +110,7 @@ final class ArenaController: UIViewController, WKNavigationDelegate {
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.autoresizingMask = [.flexibleWidth,.flexibleHeight]
         web.navigationDelegate = self
+        web.uiDelegate = self
         web.allowsLinkPreview = false
         view.insertSubview(web, at: 0)
         loader.startAnimating()
@@ -146,6 +155,13 @@ final class ArenaController: UIViewController, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { showFailure() }
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        guard frame.isMainFrame, presentedViewController == nil else { completionHandler(false); return }
+        let prompt = UIAlertController(title: "Dagger Online", message: message, preferredStyle: .alert)
+        prompt.addAction(UIAlertAction(title: tr ? "Vazgeç" : "Cancel", style: .cancel) { _ in completionHandler(false) })
+        prompt.addAction(UIAlertAction(title: tr ? "Onayla" : "Confirm", style: .default) { _ in completionHandler(true) })
+        present(prompt, animated: true)
+    }
     private func failed(_ error: Error) {
         if (error as NSError).code != NSURLErrorCancelled { showFailure() }
     }
