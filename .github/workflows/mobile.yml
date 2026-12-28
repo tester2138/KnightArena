@@ -29,6 +29,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       - run: bash native/ios/smoke.sh build/Build/Products/Debug-iphonesimulator/DaggerOnline.app
+      - run: bash native/ios/session.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -36,6 +37,7 @@ jobs:
           path: |
             iPhone.png
             iPad.png
+            *-session.png
           retention-days: 7
   android:
     runs-on: ubuntu-latest

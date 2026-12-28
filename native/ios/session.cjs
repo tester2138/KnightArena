@@ -1,0 +1,95 @@
+// CI-only loopback origin for the native simulator. No real accounts, KP or remote writes.
+'use strict';
+const fs=require('node:fs'),https=require('node:https'),crypto=require('node:crypto');
+const assert=require('node:assert/strict'),WS=require('ws');
+const dir=process.argv[2],origin='https://127.0.0.1:18443',socket='wss://127.0.0.1:18443';
+assert(process.env.GITHUB_ACTIONS==='true' && dir);
+const read=file=>fs.readFileSync(file,'utf8');
+const mobile=read('dist/mobile.html'),game=read('dist/game.html');
+assert(mobile.includes('const preview=false;') && game.includes('window.arenaSocket="wss://127.0.0.1"'));
+assert(!game.includes('onrender.com'));
+const pair=crypto.generateKeyPairSync('ed25519');
+const world=require('../../world-server')(origin,pair.publicKey,{
+ load:async()=>({revision:0,np:0}),write:async()=>{}
+});
+function ticket(name){
+ const data=Buffer.from(JSON.stringify({id:name,name,c:1,test:true,exp:Date.now()+60000,nonce:crypto.randomUUID()})).toString('base64url');
+ return data+'.'+crypto.sign(null,Buffer.from(data),pair.privateKey).toString('base64url')
+}
+const cookie='__Host-probe='+crypto.randomBytes(24).toString('hex');
+let active=true,joins=0,reported=false,heard=false,filtered=true,session;
+const expected=['city','chat','report','arena','siege','duel','drop','retry','returned','logout'];
+const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/server.pem')},async(req,res)=>{
+ const path=req.url.split('?')[0];
+ res.setHeader('Cache-Control','no-store');
+ res.setHeader('Content-Security-Policy',"default-src 'self' data: blob: 'unsafe-inline'; connect-src 'self' "+socket);
+ const json=data=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))};
+ if(req.method==='POST'){
+  assert.equal(req.headers.origin,origin);
+  let raw='';for await(const chunk of req)raw+=chunk;
+  const b=JSON.parse(raw);
+  if(path==='/probe'){
+   console.log('Simulator:',b.step,b.detail||'');
+   assert.equal(b.step,expected.shift());
+   if(b.step==='drop'){assert(session);session.destroy()}
+   if(b.step==='logout'){
+    assert(!active&&joins===2&&reported&&heard&&filtered);
+    console.log('Two secure sessions, peer chat and filtering, report, three transfers, interruption and logout OK');
+    return process.exit(0)
+   }
+   return json({})
+  }
+  assert.equal(path,'/api/account');
+  console.log('Session fixture:',b.action);
+  if(b.action==='status'){
+   if(active)res.setHeader('Set-Cookie',cookie+'; Secure; HttpOnly; Path=/; SameSite=Lax');
+   else assert(!req.headers.cookie?.includes(cookie));
+   return json({active})
+  }
+  assert(active&&req.headers.cookie?.includes(cookie));
+  if(b.action==='resume'){joins++;return json({name:'Pilot',c:1,ticket:ticket('Pilot')})}
+  if(b.action==='report'){
+   assert(/^[0-9A-F]{12}$/.test(b.tag)&&b.reason==='spam'&&b.details==='fixture');
+   reported=true;return json({receipt:'test-receipt'})
+  }
+  assert.equal(b.action,'logout');active=false;
+  res.setHeader('Set-Cookie','__Host-probe=; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=0');
+  return json({active:false})
+ }
+ if(path==='/mobile.html'||path==='/game'){
+  console.log('Native page',path);
+  res.setHeader('Content-Type','text/html; charset=utf-8');
+  const page=path==='/game'?game.replace('"wss://127.0.0.1"','"'+socket+'"'):mobile;
+  return res.end(page.replace('</html>','<script src="/probe.js"></script></html>'))
+ }
+ if(path==='/probe.js'){
+  res.setHeader('Content-Type','application/javascript');
+  return res.end(read('native/ios/probe.js'))
+ }
+ if(/^\/(?:[a-f0-9]{20}\.bin|dagger-\d+\.png|landing\/media\/flame\.jpg)$/.test(path)&&fs.existsSync('dist'+path)){
+  res.setHeader('Content-Type',path.endsWith('.bin')?'application/octet-stream':path.endsWith('png')?'image/png':'image/jpeg');
+  return fs.createReadStream('dist'+path).pipe(res)
+ }
+ res.writeHead(404);res.end()
+});
+server.on('upgrade',(req,s,head)=>{
+ if(!req.headers['x-fixture-peer'])session=s;
+ world.emit('upgrade',req,s,head)
+});
+server.listen(18443,'127.0.0.1',()=>{
+ const peer=new WS(socket,{ca:read(dir+'/ca.pem'),origin,headers:{'x-fixture-peer':'1'}});
+ peer.on('open',()=>peer.send(JSON.stringify({ticket:ticket('Partner'),catalog:require('../../atlas').version,mode:'city'})));
+ peer.on('message',raw=>{
+  const packet=JSON.parse(raw);
+  if(packet.w)fs.writeFileSync(dir+'/ready','ok');
+  if(packet.chat?.name==='Pilot'){
+   if(packet.chat.text==='https://example.invalid')filtered=false;
+   if(packet.chat.text==='Ready'){
+    heard=true;peer.send(JSON.stringify({chat:'Confirmed'}))
+   }
+  }
+ });
+ peer.on('close',code=>{throw Error('Partner disconnected '+code)});
+ setInterval(()=>{if(peer.readyState===1)peer.send(JSON.stringify({input:{x:0,z:0,yaw:0}}))},400)
+});
+setTimeout(()=>{throw Error('Native session timeout before '+expected[0])},240000);
