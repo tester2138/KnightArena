@@ -2,6 +2,7 @@
 # Native integration test on disposable CI simulators only.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == macOS ]]
+practice="${1:?Pass the packaged practice simulator app}"
 work=$(mktemp -d)
 id= pid=
 clean() {
@@ -36,7 +37,7 @@ ARENA_SOCKET=wss://127.0.0.1 VERCEL_ENV=production node web-build.js
     -extfile <(printf 'subjectAltName=IP:127.0.0.1\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n')
   openssl x509 -in ca.pem -outform der -out ca.cer
 )
-for family in iPhone iPad; do
+for family in iPad iPhone; do
   read -r type runtime < <(xcrun simctl list devices available -j | python3 -c '
 import json,sys
 devices=json.load(sys.stdin)["devices"]
@@ -62,8 +63,10 @@ print(*next((d["deviceTypeIdentifier"],r) for r in reversed(list(devices)) if ".
     exit 1
   fi
   pid=
-  xcrun simctl shutdown "$id"
+  echo "$family native multiplayer passed"
+  # Keep the already booted device for practice. Each app has its own ID and data.
+  xcrun simctl terminate "$id" com.daggeronline.game
+  bash native/ios/smoke.sh "$practice" "$family" "$id"
   xcrun simctl delete "$id"
   id=
-  echo "$family native multiplayer passed"
 done

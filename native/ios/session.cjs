@@ -92,4 +92,4 @@ server.listen(18443,'127.0.0.1',()=>{
  peer.on('close',code=>{throw Error('Partner disconnected '+code)});
  setInterval(()=>{if(peer.readyState===1)peer.send(JSON.stringify({input:{x:0,z:0,yaw:0}}))},400)
 });
-setTimeout(()=>{throw Error('Native session timeout before '+expected[0])},240000);
+setTimeout(()=>{throw Error('Native session timeout before '+expected[0])},420000);
