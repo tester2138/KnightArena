@@ -76,7 +76,7 @@ function createWorld(origin,key,store=remoteStore()){
    trace=net&&request.trace===1;ack=ackAt=skips=0;
    version=-1;loading=false;last=Date.now();seq=w.seq;
    ledger.attach(p,w);
-   socket.send(JSON.stringify({progress:2,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
+   socket.send(JSON.stringify({progress:2,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),stores:require('./store.cjs').platforms(ledger.state),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
    socialId=ledger.state.publicId;friends.connect(socialId,peer);
    if(!profile.test&&!rate){rate=pace.bind(account,profile.c,ledger.state.play);sizes.set(account,socialId)}
   }
@@ -167,6 +167,7 @@ function createWorld(origin,key,store=remoteStore()){
     return
    }
    if(b.social)return friends.action(socialId,b.social);
+   if(b.redeem)return ledger.redeem(b.redeem);
    if(b.shop)return ledger.operation(b.shop);
    if(b.ranks)return ledger.rank(b.ranks);
    // travel and leave already await the journal and the current account write.

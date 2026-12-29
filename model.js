@@ -52,14 +52,24 @@ function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1]){
   }
  }
 }
+// A fresh budget per near-to-far pass. The selected player always qualifies.
+let fittedCount=0,plumeCount=0;
+function costumeLOD(p,cameraDistance){
+ if(p.kind===2||!me||typeof w==='undefined'||!w)return {near:cameraDistance<12,fitted:cameraDistance<6.5};
+ const d=hypot(p.x-me.x,p.z-me.z);
+ const chosen=p.id===target||p.id===inspectId;
+ const tight=typeof phone!=='undefined'&&phone;
+ const fitted=cameraDistance<6.5||d<=(chosen?20:16)&&(chosen||fittedCount<(tight?3:6));
+ const near=fitted||cameraDistance<12||d<=20&&(chosen||plumeCount<(tight?6:10));
+ if(fitted)fittedCount++;
+ if(near)plumeCount++;
+ return {near,fitted}
+}
 function knight(p,unused,hero=false){
  const {x,z,id,c}=p,r=articulate(p,hero),{hands,legs,neck,root,motion,P,chest,pelvis,act}=r;
  const {power,sweep,k,phase,gait,wind,strike}=motion;
  const detail=hero||p===me,distance=hypot(x-eye[0],z-eye[2]);
- const near=detail||distance<12;
- // At normal battle distances, the silhouette and crest still matter. Hide
- // only the tiny individual stitches and finger shells of the other avatars.
- const fitted=detail||distance<6.5;
+ const {near,fitted}=detail?{near:true,fitted:true}:costumeLOD(p,distance);
  const rank=tierOf(p,1),cape=tierOf(p,3),[,color,base,trim,cloth]=houses[rank];
  const plate=p.hit?'#8e574c':base,hide='#311e18',iron='#65707b';
  const f=chest[2],N=detail?16:fitted?9:near?7:6;

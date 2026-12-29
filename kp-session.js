@@ -71,6 +71,33 @@ function standings(store){
 function session(store,board,id,profile,saved,send){
  let a=KP.open(saved,profile),revision=saved.revision,actor,world,writing,quote,busy=false,closed=false;
  let confirmed=structuredClone(a);
+ const billing=require('./store.cjs');
+ let checking=false,nextCheck=0;
+ async function redeem(request){
+  // Network verification may run alongside combat. Only the final ledger
+  // update enters the same serialization path as a reward or an item sale.
+  const key=request?.key;
+  if(typeof key!=='string'||!/^[-a-zA-Z0-9]{8,48}$/.test(key))return;
+  function reply(status,amount=0){
+   if(!closed)send({redemption:{key,status,amount}})
+  }
+  if(closed||checking||Date.now()<nextCheck)return reply('retry');
+  checking=true;nextCheck=Date.now()+1500;
+  try{
+   const item=await billing.verify(request,confirmed);
+   while(writing)await writing;
+   if(closed)return;
+   const next=billing.apply(a,item);
+   if(next!==a){
+    quote=null;busy=true;
+    writing=snapshot(next).then(()=>{a=next;expose(next)}).finally(()=>{busy=false;writing=null});
+    await writing
+   }
+   // Crash before consumption: the same token can safely be submitted again.
+   if(item.consume)await item.consume();
+   reply(item.revoked?'revoked':'applied',item.revoked?0:billing.products.get(item.sku))
+  }catch{reply('retry')}finally{checking=false}
+ }
  function expose(value,initial=false){
   confirmed=value;
   if(closed||!actor){board.set(value);return}
@@ -149,7 +176,7 @@ function session(store,board,id,profile,saved,send){
   },
   cut(){quote=null;return writing},
   close(){closed=true;board.remove(a);return writing},
-  operation,rank:b=>{
+  redeem,operation,rank:b=>{
    const page=board.page(confirmed,b);
    page.rows=page.rows.map(({botId,...r})=>r);
    send({ranks:page})

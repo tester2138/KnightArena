@@ -45,6 +45,16 @@ function courtSetup(){
  dlg.ontouchstart=e=>startX=e.touches[0].clientX;
  dlg.ontouchend=e=>{let d=startX-e.changedTouches[0].clientX;if(Math.abs(d)>70)requestCourt(rankTab,courtPage+Math.sign(d))};
  for(const el of [$('inspectCard'),$('victim')]){
+  el.tabIndex=0;el.setAttribute('role','button');
+  el.onclick=e=>{
+   if(el.hidden||!me||me.dead)return;
+   const combat=el.id==='victim',q=find(combat?target:inspectId);
+   if(!q||q.dead)return;
+   if(combat&&(!q.tag&&!touring||q.kind>=2||e.target.closest('.effigy'))){follow(pursuit.id?0:target);return}
+   if(q.tag&&online&&!touring)openProfile(q.tag);
+   else if(touring&&q.gear)previewEquipment(q)
+  };
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.stopPropagation();e.preventDefault();el.click()}};
   let timer;
   el.addEventListener('pointerdown',()=>{timer=setTimeout(()=>el.classList.add('fullName'),390)});
   for(const k of ['pointerup','pointercancel','pointerleave'])el.addEventListener(k,()=>{
@@ -79,7 +89,7 @@ function inspectAt(x,y){
  const box=nameBoxes.find(b=>Math.abs(b.x-x*W/innerWidth)<=b.w/2&&b.y>=y*H/innerHeight&&b.y-b.h<=y*H/innerHeight);
  if(box){
   const q=find(box.id);
-  if(q&&!q.dead){if(!inTown()&&(!me.team||q.team!==me.team)){target=q.id;follow(target)}else{inspectId=q.id;if(inTown()&&q.tag)openProfile(q.tag)}return true}
+  if(q&&!q.dead){if(!inTown()&&(!me.team||q.team!==me.team)){target=q.id;follow(target)}else{inspectId=q.id;target=0;follow(0)}return true}
  }
  for(const q of w.players){
   if(q===me||q.dead||q.kind===3||!inTown()&&(!me.team||q.team!==me.team))continue;
@@ -91,7 +101,7 @@ function inspectAt(x,y){
    best=hypot(dx,dy);inspectId=q.id
   }
  }
- if(inspectId&&inTown()&&find(inspectId)?.tag)openProfile(find(inspectId).tag);
+ if(inspectId){target=0;follow(0)}
  return !!inspectId
 }
 function portraitLine(q){
@@ -107,7 +117,7 @@ function portraitLine(q){
 }
 function inspectFrame(){
  const el=$('inspectCard');if(!el)return;
- if(!inTown()&&target)inspectId=0;
+ if(!inTown()&&pursuit.id)inspectId=0;
  const q=inspectId&&find(inspectId);
  if(!q||me.dead||forgeOpen()||dist(me,q)>26||q.dead||obscured(q)){
   el.hidden=true;inspectId=0;return
@@ -116,6 +126,7 @@ function inspectFrame(){
 }
 function targetCard(){
  const card=$('victim'),q=find(target);
+ if(inspectId){card.hidden=true;return}
  if(me.dead){card.hidden=true;inspectUntil=fallenId=0;return}
  if(q&&(!q.dead||fallenId!==q.id)){fallenId=q.id;inspectUntil=0}
  const actor=q||fallenId&&find(fallenId);

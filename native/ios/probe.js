@@ -65,6 +65,11 @@
   }
   await until('touch HUD',()=>el('stick').getBoundingClientRect().width>60&&innerWidth>innerHeight);
   await step('city',innerWidth+'x'+innerHeight);
+  const store=el('kpStore');
+  el('kpOpen').click();
+  if(!store.open||el('kpPacks').children.length!==8||store.querySelector('#kpPacks button:enabled'))throw Error('Unverified checkout');
+  store.close();
+  await pause(300);
   const say=value=>{el('say').value=value;el('talk').requestSubmit()};
   say('https://example.invalid');await pause(1100);say('Ready');
   await until('peer chat',()=>el('talkLog').textContent.includes('Confirmed'));
@@ -100,6 +105,13 @@
    if(mode==='siege')document.querySelector('[data-team="1"]').click();
    el('joinGate').click();
    await until(mode+' entry',()=>online&&w.mode===mode&&document.querySelectorAll('#skills button').length===7);
+   if(mode==='siege'){
+    await until('capture points',()=>el('wildHolds')?.querySelectorAll('span').length===5);
+    if(el('wildLine')||el('chartBtn')||el('front').getBoundingClientRect().left<innerWidth*.5)throw Error('World viewport blocked');
+    el('wildHolds').click();
+    if(!el('worldBook').open)throw Error('Atlas inaccessible');
+    el('worldBook').close()
+   }
    if(mode==='arena'){
     document.querySelectorAll('#skills button')[5].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));
     await until('shield',()=>me.shield>0||me.cd[5]>0)

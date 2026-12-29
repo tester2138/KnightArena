@@ -13,6 +13,7 @@ function readPins(owner){
  }catch{}
 }
 function socialSetup(){
+ setupKP();
  const t=socialLabel;
  $('nav').insertAdjacentHTML('beforeend','<button hidden id="socialBtn">♢ '+t('Sosyal','Social','اجتماعي')+'</button>');
  $('hud').insertAdjacentHTML('beforeend','<button id="band" hidden></button><button id="slimMenu" aria-label="Menu">☰</button>');
@@ -25,6 +26,7 @@ function socialSetup(){
  d.onkeydown=e=>e.stopPropagation();
  d.onclose=()=>{stopFitting();keys={};queue=[];if(phone)releasePad()};
  d.onclick=e=>{
+  if(e.target===d&&d.classList.contains('playerActions'))return d.close();
   const b=e.target.closest('button');if(!b)return;
   const {op,tag,tab,slot}=b.dataset;
   if(op==='report')return reportPlayer(tag);
@@ -80,6 +82,11 @@ function resetCompany(){
  $('socialBtn').hidden=!online||touring;rallyMark=null;matches=[];visiting=null;
  if(returnCard&&inTown()){const tag=returnCard;returnCard='';requestAnimationFrame(()=>openProfile(tag))}
 }
+function previewEquipment(q){
+ if(!touring||!Array.isArray(q.gear)||q.gear.length!==6)return;
+ visiting={name:q.name,c:q.c,gear:q.gear,level:q.level||1,tag:'',mode:w.mode,self:true};
+ companyTab='profile';companyDraw();$('company').showModal()
+}
 function openProfile(tag){
  if(!tag||!online||touring)return;
  profileRequest=tag;socialSend('card',{tag})
@@ -115,10 +122,12 @@ function socialPacket(data){
   if(!profileRequest&&visiting&&data.profiles[0]?.tag===visiting.tag){
    visiting=data.profiles[0];if(d.open)companyDraw();return
   }
+  if(profileRequest&&data.profiles.length&&data.profiles[0].tag!==profileRequest)return;
   matches=data.profiles;
   if(profileRequest&&matches[0]?.tag===profileRequest){
    visiting=matches[0];profileRequest='';return showCompany('profile')
   }
+  if(profileRequest&&!matches.length){profileRequest='';message(t('Oyuncu bulunamadı','Player unavailable','اللاعب غير متاح'));return}
   if(!d.open)showCompany('friends');
   if(!matches.length)d.querySelector('output').textContent=t('Oyuncu bulunamadı','Player not found','لم يتم العثور على اللاعب')
  }
@@ -185,6 +194,7 @@ function paintPartyChat(){
 
 function companyDraw(){
  const t=socialLabel,d=$('company'),body=$('companyBody'),p=society.party,self=society.you;
+ d.classList.toggle('playerActions',companyTab==='profile');
  const scroll=body.scrollTop,focused=d.querySelector('input:focus')?.id,term=$('peopleTerm')?.value||'';
  const btn=(op,label,tag='',attrs='')=>'<button type="button" data-op="'+op+'" data-tag="'+tag+'" '+attrs+'>'+label+'</button>';
  const tabs={friends:t('Arkadaşlar','Friends','الأصدقاء'),party:t('Parti','Party','الفريق')+(p?' '+p.members.length+'/5':''),recent:t('Son oyuncular','Recent','مؤخراً')};
@@ -225,7 +235,7 @@ function companyDraw(){
   }
  }else if(visiting){
   const m=visiting,id=m.tag;
-  html='<div class="heroCard">'+identity(m)+'<small dir="ltr">#'+id+'</small></div>';
+  html='<div class="heroCard">'+identity(m)+(id&&m.mode?'<small dir="ltr">#'+id+'</small>':'')+'</div>';
   if(companyTab==='profile'){
    html+=btn('inspect',t('Ekipmanı incele','Inspect equipment','فحص المعدات'),'','class="primary"');
    if(!m.self){
@@ -237,7 +247,6 @@ function companyDraw(){
      else if(m.pending==='out')html+=btn('cancel',t('Gönderildi · Geri al','Sent · Cancel','إلغاء الطلب'),id);
      else if(m.available)html+=btn('request',t('Arkadaş ekle','Add friend','إضافة صديق'),id);
      if(m.invite&&(!p||p.leader===self))html+=btn('invite',t('Partiye davet et','Invite to party','دعوة للفريق'),id);
-     else html+='<p>'+t('Şu anda davet edilemiyor','Currently unavailable','غير متاح الآن')+'</p>';
      html+=btn(m.muted?'unmute':'mute',m.muted?t('Sesi aç','Unmute','إلغاء الكتم'):t('Sessize al','Mute','كتم'),id)+btn('block',t('Engelle','Block','حظر'),id)
     }
    }

@@ -70,7 +70,7 @@ function setupPhone(){
  });
  for(const button of $('nav').children)button.textContent=button.textContent.replace(/^[LBIM] · /,'');
  $('swapTarget').onpointerdown=()=>{if(!panel&&!me.dead&&!duel){choose(true);follow(target)}};
- $('victim').onpointerdown=()=>{if(!panel&&!me.dead)follow(pursuit.id?0:target)};
+ // Player-card taps are shared with keyboard and mouse in courtSetup.
  $('hunt').onpointerdown=focusHunt;
  $('leap').ariaLabel=({tr:'Zıpla',ar:'اقفز',fr:'Sauter',es:'Saltar',pt:'Pular',zh:'跳跃',ru:'Прыжок',hi:'कूदें',bn:'লাফ',ur:'چھلانگ',id:'Lompat'})[kaLocale]||'Jump';
  $('leap').onpointerdown=requestJump;

@@ -30,14 +30,14 @@ function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
 if(window.arenaSocket)fetch(window.arenaSocket.replace('wss:','https:'),{mode:'no-cors',cache:'no-store'}).catch(()=>{});
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
-function enqueue(k){if(inTown()||!me||me.dead||panel)return;if(w.war?.open&&marching)setMarch(false);if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
+function enqueue(k){if(typeof inspectId!=='undefined')inspectId=0;if(inTown()||!me||me.dead||panel)return;if(w.war?.open&&marching)setMarch(false);if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
 let orbitPointer=null,jumpQueued=false;
 function requestJump(){
  if(!me||me.dead||panel||summary||me.frozen||me.root||me.air)return;
  frameProbe?.intent(true);jumpQueued=true;notifyInput?.()
 }
 function control(){
- if(typeof $==='function'&&($('company')?.open||$('worldBook')?.open))return {x:0,z:0,yaw,k:null,id:target};
+ if(typeof $==='function'&&($('company')?.open||$('worldBook')?.open||$('kpStore')?.open))return {x:0,z:0,yaw,k:null,id:target};
  if(w.mode==='city')return townControl();
  let t=find(target);
  if(!t||t.dead||t.peace||w.war&&dist(me,t)>42||protectedKeep(t)||t.kind===3&&(!t.hp||dist(me,t)>35)){
@@ -77,7 +77,7 @@ addEventListener('keydown',e=>{
  if(!me&&rosterVisible)return;
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
- if($('worldBook')?.open||$('company')?.open)return;
+ if($('worldBook')?.open||$('company')?.open||$('kpStore')?.open)return;
  if($('courtBoard')?.open)return;
  if($('chronicle')?.open)return;
  if(e.code==='Escape'&&inspectId){inspectId=0;return}
@@ -442,6 +442,7 @@ function frame(now){
 const visibleOrder=[],distanceKey=new WeakMap();
 function fighterOrder(){
 
+ fittedCount=plumeCount=0;
  visibleOrder.length=0;
  for(const p of w.players){
   if(p.kind>=3||w.war?.open&&p!==me&&dist(me,p)>124)continue;

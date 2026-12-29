@@ -65,7 +65,7 @@ emulator_pid=$!
    -extfile <(printf 'subjectAltName=IP:127.0.0.1\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n')
 )
 mkdir -p "$work/native/android/app"
-cp native/android/{build.gradle,settings.gradle} "$work/native/android/"
+cp native/android/{build.gradle,settings.gradle,gradle.properties} "$work/native/android/"
 cp -R native/android/app/{src,build.gradle} "$work/native/android/app/"
 ln -s "$root/identity" "$work/identity"
 src="$work/native/android/app/src/main"

@@ -129,7 +129,7 @@ function purchase(account,q,request,now=Date.now()){
  if(!valid(a))throw Error('invalid');
  return a
 }
-// Offline accounting primitives only. No payment routes or browser-originated credit commands.
+// Settlement is called only with verified store events. No client supplies a KP amount.
 function settlement(account,{id,status,amount,event,refunded,original},now=Date.now()){
  if(status==='pending'||account.refunds.some(r=>r.event===event))return account;
  const a=structuredClone(account);
@@ -153,6 +153,7 @@ function settlement(account,{id,status,amount,event,refunded,original},now=Date.
   if(lot.left<n)throw Error('review');
   lot.left-=n;lot.voided=total;a.paid-=n;a.wallet-=n;a.lifetime-=n;a.refunds.push({event,id,n,undone})
  }else throw Error('unknown');
+ if(status==='refund')a.appearance++;
  a.version++;a.reached=now;
  if(!valid(a))throw Error('invalid');
  return a

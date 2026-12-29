@@ -114,6 +114,7 @@ function enterWorld(url,ticket,choice){
   if(packet.social||packet.profiles||packet.socialError||packet.partyEvent||packet.partyHealth){socialPacket(packet);return}
   if(packet.group&&packet.w)destination={mode:packet.w.mode};
   if(packet.awards){awardReceipts(packet.awards);return}
+  if(packet.redemption){receiptReply(packet.redemption);return}
   if(packet.shop){shopReply(packet.shop);return}
   if(packet.ranks){renderCourt(packet.ranks);return}
   if(packet.crown){if(inTown())townMessage({id:0,name:'♛',text:packet.crown});return}
@@ -155,6 +156,7 @@ function enterWorld(url,ticket,choice){
    if(kaReady)syncWallet(packet.privateSelf);
    else wallet={wallet:me.np||0,owned:me.owned||[0,1,2,3,4,5],remaining:0,version:0};
    resetRoom();if(kaReady){awardReceipts(wallet.recent||[]);recoverSale()}
+   if(typeof connectStore==='function')connectStore(packet.stores);
    if(w.war?.open)prepareTerritories();
    if(w.war)prepareValley();
    if(inTown())prepareTown();

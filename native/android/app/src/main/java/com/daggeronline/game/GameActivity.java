@@ -20,6 +20,7 @@ public final class GameActivity extends Activity {
     private static final String HOME = "https://" + HOST + "/mobile.html";
     private final boolean tr = Locale.getDefault().getLanguage().equals("tr");
     private WebView web;
+    private KPStore store;
     private AlertDialog recovery;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable loadTimeout = () -> {
@@ -73,6 +74,8 @@ public final class GameActivity extends Activity {
         if (old != null && old.getParent() instanceof FrameLayout) ((FrameLayout) old.getParent()).removeView(old);
         if (old != null) old.destroy();
         ui.postDelayed(loadTimeout, 35000);
+        if (store != null) store.close();
+        store = new KPStore(this, web, "https://" + HOST);
         web.loadUrl(HOME);
     }
 
@@ -158,9 +161,10 @@ public final class GameActivity extends Activity {
         CookieManager.getInstance().flush();
         super.onPause();
     }
-    @Override public void onResume() { super.onResume(); if (web != null) web.onResume(); }
+    @Override public void onResume() { super.onResume(); if (web != null) web.onResume(); if (store != null) store.restore(); }
     @Override public void onDestroy() {
         ui.removeCallbacks(loadTimeout);
+        if (store != null) store.close();
         if (recovery != null) recovery.dismiss();
         WebView old = web;
         web = null;

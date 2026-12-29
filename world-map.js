@@ -58,7 +58,7 @@ function atlasSetup(){
  d.innerHTML='<header><div><small>◆　WORLD PvP　 /　 400 × 400 m</small><h2>'+t('İkiz Sular','Twin Waters','المياه التوأم')+'</h2></div><button id="foldBook" aria-label="'+t('Kapat','Close','إغلاق')+'">×</button></header>'+
  '<section><div id="fieldChart" dir="ltr"><canvas width="830" height="830"></canvas>'+pins+
  '<i id="star47">✦</i><i id="goal43" hidden>⚑</i><i class="bluefort">♜</i><i class="redfort">♜</i><i id="here41">▲</i></div><div id="index41">'+list+'</div></section>'+
- '<footer><div id="details41"><b></b><span></span></div><div><button id="track41"></button></div></footer><p></p>';
+ '<footer><div id="details41"><b></b><span></span></div><div><button id="stride43">'+t('Yürü','Walk','امش')+'</button><button id="track41"></button></div></footer><p></p>';
  document.body.append(d);
  d.onkeydown=e=>{if(e.code==='KeyG'&&!e.repeat)d.close();e.stopPropagation()};
  d.onclick=e=>{
@@ -72,6 +72,7 @@ function atlasSetup(){
   }
   const id=+(el.dataset.pin||el.dataset.mon);
   if(id){choice41=id;paintBook();if(el.dataset.pin)d.querySelector('[data-mon="'+id+'"]').scrollIntoView({block:'nearest'});return}
+  if(el.id==='stride43'){d.close();setMarch(true);return}
   if(el.id==='track41'){
    marked=marked===choice41&&(choice41>0||trailMark===trailDraft)?0:choice41;
    trailMark=marked===-1?trailDraft:null
@@ -210,44 +211,24 @@ function paintBook(){
 }
 function worldBar(el){
  const t=worldCopy;el.hidden=false;
- if(!el.classList.contains('worldBar')||!$('chartBtn')){
+ if(!el.classList.contains('worldBar')||!$('wildHolds')){
   el.classList.add('worldBar');
-  el.innerHTML='<div class="walkTools"><button id="chartBtn">◇ '+t('Harita','Map','الخريطة')+(phone?'':'　G')+'</button><button id="stride43" aria-pressed="false">➤ '+t('Yürü','Walk','امش')+(phone?'':'　R')+'</button></div><div id="wildLine"></div><div id="wildHolds"></div><div id="wildCast"></div>';
-  $('chartBtn').onclick=openWorld;
-  $('stride43').onclick=()=>{setMarch(!marching);$('stride43').blur()}
+  el.innerHTML='<button id="wildHolds"></button><div id="wildCast"></div>';
+  const badge=$('wildHolds');
+  badge.title=t('Savaş noktaları · Harita','Control points · Map','نقاط السيطرة · الخريطة');
+  badge.onclick=openWorld
  }
+ updateMarkup($('wildHolds'),bridgeStrip(w.contest));
  if(marching&&(me.dead||me.root||me.frozen||me.hit||me.threatTime>0))setMarch(false);
  if($('worldBook').open){if(me.dead)$('worldBook').close();else if(time-atlasClock>.28)paintBook()}
- const line=$('wildLine'),text=$('wildCast');
- const counts=[0,0];let near,q,best=Infinity;
+ const text=$('wildCast');
+ let near,best=Infinity;
  for(const p of w.players){
-  if(p.kind<2)counts[p.team===1?0:1]++;
-  if(p.kind===4&&p.beast===marked)q=p;
-  if(p.kind!==4&&p.kind!==5||p.dead)continue;
+  if((p.kind!==4&&p.kind!==5)||p.dead||!p.warning&&!p.lock)continue;
   const d=dist(me,p);
-  if(p.kind===5?(d>=38||!p.warning&&(p.id!==target||marked)):d>=50)continue;
+  if(d>=(p.kind===5?38:50))continue;
   const score=d-(p.warning?100:0)-(p.id===target?55:0);
   if(score<best){best=score;near=p}
- }
- q=near||q;
- if(q){
-  const b=Wilds.get(q.beast),d=Math.round(dist(me,q));
-  line.style.setProperty('--h',b.light);
-  updateMarkup(line,'<b>'+b.name+'</b>　'+(q.dead?Math.ceil(q.dead)+' s':trailDistance(d)+'　+'+b.kp+' KP')+'<em style="rotate:'+(-compass41(q.x,q.z))+'rad">↑</em>');
-  updateMarkup($('wildHolds'),'<div class="beastLife"><i style="background:'+b.light+';width:'+(q.hp*100/q.maxHP).toFixed(1)+'%"></i></div>')
- }else if(trailMark){
-  const left=dist(me,trailMark);
-  line.style.setProperty('--h','#ffdd91');
-  updateMarkup(line,'<b>⚑　'+trailDistance(left)+'</b>　'+(left<8?'✓':'<em style="rotate:'+(-compass41(trailMark.x,trailMark.z))+'rad">↑</em>'));
-  updateMarkup($('wildHolds'),bridgeStrip(w.contest))
- }else{
-  const star=w.contest.find(b=>b.star);
-  const seconds=Math.ceil(Wilds.starPeriod-w.time%Wilds.starPeriod);
-  const onStar=star&&Math.abs(me.x-star.x)<(star.x?3.3:6.6)&&Math.abs(me.z)<=5;
-  const signal=onStar?'✦ '+(star.clash?'⚔':star.owner===me.team?'+9%':Math.ceil(6-Math.abs(star.meter))+'s'):star?'✦ '+trailDistance(hypot(me.x-star.x,me.z))+'<em style="rotate:'+(-compass41(star.x,0))+'rad">↑</em> · '+seconds+'s':'⚔';
-  line.style.setProperty('--h','#ffde88');
-  updateMarkup(line,'<b style="color:#80caff">'+counts[0]+'</b>　'+signal+'　<b style="color:#ff9a89">'+counts[1]+'</b>');
-  updateMarkup($('wildHolds'),bridgeStrip(w.contest))
  }
  const warn=near?.warning;
  let title='',hot=false,color='';
@@ -277,9 +258,6 @@ function worldBar(el){
  }else if(near?.lock>0){
   title=t('Savunma kırıldı','Exposed','مكشوف')+' · +30% · '+near.lock.toFixed(1)+' s';color='#9bffbc'
  }else if(inLava(me.x,me.z)&&!me.air)title='−20% HP / s';
- else if(near?.kind===4&&near.hp<=near.maxHP*.5){
-  title=near.hp<=near.maxHP*.23?t('Son direniş','Last stand','الهجوم الأخير'):t('Öfke','Enraged','غضب');color='#ffab7e'
- }
  text.classList.toggle('hot',hot);text.classList.toggle('casting',!!warn);
  text.style.color=hot?'':color;updateText(text,title)
 }

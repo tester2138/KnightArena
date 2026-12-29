@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import StoreKit
 
 @main
 final class App: UIResponder, UIApplicationDelegate {
@@ -98,6 +99,7 @@ final class ArenaController: UIViewController, WKNavigationDelegate, WKUIDelegat
         config.applicationNameForUserAgent = "DaggerMobile/1"
         config.allowsInlineMediaPlayback = true
         config.userContentController.add(Impact(), name: "impact")
+        config.userContentController.add(KPStore(), name: "kpStore")
         web = WKWebView(frame: view.bounds, configuration: config)
         web.isOpaque = false
         web.backgroundColor = view.backgroundColor
@@ -153,5 +155,85 @@ final class ArenaController: UIViewController, WKNavigationDelegate, WKUIDelegat
         let prompt = UIAlertController(title: "Dagger Online", message: tr ? "Oyun açılamadı. İnternet bağlantını kontrol et." : "Could not load the game. Check your internet connection.", preferredStyle: .alert)
         prompt.addAction(UIAlertAction(title: tr ? "Yeniden dene" : "Retry", style: .default) { [weak self] _ in self?.openGame() })
         present(prompt,animated: true)
+    }
+}
+
+// Retain unfinished consumables until the authoritative ledger confirms delivery.
+@MainActor
+final class KPStore: NSObject, WKScriptMessageHandler {
+    private let products = Set([1,5,10,20,50,100,500,1000].map { "com.daggeronline.game.kp" + String($0 * 1000) })
+    weak var web: WKWebView?
+    private var account: UUID?
+    private var items = [String: Product]()
+    private var unfinished = [String: Transaction]()
+    private var updates: Task<Void,Never>?
+    private var buying = false
+
+    deinit { updates?.cancel() }
+
+    private func reply(_ info: [String:Any], _ id: UUID) {
+        guard account == id, let web, let url = web.url, GameRoute.permits(url), url.path.hasPrefix("/game") else { return }
+        var fields = info
+        fields["account"] = id.uuidString.lowercased()
+        guard let data = try? JSONSerialization.data(withJSONObject: fields),
+              let json = String(data: data, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.daggerStoreResult?.(" + json + ")")
+    }
+    private func forward(_ result: VerificationResult<Transaction>, _ id: UUID) {
+        guard account == id, case .verified(let transaction) = result,
+              transaction.appAccountToken == id, products.contains(transaction.productID) else { return }
+        let key = String(transaction.id)
+        unfinished[key] = transaction
+        reply(["receipt":key], id)
+    }
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url, GameRoute.permits(url),
+              url.path.hasPrefix("/game"), let body = message.body as? String, body.count < 1024,
+              let packet = try? JSONDecoder().decode([String:String].self, from: Data(body.utf8)),
+              let id = UUID(uuidString: packet["account"] ?? "") else { return }
+        web = message.webView
+        let op = packet["op"]
+        if op == "restore" {
+            account = id
+            unfinished.removeAll()
+            updates?.cancel()
+            updates = Task { [weak self] in
+                for await entry in Transaction.updates {
+                    guard !Task.isCancelled else { return }
+                    self?.forward(entry, id)
+                }
+            }
+            Task { [weak self] in
+                for await entry in Transaction.unfinished { self?.forward(entry, id) }
+            }
+            return
+        }
+        guard account == id else { return }
+        if op == "finish", let key = packet["receipt"], let tx = unfinished.removeValue(forKey: key) {
+            Task { await tx.finish() }
+        } else if op == "list" {
+            Task {
+                do {
+                    let result = try await Product.products(for: products).filter { $0.type == .consumable }
+                    items = Dictionary(uniqueKeysWithValues: result.map { ($0.id, $0) })
+                    reply(["prices":items.mapValues { $0.displayPrice }], id)
+                } catch { reply(["status":"error"], id) }
+            }
+        } else if op == "buy", !buying, let sku = packet["sku"], let product = items[sku] {
+            buying = true
+            Task {
+                defer { buying = false }
+                do {
+                    switch try await product.purchase(options: [.appAccountToken(id)]) {
+                    case .success(let result):
+                        if case .verified = result { forward(result, id) }
+                        else { reply(["status":"error"], id) }
+                    case .pending: reply(["status":"pending"], id)
+                    case .userCancelled: reply(["status":"cancelled"], id)
+                    @unknown default: reply(["status":"error"], id)
+                    }
+                } catch { reply(["status":"error"], id) }
+            }
+        }
     }
 }

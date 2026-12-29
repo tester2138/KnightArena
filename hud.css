@@ -1,0 +1,73 @@
+/* Keep the focus area free. The control-point ribbon doubles as a map target. */
+html body #hud.warring:not(.peace) #front.worldBar{
+ position:fixed;inset:55px 16px auto auto;transform:none;width:max-content;min-width:0;height:auto;
+ padding:0;background:none;box-shadow:none;border:0;pointer-events:none;direction:ltr
+}
+#hud #wildHolds{display:block;min-height:34px;padding:0;pointer-events:auto;cursor:pointer;background:transparent}
+#hud #wildHolds:hover{filter:brightness(1.3)}
+#hud #front.worldBar #wildCast:not(:empty){inset:100% 0 auto auto;transform:none;max-width:min(42vw,320px);white-space:normal}
+#worldBook footer>div{flex-wrap:wrap;gap:4px}
+#company.playerActions{inset:min(13vh,90px) auto auto 50%;transform:translateX(-50%);margin:0;width:min(345px,95vw);height:auto;max-height:81dvh;overflow:auto}
+#company.playerActions::backdrop{background:#02071226}
+#company.playerActions section{padding:8px;gap:4px}
+#company.playerActions :is(nav,header img,header strong){display:none}
+#company.playerActions header{position:absolute;top:10px;right:10px;z-index:1}
+#company.playerActions #companyBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible}
+#company.playerActions #companyBody .heroCard{padding-right:46px;grid-column:1/-1;grid-row:1;background:none}
+#company.playerActions #companyBody .heroCard>small{display:none}
+#company.playerActions #companyBody button{min-height:38px;padding:5px;margin:0;font-size:12px}
+#company.playerActions [data-op=inspect]{grid-row:2;grid-column:1/-1}
+#company.playerActions :is([data-op=invite],[data-op=request],[data-op=accept]){order:-1;border-color:#479889;color:#a1ffeb}
+#company.playerActions [data-op=report]{order:2}
+body #inspectCard[role],#hud #victim[role]{cursor:pointer;touch-action:manipulation}
+body #inspectCard[role]{z-index:8}
+body #inspectCard[role]:hover,#hud #victim[role]:hover{filter:brightness(1.15)}
+html:not(.phone) #hud #nav{margin-right:70px}
+#hud #kpOpen{position:fixed;z-index:6;right:16px;top:16px;height:36px;min-width:58px;letter-spacing:.03em;
+ font:700 14px Georgia;color:#ffe2a4;cursor:pointer;pointer-events:auto;border:1px solid #e6b767;
+ border-radius:5px;box-shadow:inset 0 0 0 2px #120e0b80,0 2px 9px #04070a66;background:linear-gradient(115deg,#483424,#211d1b 70%)}
+#hud.peace #kpOpen{top:3.4%}
+#hud #kpOpen:hover,#hud #kpOpen:focus-visible{color:white;border-color:#fff2bd}
+#kpStore{box-sizing:border-box;width:min(720px,95vw);max-height:93dvh;overflow:auto;touch-action:pan-y;
+ padding:clamp(12px,2.6vmin,24px);font:14px/1.4 system-ui;background:radial-gradient(ellipse at 16% -10%,#21394a,transparent 66%),#0b1420;
+ color:#f7e7c7;border:1px solid #bc955e;border-radius:10px;box-shadow:inset 0 0 0 4px #0a1420,inset 0 0 0 5px #846e494a,0 20px 80px #010509a8}
+#kpStore::backdrop{background:#02081099}
+#kpStore header,#kpStore footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#kpStore h2{font:clamp(19px,3.3vmin,27px) Georgia;margin:0;color:#ffe0a6}
+#kpStore small{font:600 12px system-ui;color:#b9cfdf}
+#kpStore button{letter-spacing:0;text-transform:none;cursor:pointer;min-height:42px;color:#fff1d4;border:1px solid #a18559;border-radius:5px;background:#101f30;font:600 14px system-ui;padding:6px 10px}
+#kpStore button:disabled{cursor:default}
+#kpStore header button{min-width:42px;font-size:22px}
+#kpPacks{display:grid;gap:8px;grid-template-columns:repeat(4,1fr);margin:15px 0}
+#kpPacks button{display:grid;gap:6px;justify-items:center;padding:12px 3px;background:radial-gradient(ellipse at top,#2d4355,#101d2a);border-color:#677b874f}
+#kpPacks button:not(:disabled):hover,#kpPacks button[aria-pressed=true]{border-color:#ffce7e;box-shadow:inset 0 0 22px #ffc25e29}
+#kpPacks svg{width:54px;height:35px;filter:drop-shadow(0 2px 5px #0007)}
+#kpPacks b{font:600 clamp(13px,2.4vmin,18px) Georgia;white-space:nowrap}
+#kpPacks span{font:600 13px system-ui;color:#f1c982}
+#kpStore output{color:#cee0ed;font-size:13px}
+#kpStore footer button{flex-shrink:0;background:linear-gradient(#ffe2a0,#c99952);color:#161315}
+@media(max-width:1160px){
+ html:not(.phone) #hud:not(.slim) #nav{display:none}
+ html:not(.phone) #hud #slimMenu{display:block;position:fixed;inset:8px 8px auto auto;width:44px;height:44px;z-index:10}
+ html:not(.phone) #hud.slim #nav{display:flex;flex-wrap:wrap;inset:56px 8px auto auto;width:min(260px,94vw);background:#081324f7;padding:6px;margin:0;z-index:10}
+ html:not(.phone) #hud #kpOpen{right:60px;top:9px;height:42px}
+}
+html.phone #hud #kpOpen{right:calc(var(--r) + 49px);top:var(--t);min-width:48px;height:42px;padding:0 5px;font-size:13px}
+html.phone #hud #radarSpot{top:calc(var(--t) + 88px);right:var(--r);left:auto;width:min(16dvh,62px)}
+html.phone body #hud.warring:not(.peace) #front.worldBar{top:calc(var(--t) + 45px);right:var(--r)}
+html.phone #front.worldBar .bridgeStrip{font-size:10px;gap:2px}
+html.phone #front.worldBar .bridgeStrip span{min-width:16px;padding-inline:1px}
+html.phone #front.worldBar .bridgeStrip em{padding-inline:3px}
+@media(max-height:480px){
+ #kpPacks{margin:8px 0;gap:5px}
+ #kpPacks svg{height:21px}
+ #kpPacks button{padding:6px 2px;gap:2px}
+ #company.playerActions{top:4dvh;max-height:92dvh}
+}
+@media(max-width:570px){
+ #kpPacks{grid-template-columns:repeat(2,1fr)}
+ #kpStore footer{flex-wrap:wrap}
+ html.phone #hud #kpOpen{top:calc(var(--t) + 48px);right:var(--r)}
+ html.phone body #hud.warring:not(.peace) #front.worldBar{top:calc(var(--t) + 94px)}
+ html.phone #hud.peace:not(.open) #nav{display:none}
+}

@@ -1,11 +1,3 @@
-#hud.warring #front.worldBar{height:auto;display:grid;grid-template-columns:auto 1fr;grid-template-rows:24px 20px;align-items:center;gap:0 8px;background:linear-gradient(105deg,#09151df5,#122634e6 60%,#0b1723db);border:1px solid #c99f65b8;border-radius:6px;padding:4px 9px;box-shadow:0 5px 15px #04101d47;box-sizing:border-box;direction:ltr}
-#chartBtn{pointer-events:auto;grid-row:span 2;height:40px;background:linear-gradient(#674928,#372614);border:1px solid #dbac62;color:#ffdfa6;font:600 13px system-ui;border-radius:4px;padding:0 12px;cursor:pointer}
-#chartBtn:hover{border-color:white;color:white}
-#wildLine{color:#ffedca;white-space:nowrap;font:600 12px system-ui}
-#wildLine b{color:var(--h)}
-#wildLine em{display:inline-block;color:var(--h);margin-left:7px;font:bold 17px/16px system-ui}
-#wildHolds .beastLife{height:6px;background:#050e16;margin:0 7px;border-radius:3px;overflow:hidden}
-#hud.warring #front.worldBar .beastLife i{margin:0;height:100%}
 #wildCast:not(:empty){position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);padding:5px 11px;background:#1c1628ed;color:#ffdaa0;border:1px solid #ae8a62;white-space:nowrap;font:600 13px system-ui;border-radius:5px}
 #wildCast.hot{background:#822626f2;color:white;border-color:#ff8869}
 #worldBook{width:min(826px,95vw);max-height:94dvh;overflow:auto;padding:clamp(10px,2.1vmin,22px);color:#ffe9c4;background:radial-gradient(ellipse at 0 0,#29405499,transparent 67%),#0b1720;border:1px solid #c8a874;border-radius:11px;box-shadow:0 20px 65px #000a,inset 0 0 0 4px #101921,inset 0 0 0 5px #d7bb8333;box-sizing:border-box;touch-action:pan-y}
@@ -58,17 +50,9 @@
  #worldBook footer>div:last-child button{flex:1}
 }
 @media(max-width:1050px),(max-height:550px){
- #hud.warring #front.worldBar{padding:1px 4px;gap:0 4px;grid-template-rows:19px 18px;height:42px;min-width:238px}
- #chartBtn{height:36px;font-size:11px;padding:0 4px}
- #wildLine{font-size:10px}
- #wildLine em{font-size:13px;margin-left:2px}
 }
 #wildCast.casting{overflow:hidden;padding-bottom:8px;max-width:90vw;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px #09050f55}
 #wildCast.casting::after{content:"";position:absolute;bottom:0;left:0;width:var(--charge);height:3px;background:currentColor;box-shadow:0 0 6px currentColor;transition:width 70ms linear}
-.walkTools{grid-row:1/3;display:grid;gap:3px;align-self:stretch}
-#hud .walkTools button{height:22px;grid-row:auto;pointer-events:auto;padding:0 8px;font:600 11px system-ui;border:1px solid #b69364;border-radius:4px;color:#f2d7a0}
-#hud #stride43{background:#142c36;border-color:#566e75;color:#bbd7d9}
-#hud #stride43[aria-pressed=true]{color:#b6fff1;border-color:#56d5ac;background:#104238}
 #hud #talk.trailTalk{--trim:#e6c38e;--pane:#071319ed;z-index:5;bottom:max(22px,var(--keyboard,0px));left:16px;width:min(270px,26vw);border:1px solid #e3b46755;background:#07151aaa}
 #hud #talk.trailTalk.folded{width:112px}
 #hud .trailTalk #talkLog{height:74px;overflow:auto;text-align:left;font:12px/1.46 system-ui}
@@ -78,7 +62,6 @@
 @media(max-width:1000px){#hud #talk.trailTalk{bottom:max(106px,var(--keyboard,0px))}}
 html.phone #hud #talk.trailTalk{bottom:max(var(--keyboard,0px),var(--b));left:calc(var(--l) + 169 * var(--u));width:min(36vw,275px)}
 html.phone #hud #talk.trailTalk.folded{width:83px}
-html.phone #hud .walkTools button{height:19px;padding:0 4px;font-size:10px}
 html.phone #hud .trailTalk #talkLog{height:47px;font-size:11px}
 
 #fieldChart #star47{display:grid;place-items:center;width:clamp(18px,4vmin,31px);aspect-ratio:1;background:#141527;border:1px solid #ffe09e;box-shadow:0 0 12px #f9b748aa,inset 0 0 7px #e0a35177;border-radius:50%;font:600 17px Georgia}
