@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Disposable Linux runner only. No production accounts, sockets, data or signing keys.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == Linux && -e /dev/kvm ]]
+root=$PWD
+work=$(mktemp -d)
+export ANDROID_SERIAL=emulator-5554
+export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+server= emulator_pid=
+cleanup() {
+  if [[ -n "$server" ]]; then kill "$server" 2>/dev/null || true; fi
+  if [[ -n "$emulator_pid" ]]; then
+    adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+if [[ ! -w /dev/kvm ]]; then
+  sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+fi
+image='system-images;android-36;google_apis;x86_64'
+sdkmanager --install "emulator" "$image" >/dev/null
+echo no | avdmanager create avd --force -n DaggerTest -k "$image" -d pixel_6 >/dev/null
+adb start-server
+emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader -no-metrics >"$work/emulator.log" 2>&1 &
+emulator_pid=$!
+# Use the same fixture as iOS. Only the temporary APK trusts a one-day test CA.
+(
+ cd "$work"
+ openssl req -x509 -nodes -newkey rsa:2048 -sha256 -days 1 -subj /CN=LocalTestCA \
+   -keyout ca.key -out ca.pem -addext 'basicConstraints=critical,CA:TRUE' 2>/dev/null
+ openssl req -new -nodes -newkey rsa:2048 -subj /CN=127.0.0.1 -keyout server.key -out server.csr 2>/dev/null
+ openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 1 -sha256 -out server.pem \
+   -extfile <(printf 'subjectAltName=IP:127.0.0.1\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n')
+)
+mkdir -p "$work/native/android/app"
+cp native/android/{build.gradle,settings.gradle} "$work/native/android/"
+cp -R native/android/app/{src,build.gradle} "$work/native/android/app/"
+ln -s "$root/identity" "$work/identity"
+ln -s "$root/native/generated" "$work/native/generated"
+# Reuse the release assets built in the preceding job step.
+echo "require('node:assert')(require('node:fs').statSync(__dirname+'/generated/training.html').size>1000000)" > "$work/native/pack.cjs"
+src="$work/native/android/app/src/main"
+mkdir -p "$src/res/raw" "$src/res/xml"
+cp "$work/ca.pem" "$src/res/raw/simulator_ca.pem"
+echo '<network-security-config><domain-config cleartextTrafficPermitted="false"><domain includeSubdomains="false">127.0.0.1</domain><trust-anchors><certificates src="@raw/simulator_ca"/></trust-anchors></domain-config></network-security-config>' > "$src/res/xml/fixture.xml"
+sed -i 's|<application |<application android:networkSecurityConfig="@xml/fixture" |' "$src/AndroidManifest.xml"
+activity="$src/java/com/daggeronline/game/GameActivity.java"
+sed -i 's|"knightarena.vercel.app"|"127.0.0.1:18443"|g;s|"daggeronline.com"|"127.0.0.1:18443"|g' "$activity"
+if grep -Eq 'daggeronline\.com|vercel\.app' "$activity"; then exit 1; fi
+gradle -p "$work/native/android" :app:assembleDebug --no-daemon --offline
+npm install --ignore-scripts --no-package-lock --no-audit --no-fund --omit=dev
+ARENA_SOCKET=wss://127.0.0.1 VERCEL_ENV=production node web-build.js
+for i in {1..120}; do
+ if ! kill -0 "$emulator_pid"; then tail -40 "$work/emulator.log"; exit 1; fi
+ if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+ sleep 2
+done
+if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then tail -40 "$work/emulator.log"; exit 1;fi
+adb shell wm dismiss-keyguard
+adb shell wm size 720x1440
+adb shell wm density 320
+adb shell dumpsys webviewupdate | sed -n '1,8p'
+adb reverse tcp:18443 tcp:18443
+adb install "$work/native/android/app/build/outputs/apk/debug/app-debug.apk"
+node native/ios/session.cjs "$work" &
+server=$!
+for i in {1..30};do
+ [[ -s "$work/ready" ]] && break
+ kill -0 "$server"
+ sleep 1
+done
+test -s "$work/ready"
+adb shell am start -W -n com.daggeronline.game.preview/com.daggeronline.game.GameActivity
+if ! wait "$server";then
+ server=
+ adb logcat -d -t 1500 | grep -Ei 'chromium|AndroidRuntime|webgl|ssl handshake' | tail -30 || true
+ adb exec-out screencap -p > Android-session.png
+ exit 1
+fi
+server=
+echo "Android WebView multiplayer session passed"

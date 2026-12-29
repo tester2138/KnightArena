@@ -70,3 +70,12 @@ jobs:
           path: native/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 7
           if-no-files-found: error
+      - name: Verify Android multiplayer in an isolated emulator
+        run: bash native/android/session.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Android-session
+          path: Android-session.png
+          retention-days: 3
+          if-no-files-found: ignore
