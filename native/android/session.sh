@@ -12,6 +12,7 @@ cleanup() {
   if [[ -n "$emulator_pid" ]]; then
     adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
   fi
+  if [[ -n "${display_pid:-}" ]];then kill "$display_pid" 2>/dev/null || true;fi
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -46,7 +47,13 @@ showDeviceFrame=no
 EOF
 emulator -list-avds | grep -Fx DaggerTest
 adb start-server
-emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader -no-metrics >"$work/emulator.log" 2>&1 &
+# Linux runners have no discrete GPU. Use the host Mesa driver to avoid
+# compiling the WebGL shaders through nested software Vulkan translators.
+export LIBGL_ALWAYS_SOFTWARE=1
+export DISPLAY=:97
+Xvfb :97 -screen 0 1280x720x24 -nolisten tcp >"$work/display.log" 2>&1 &
+display_pid=$!
+emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu host -feature -Vulkan -no-metrics >"$work/emulator.log" 2>&1 &
 emulator_pid=$!
 # Use the same fixture as iOS. Only the temporary APK trusts a one-day test CA.
 (
@@ -105,8 +112,9 @@ for i in {1..120}; do
 done
 if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then tail -40 "$work/emulator.log"; exit 1;fi
 adb shell wm dismiss-keyguard
-adb shell wm size 720x1440
-adb shell wm density 320
+adb shell wm size 480x960
+adb shell wm density 213
+grep -Ei 'renderer|graphics adapter|OpenGL|EGL' "$work/emulator.log" | tail -10 || true
 adb shell dumpsys webviewupdate | sed -n '1,8p'
 adb reverse tcp:18443 tcp:18443
 adb install "$work/native/android/app/build/outputs/apk/debug/app-debug.apk"
@@ -122,7 +130,7 @@ adb shell am start -W -n com.daggeronline.game.preview/com.daggeronline.game.Gam
 if ! wait "$server";then
  server=
  adb logcat -d -t 1500 | grep -Ei 'chromium|AndroidRuntime|webgl|ssl handshake' | tail -30 || true
- adb exec-out screencap -p > Android-session.png
+ timeout 10 adb exec-out screencap -p > Android-session.png
  exit 1
 fi
 server=
@@ -139,5 +147,5 @@ for i in {1..75}; do
   fi
   sleep 1
 done
-adb exec-out screencap -p > Android-session.png
+timeout 10 adb exec-out screencap -p > Android-session.png
 exit 1
