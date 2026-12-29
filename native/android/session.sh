@@ -72,6 +72,29 @@ sed -i 's|<application |<application android:networkSecurityConfig="@xml/fixture
 activity="$src/java/com/daggeronline/game/GameActivity.java"
 sed -i 's|"knightarena.vercel.app"|"127.0.0.1:18443"|g;s|"daggeronline.com"|"127.0.0.1:18443"|g' "$activity"
 if grep -Eq 'daggeronline\.com|vercel\.app' "$activity"; then exit 1; fi
+# Only the disposable activity gets this entry point and readiness check.
+python3 - "$activity" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])
+s=p.read_text().replace('        open(-1);','''        if (getIntent().getBooleanExtra("practiceTest", false)) {
+            open(3);
+            checkPractice();
+            return;
+        }
+        open(-1);''',1)
+p.write_text(s.replace('    private void open(int role)', '''    private void checkPractice() {
+        ui.postDelayed(() -> {
+            if (web == null || isDestroyed()) return;
+            web.evaluateJavascript("!!(window.daggerTraining && typeof w !== 'undefined' && w?.mode==='arena' && w.time>1 && me.c===3 && !gl.isContextLost() && document.querySelectorAll('#skills button').length===7 && document.getElementById('stick').offsetWidth>60 && !document.getElementById('gameRecovery'))", value -> {
+                if ("true".equals(value)) android.util.Log.i("DaggerPractice","arena passed");
+                else checkPractice();
+            });
+        }, 1000);
+    }
+
+    private void open(int role)'''))
+PY
 gradle -p "$work/native/android" :app:assembleDebug --no-daemon --offline
 npm install --ignore-scripts --no-package-lock --no-audit --no-fund --omit=dev
 ARENA_SOCKET=wss://127.0.0.1 VERCEL_ENV=production node web-build.js
@@ -104,3 +127,17 @@ if ! wait "$server";then
 fi
 server=
 echo "Android WebView multiplayer session passed"
+
+# Reuse the isolated APK, but exercise the packaged Offline arena with no server.
+adb reverse --remove tcp:18443
+adb shell am force-stop com.daggeronline.game.preview
+adb shell am start -W -n com.daggeronline.game.preview/com.daggeronline.game.GameActivity --ez practiceTest true
+for i in {1..75}; do
+  if adb logcat -d -s DaggerPractice:I | grep -q 'arena passed'; then
+    echo "Android offline arena passed"
+    exit 0
+  fi
+  sleep 1
+done
+adb exec-out screencap -p > Android-session.png
+exit 1

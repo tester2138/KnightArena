@@ -13,12 +13,39 @@ function bindMap(unit,name,img){
 function sheet(w,h){
  const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')
 }
+// Android WebView can reject long data URLs. Decode the packed bytes directly
+// and retain only the resolution used in the mobile atlases.
+async function androidMaps(src,maps){
+ const keys=Object.keys(src);
+ async function worker(){
+  while(keys.length){
+   const key=keys.pop(),url=src[key],split=url.indexOf(',');
+   const type=url.slice(5,url.indexOf(';'));
+   const raw=atob(url.slice(split+1)),bytes=new Uint8Array(raw.length);
+   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   const blob=new Blob([bytes],{type});
+   const width=key==='alps_field'?2048:/^[0-7]_[0-2]$/.test(key)?512:1024;
+   try{
+    maps[key]=await createImageBitmap(blob,{resizeWidth:width,resizeQuality:'medium'});
+   }catch(err){
+    const local=URL.createObjectURL(blob);
+    try{
+     const img=new Image();img.src=local;
+     await img.decode();maps[key]=img
+    }catch(e){throw Error(key+' · '+e.message)}
+    finally{URL.revokeObjectURL(local)}
+   }
+  }
+ }
+ await Promise.all([worker(),worker()])
+}
 async function loadMaterials(src){
  const maps={};
  $('start').disabled=true;
  const oldMode=$('mode').textContent;$('mode').textContent='Kül Hisarı hazırlanıyor…';
  try{
- await Promise.all(Object.entries(src).map(async([key,url])=>{
+ if(/Android/i.test(navigator.userAgent))await androidMaps(src,maps);
+ else await Promise.all(Object.entries(src).map(async([key,url])=>{
  let img=new Image();img.src=url;await img.decode();maps[key]=img}));
  for(let [unit,kind] of ['diff','nor_gl'].entries()){
  let a=sheet(2048,2048);
@@ -32,7 +59,7 @@ async function loadMaterials(src){
  bindMap(3,'skyMap',maps.alps_field);
  gl.uniform1f(uniformFor(prog,'ready'),1);
  portraitMaps(maps);foliage(maps);landscapeLight();
- for(const key of Object.keys(maps)){maps[key].removeAttribute('src');delete maps[key]}
+ for(const key of Object.keys(maps)){if(maps[key].close)maps[key].close();else maps[key].removeAttribute('src');delete maps[key]}
  arena();arenaShadow=bakeShadows();prepareLens();movingSun=makeSunMap();cloister=courtGeometry(24,16);rampart=courtGeometry(52,32);mirrorPass=makeMirror();$('start').disabled=false;$('mode').textContent=oldMode;
  if(window.arenaSocket && new URLSearchParams(location.search).get('tour')==='1'){
   startTour();exitWorld=()=>location.assign('/');requestAnimationFrame(frame);return
