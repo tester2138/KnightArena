@@ -20,7 +20,31 @@ if [[ ! -w /dev/kvm ]]; then
 fi
 image='system-images;android-36;google_apis;x86_64'
 sdkmanager --install "emulator" "$image" >/dev/null
-echo no | avdmanager create avd --force -n DaggerTest -k "$image" -d pixel_6 >/dev/null
+export ANDROID_AVD_HOME="$work/avd"
+mkdir -p "$ANDROID_AVD_HOME/DaggerTest.avd"
+cat > "$ANDROID_AVD_HOME/DaggerTest.ini" <<EOF
+avd.ini.encoding=UTF-8
+path=$ANDROID_AVD_HOME/DaggerTest.avd
+target=android-36
+EOF
+cat > "$ANDROID_AVD_HOME/DaggerTest.avd/config.ini" <<EOF
+AvdId=DaggerTest
+abi.type=x86_64
+hw.cpu.arch=x86_64
+hw.cpu.ncore=2
+hw.lcd.width=720
+hw.lcd.height=1440
+hw.lcd.density=320
+hw.gpu.enabled=yes
+hw.ramSize=3072
+hw.keyboard=yes
+disk.dataPartition.size=4G
+image.sysdir.1=system-images/android-36/google_apis/x86_64/
+tag.id=google_apis
+vm.heapSize=512
+showDeviceFrame=no
+EOF
+emulator -list-avds | grep -Fx DaggerTest
 adb start-server
 emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader -no-metrics >"$work/emulator.log" 2>&1 &
 emulator_pid=$!
