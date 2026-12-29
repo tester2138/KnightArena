@@ -78,7 +78,7 @@ function setupDisplay(){
  const select=$('renderSize'),status=dialog.querySelector('p'),switcher=$('switchScreen');
  const languageSelect=$('settingsLanguage'),applyLanguage=$('applyLanguage');
  dialog.querySelector('.displayLanguage span').textContent=kaUI.language;
- const canRestart=()=>!me||(inTown()&&!crossingGate&&!saving&&!asking);
+ const canRestart=()=>!me||(inTown()&&!crossingGate&&!saving&&!asking&&!billingWait&&!pendingKP.size);
  kaPicker(languageSelect,code=>{
   applyLanguage.hidden=code===(savedLocale||'');
   applyLanguage.disabled=!canRestart();

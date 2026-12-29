@@ -22,7 +22,7 @@ assert.equal(new Set(tags.map(tag=>tag.split('-')[0])).size,43);
 const read=file=>fs.readFileSync(file,'utf8');
 const snippet=(file,end)=>read(file).split(end)[0];
 const rows=snippet('lobby.js','function syncTrial')+'\n'+snippet('town-ui.js','let touring')+'\n'+snippet('display.js','let displayDialog');
-const program=new vm.Script(runtime+'\n'+rows+'\nthis.ui=kaUI;this.rows=[words,townCopy,displayLabels];this.market=kaMarket;this.code=kaLocale;this.t=kaText');
+const program=new vm.Script(runtime+'\n'+read('atlas.js')+'\n'+compile(read('arena.js'))+'\nthis.skills=classes.flatMap(c=>c[5]);\n'+rows+'\nthis.ui=kaUI;this.rows=[words,townCopy,displayLabels];this.market=kaMarket;this.code=kaLocale;this.t=kaText');
 for(const tag of tags){
  const root={},store=new Map(),context={document:{documentElement:root},navigator:{languages:[tag]},localStorage:{
   getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)
@@ -39,6 +39,9 @@ for(const tag of tags){
  select.value=tag;select.onchange();assert.equal(store.get('ka.locale'),tag);
  select.value='';select.onchange();assert(!store.has('ka.locale'));
  for(const row of context.rows)assert(row.every(s=>s&&!s.includes('undefined')),tag);
+ assert.equal(context.skills.length,28);
+ assert.deepEqual([...context.skills],table[code]?table[code].slice(89,117):[...ui.skills]);
+ for(const key of ['menu','history','pending','buy','assist','party','friends','skill','cancel','confirm'])assert(ui[key],tag+' '+key);
  if(!table[code]){
   assert.equal(context.t('Okçu'),ui.archer);
   assert.equal(context.t('Mağaza'),ui.shop);
@@ -46,6 +49,7 @@ for(const tag of tags){
   assert.equal(context.rows[1][3],ui.city);
   assert.equal(context.rows[2][0],ui.settings)
  }
+ if(code!=='tr'&&code!=='en')assert(packs[code].payout,tag);
  const page=read('dist/lang/'+tag+'.html');
  assert(page.includes('lang="'+tag+'"')&&page.includes('data-market="'+tag+'"'));
  assert.equal((page.match(/hreflang=/g)||[]).length,51);

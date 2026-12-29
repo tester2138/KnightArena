@@ -192,4 +192,9 @@ footer small{display:block;margin-top:50px;font-size:10px;color:#aaa39a}
 [dir=rtl] #panel{direction:rtl}
 [dir=rtl] h1{direction:ltr}
 html:not(:lang(en),:lang(tr)) :is(.gold,#tabs button,.remember,#explore,.kicker,article h2){letter-spacing:normal;text-transform:none;font-family:system-ui}
-@media(max-height:500px) and (orientation:landscape){.language{max-width:42vw;left:3vw;right:auto}#controls{top:auto;bottom:6px}}
+@media(max-width:760px){
+ .language{max-width:calc(100vw - 146px);right:max(12px,env(safe-area-inset-right))}
+ #chapters{display:none}
+ .language select{font-size:16px}
+}
+@media(min-width:761px) and (max-height:500px){#home:not(.watching){padding-top:64px}}

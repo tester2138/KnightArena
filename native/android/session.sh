@@ -12,7 +12,6 @@ cleanup() {
   if [[ -n "$emulator_pid" ]]; then
     adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
   fi
-  if [[ -n "${display_pid:-}" ]];then kill "$display_pid" 2>/dev/null || true;fi
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -47,13 +46,8 @@ showDeviceFrame=no
 EOF
 emulator -list-avds | grep -Fx DaggerTest
 adb start-server
-# Linux runners have no discrete GPU. Use the host Mesa driver to avoid
-# compiling the WebGL shaders through nested software Vulkan translators.
-export LIBGL_ALWAYS_SOFTWARE=1
-export DISPLAY=:97
-Xvfb :97 -screen 0 1280x720x24 -nolisten tcp >"$work/display.log" 2>&1 &
-display_pid=$!
-emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu host -feature -Vulkan -no-metrics >"$work/emulator.log" 2>&1 &
+# The headless runner has no physical GPU or reliable GLX display.
+emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader -feature -Vulkan -no-metrics >"$work/emulator.log" 2>&1 &
 emulator_pid=$!
 # Use the same fixture as iOS. Only the temporary APK trusts a one-day test CA.
 (

@@ -58,6 +58,7 @@ function setupPhone(){
  document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>Dagger Online<small>'+(rotate[kaLocale]||'↻ 90°')+'</small></button>');
  $('portrait').onclick=()=>$('portrait').remove();
  $('hud').insertAdjacentHTML('beforeend','<button id="quickMenu" aria-label="Menu" aria-expanded="false">☰</button>');
+ if(typeof kaUI!=='undefined')$('quickMenu').setAttribute('aria-label',kaUI.menu);
  $('quickMenu').onclick=()=>$('quickMenu').setAttribute('aria-expanded',String($('hud').classList.toggle('open')));
  $('nav').addEventListener('click',()=>{$('hud').classList.remove('open');$('quickMenu').setAttribute('aria-expanded','false')});
  $('hud').insertAdjacentHTML('beforeend','<div id="radarSpot"></div><button id="leap" aria-label="Jump"><svg viewBox="0 0 36 36" stroke="currentColor" fill="none" stroke-width="2.4"><path d="M7 17 18 6l11 11M18 7v18M8 29h20"/></svg></button><div id="stick"><i></i></div><button id="swapTarget" aria-label="Target"><svg viewBox="0 0 40 40" stroke="currentColor" fill="none" stroke-width="2"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="4"/><path d="M20 1v11m0 16v11M1 20h11m16 0h11"/></svg></button>');

@@ -45,7 +45,11 @@ main>section{min-width:0}nav button,.gold,header button{overflow-wrap:anywhere;l
 @media(max-height:500px) and (orientation:landscape){
  main{direction:ltr;padding-top:max(10px,env(safe-area-inset-top));grid-template-columns:minmax(0,1fr) minmax(265px,49%);gap:3vw}
  header{align-self:center;display:flex;flex-direction:column;gap:8px}
- .languages{position:static;width:min(100%,245px);margin:0 auto 8px}
+ .languages{position:absolute;top:max(5px,env(safe-area-inset-top));right:max(5vw,env(safe-area-inset-right));width:min(40vw,245px)}
+ main{padding-top:max(54px,calc(env(safe-area-inset-top) + 48px));padding-bottom:6px}
+ main>section{align-self:center}
+ #notice{margin-top:0;font-size:11px}
+ @media(max-height:375px){form,section{gap:3px}nav{margin-bottom:3px}label{min-height:28px}nav button{font-size:16px}}
  html[dir=rtl] main>section,html[dir=rtl] header{direction:rtl}
 }
 </style>
@@ -80,7 +84,7 @@ for(const [id,key] of Object.entries({login:'login',join:'register',save:'rememb
 for(const id of ['nick','pass','again'])$(id).setAttribute('aria-label',$(id).placeholder);
 let joining=false,busy=false;
 const note=text=>$('notice').textContent=text;
-const info=preview?t('Preview · No accounts or saved progress','Test · Hesap ve kalıcı kayıt yok'):'';
+const info=preview?'TEST · '+kaLanguages[kaMarket]:'';
 function mode(create){
  if(busy)return;
  joining=create;
@@ -127,7 +131,7 @@ $('auth').onsubmit=e=>{
  e.preventDefault();
  if(preview){try{sessionStorage.setItem('rosterPreview',joining?'new':'existing')}catch{}play();return}
  const name=$('nick').value.trim().normalize('NFC'),password=$('pass').value;
- if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(name))return note(kaUI.nick+' · 1–16 (A–Z, 0–9, _ , -)');
+ if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(name))return note(kaUI.nick+' · 1–16 (Aa, 0–9, _ , -)');
  if(joining&&password!==$('again').value)return note(kaUI.mismatch);
  transact(async()=>{
   const r=await request(joining?'register':'login',{name,password,remember:$('remember').checked,landing:true});

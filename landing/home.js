@@ -205,7 +205,7 @@ document.addEventListener('keydown',e=>{
 });
 $('features').replaceChildren();
 const localStories=tr||kaLocale==='en'?stories:[
- [ 'rewards','rewards',['Play-to-Earn · P2E','3 KP / 1 KP',kaUI.reward||stories[0][2][2]]],
+ [ 'rewards','rewards',['Play-to-Earn · P2E','PvP · KP',kaUI.kill+' +3 KP · '+kaUI.assist+' +1 KP. '+kaUI.payout]],
  [ 'world-pvp','bridge',['400 × 400 m','World PvP',market.stories[1]]],
  [ 'duels','duel',['Dawnwatch',kaUI.duel||'1v1',market.stories[2]]],
  [ 'party','party',['PvP',kaUI.party||'Dagger Online',market.stories[3]]],
