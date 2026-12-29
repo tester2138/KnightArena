@@ -12,6 +12,7 @@ cleanup() {
   if [[ -n "$emulator_pid" ]]; then
     adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
   fi
+  if [[ -n "${display_pid:-}" ]];then kill "$display_pid" 2>/dev/null || true;fi
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -46,8 +47,21 @@ showDeviceFrame=no
 EOF
 emulator -list-avds | grep -Fx DaggerTest
 adb start-server
-# The headless runner has no physical GPU or reliable GLX display.
-emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader -feature -Vulkan -no-metrics >"$work/emulator.log" 2>&1 &
+# Linux runners have no discrete GPU. Use the host Mesa driver to avoid
+# compiling the WebGL shaders through nested software Vulkan translators.
+export LIBGL_ALWAYS_SOFTWARE=1
+# Xvfb publishes a free display number only after it starts accepting connections.
+Xvfb -displayfd 3 -screen 0 1280x720x24 -nolisten tcp 3>"$work/display-id" >"$work/display.log" 2>&1 &
+display_pid=$!
+for i in {1..100}; do
+ if ! kill -0 "$display_pid"; then cat "$work/display.log"; exit 1; fi
+ if [[ -s "$work/display-id" ]]; then break; fi
+ sleep .1
+done
+read -r display_id < "$work/display-id"
+[[ "$display_id" =~ ^[0-9]+$ ]]
+export DISPLAY=":$display_id"
+emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu host -feature -Vulkan -no-metrics >"$work/emulator.log" 2>&1 &
 emulator_pid=$!
 # Use the same fixture as iOS. Only the temporary APK trusts a one-day test CA.
 (
