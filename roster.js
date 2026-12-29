@@ -1,9 +1,18 @@
 // One renderer and one selector for desktop, Android WebView and WKWebView.
 let rosterVisible=false,loginName='';
 const rosterText={
- en:'Your characters|Choose a class|New character|Slot|Create & play|Back|Sign out|Drag to rotate|Showcase|Class is permanent|Retry|Connection failed. Please retry.|Entering city…|Roster changed. Please reload.|Preview only',
- tr:'Karakterlerin|Sınıfını seç|Yeni karakter|Yuva|Oluştur ve oyna|Geri|Çıkış yap|Döndürmek için sürükle|Önizleme|Sınıf seçimi kalıcıdır|Yeniden dene|Bağlantı kurulamadı. Tekrar dene.|Şehre giriliyor…|Karakterler değişti. Yeniden yükle.|Yalnızca önizleme',
- ar:'شخصياتك|اختر الفئة|شخصية جديدة|خانة|أنشئ والعب|رجوع|خروج|اسحب للتدوير|معاينة|اختيار الفئة دائم|إعادة المحاولة|تعذّر الاتصال|دخول المدينة…|أعد التحميل|معاينة فقط'
+ en:'Your characters|Choose a class|New character|Slot|Create & play|Back|Sign out|Drag to rotate|Tier X gear preview|Class is permanent|Retry|Connection failed. Please retry.|Entering city…|Roster changed. Please reload.',
+ tr:'Karakterlerin|Sınıfını seç|Yeni karakter|Yuva|Oluştur ve oyna|Geri|Çıkış yap|Döndürmek için sürükle|10. seviye set önizlemesi|Sınıf seçimi kalıcıdır|Yeniden dene|Bağlantı kurulamadı. Tekrar dene.|Şehre giriliyor…|Karakterler değişti. Yeniden yükle.',
+ es:'Tus personajes|Elige una clase|Nuevo personaje|Espacio|Crear y jugar|Volver|Cerrar sesión|Arrastra para girar|Equipo de nivel X|La clase es permanente|Reintentar|Error de conexión.|Entrando…|Recarga la lista.',
+ fr:'Personnages|Choisir une classe|Nouveau personnage|Emplacement|Créer et jouer|Retour|Déconnexion|Faire glisser pour pivoter|Aperçu du rang X|Choix définitif|Réessayer|Connexion impossible.|Entrée en ville…|Actualisez la liste.',
+ ru:'Персонажи|Выбор класса|Новый персонаж|Ячейка|Создать и играть|Назад|Выйти|Потяните для поворота|Облик X уровня|Класс нельзя сменить|Повторить|Нет связи.|Вход в город…|Обновите список.',
+ pt:'Personagens|Escolha a classe|Novo personagem|Espaço|Criar e jogar|Voltar|Sair|Arraste para girar|Prévia do nível X|A classe é permanente|Tentar de novo|Falha na conexão.|Entrando…|Atualize a lista.',
+ zh:'我的角色|选择职业|新建角色|位置|创建并进入|返回|退出登录|拖动旋转|十阶装备预览|职业选定后无法更改|重试|连接失败，请重试。|正在进城…|角色已变更，请刷新。',
+ hi:'आपके पात्र|वर्ग चुनें|नया पात्र|स्थान|बनाकर खेलें|वापस|लॉग आउट|घुमाने के लिए खींचें|स्तर X की झलक|वर्ग स्थायी है|फिर प्रयास करें|कनेक्शन विफल।|प्रवेश जारी…|सूची फिर लोड करें।',
+ bn:'আপনার চরিত্র|শ্রেণি বাছুন|নতুন চরিত্র|স্থান|তৈরি করে খেলুন|ফিরুন|লগ আউট|ঘোরাতে টানুন|স্তর X এর সাজ|শ্রেণি স্থায়ী|আবার চেষ্টা|সংযোগ ব্যর্থ।|প্রবেশ চলছে…|তালিকা আবার লোড করুন।',
+ ur:'آپ کے کردار|کلاس منتخب کریں|نیا کردار|جگہ|بنائیں اور کھیلیں|واپس|لاگ آؤٹ|گھمانے کے لیے کھینچیں|درجہ X کی جھلک|کلاس مستقل ہے|دوبارہ کوشش|رابطہ ناکام۔|شہر میں داخلہ…|فہرست دوبارہ لوڈ کریں۔',
+ id:'Karaktermu|Pilih kelas|Karakter baru|Slot|Buat dan main|Kembali|Keluar|Geser untuk memutar|Pratinjau tingkat X|Kelas bersifat permanen|Ulangi|Koneksi gagal.|Memasuki kota…|Muat ulang daftar.',
+ ar:'شخصياتك|اختر الفئة|شخصية جديدة|خانة|أنشئ والعب|رجوع|خروج|اسحب للتدوير|معاينة العتاد X|اختيار الفئة دائم|إعادة المحاولة|تعذّر الاتصال|دخول المدينة…|أعد التحميل'
 };
 async function openRoster(preview=false){
  const t=(rosterText[kaLocale]||rosterText.en).split('|');
@@ -21,15 +30,16 @@ async function openRoster(preview=false){
  menu.append(root);menu.classList.add('selecting');rosterVisible=true;
  const list=$('rosterList'),back=$('rosterBack'),leave=$('rosterExit'),create=$('rosterCreate'),note=$('rosterStatus'),moves=$('rosterMoves');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let rows,slot=null,busy=false,timer,move=0,automatic=true;
+ let rows,previousClass,slot=null,busy=false,timer,move=0,automatic=true;
  const name=i=>loginName+(i?'·'+(i+1):'');
  const label=i=>t[3]+' '+(i+1);
  const text=(id,value)=>$(id).textContent=value;
  leave.textContent=t[6];back.textContent='‹  '+t[5];
- text('rosterBadge',t[8]+'  ✦  X   /   '+t[7]);
+ text('rosterBadge',t[8]+'   ✦   '+t[7]);
  function perform(k,manual){
   clearTimeout(timer);
   if(busy||!rosterVisible||turning)return;
+  if(document.hidden){schedule(1800);return}
   playDemo(k,k===4||k===6,!manual);
   for(const [i,b] of Array.from(moves.children).entries())b.setAttribute('aria-pressed',i===k);
   timer=setTimeout(()=>{
@@ -63,7 +73,7 @@ async function openRoster(preview=false){
   const picking=slot!==null;
   back.hidden=create.hidden=!picking;leave.hidden=picking;
   text('rosterTitle',picking?t[1]:t[0]);
-  text('rosterSub',picking?label(slot)+'  ·  '+name(slot)+'  /  '+t[9]:loginName+'   /   '+rows.filter(c=>c!==null).length+'  ·  3');
+  text('rosterSub',picking?label(slot)+'  ·  '+name(slot)+'  /  '+t[9]:loginName+'   ·   '+rows.filter(c=>c!==null).length+' / 3');
   note.textContent='';list.replaceChildren();
   (picking?classes.map((_,i)=>i):rows).forEach((c,i)=>{
    const b=document.createElement('button'),empty=c===null;
@@ -85,7 +95,7 @@ async function openRoster(preview=false){
     b.onclick=()=>{
      if(busy)return;
      if(!empty)return enter(i,false);
-     slot=i;show(0);paint();list.firstChild.focus({preventScroll:true})
+     previousClass=selected;slot=i;show(0);paint();list.firstChild.focus({preventScroll:true})
     };
     const focus=()=>{if(!busy&&!empty&&c!==selected)show(c)};
     b.onfocus=focus;b.onpointerenter=e=>{if(e.pointerType==='mouse')focus()}
@@ -107,7 +117,7 @@ async function openRoster(preview=false){
  async function enter(i,creating){
   if(busy)return;
   lock(true);note.textContent=t[12];
-  if(phone)enterWideScreen().catch(()=>{});
+  if(phone&&!window.daggerTouch)enterWideScreen().catch(()=>{});
   try{audio??=new AudioContext();audio.resume()}catch{}
   const c=creating?selected:rows[i];
   if(preview){
@@ -115,17 +125,17 @@ async function openRoster(preview=false){
   }
   try{
    const request={slot:i,account:loginName};
-   let data=await accountRequest(creating?{action:'create',...request,c}:{action:'resume',...request});
+   const data=await accountRequest(creating?{action:'create',...request,c}:{action:'resume',...request});
    if(!data.ticket)return home();
    rows[i]=data.c;slot=null;paint();note.textContent=t[12];
    await joinCharacter(data,request);
    finishSelection();$('hud').hidden=false;$('hud').tabIndex=-1;$('hud').focus({preventScroll:true});skillBelt()
   }catch(e){
-   if(creating||e.status===409){create.hidden=true;list.replaceChildren();back.hidden=true;leave.hidden=false}
-   failed(e.status===409?t[13]:e.code===4002?kaText('Hesap açık'):t[11])
+   if((creating&&slot!==null)||e.status===409){create.hidden=true;list.replaceChildren();back.hidden=true;leave.hidden=false}
+   failed(e.status===409?t[13]:e.code===4002?e.message:t[11])
   }
  }
- back.onclick=()=>{if(!busy){const i=slot;slot=null;paint();list.children[i].focus({preventScroll:true})}};
+ back.onclick=()=>{if(!busy){const i=slot;slot=null;show(previousClass);paint();list.children[i].focus({preventScroll:true})}};
  leave.onclick=async()=>{
   if(busy)return;
   lock(true);

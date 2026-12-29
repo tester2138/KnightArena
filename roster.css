@@ -24,7 +24,7 @@
 #rosterStatus{color:#ffda9e;font-size:14px}
 #rosterStatus:not(:empty){margin-top:10px}
 #rosterStatus button{text-decoration:underline}
-#rosterStage{position:absolute;inset:0 0 0 var(--rail);display:flex;align-items:center;flex-direction:column;justify-content:space-between;padding:max(3.4dvh,env(safe-area-inset-top)) 0 max(3.4dvh,env(safe-area-inset-bottom));text-shadow:0 2px 8px black}
+#rosterStage{position:absolute;inset:0 0 0 calc(var(--rail) + 2vw);display:flex;align-items:center;flex-direction:column;justify-content:space-between;padding:max(3.4dvh,env(safe-area-inset-top)) 0 max(3.4dvh,env(safe-area-inset-bottom));text-shadow:0 2px 8px black}
 #rosterBadge{font:500 clamp(11px,1vw,16px) system-ui;letter-spacing:.06em;color:#fff2d6;background:#080d16b0;border-block:1px solid var(--edge);padding:7px 18px}
 #rosterCaption{text-align:center}
 #rosterCaption h2{font:normal clamp(22px,3.2vw,52px)/1.1 Georgia;margin-bottom:1.7dvh;display:flex;align-items:center;gap:14px;justify-content:center}
@@ -34,7 +34,7 @@
 #rosterMoves button[aria-pressed=true]{transform:translateY(-5px);border-color:#fff5cd;box-shadow:0 0 20px var(--accent)}
 #rosterMoves img{display:block;width:100%;height:auto;border-radius:50%}
 @media(max-height:565px),(max-width:850px){
- #rosterPanel{left:max(1.8vw,env(safe-area-inset-left));width:34vw;padding:5px}
+ #rosterPanel{left:max(1.8vw,env(safe-area-inset-left));width:calc(36vw - max(1.8vw,env(safe-area-inset-left)));padding:5px}
  #roster .crest{display:none}
  #rosterTitle{font-size:clamp(20px,3.2vw,29px);margin:0 0 3px}
  #rosterSub{font-size:11px;line-height:1.24}
@@ -46,12 +46,13 @@
  #roster #rosterCreate{min-height:42px;margin-top:1px}
  #rosterBack,#rosterExit{min-height:36px;font-size:13px}
  #rosterStage{padding-block:2dvh}
+ #rosterBadge{max-width:95%;white-space:normal;text-align:center}
  #rosterBadge{padding:4px 10px}
  #rosterCaption h2{font-size:21px;margin-bottom:1dvh}
  #rosterMoves button{width:min(7vw,42px)}
 }
 @media(max-height:365px){
- #rosterList strong+span{display:none}
+ #rosterList [data-class] strong+span{display:none}
  #rosterList button{min-height:38px}
  #rosterCaption h2{font-size:18px}
 }
@@ -60,5 +61,6 @@
  #rosterStage{left:44%}
  #rosterBadge{white-space:normal;text-align:center}
  #rosterMoves{max-width:50vw;flex-wrap:wrap}
+ #rosterList button{grid-template-columns:auto minmax(0,1fr)}
  #rosterList i{display:none}
 }

@@ -35,9 +35,9 @@ async function test(){
  let server;
  try{server=create('http://localhost',pair.publicKey,store)}finally{global.setInterval=interval}
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
- async function join(name,mode='city'){
+ async function join(name,mode='city',owner,denied=false){
   const s=new EventEmitter();s.readyState=1;s.bufferedAmount=0;s.log=[];
-  s.close=()=>{s.readyState=3;s.emit('close');hub.clients.delete(s)};
+  s.close=code=>{s.reason=code;s.readyState=3;s.emit('close');hub.clients.delete(s)};
   s.send=data=>{
    const b=JSON.parse(data);
    if(b.privateSelf)s.self=b.privateSelf;
@@ -49,9 +49,11 @@ async function test(){
   s.me=()=>s.w.players.find(p=>p.id===s.id);
   s.input=(x=0,z=0,other={})=>s.post({input:{x,z,yaw:Math.PI,...other}});
   hub.clients.add(s);hub.emit('connection',s);
-  const d=Buffer.from(JSON.stringify({name,id:name,c:1,nonce:crypto.randomUUID(),exp:Date.now()+60000})).toString('base64url');
+  const d=Buffer.from(JSON.stringify({name,id:name,owner,c:1,nonce:crypto.randomUUID(),exp:Date.now()+60000})).toString('base64url');
   s.post({catalog:'ka3',mode,delta:1,ticket:d+'.'+crypto.sign(null,Buffer.from(d),pair.privateKey).toString('base64url')});
-  await flush();assert.equal(s.w.mode,'city');return s
+  await flush();
+  if(denied){assert.equal(s.reason,4002);assert(!s.w);return}
+  assert.equal(s.w.mode,'city');return s
  }
  const a=await join('Ada'),b=await join('Efe'),c=await join('Tuna','arena');
  const step=n=>{for(let i=0;i<n;i++)tick()};
@@ -99,7 +101,16 @@ async function test(){
   if(mode==='arena'){a.post({leave:true});await flush();assert.equal(a.w.mode,'city')}
   else await go('city');step(6);assert.equal(a.me().gear[0],6);assert.equal(a.self.wallet,'62')
  }
+ await join('Ada·2','city','Ada',true);
  a.close();await flush();assert.equal(db.get('Ada').kp.wallet,62);
+ const alt=await join('Ada·2','city','Ada');
+ assert.equal(alt.self.wallet,'65');assert.equal(alt.me().gear[0],0);
+ await join('Ada','city','Ada',true);
+ alt.close();await flush();
+ const originalHero=await join('Ada','city','Ada');
+ assert.equal(originalHero.self.wallet,'62');assert.equal(originalHero.me().gear[0],6);
+ originalHero.close();await flush();
+ console.log('One active character per login, separate wallets and equipment, legacy gear preserved');
  server.emit('close');
  console.log('OK 20 citizens, 36 items, shared chat, movement, jump, gates, 4 destinations, return and KP')
 }

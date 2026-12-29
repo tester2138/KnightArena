@@ -53,6 +53,7 @@
   el('rosterMoves').firstChild.click();await pause(250);
   if(!demo||demo.c!==3)throw Error('Skill');
   el('rosterBack').click();
+  if(selected!==1)throw Error('Saved class not restored');
   document.querySelector('#rosterList [data-slot="0"]').click();
   await pause(350);
   if(!el('roster')?.inert||!el('hud').hidden)throw Error('Connection controls');
@@ -77,11 +78,25 @@
   const form=document.querySelector('dialog[open] textarea').form;
   form.querySelector('select').value='spam';form.querySelector('textarea').value='fixture';form.requestSubmit();
   await until('receipt',()=>form.querySelector('output').textContent.includes('test-receipt'));
-  form.closest('dialog').close();el('company').close();
+  const report=form.closest('dialog'),company=el('company');
+  // Wait for native focus restoration and close handlers before walking.
+  const closed=d=>new Promise(resolve=>d.addEventListener('close',resolve,{once:true}));
+  const settled=Promise.all([closed(report),closed(company)]);
+  report.close();company.close();await settled;
+  await until('return to HUD',()=>!document.querySelector('dialog[open]')&&!el('hud').hidden&&document.visibilityState==='visible');
   await step('report');
   for(const [gate,mode] of [[1,'arena'],[2,'siege'],[0,'duel'],[1,'arena']]){
    el('way'+gate).click();
-   await until(mode+' gate',()=>el('passage').open&&el('joinGate'));
+   let trace=0;
+   await until(mode+' gate',()=>{
+    if(el('passage').open&&el('joinGate'))return true;
+    if(Date.now()>trace){
+     trace=Date.now()+10000;
+     fetch('/walk',{method:'POST',body:JSON.stringify({mode,x:me.x,z:me.z,route:walkRoute?.gate?.mode,
+      goal:walkRoute?.points[0],focus:document.activeElement?.id,hidden:document.hidden,gameTime:w.time,frames:time,maxPause})})
+    }
+    return false
+   });
    if(mode==='siege')document.querySelector('[data-team="1"]').click();
    el('joinGate').click();
    await until(mode+' entry',()=>online&&w.mode===mode&&document.querySelectorAll('#skills button').length===7);

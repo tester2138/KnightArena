@@ -48,6 +48,7 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
   assert.equal(req.headers.origin,origin);
   let raw='';for await(const chunk of req)raw+=chunk;
   const b=JSON.parse(raw);
+  if(path==='/walk'){console.log('Walking',JSON.stringify(b));return json({})}
   if(path==='/probe'){
    console.log('Simulator:',b.step,b.detail||'');
    assert.equal(b.step,expected.shift());
