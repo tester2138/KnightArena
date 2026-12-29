@@ -55,7 +55,7 @@ function endTouch(e){
 function setupPhone(){
  document.documentElement.classList.add('phone');
  const rotate={tr:'Telefonunu yatay çevir',en:'Rotate your phone to landscape',ar:'أدِر هاتفك أفقيًا',zh:'请横屏游玩',hi:'फ़ोन को क्षैतिज घुमाएँ',es:'Gira tu teléfono en horizontal',fr:'Tournez le téléphone à l’horizontale',bn:'ফোনটি আড়াআড়ি করুন',pt:'Gire o celular na horizontal',ru:'Поверните телефон горизонтально',ur:'فون کو افقی کریں',id:'Putar ponsel ke posisi mendatar'};
- document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>Dagger Online<small>'+rotate[kaLocale]+'</small></button>');
+ document.body.insertAdjacentHTML('beforeend','<button id="portrait"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="22" width="60" height="36" rx="6"/><path d="M17 36v8M17 15Q39 -6 63 14h-9M63 14V5M63 65Q41 86 17 66h9M17 66v9"/></svg>Dagger Online<small>'+(rotate[kaLocale]||'↻ 90°')+'</small></button>');
  $('portrait').onclick=()=>$('portrait').remove();
  $('hud').insertAdjacentHTML('beforeend','<button id="quickMenu" aria-label="Menu" aria-expanded="false">☰</button>');
  $('quickMenu').onclick=()=>$('quickMenu').setAttribute('aria-expanded',String($('hud').classList.toggle('open')));
@@ -72,7 +72,7 @@ function setupPhone(){
  $('swapTarget').onpointerdown=()=>{if(!panel&&!me.dead&&!duel){choose(true);follow(target)}};
  // Player-card taps are shared with keyboard and mouse in courtSetup.
  $('hunt').onpointerdown=focusHunt;
- $('leap').ariaLabel=({tr:'Zıpla',ar:'اقفز',fr:'Sauter',es:'Saltar',pt:'Pular',zh:'跳跃',ru:'Прыжок',hi:'कूदें',bn:'লাফ',ur:'چھلانگ',id:'Lompat'})[kaLocale]||'Jump';
+ $('leap').ariaLabel=({tr:'Zıpla',ar:'اقفز',fr:'Sauter',es:'Saltar',pt:'Pular',zh:'跳跃',ru:'Прыжок',hi:'कूदें',bn:'লাফ',ur:'چھلانگ',id:'Lompat'})[kaLocale]||kaUI.jump||'Jump';
  $('leap').onpointerdown=requestJump;
  $('stick').onpointerdown=e=>{
   if(panel||me.dead||pad.stick!==null)return;

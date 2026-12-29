@@ -4,8 +4,8 @@ let wallet={wallet:'0',lifetime:'0',owned:[0,1,2,3,4,5],remaining:'0'},marketSen
 let singleView,buySet=false,useLegacy=false;
 let saving='',asking='',confirmation,returnBag,merchantIntent,soloAngle=.23,shopNote='',studioBounds;
 const forgeOpen=()=>panel==='shop'||panel==='bag';
-const kpText=(tr,en,ar)=>kaLocale==='tr'?tr:kaLocale==='ar'&&ar?ar:marketWords.get(en)||en;
-const kpNumber=new Intl.NumberFormat(kaLocale,{maximumFractionDigits:0});
+const kpText=(tr,en,ar)=>kaLocale==='tr'?tr:kaLocale==='ar'&&ar?ar:marketWords.get(en)||kaTerm(en)||en;
+const kpNumber=new Intl.NumberFormat(typeof kaMarket==='undefined'?kaLocale:kaMarket,{maximumFractionDigits:0});
 const cost=n=>kpNumber.format(n)+' KP';
 function refreshLook(){
  look=0;fitting=wardrobe();
