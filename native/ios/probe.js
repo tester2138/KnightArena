@@ -73,9 +73,12 @@
   }
   await until('touch HUD',()=>el('stick').getBoundingClientRect().width>60&&innerWidth>innerHeight);
   await step('city',innerWidth+'x'+innerHeight);
-  await until('city map',()=>el('townMap')?.getBoundingClientRect().width>0);
+  // An empty button has an intrinsic width before townRadar places it on the first frame.
+  await until('city map',()=>el('hud').classList.contains('peace')&&
+   el('townMap')?.style.left&&el('townMap').style.width&&el('townMap').getBoundingClientRect().width>0);
   const [kpBox,menuBox,mapBox]=['kpOpen','quickMenu','townMap'].map(id=>el(id).getBoundingClientRect());
-  if(!kpBox.width||!menuBox.width||kpBox.right>menuBox.left||menuBox.right>mapBox.left)throw Error('City HUD overlap');
+  if(!kpBox.width||!menuBox.width||kpBox.right>menuBox.left||menuBox.right>mapBox.left)
+   throw Error('City HUD overlap '+JSON.stringify([kpBox,menuBox,mapBox].map(b=>[b.left,b.right])));
   const store=el('kpStore');
   el('kpOpen').click();
   if(!store.open||el('kpPacks').children.length!==8||store.querySelector('#kpPacks button:enabled'))throw Error('Unverified checkout');
