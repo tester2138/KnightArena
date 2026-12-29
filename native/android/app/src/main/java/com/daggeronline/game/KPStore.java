@@ -27,7 +27,7 @@ final class KPStore {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
         WebViewCompat.addWebMessageListener(web,"DaggerStore",Collections.singleton(origin),
             (v,m,from,main,proxy) -> {
-                if (!main || !game() || !origin.equals(from.toString()) || m.getData()==null || m.getData().length()>1024) return;
+                if (!main || !game() || !origin.equals(from.getScheme()+"://"+from.getEncodedAuthority()) || m.getData()==null || m.getData().length()>1024) return;
                 try {
                     JSONObject packet = new JSONObject(m.getData());
                     String op=packet.getString("op"), id=packet.getString("account");

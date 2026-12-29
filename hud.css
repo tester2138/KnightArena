@@ -37,6 +37,7 @@ html:not(.phone) #hud #nav{margin-right:70px}
 #kpStore small{font:600 12px system-ui;color:#b9cfdf}
 #kpStore button{letter-spacing:0;text-transform:none;cursor:pointer;min-height:42px;color:#fff1d4;border:1px solid #a18559;border-radius:5px;background:#101f30;font:600 14px system-ui;padding:6px 10px}
 #kpStore button:disabled{cursor:default}
+#kpPacks button:disabled{opacity:1}
 #kpStore header button{min-width:42px;font-size:22px}
 #kpPacks{display:grid;gap:8px;grid-template-columns:repeat(4,1fr);margin:15px 0}
 #kpPacks button{display:grid;gap:6px;justify-items:center;padding:12px 3px;background:radial-gradient(ellipse at top,#2d4355,#101d2a);border-color:#677b874f}
@@ -53,6 +54,8 @@ html:not(.phone) #hud #nav{margin-right:70px}
  html:not(.phone) #hud #kpOpen{right:60px;top:9px;height:42px}
 }
 html.phone #hud #kpOpen{right:calc(var(--r) + 49px);top:var(--t);min-width:48px;height:42px;padding:0 5px;font-size:13px}
+html.phone #hud.peace #quickMenu{right:calc(var(--r) + min(22dvh,92px) + 8px)}
+html.phone #hud.peace #kpOpen{right:calc(var(--r) + min(22dvh,92px) + 58px);top:var(--t)}
 html.phone #hud #radarSpot{top:calc(var(--t) + 88px);right:var(--r);left:auto;width:min(16dvh,62px)}
 html.phone body #hud.warring:not(.peace) #front.worldBar{top:calc(var(--t) + 45px);right:var(--r)}
 html.phone #front.worldBar .bridgeStrip{font-size:10px;gap:2px}
@@ -69,5 +72,6 @@ html.phone #front.worldBar .bridgeStrip em{padding-inline:3px}
  #kpStore footer{flex-wrap:wrap}
  html.phone #hud #kpOpen{top:calc(var(--t) + 48px);right:var(--r)}
  html.phone body #hud.warring:not(.peace) #front.worldBar{top:calc(var(--t) + 94px)}
+ html.phone #hud.peace #kpOpen{right:calc(var(--r) + min(22dvh,92px) + 8px);top:calc(var(--t) + 48px)}
  html.phone #hud.peace:not(.open) #nav{display:none}
 }

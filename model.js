@@ -83,7 +83,8 @@ function knight(p,unused,hero=false){
  const female=c===1||c===2;
  let W=female?.83:1,Y=dot(sub(neck,P(0,0,0)),chest[1]);
  const torso=(lo,hi,profile,col,g=0)=>cap(P(0,lo,0),P(0,hi,0),profile.map(([u,w,d])=>[u,w*W,d]),col,g);
- if(r.far){
+ // Keep the cheaper body mesh and weapon effects at distance.
+ if(r.far&&!fitted){
  cap(P(0,1,0),P(0,Y,0),[[0,.227*W,.171],[.39,.209*W,.16],[.76,.277*W,.198],[1,.137,.125]],plate);
  torso(1.055,1.106,[[0,.245,.19],[1,.239,.19]],trim);
  torso(.79,1.051,[[0,.315,.251],[1,.222,.16]],cloth,-.25);
@@ -99,7 +100,7 @@ function knight(p,unused,hero=false){
  if(c===3)torso(.19,1.09,[[0,.411,.37],[1,.235,.17]],cloth,-.2);
  if(p.kind!==2){
  if(cape)quad(P(-.204,1.63,-.18),P(.204,1.63,-.18),P(.383,.45,-.52),P(-.383,.45,-.52),houses[cape][4],-.23);
- if(wingsVisible)plumes(p,P,color,trim,plate,false,false,false,power)
+ if(wingsVisible)plumes(p,P,color,trim,plate,near,false,false,power)
  }
  return
  }

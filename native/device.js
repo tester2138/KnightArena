@@ -19,7 +19,7 @@
  document.addEventListener('webglcontextlost',e=>{e.preventDefault();recover()},true);
  addEventListener('DOMContentLoaded',()=>{
   const css=document.createElement('style');
-  css.textContent='.phone #hud.peace #quickMenu{right:calc(var(--r) + min(22dvh,92px) + 8px)!important}.phone input,.phone select{font-size:16px!important}.phone .expand,.phone #switchScreen{display:none!important}.phone #hud:not(.open) #nav{display:none!important}.phone #hud.open #nav{display:grid!important;top:calc(var(--t) + 46px)!important;right:var(--r)!important;max-width:68vw!important;max-height:70dvh;overflow:auto}.phone #hud.open #nav button{min-height:40px!important}';
+  css.textContent='.phone input,.phone select{font-size:16px!important}.phone .expand,.phone #switchScreen{display:none!important}.phone #hud:not(.open) #nav{display:none!important}.phone #hud.open #nav{display:grid!important;top:calc(var(--t) + 46px)!important;right:var(--r)!important;max-width:68vw!important;max-height:70dvh;overflow:auto}.phone #hud.open #nav button{min-height:40px!important}';
   document.head.append(css);
   const error=document.getElementById('error');
   if(error)new MutationObserver(()=>{

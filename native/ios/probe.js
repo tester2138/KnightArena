@@ -65,6 +65,9 @@
   }
   await until('touch HUD',()=>el('stick').getBoundingClientRect().width>60&&innerWidth>innerHeight);
   await step('city',innerWidth+'x'+innerHeight);
+  await until('city map',()=>el('townMap')?.getBoundingClientRect().width>0);
+  const [kpBox,menuBox,mapBox]=['kpOpen','quickMenu','townMap'].map(id=>el(id).getBoundingClientRect());
+  if(!kpBox.width||!menuBox.width||kpBox.right>menuBox.left||menuBox.right>mapBox.left)throw Error('City HUD overlap');
   const store=el('kpStore');
   el('kpOpen').click();
   if(!store.open||el('kpPacks').children.length!==8||store.querySelector('#kpPacks button:enabled'))throw Error('Unverified checkout');
@@ -110,7 +113,8 @@
     if(el('wildLine')||el('chartBtn')||el('front').getBoundingClientRect().left<innerWidth*.5)throw Error('World viewport blocked');
     el('wildHolds').click();
     if(!el('worldBook').open)throw Error('Atlas inaccessible');
-    el('worldBook').close()
+    const atlasClosed=closed(el('worldBook'));
+    el('worldBook').close();await atlasClosed
    }
    if(mode==='arena'){
     document.querySelectorAll('#skills button')[5].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));
