@@ -17,18 +17,13 @@ android {
     }
     sourceSets {
         main {
-            assets.srcDir '../../generated'
             res.srcDir 'build/identity'
         }
     }
-}
-def prepareArena = tasks.register('prepareArena', Exec) {
-    workingDir rootProject.projectDir.parentFile.parentFile
-    commandLine 'node','native/pack.cjs'
 }
 def prepareIcon = tasks.register('prepareIcon', Copy) {
     from '../../../identity/dagger-512.png'
     into layout.buildDirectory.dir('identity/drawable-nodpi')
     rename { 'dagger.png' }
 }
-tasks.named('preBuild').configure { dependsOn prepareArena, prepareIcon }
+tasks.named('preBuild').configure { dependsOn prepareIcon }

@@ -73,7 +73,9 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
    return json({active})
   }
   assert(active&&req.headers.cookie?.includes(cookie));
+  if(b.action==='roster')return json({active:true,account:'Pilot',slots:[1,null,null]});
   if(b.action==='resume'){
+   assert(b.slot===0&&b.account==='Pilot');
    joins++;
    // Keep authentication pending long enough to expose a premature fade.
    await screen.promise;

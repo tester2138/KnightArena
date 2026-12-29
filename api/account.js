@@ -14,8 +14,21 @@ function cookie(res,token='',remember=true){
 }
 const sessionPath=token=>'sessions/v1/'+crypto.createHash('sha256').update(token).digest('hex')+'.json';
 const options={access:'private',addRandomSuffix:false,contentType:'application/json'};
-function admit(res,{id,name,c},key){
- const data=Buffer.from(JSON.stringify({id,name,c,test:/^KAcheck[0-9a-f]{6}$/.test(name),exp:Date.now()+120000,nonce:crypto.randomUUID()})).toString('base64url');
+const validClass=c=>Number.isInteger(c)&&c>=0&&c<4;
+// Legacy profiles keep their exact storage key. Do not copy, rename or reset any ledger.
+function characters(profile){
+ const slots=Object.hasOwn(profile,'slots')?profile.slots:[profile.c,null,null];
+ if(!Array.isArray(slots)||slots.length!==3||slots.some(c=>c!==null&&!validClass(c))||
+    validClass(profile.c)&&slots[0]!==profile.c)throw Error('Invalid character record');
+ return slots
+}
+function characterId(owner,slot){
+ return slot===0?owner:crypto.createHash('sha256').update('character/v1/'+owner+'/'+slot).digest('hex')
+}
+// The separator cannot occur in a login name, so these aliases never collide with legacy names.
+const characterName=(name,slot)=>slot===0?name:name+'·'+(slot+1);
+function admit(res,{id,owner,name,c},key){
+ const data=Buffer.from(JSON.stringify({id,owner,name,c,test:/^KAcheck[0-9a-f]{6}$/.test(name),exp:Date.now()+120000,nonce:crypto.randomUUID()})).toString('base64url');
  const ticket=data+'.'+crypto.sign(null,Buffer.from(data),key).toString('base64url');
  return res.status(200).json({ticket,name,c})
 }
@@ -30,7 +43,7 @@ module.exports=async function account(req,res){
  const {name,password,action,c}=req.body||{};
  const token=(req.headers.cookie||'').split(/;\s*/).find(p=>p.startsWith(cookieName+'='))?.slice(cookieName.length+1);
  const pathForCookie=/^[a-f0-9]{64}$/.test(token||'')?sessionPath(token):null;
- if(action==='logout'||action==='resume'||action==='status'||action==='report'){
+ if(['logout','resume','roster','create','status','report'].includes(action)){
   if(action==='report'&&!pathForCookie)return reply(403,'Oturum gerekli.');
   const end=()=>{cookie(res);return res.status(200).json({active:false})};
   if(!pathForCookie)return action==='logout'?end():res.status(200).json({active:false});
@@ -62,23 +75,44 @@ module.exports=async function account(req,res){
     cookie(res,token)
    }
    if(action==='status')return res.status(200).json({active:true});
-   return admit(res,session,signingKey())
+   const slots=characters(profile);
+   if(action==='roster')return res.status(200).json({active:true,account:profile.name,slots});
+   const {slot,account}=req.body;
+   if(!Number.isInteger(slot)||slot<0||slot>=3)return reply(400,'Geçersiz seçim.');
+   if(account!==profile.name)return reply(409,'Oturum değişti.');
+   const owner=session.id,key=signingKey();
+   if(action==='create'){
+    if(!validClass(c))return reply(400,'Geçersiz seçim.');
+    if(slots[slot]!==null)return reply(409,'Bu alan dolu.');
+    if(!record.blob?.etag)throw Error('Missing profile validator');
+    slots[slot]=c;
+    // Serialize creations and password changes across all devices.
+    try{
+     await put('fighters/v1/'+owner+'.json',JSON.stringify({...profile,slots}),
+      {...options,allowOverwrite:true,ifMatch:record.blob.etag})
+    }catch(e){
+     if(e.name==='BlobPreconditionFailedError'||e.status===412)return reply(409,'Tekrar dene.');
+     throw e
+    }
+   }
+   if(slots[slot]===null)return reply(409,'Bu alan boş.');
+   return admit(res,{owner,id:characterId(owner,slot),name:characterName(profile.name,slot),c:slots[slot]},key)
   }catch{return reply(503,'Hesap servisine ulaşılamadı. Lütfen yeniden dene.')}
  }
  const display=typeof name==='string'?name.trim().normalize('NFC'):'';
  if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(display))return reply(400,'Nick için 1–16 harf, rakam, tire veya alt çizgi kullan.');
  if(typeof password!=='string'||!password||password.length>1024)return reply(400,'Şifreni kontrol et.');
  const signup=action==='register',rotate=action==='password',erase=action==='requestDeletion';
- if(signup?(!Number.isInteger(c)||c<0||c>3):action!=='login'&&!rotate&&!erase)return reply(400,'Geçersiz seçim.');
+ if(!signup&&action!=='login'&&!rotate&&!erase)return reply(400,'Geçersiz seçim.');
  const id=crypto.createHash('sha256').update(display.toLowerCase().replace(/i\u0307|ı/g,'i')).digest('hex');
  if(limited('ip:'+req.headers['x-forwarded-for'],35)||limited(id,8))return reply(429,'Çok fazla deneme. Bir dakika bekle.');
  const path='fighters/v1/'+id+'.json';
  try{
-  const key=signingKey();
+  signingKey();
   const {put,get}=await import('@vercel/blob');
   const existing=await get(path,{access:'private',useCache:false});
   if(signup&&existing)return reply(409,'Bu nick kullanılıyor. Başka bir nick seç veya giriş yap.');
-  const profile=existing?await new Response(existing.stream).json():{name:display,c,salt:crypto.randomBytes(16).toString('hex')};
+  const profile=existing?await new Response(existing.stream).json():{name:display,slots:[null,null,null],salt:crypto.randomBytes(16).toString('hex')};
   const hash=await derive(password,profile.salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024});
   if(signup){
    profile.hash=hash.toString('hex');
@@ -96,7 +130,7 @@ module.exports=async function account(req,res){
     return res.status(200).json({receipt,deadline})
    }
    const receipt=crypto.randomUUID(),created=Date.now(),deadline=created+30*86400000;
-   await put(path,JSON.stringify({id,receipt,created,deadline,email}),{...options,allowOverwrite:false});
+   await put(path,JSON.stringify({id,characters:characters(profile).flatMap((c,i)=>c===null?[]:[characterId(id,i)]),receipt,created,deadline,email}),{...options,allowOverwrite:false});
    return res.status(202).json({receipt,deadline})
   }
   if(rotate){
@@ -116,13 +150,12 @@ module.exports=async function account(req,res){
   // Keep a separate random session per login. Only a trusted browser gets
   // persistent renewal. Browser-session cookies also have a server-side cap.
   const remember=req.body.remember===true;
-  const session={id,name:profile.name,c:profile.c,generation:profile.generation||0,remember,
+  const session={id,generation:profile.generation||0,remember,
    until:Date.now()+(remember?lifetime:8*3600)*1000};
   const fresh=crypto.randomBytes(32).toString('hex');
   await put(sessionPath(fresh),JSON.stringify(session),{...options,allowOverwrite:false});
   cookie(res,fresh,remember);
-  if(req.body.landing===true)return res.status(200).json({active:true});
-  return admit(res,session,key)
+  return res.status(200).json({active:true})
  }catch(e){
   console.error('Account operation failed',e.name,e.code||'',!!process.env.BLOB_READ_WRITE_TOKEN);
   return reply(503,'Hesap servisine ulaşılamadı. Lütfen yeniden dene.')

@@ -50,7 +50,7 @@ function createWorld(origin,key,store=remoteStore()){
   verifyClient:info=>info.origin===origin});
  hub.on('connection',socket=>{
   let ledger,r,w,game,inputs,frameCache,stream,version;
-  let p,profile,standby=false,account,seq=0,last=Date.now(),budget=60,until=last+1000;
+  let p,profile,standby=false,account,owner,seq=0,last=Date.now(),budget=60,until=last+1000;
   socket.on('error',()=>socket.terminate());
   let loading=false,leaving=false,lastChat=0;
   function valid(b){
@@ -116,7 +116,7 @@ function createWorld(origin,key,store=remoteStore()){
    sessions.delete(socket);
    if(p){
     lobby.leave(r,p);
-    try{await journal.close(account,ledger)}catch{socket.close(4010);return}finally{active.delete(account)}
+    try{await journal.close(account,ledger)}catch{socket.close(4010);return}finally{active.delete(owner)}
     if(socket.readyState===1){
      socket.send(JSON.stringify({saved:true}));
      setTimeout(()=>{if(socket.readyState===1)socket.close(1000,'saved')},3000).unref()
@@ -139,13 +139,15 @@ function createWorld(origin,key,store=remoteStore()){
     if(!standby)profile=verify(b.ticket);
     standby=false;
     if(!profile)return socket.close(4001,'Giriş gerekli');
-    if(active.has(profile.id))return socket.close(4002,'Hesap açık');
-    account=profile.id;active.add(account);
+    // A single login cannot play several characters against each other.
+    owner=profile.owner||profile.id;
+    if(active.has(owner))return socket.close(4002,'Hesap açık');
+    account=profile.id;active.add(owner);
     loading=true;
     let joined;
     async function abandon(){
      if(ledger)await journal.close(account,ledger);
-     active.delete(account)
+     active.delete(owner)
     }
     try{
      ledger=await journal.connect(account,async()=>{
@@ -199,7 +201,7 @@ function createWorld(origin,key,store=remoteStore()){
    if(rate){rate.close();sizes.delete(account);rate=null}
    friends.disconnect(socialId,peer);sessions.delete(socket);lobby.leave(room,p);
    loading=true;p=null;
-   const written=Promise.resolve(journal.close(account,ledger)).finally(()=>active.delete(account));
+   const written=Promise.resolve(journal.close(account,ledger)).finally(()=>active.delete(owner));
    return {room,written,ready(){
     if(socket.readyState!==1)return;
     standby=true;loading=false;last=Date.now();

@@ -2,7 +2,6 @@
 # Native integration test on disposable CI simulators only.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == macOS ]]
-practice="${1:?Pass the packaged practice simulator app}"
 work=$(mktemp -d)
 id= pid=
 clean() {
@@ -16,7 +15,6 @@ trap clean EXIT
 # only in this throwaway copy. Nothing here is packaged in the app or site.
 mkdir "$work/ios"
 cp -R native/ios/{DaggerOnline.xcodeproj,Assets.xcassets,Game.xcconfig,PrivacyInfo.xcprivacy} "$work/ios/"
-ln -s "$PWD/native/generated" "$work/generated"
 sed -e 's/"daggeronline.com"/"127.0.0.1"/' -e 's/host + "\/mobile.html"/host + ":18443\/mobile.html"/' \
     -e 's/url.port == nil/url.port == 18443/g' native/ios/App.swift > "$work/ios/App.swift"
 grep -q 'host + ":18443/mobile.html"' "$work/ios/App.swift"
@@ -64,9 +62,7 @@ print(*next((d["deviceTypeIdentifier"],r) for r in reversed(list(devices)) if ".
   fi
   pid=
   echo "$family native multiplayer passed"
-  # Keep the already booted device for practice. Each app has its own ID and data.
-  xcrun simctl terminate "$id" com.daggeronline.game
-  bash native/ios/smoke.sh "$practice" "$family" "$id"
+  xcrun simctl io "$id" screenshot "$family-session.png"
   xcrun simctl delete "$id"
   id=
 done

@@ -13,13 +13,11 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.*;
 import android.widget.FrameLayout;
-import java.io.IOException;
 import java.util.Locale;
 
 public final class GameActivity extends Activity {
     private static final String HOST = BuildConfig.DEBUG ? "knightarena.vercel.app" : "daggeronline.com";
     private static final String HOME = "https://" + HOST + "/mobile.html";
-    private static final String LOCAL = "https://appassets.androidplatform.net/training.html";
     private final boolean tr = Locale.getDefault().getLanguage().equals("tr");
     private WebView web;
     private AlertDialog recovery;
@@ -37,18 +35,16 @@ public final class GameActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
-        open(-1);
+        open();
     }
 
-    private void open(int role) {
+    private void open() {
         if (isFinishing() || isDestroyed()) return;
         ui.removeCallbacks(loadTimeout);
-        boolean training = role >= 0;
         WebView old = web;
         web = new WebView(this);
         web.setBackgroundColor(0xff080e16);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setKeepScreenOn(training);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -58,7 +54,7 @@ public final class GameActivity extends Activity {
         settings.setUserAgentString(settings.getUserAgentString() + " DaggerMobile/1");
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new Client(training));
+        web.setWebViewClient(new Client());
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(0xff080e16);
         frame.addView(web);
@@ -77,7 +73,7 @@ public final class GameActivity extends Activity {
         if (old != null && old.getParent() instanceof FrameLayout) ((FrameLayout) old.getParent()).removeView(old);
         if (old != null) old.destroy();
         ui.postDelayed(loadTimeout, 35000);
-        web.loadUrl(training ? LOCAL + "#" + role : HOME);
+        web.loadUrl(HOME);
     }
 
     @Override public void onBackPressed() { handleBack(); }
@@ -87,7 +83,7 @@ public final class GameActivity extends Activity {
     private void handleBack() {
         WebView current = web;
         if (current == null || (recovery != null && recovery.isShowing())) return;
-        current.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');"
+        current.evaluateJavascript("(()=>{const back=document.getElementById('rosterBack');if(back?.offsetWidth){back.click();return true}const d=document.querySelector('dialog[open]');"
             + "if(d){d.close();return true}const m=document.getElementById('quickMenu');"
             + "if(m && m.offsetWidth){m.click();return true}return false})()", result -> {
             if (current == web && !isFinishing() && !isDestroyed() && !"true".equals(result))
@@ -99,49 +95,25 @@ public final class GameActivity extends Activity {
         ui.removeCallbacks(loadTimeout);
         if (isFinishing() || isDestroyed() || (recovery != null && recovery.isShowing())) return;
         recovery = new AlertDialog.Builder(this).setTitle("Dagger Online")
-            .setMessage(tr ? "Oyun açılamadı." : "Could not load the game.")
-            .setPositiveButton(tr ? "Yeniden dene" : "Retry", (d,i) -> open(-1))
-            .setNegativeButton(tr ? "Çevrimdışı arena" : "Offline arena", (d,i) -> open(0))
+            .setMessage(tr ? "İnternet bağlantını kontrol et." : "Check your internet connection.")
+            .setPositiveButton(tr ? "Yeniden dene" : "Retry", (d,i) -> open())
             .setNeutralButton(tr ? "Kapat" : "Close", (d,i) -> finish())
             .setCancelable(false).show();
     }
 
     private final class Client extends WebViewClient {
-        private final boolean local;
-        Client(boolean local) { this.local = local; }
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (!request.isForMainFrame() || view != web) return true;
             Uri url = request.getUrl();
-            if (local) {
-                if ("return".equals(url.getFragment())) {
-                    view.post(() -> { if (view == web) open(-1); });
-                    return true;
-                }
-                return !LOCAL.equals(url.buildUpon().fragment(null).build().toString());
-            }
             if (!"https".equals(url.getScheme()) || !HOST.equals(url.getEncodedAuthority())) return true;
             String path = url.getPath();
-            if ("/training.html".equals(path)) {
-                String hash = url.getFragment();
-                int choice = hash != null && hash.matches("[0-3]") ? Integer.parseInt(hash) : 0;
-                view.post(() -> { if (view == web) open(choice); });
-                return true;
-            }
             if ("/".equals(path)) { view.loadUrl(HOME); return true; }
             return !("/game".equals(path) || "/game.html".equals(path) || "/mobile.html".equals(path));
-        }
-        @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            if (!local) return null;
-            if (request.isForMainFrame() && LOCAL.equals(request.getUrl().buildUpon().fragment(null).build().toString())) {
-                try { return new WebResourceResponse("text/html","utf-8",getAssets().open("training.html")); }
-                catch (IOException e) { view.post(() -> { if (view == web) recover(); }); }
-            }
-            return new WebResourceResponse("text/plain","utf-8",403,"Blocked",null,null);
         }
         @Override public void onPageStarted(WebView v,String url,Bitmap icon) {
             if (v != web) return;
             String path = Uri.parse(url).getPath();
-            v.setKeepScreenOn(local || "/game".equals(path) || "/game.html".equals(path));
+            v.setKeepScreenOn("/game".equals(path) || "/game.html".equals(path));
             ui.removeCallbacks(loadTimeout);
             ui.postDelayed(loadTimeout, 35000);
         }

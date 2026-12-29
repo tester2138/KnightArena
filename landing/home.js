@@ -8,21 +8,21 @@ try {
 } catch {}
 const tr = lang === 'tr';
 const copy = tr ? {
- login:'Giriş yap',register:'Kayıt ol',choose:'Karakter sınıfı · Seçimin kalıcıdır',welcome:'Tekrar hoş geldin',
+ login:'Giriş yap',register:'Kayıt ol',welcome:'Tekrar hoş geldin',
  continue:'Devam et',switch:'Bu cihazdan çıkış yap',tour:'Hesapsız şehri gez',discover:'Oyunu keşfet',
- play:'Oyuna gir',create:'Karakter oluştur',nick:'Oyuncu adı',secret:'Şifre',again:'Şifreni tekrar yaz',
+ play:'Karakter seç',create:'Hesap oluştur',nick:'Oyuncu adı',secret:'Şifre',again:'Şifreni tekrar yaz',
  remember:'Bu kişisel cihazda beni hatırla',saved:'Bu tarayıcıda açık bir oturum var.',watch:'Sadece videoyu izle',close:'Giriş kutusunu göster',pause:'Duraklat',start:'Oynat',scene:'Sahne',
  badName:'Adın 1–16 karakter olabilir. Harf, rakam, tire ve alt çizgi kullan.',mismatch:'Şifreler aynı olmalı.',
  error:'Bağlantı kurulamadı. Lütfen tekrar dene.',busy:'Bağlanıyor…',
- classes:['Savaşçı','Suikastçı','Okçu','Büyücü'],test:'Test sürümü · Hesap kaydedilmez.'
+ test:'Test sürümü · Hesap kaydedilmez.'
 } : {
- login:'Log in',register:'Register',choose:'Choose your class · This choice is permanent',welcome:'Welcome back',
+ login:'Log in',register:'Register',welcome:'Welcome back',
  continue:'Continue',switch:'Sign out on this device',tour:'Explore the city as a guest',discover:'Discover the game',
- play:'Enter game',create:'Create character',nick:'Nickname',secret:'Password',again:'Confirm password',
+ play:'Choose character',create:'Create account',nick:'Nickname',secret:'Password',again:'Confirm password',
  remember:'Remember me on this private device',saved:'You are signed in on this browser.',watch:'Watch gameplay only',close:'Show sign-in panel',pause:'Pause',start:'Play',scene:'Scene',
  badName:'Use 1–16 letters, numbers, hyphens or underscores.',mismatch:'Your passwords must match.',
  error:'Could not connect. Please try again.',busy:'Connecting…',
- classes:['Warrior','Assassin','Archer','Mage'],test:'Preview · No account will be saved.'
+ test:'Preview · No account will be saved.'
 };
 document.documentElement.lang = lang;
 $('lang').value = lang;
@@ -210,20 +210,18 @@ for (const [id,name,en,turkish] of stories) {
 const entry=$('entry');
 const statusLine=$('status');
 const nick=$('nick'),password=$('secret'),repeat=$('again');
-const role=$('role');
 let registering=false,busy=false;
 for (const input of [nick,password,repeat]) {
  input.placeholder=copy[input.id];
  input.setAttribute('aria-label',input.placeholder);
 }
-copy.classes.forEach((name,i)=>role.add(new Option(name,i)));
 function mode(create) {
  if(busy)return;
  registering=create;
  $('home').classList.toggle('registering',create);
  $('login').setAttribute('aria-pressed',!create);
  $('register').setAttribute('aria-pressed',create);
- $('repeat').hidden=$('choice').hidden=!create;
+ $('repeat').hidden=!create;
  repeat.required=create;
  repeat.value='';
  password.type='password';
@@ -260,7 +258,7 @@ entry.addEventListener('submit',async event=>{
    if($('remember').checked)localStorage.setItem('demoRemember','1');
    else localStorage.removeItem('demoRemember');
   }catch{}
-  try {sessionStorage.setItem('demoClass',registering?role.value:'2');} catch {}
+  try {sessionStorage.setItem('rosterPreview',registering?'new':'existing');} catch {}
   location.assign('/game');
   return;
  }
@@ -273,7 +271,7 @@ entry.addEventListener('submit',async event=>{
   statusLine.textContent=copy.mismatch;
   return;
  }
- const data=await request(registering?'register':'login',{name,password:password.value,c:Number(role.value),remember:$('remember').checked,landing:true});
+ const data=await request(registering?'register':'login',{name,password:password.value,remember:$('remember').checked,landing:true});
  if(data?.active){
   password.value=repeat.value='';
   profile(true);
@@ -288,7 +286,7 @@ if(preview){
  demo();
  addEventListener('pageshow',demo);
  $('switch').onclick=()=>{
-  try{localStorage.removeItem('demoRemember');sessionStorage.removeItem('demoClass');}catch{}
+  try{localStorage.removeItem('demoRemember');sessionStorage.removeItem('rosterPreview');}catch{}
   entry.reset();profile(false);mode(false);
  };
 }

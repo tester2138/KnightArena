@@ -53,14 +53,13 @@ exports.play=page=>{
  if(!page.includes(start)||!page.includes(tick))throw Error('Practice hooks missing');
  return page.replace(start,()=> '('+practice+')()').replace(tick,tick+'else window.practiceStep(dt);')
 };
-// Preview /game is the same offline tour offered on the sign-in page.
+// Preview uses the real roster UI with read-only fixtures and no game ticket.
 exports.city=page=>{
  const start='requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)';
  if(!page.includes(start))throw Error('Tour hook missing');
  return page.replace(start,()=>`
-  let choice=2;  try{choice=Number(sessionStorage.getItem('demoClass')??2)}catch{}
-  if(Number.isInteger(choice)&&choice>=0&&choice<4)selected=choice;
-  startTour();
-  exitWorld=()=>location.assign('/');
-  requestAnimationFrame(frame);`);
+  requestAnimationFrame(frame);
+  if(!window.daggerTouch&&new URLSearchParams(location.search).has('tour')){
+   startTour();exitWorld=()=>location.assign('/')
+  }else await openRoster(true);`);
 };

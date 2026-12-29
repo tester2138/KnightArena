@@ -1,6 +1,6 @@
 (()=>{
  const app=/DaggerMobile\/1/.test(navigator.userAgent);
- if(!app&&!window.daggerTraining&&!new URLSearchParams(location.search).has('mobile'))return;
+ if(!app&&!new URLSearchParams(location.search).has('mobile'))return;
  window.daggerTouch=true;
  const tr=navigator.language.startsWith('tr');
  function recover(){
@@ -9,16 +9,12 @@
   layer.id='gameRecovery';
   layer.style='position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#060c16e8;color:#fbe6bc;font:20px Georgia;z-index:2147483647';
   layer.textContent=tr?'Oyun durakladı':'Game interrupted';
-  for(const [label,action] of [[tr?'Yeniden dene':'Retry',()=>location.reload()],[tr?'Geri dön':'Back',()=>location.assign(window.daggerTraining?'https://knightarena.vercel.app/mobile.html#return':'/mobile.html')]]){
+  for(const [label,action] of [[tr?'Yeniden dene':'Retry',()=>location.reload()],[tr?'Geri dön':'Back',()=>location.assign('/mobile.html')]]){
    const button=document.createElement('button');
    button.style='color:#ffedca;background:#1c2431;border:1px solid #d4a765;padding:12px 32px;min-height:44px;font:16px system-ui';
    button.textContent=label;button.onclick=action;layer.append(button)
   }
   document.body.append(layer)
- }
- if(window.daggerTraining){
-  addEventListener('error',event=>{if(event.error&&document.body)recover()});
-  addEventListener('unhandledrejection',()=>{if(document.getElementById('practiceLoading'))recover()});
  }
  document.addEventListener('webglcontextlost',e=>{e.preventDefault();recover()},true);
  addEventListener('DOMContentLoaded',()=>{

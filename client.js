@@ -2,7 +2,7 @@ const net=true;
 let selected=0,game,me,w,uid,lastEvent=0,online=false,exitWorld;
 let turn=.285,turning=false;
 $('menu').addEventListener('pointerdown',e=>{
- if(e.target.closest('main,button,input,select,#scrub'))return;
+ if(e.target.closest('main,button,input,select,#scrub,#rosterPanel'))return;
  turning=true;$('menu').setPointerCapture(e.pointerId)
 });
 $('menu').addEventListener('pointermove',e=>{if(turning){if(demo)orbit+=e.movementX*.011;else turn+=e.movementX*.011}});
@@ -29,32 +29,6 @@ kaSetup();if(phone)setupPhone();chooseClass(0);bindForge();bindJourney();setupDi
 function tone(f,d,vol=.05,type="sine",end=40){
  if(!audio||mute)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+d)}
 if(window.arenaSocket)fetch(window.arenaSocket.replace('wss:','https:'),{mode:'no-cors',cache:'no-store'}).catch(()=>{});
-const signIn=accountMenu();
-$('start').onclick=()=>startSession(false);
-async function startSession(resume){
- if(!resume){
- if(phone)enterWideScreen().catch(()=>{});cancelDemo();$('start').disabled=true;
- try{audio??=new AudioContext();audio.resume();tone(170,.45,.1,'sine',510)}catch{}
- }else{
-  $('start').disabled=true;
- }
- try{
-  if(!await signIn(resume)){
-   if(resume && location.pathname==='/game')location.replace('/');
-   $('start').disabled=false;return
-  }
-  if(resume){
-   const unlock=()=>{try{audio??=new AudioContext();audio.resume()}catch{}
-    removeEventListener('keydown',unlock);removeEventListener('pointerdown',unlock)};
-   addEventListener('keydown',unlock);addEventListener('pointerdown',unlock)
-  }
- }
- catch(e){$('mode').textContent=e.message;$('start').disabled=false;return}
-
- $('menu').hidden=true;$('hud').hidden=false;
- $('hud').tabIndex=-1;$('hud').focus({preventScroll:true});
- skillBelt();
-};
 function message(s,d=1.7){$('notice').textContent=s;noticeEnd=time+d}
 function enqueue(k){if(inTown()||!me||me.dead||panel)return;if(w.war?.open&&marching)setMarch(false);if(queue.length<3)queue.push({k,t:time});notifyInput?.()}
 let orbitPointer=null,jumpQueued=false;
@@ -100,6 +74,7 @@ function toggle(s){
 }
 $('exit').onclick=()=>exitWorld?.();
 addEventListener('keydown',e=>{
+ if(!me&&rosterVisible)return;
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
  if($('worldBook')?.open||$('company')?.open)return;

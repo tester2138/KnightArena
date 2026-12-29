@@ -42,13 +42,13 @@ function pauseDemo(){
  frozen=!frozen;$('pauseDemo').textContent=frozen?'Devam et · Boşluk':'Durdur · Boşluk'
 }
 $('pauseDemo').onclick=pauseDemo;
-function playDemo(k,boost=false){
+function playDemo(k,boost=false,silent=false){
  cancelDemo();
  let c=selected,a=-1.285,tgt=c>=2?[-1.59,0,.41]:[0,0,0];
- let e=demo={c,k,from:0,boost,skin:0,x:0,z:0,tx:tgt[0],tz:tgt[2],yaw:a,t:time,n:1,mine:true,show:true,spots:[],rad:min(2.35,size({c},k)),hits:[]};
+ let e=demo={c,k,from:0,boost,skin:fitting.skin,x:0,z:0,tx:tgt[0],tz:tgt[2],yaw:a,t:time,n:1,mine:true,show:true,spots:[],rad:min(2.35,size({c},k)),hits:[]};
  if(k===3&&c<2){e.tx=-.86;e.tz=.26}
  if(k===5){e.tx=e.tz=0}
- try{audio??=new AudioContext();audio.resume();battleSound(e,false)}catch{}
+ if(!silent)try{audio??=new AudioContext();audio.resume();battleSound(e,false)}catch{}
  $('pauseDemo').hidden=false;$('pauseDemo').textContent='Durdur · Boşluk';
  attacks[0]=e;fx.push(e);$('scrub').hidden=false;
  $('awaken').hidden=k!==4&&k!==6;
@@ -61,15 +61,16 @@ function previewScene(){
  if(demo&&!frozen&&time-demo.t>spellLife(demo)+2.15)cancelDemo();
  let age=demo?max(0,time-demo.t):0,u=demo?smooth01(age/.24)*(1-smooth01((age-spellLife(demo))/.37)):0;
  if(demo)$('seek').value=Math.round(min(1,age/spellLife(demo))*1000);
- let d=max(3.63+.094*tierOf(fitting,2),7.34*H/W)+u*1.85;
+ const selection=typeof rosterVisible!=='undefined'&&rosterVisible;
+ let d=selection?max(4.05,5.35*H/W)+u*.85:max(3.63+.094*tierOf(fitting,2),7.34*H/W)+u*1.85;
  let adjust=u;
  let high=demo&&(demo.k===6||demo.k===4||demo.c===0&&demo.k===2||demo.c===3);
- if(high)d+=1.25*adjust;
- let offset=.143*W*d/H, focus=demo&&demo.c>=2?-.54:0;
- camera(focus-cos(orbit)*offset,1.008+(high?.54:.25)*adjust, sin(orbit)*offset,Math.PI+orbit,.018+u*.144,d);
+ if(high)d+=(selection?.72:1.25)*adjust;
+ let offset=(selection?.169:.143)*W*d/H, focus=demo&&demo.c>=2?-.54*u:0;
+ camera(focus-cos(orbit)*offset,(selection?.93:1.008)+(high?.54:.25)*adjust, sin(orbit)*offset,Math.PI+orbit,.018+u*.144,d);
  let slide=demo?.k===3&&demo.c<2?smooth01(age/contactDelay(demo.c,3))*u:0;
  let p={x:slide*(demo?.tx??0),z:slide*(demo?.tz??0),yaw:demo?demo.yaw:turn+sin(time*.53)*.096,c:selected,...fitting,id:0,run:false};
- knight(p,0,true);shadowCount=idx;if(!demo)escort(p);
+ knight(p,0,true);shadowCount=idx;if(!demo&&!selection)escort(p);
  if(demo)effects();
  atmosphere(true);finish()
 }

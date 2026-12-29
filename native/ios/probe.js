@@ -40,11 +40,22 @@
   }
   const city=()=>online&&kaReady&&w?.mode==='city'&&!touring&&me?.name==='Pilot'&&
     w.players.some(p=>p.name==='Partner')&&!el('hud').hidden&&!el('arrival')&&!gl.isContextLost();
-  await until('mobile connection screen',()=>el('loadStage')?.textContent===townCopy[8]);
-  await pause(850);
-  const cover=el('arrival');
-  if(!cover||getComputedStyle(cover).opacity!=='1'||!el('menu').inert)
-   throw Error('Desktop login exposed before mobile authentication finished');
+  await until('three slots',()=>document.querySelectorAll('#rosterList [data-slot]').length===3&&!el('arrival'));
+  document.querySelector('#rosterList [data-slot="2"]').click();
+  const choices=document.querySelectorAll('#rosterList [data-class]');
+  if(choices.length!==4)throw Error('Class list');
+  for(let i=0;i<4;i++){
+   choices[i].click();await pause(250);
+   if(selected!==i||!wingsVisible||fitting.gear.some(id=>id<60)||el('rosterMoves').children.length!==7)throw Error('Showcase');
+   const box=choices[i].getBoundingClientRect();
+   if(box.width<=0||box.bottom>innerHeight)throw Error('Class clipped')
+  }
+  el('rosterMoves').firstChild.click();await pause(250);
+  if(!demo||demo.c!==3)throw Error('Skill');
+  el('rosterBack').click();
+  document.querySelector('#rosterList [data-slot="0"]').click();
+  await pause(350);
+  if(!el('roster')?.inert||!el('hud').hidden)throw Error('Connection controls');
   await step('covered');
   await until('city',city);
   if(sessionStorage.getItem('rejoin')){

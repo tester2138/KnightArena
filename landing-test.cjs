@@ -20,10 +20,10 @@ async function earlyRegister(js,submit){
  assert(!$('entry').inert);
  $('register').onclick();
  $('login').onclick();
- assert.equal($('choice').hidden,true);
+ assert(!js.includes("$('role')"));
  assert.equal($('again').required,false);
  $('register').onclick();
- assert.equal($('choice').hidden,false);
+ assert(!js.includes("$('choice')"));
  assert.equal($('again').required,true);
  $('nick').value='Test';
  $('secret').value=$('again').value='test';
@@ -36,7 +36,7 @@ async function earlyRegister(js,submit){
   assert.deepEqual(calls,['status','register']);
   assert.deepEqual(routes,['/game']);
  }else{
-  assert(!$('entry').hidden && !$('choice').hidden);
+  assert(!$('entry').hidden);
   assert.equal($('again').value,'test');
  }
 }
