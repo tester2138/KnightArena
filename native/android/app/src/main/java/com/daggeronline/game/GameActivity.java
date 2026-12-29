@@ -6,10 +6,13 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.*;
+import android.widget.FrameLayout;
 import java.io.IOException;
 import java.util.Locale;
 
@@ -20,15 +23,27 @@ public final class GameActivity extends Activity {
     private final boolean tr = Locale.getDefault().getLanguage().equals("tr");
     private WebView web;
     private AlertDialog recovery;
-    private boolean training;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable loadTimeout = () -> {
+        if (web != null && !isFinishing() && !isDestroyed()) {
+            web.stopLoading();
+            recover();
+        }
+    };
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
         open(-1);
     }
 
     private void open(int role) {
-        training = role >= 0;
+        if (isFinishing() || isDestroyed()) return;
+        ui.removeCallbacks(loadTimeout);
+        boolean training = role >= 0;
         WebView old = web;
         web = new WebView(this);
         web.setBackgroundColor(0xff080e16);
@@ -44,17 +59,50 @@ public final class GameActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new Client(training));
-        setContentView(web);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(0xff080e16);
+        frame.addView(web);
+        // Keep interactive controls away from the camera and the software keyboard
+        // even when Android enforces edge-to-edge on large screens.
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            frame.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets padding = insets.getInsets(WindowInsets.Type.displayCutout()
+                    | WindowInsets.Type.ime() | WindowInsets.Type.captionBar());
+                view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        setContentView(frame);
+        if (old != null && old.getParent() instanceof FrameLayout) ((FrameLayout) old.getParent()).removeView(old);
         if (old != null) old.destroy();
+        ui.postDelayed(loadTimeout, 35000);
         web.loadUrl(training ? LOCAL + "#" + role : HOME);
     }
 
+    @Override public void onBackPressed() { handleBack(); }
+
+    // Keep the live session running. In a match, Back opens the in-game
+    // menu so that the normal return-to-city flow still handles settlement.
+    private void handleBack() {
+        WebView current = web;
+        if (current == null || (recovery != null && recovery.isShowing())) return;
+        current.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');"
+            + "if(d){d.close();return true}const m=document.getElementById('quickMenu');"
+            + "if(m && m.offsetWidth){m.click();return true}return false})()", result -> {
+            if (current == web && !isFinishing() && !isDestroyed() && !"true".equals(result))
+                moveTaskToBack(true);
+        });
+    }
+
     private void recover() {
+        ui.removeCallbacks(loadTimeout);
         if (isFinishing() || isDestroyed() || (recovery != null && recovery.isShowing())) return;
         recovery = new AlertDialog.Builder(this).setTitle("Dagger Online")
             .setMessage(tr ? "Oyun açılamadı." : "Could not load the game.")
             .setPositiveButton(tr ? "Yeniden dene" : "Retry", (d,i) -> open(-1))
             .setNegativeButton(tr ? "Çevrimdışı arena" : "Offline arena", (d,i) -> open(0))
+            .setNeutralButton(tr ? "Kapat" : "Close", (d,i) -> finish())
             .setCancelable(false).show();
     }
 
@@ -65,7 +113,10 @@ public final class GameActivity extends Activity {
             if (!request.isForMainFrame() || view != web) return true;
             Uri url = request.getUrl();
             if (local) {
-                if ("return".equals(url.getFragment())) view.post(() -> open(-1));
+                if ("return".equals(url.getFragment())) {
+                    view.post(() -> { if (view == web) open(-1); });
+                    return true;
+                }
                 return !LOCAL.equals(url.buildUpon().fragment(null).build().toString());
             }
             if (!"https".equals(url.getScheme()) || !HOST.equals(url.getEncodedAuthority())) return true;
@@ -73,7 +124,7 @@ public final class GameActivity extends Activity {
             if ("/training.html".equals(path)) {
                 String hash = url.getFragment();
                 int choice = hash != null && hash.matches("[0-3]") ? Integer.parseInt(hash) : 0;
-                view.post(() -> open(choice));
+                view.post(() -> { if (view == web) open(choice); });
                 return true;
             }
             if ("/".equals(path)) { view.loadUrl(HOME); return true; }
@@ -83,12 +134,22 @@ public final class GameActivity extends Activity {
             if (!local) return null;
             if (request.isForMainFrame() && LOCAL.equals(request.getUrl().buildUpon().fragment(null).build().toString())) {
                 try { return new WebResourceResponse("text/html","utf-8",getAssets().open("training.html")); }
-                catch (IOException e) { view.post(GameActivity.this::recover); }
+                catch (IOException e) { view.post(() -> { if (view == web) recover(); }); }
             }
             return new WebResourceResponse("text/plain","utf-8",403,"Blocked",null,null);
         }
         @Override public void onPageStarted(WebView v,String url,Bitmap icon) {
-            v.setKeepScreenOn(local || "/game".equals(Uri.parse(url).getPath()));
+            if (v != web) return;
+            String path = Uri.parse(url).getPath();
+            v.setKeepScreenOn(local || "/game".equals(path) || "/game.html".equals(path));
+            ui.removeCallbacks(loadTimeout);
+            ui.postDelayed(loadTimeout, 35000);
+        }
+        @Override public void onPageCommitVisible(WebView v, String url) {
+            if (v == web) ui.removeCallbacks(loadTimeout);
+        }
+        @Override public void onPageFinished(WebView v, String url) {
+            if (v == web && url.equals(v.getUrl())) ui.removeCallbacks(loadTimeout);
         }
         @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e) {
             if (v == web && r.isForMainFrame()) recover();
@@ -98,7 +159,7 @@ public final class GameActivity extends Activity {
         }
         @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail) {
             if (view == web) {
-                setContentView(new View(GameActivity.this));
+                if (view.getParent() instanceof FrameLayout) ((FrameLayout) view.getParent()).removeView(view);
                 web = null;
                 view.destroy();
                 recover();
@@ -126,5 +187,15 @@ public final class GameActivity extends Activity {
         super.onPause();
     }
     @Override public void onResume() { super.onResume(); if (web != null) web.onResume(); }
-    @Override public void onDestroy() { if (web != null) web.destroy();super.onDestroy(); }
+    @Override public void onDestroy() {
+        ui.removeCallbacks(loadTimeout);
+        if (recovery != null) recovery.dismiss();
+        WebView old = web;
+        web = null;
+        if (old != null) {
+            if (old.getParent() instanceof FrameLayout) ((FrameLayout) old.getParent()).removeView(old);
+            old.destroy();
+        }
+        super.onDestroy();
+    }
 }
