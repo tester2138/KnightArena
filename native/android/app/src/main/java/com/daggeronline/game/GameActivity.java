@@ -54,12 +54,6 @@ public final class GameActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUserAgentString(settings.getUserAgentString() + " DaggerMobile/1");
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
-        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            String tags = getResources().getConfiguration().getLocales().toLanguageTags();
-            androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,
-                "window.daggerLanguages = " + org.json.JSONObject.quote(tags) + ".split(',')",
-                java.util.Collections.singleton("https://" + HOST));
-        }
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new Client());
         FrameLayout frame = new FrameLayout(this);

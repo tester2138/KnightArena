@@ -2,14 +2,14 @@
  const app=/DaggerMobile\/1/.test(navigator.userAgent);
  if(!app&&!new URLSearchParams(location.search).has('mobile'))return;
  window.daggerTouch=true;
-
+ const tr=navigator.language.startsWith('tr');
  function recover(){
   if(document.getElementById('gameRecovery'))return;
   const layer=document.createElement('div');
   layer.id='gameRecovery';
   layer.style='position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#060c16e8;color:#fbe6bc;font:20px Georgia;z-index:2147483647';
-  layer.textContent=kaUI.error||kaText('Sahne yüklenemedi');
-  for(const [label,action] of [[kaUI.retry,()=>location.reload()],[kaUI.back,()=>location.assign('/mobile.html')]]){
+  layer.textContent=tr?'Oyun durakladı':'Game interrupted';
+  for(const [label,action] of [[tr?'Yeniden dene':'Retry',()=>location.reload()],[tr?'Geri dön':'Back',()=>location.assign('/mobile.html')]]){
    const button=document.createElement('button');
    button.style='color:#ffedca;background:#1c2431;border:1px solid #d4a765;padding:12px 32px;min-height:44px;font:16px system-ui';
    button.textContent=label;button.onclick=action;layer.append(button)

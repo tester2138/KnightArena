@@ -1,0 +1,502 @@
+[
+  {
+    "group": "Discover",
+    "label": "Browser MMORPG",
+    "path": "browser-mmorpg",
+    "img": "bridge",
+    "h1": "A Browser MMORPG You Can Play Without a Download",
+    "title": "Browser MMORPG With Real-Time PvP | Dagger Online",
+    "desc": "Play a real-time fantasy MMORPG in your browser. See how to enter the city, choose a character and find your first PvP fight without installing a client.",
+    "intro": "A friend tells you the fight is at the river. Open Dagger Online in your browser, pick your character and head for the World PvP gate in Dawnwatch.",
+    "steps": [
+      [
+        "What runs in the browser?",
+        "The city, the fighting and the gear previews all run in the browser. Your first visit still loads game files, so give the world a moment to appear. You won’t need a separate launcher."
+      ],
+      [
+        "What do I need to start?",
+        "Use the home page to register or sign in. Choose an occupied slot to return to a character, or an empty one to create a new fighter. You can pick your language before you sign in."
+      ],
+      [
+        "Is this a game I can leave running?",
+        "Combat happens in real time. You move to avoid ground attacks, choose a target and time your guard. If you’re still finding your bearings, walk around Dawnwatch before you enter a fight."
+      ]
+    ],
+    "cta": "Play in Your Browser"
+  },
+  {
+    "group": "Discover",
+    "label": "Gameplay Videos",
+    "path": "gameplay",
+    "img": "duel",
+    "h1": "Dagger Online Gameplay in Three Fights",
+    "title": "Dagger Online Gameplay Videos | Duel, Arena & World PvP",
+    "desc": "Watch real Dagger Online fights from a player’s perspective. Compare a courtyard duel, a crowded Arena exchange and a party crossing the river in World PvP.",
+    "intro": "Watch where the player looks just before the first hit. In a duel it’s the other fighter. At the river it might be the far end of the bridge.",
+    "steps": [
+      [
+        "Duel • The first dodge",
+        "Follow one exchange from the opening move to the reply. Pause when the defender moves. How much space is left between the fighters when the attack lands?"
+      ],
+      [
+        "Arena • The second threat",
+        "Watch the edges of the screen as the player closes in on a wounded rival. A new attacker can turn a promising chase into a fight on two fronts."
+      ],
+      [
+        "World PvP • The crossing",
+        "Follow the party across the river. Look for the moment when the players at the front have reached the far bank and the players at the back are still exposed."
+      ]
+    ],
+    "cta": "Play Dagger Online"
+  },
+  {
+    "group": "Discover",
+    "label": "Beginner’s Guide",
+    "path": "beginners-guide",
+    "img": "party",
+    "h1": "Your First Fight in Dagger Online",
+    "title": "Dagger Online Beginner’s Guide | Characters & First Fight",
+    "desc": "Create a character, find the three gates in Dawnwatch and pick a first battle. Learn where to go after the fight to preview your first weapon.",
+    "intro": "Your first decision in Dawnwatch is which gate to take. If you want time to read a single opponent, start with the blue banners.",
+    "steps": [
+      [
+        "Create your first character",
+        "Register with a nickname and password, then choose one of three character slots. Preview the four classes carefully. The class you confirm belongs to that character."
+      ],
+      [
+        "Read the banners",
+        "Blue leads to a Duel. Gold opens into the free-for-all Arena. Red takes you to World PvP, where the river separates the two castles. Pick the fight you came for."
+      ],
+      [
+        "Come back with a goal",
+        "After the fight, check your Kill Points and find Arven in the city. Preview a weapon before spending anything. The first weapon skin costs 200 KP."
+      ]
+    ],
+    "cta": "Create Your Character"
+  },
+  {
+    "group": "Discover",
+    "label": "Mobile Play",
+    "path": "mobile-browser",
+    "img": "archer",
+    "h1": "Play Dagger Online on Your Phone",
+    "title": "Dagger Online on Mobile | Browser & Touch Controls",
+    "desc": "Learn to move, turn the camera, switch targets and attack on a phone. Practice the touch controls in landscape before heading into PvP.",
+    "intro": "Turn your phone sideways and take a lap around Dawnwatch. Try keeping one gate in view while you move past it. That’s the same motion you’ll use to circle a rival.",
+    "steps": [
+      [
+        "Give each thumb a job",
+        "Use the left stick to move. Drag an empty patch of the screen with your other thumb to turn the camera. Start slowly so your view stays on the gate."
+      ],
+      [
+        "Pick the right target",
+        "In a crowded fight, use the target switch to cycle through nearby opponents. Check the selected name before spending a skill with a long cooldown."
+      ],
+      [
+        "Keep moving as you attack",
+        "Hold the basic attack button to repeat it while steering. Release it when you need to turn away or set up a different skill. Practice moving sideways while you do this."
+      ]
+    ],
+    "cta": "Play on Mobile"
+  },
+  {
+    "group": "PvP Modes & Parties",
+    "label": "World PvP",
+    "path": "world-pvp",
+    "img": "bridge",
+    "h1": "World PvP Between Two Castles",
+    "title": "Open-World PvP MMORPG | Dagger Online",
+    "desc": "Fight over five bridges in a 400 × 400 m valley. Learn how bridge control changes boss hunts and when to leave a crossing to join your party.",
+    "intro": "Your party has a choice. Cross the river now to reach a boss, or stay on the bridge long enough to make the hunt easier for everyone on your side.",
+    "steps": [
+      [
+        "Take a bridge",
+        "Stand in the capture area and keep the opposing side out. Six seconds of uncontested control takes the bridge. If both sides are present, capture progress pauses."
+      ],
+      [
+        "Look for the star",
+        "Each ordinary bridge your side holds adds 3% to damage against world bosses. The starred bridge adds 9% instead. The star moves every 100 seconds, so check it before a hunt."
+      ],
+      [
+        "Decide when to leave",
+        "One ordinary bridge and the starred bridge give your side a combined 12% bonus. If the boss is already low, joining your party now may matter more than fighting over a third crossing."
+      ]
+    ],
+    "cta": "Play World PvP"
+  },
+  {
+    "group": "PvP Modes & Parties",
+    "label": "Arena",
+    "path": "arena-pvp",
+    "img": "arena",
+    "h1": "Free-for-All Arena PvP",
+    "title": "Free-for-All Arena PvP | Dagger Online",
+    "desc": "Learn when to chase, switch targets or back away in Dagger Online’s free-for-all Arena. Read a crowded fight from a player’s perspective.",
+    "intro": "You can reach the wounded Archer in one dash. A Mage is already aiming at the space between you. Is the last hit worth spending your escape?",
+    "steps": [
+      [
+        "Before the chase",
+        "Turn the camera far enough to see who can reach the place you’re heading. A clear path to the target means little if two more players are waiting at the other end."
+      ],
+      [
+        "When the ground lights up",
+        "Move across the edge of the marked area. If your target keeps running through it, let them go. You can switch to the caster while the spell is on cooldown."
+      ],
+      [
+        "After a takedown",
+        "Check your remaining health and the state of your guard before you pick another fight. A short move toward open space can give you a much better view of the next attacker."
+      ]
+    ],
+    "cta": "Enter the Arena"
+  },
+  {
+    "group": "PvP Modes & Parties",
+    "label": "1v1 Duels",
+    "path": "1v1-duels",
+    "img": "duel",
+    "h1": "How to Win a Best-of-Three Duel",
+    "title": "1v1 PvP Duels | Dagger Online",
+    "desc": "Learn the first-to-two format, see when the dueling ring closes and plan a response to your opponent’s opening move in Dagger Online.",
+    "intro": "The first round tells you something about your opponent. If they dodge the moment you close in, give them the same opening next round and wait a beat.",
+    "steps": [
+      [
+        "Two rounds take the match",
+        "Win twice to finish the duel. A 1–1 score sends you into a deciding round. Between rounds, pick one habit you noticed and plan a different answer."
+      ],
+      [
+        "The ring starts closing",
+        "After 35 seconds of fighting, the radius starts shrinking from 17 metres toward 4. If you depend on distance, take the space you need early."
+      ],
+      [
+        "Turn a loss into a read",
+        "Did your rival guard the instant you attacked? Open with a lighter hit next time. Save the strongest strike for the moment their protection wears off."
+      ]
+    ],
+    "cta": "Try a Duel"
+  },
+  {
+    "group": "PvP Modes & Parties",
+    "label": "Friends & Parties",
+    "path": "party-guide",
+    "img": "party",
+    "h1": "How to Play With Friends in Dagger Online",
+    "title": "Dagger Online Party Guide | Invite Up to Four Friends",
+    "desc": "Meet in Dawnwatch, invite friends and join the same battle. See how a party of up to five shares assist credit across the map.",
+    "intro": "You’re watching the bridge. A friend is fighting on the other bank. If you’re eligible and in the same party battle, their takedown can still earn you an assist.",
+    "steps": [
+      [
+        "Meet in Dawnwatch",
+        "Find a friend by name in the social panel or select them in the city. Send a party invite and wait for them to accept. There’s room for you and four more players."
+      ],
+      [
+        "Enter together",
+        "The leader starts a ready check for Arena or World PvP. Confirm that everyone is ready for the same battle. Duels are for individual fighters."
+      ],
+      [
+        "Who gets the assist?",
+        "Consider a party of three in the same World PvP battle. If one member takes down an enemy, the killer gets 3 KP and each eligible teammate gets 1 KP. Hitting that target yourself won’t give you a second assist."
+      ]
+    ],
+    "cta": "Meet in Dawnwatch"
+  },
+  {
+    "group": "Classes",
+    "label": "Compare Classes",
+    "path": "classes",
+    "img": "archer",
+    "h1": "Which Dagger Online Class Should You Play?",
+    "title": "Dagger Online Classes | Warrior, Assassin, Archer & Mage",
+    "desc": "Compare the four classes by range, health and playstyle. See how each handles the same bridge fight before you pick a character.",
+    "intro": "Imagine a rival halfway across the bridge. Would you close the gap, wait for a wounded target, slow the pursuit or cover the crossing in fire?",
+    "steps": [
+      [
+        "If you like close fights",
+        "A Warrior can take more punishment while holding the front. An Assassin moves faster and can turn a wounded opponent’s retreat into a finishing opportunity."
+      ],
+      [
+        "If you like to keep your distance",
+        "An Archer can attack from farther away and trap a pursuer. A Mage can freeze a group and threaten the ground around it. Choose based on whether you watch one rival or the whole crossing."
+      ],
+      [
+        "Before you confirm",
+        "Each class has seven abilities. Look at the fourth one first. On the two melee classes it moves you into range. On the ranged classes it can stop someone reaching you."
+      ]
+    ],
+    "cta": "Choose Your Class"
+  },
+  {
+    "group": "Classes",
+    "label": "Warrior",
+    "path": "classes/warrior",
+    "img": "arena",
+    "h1": "Warrior Guide to Holding the Front Line",
+    "title": "Warrior Guide | Dagger Online",
+    "desc": "Learn when to close the gap, where to stand for a Warrior finisher and how a successful combo gives you a brief shield in a crowded fight.",
+    "intro": "The Warrior starts with 1,550 HP. That buys you time to choose where a fight happens. Spend it getting close enough to threaten more than one opponent.",
+    "steps": [
+      [
+        "Close the last few metres",
+        "Skill 4 brings you in toward a target in range. If you’re already next to your opponent, save it for the first time they back away."
+      ],
+      [
+        "Choose your centre",
+        "Your area finishers hit around you. Move between two enemies before you spend the chain. Skill 5 reaches 5 metres from you, while skill 7 reaches 8."
+      ],
+      [
+        "Use the shield you earned",
+        "Land a boosted finisher and you gain at least 0.7 seconds of shield coverage. Use that moment to move back toward your group if the other side starts to surround you."
+      ]
+    ],
+    "cta": "Play as a Warrior"
+  },
+  {
+    "group": "Classes",
+    "label": "Assassin",
+    "path": "classes/assassin",
+    "img": "duel",
+    "h1": "Assassin Guide to Finishing a Fight",
+    "title": "Assassin Guide | Dagger Online",
+    "desc": "Read the 45% health threshold, time a boosted finisher and leave yourself a way out after closing on a rival with twin daggers.",
+    "intro": "An Assassin has one eye on the target’s health and the other on the way out. The point where those two decisions meet is often just below half health.",
+    "steps": [
+      [
+        "Watch the health bar",
+        "A boosted finisher adds 24 base damage against a healthy opponent. At 45% health or lower, the bonus rises to 78. Shields and critical hits can change the final number."
+      ],
+      [
+        "Wait for the opening",
+        "Build a chain with two different opening skills. If the target is close to the threshold, check the remaining chain time before deciding whether to wait for one more hit."
+      ],
+      [
+        "Plan the exit",
+        "Skill 4 closes the gap quickly. If you can approach on foot, keep it available. A missed finisher can leave you beside a rival with backup arriving."
+      ]
+    ],
+    "cta": "Play as an Assassin"
+  },
+  {
+    "group": "Classes",
+    "label": "Archer",
+    "path": "classes/archer",
+    "img": "archer",
+    "h1": "Archer Guide to Fighting at Range",
+    "title": "Archer Guide | Dagger Online",
+    "desc": "See how distance affects an Archer’s finisher. Learn when to use a poison trap and how to make room for another shot on a bridge.",
+    "intro": "Your bow can reach 29 metres. The hard part is keeping a clear retreat while the other player spends every skill they have to get closer.",
+    "steps": [
+      [
+        "Start with an escape route",
+        "Stand far enough back that you can see a rush coming. Leave a path to your own bank. Backing straight into a wall ends your range advantage."
+      ],
+      [
+        "Catch the rush",
+        "Skill 4 can root an unprotected rival for 1.6 seconds and apply three poison ticks. Move while they’re caught. A shield or control resistance can spoil the trap."
+      ],
+      [
+        "Make distance count",
+        "The bonus on a boosted finisher rises from 19 to 51 base damage, reaching its cap at 20 metres. Beyond that, extra space buys reaction time without adding more bonus damage."
+      ]
+    ],
+    "cta": "Play as an Archer"
+  },
+  {
+    "group": "Classes",
+    "label": "Mage",
+    "path": "classes/mage",
+    "img": "flame",
+    "h1": "Mage Guide to Controlling a Crossing",
+    "title": "Mage Guide | Dagger Online",
+    "desc": "Set up a freeze, choose the centre of a spell and learn when a boosted Mage finisher can restore health in a crowded PvP fight.",
+    "intro": "A Mage can reach a group from 25 metres away. At a narrow crossing, watch where opponents gather before you choose the target at the centre of your spell.",
+    "steps": [
+      [
+        "Freeze the front of the group",
+        "Skill 4 can freeze an unprotected player for 1.1 seconds and slow them afterward. Look for players close together. A well-timed shield can prevent the freeze."
+      ],
+      [
+        "Account for the delay",
+        "Once an area spell is cast, its ground position stays fixed. A rival sprinting out of the pack can escape before impact. Aim through the player who is most likely to stay."
+      ],
+      [
+        "Recover on a hit",
+        "A boosted finisher that lands restores up to 65 health once, even if it catches several opponents. Pick the moment when you can use the healing."
+      ]
+    ],
+    "cta": "Play as a Mage"
+  },
+  {
+    "group": "Field Guides",
+    "label": "World Map",
+    "path": "world-map",
+    "img": "bridge",
+    "h1": "Dagger Online World Map and Boss Locations",
+    "title": "Dagger Online Map | Five Bridges & Ten Boss Locations",
+    "desc": "Find both castles, compare the central crossings with the outer bridges and locate all ten world bosses on a 400 × 400 metre map.",
+    "intro": "The river cuts across the valley, but the five crossings are unevenly spaced. Three sit close together in the middle. The other two are well out on the flanks.",
+    "steps": [
+      [
+        "Switch crossings in the centre",
+        "The nearest bridge on either side of the middle crossing is 32 metres away along the river axis. If a fight blocks the centre, look left and right before committing."
+      ],
+      [
+        "Take a wide route",
+        "The two outer bridges line up with the castle gate positions along the map’s horizontal axis. Use the gate on your side as a landmark while moving toward the river."
+      ],
+      [
+        "Find the next lair",
+        "Iskald and Azara sit near the middle of opposite ends of the valley. Rhazgar and Noxar are much farther out toward opposite edges. Locate your target before crossing."
+      ]
+    ],
+    "cta": "Explore the Valley"
+  },
+  {
+    "group": "Field Guides",
+    "label": "World Bosses",
+    "path": "world-bosses",
+    "img": "ice",
+    "h1": "All Ten World Bosses in Dagger Online",
+    "title": "Dagger Online World Bosses | Attacks & KP Rewards",
+    "desc": "Compare the health, signature attacks and final-hit KP of all ten world bosses. Learn when to move, when to interrupt and what changes below half health.",
+    "intro": "Rhazgar breathes fire straight ahead. Orun leaves a narrow safe band around his feet. The same instinct that saves you in one fight can get you hit in the next.",
+    "steps": [
+      [
+        "Choose a hunt",
+        "Elarion starts at 4,200 HP and awards 12 KP for the final hit. Noxar has 72,000 HP and awards 205 KP. Eligible assists earn 1 KP each, separate from the final-hit award."
+      ],
+      [
+        "Break the cast",
+        "When an interruptible attack begins, concentrate damage before the cast finishes. Breaking it leaves the boss unable to act for 2.75 seconds. Save a strong attack for that opening."
+      ],
+      [
+        "Move twice",
+        "At half health or below, a signature attack can be followed by a second pattern. Against Rhazgar, step out of the breath, then check the flanks for the wing attack before you settle."
+      ]
+    ],
+    "cta": "Hunt a World Boss"
+  },
+  {
+    "group": "Field Guides",
+    "label": "Skill Combos",
+    "path": "skill-combos",
+    "img": "flame",
+    "h1": "How to Chain Skills in Dagger Online",
+    "title": "Dagger Online Skill Combos | The 3.2-Second Window",
+    "desc": "Try a 1 → 2 → 7 combo, learn why repeating a skill fails and decide when to spend your chain on skill 5 instead of waiting for 7.",
+    "intro": "The simplest chain is 1 → 2 → 7. The important part is landing the first two hits. Pressing three buttons quickly won’t rescue a missed opener.",
+    "steps": [
+      [
+        "Build the chain",
+        "Land two different skills from 1, 2 and 3 within 3.2 seconds. Repeating the first skill won’t refresh the window. Try 1 → 3 if skill 2 is unavailable."
+      ],
+      [
+        "Spend it before it fades",
+        "After the second hit, you have another 3.2 seconds to use a boosted 5 or 7. If skill 7 is cooling down, a timely 5 can make better use of the opening."
+      ],
+      [
+        "Check a failed attempt",
+        "A miss on the finisher still consumes the chain. Replay the exchange in your head. Did you land two different starters? Was your opponent still inside the area when the attack hit?"
+      ]
+    ],
+    "cta": "Try Your First Combo"
+  },
+  {
+    "group": "Field Guides",
+    "label": "PvP Controls",
+    "path": "pvp-controls",
+    "img": "duel",
+    "h1": "PvP Controls, Dodges and Timed Guards",
+    "title": "Dagger Online Controls | Targeting, Dodging & Guarding",
+    "desc": "Find the PC keys for target selection and movement. Learn how to dodge a marked attack and time skill 6 to answer a direct hit.",
+    "intro": "Start with one small drill. Move sideways, select a rival, then release the camera lock without stopping. Once that feels natural, add a dodge.",
+    "steps": [
+      [
+        "Choose a target on PC",
+        "Move with WASD. Press Z for the nearest opponent or Tab to cycle among nearby targets in a crowd. C toggles the camera lock. Number keys 1 to 7 activate skills."
+      ],
+      [
+        "Dodge a marked area",
+        "Use Shift to dodge. When the attack is fixed to the ground, take the shortest path past its edge. A different response may be needed for a projectile that follows you."
+      ],
+      [
+        "Time your guard",
+        "Use skill 6 just before a direct PvP hit. The first 0.42 seconds can block one qualifying hit and ready a finisher. The shield lasts 1.65 seconds in total, so an early guard can still soften the impact."
+      ]
+    ],
+    "cta": "Practice in PvP"
+  },
+  {
+    "group": "Progression",
+    "label": "Kill Points",
+    "path": "kill-points",
+    "img": "rewards",
+    "h1": "How Kill Points Work in Dagger Online",
+    "title": "Dagger Online Kill Points | Kills, Assists & Boss KP",
+    "desc": "Calculate the KP from a PvP battle, see how boss rewards differ and work out how many points you need for your first weapon skin.",
+    "intro": "Two kills and four assists put 10 KP toward your next piece of gear. Here’s how to check that total before you head back to Arven.",
+    "steps": [
+      [
+        "Count the last hits",
+        "Each credited PvP kill gives you 3 KP. Each eligible assist gives you 1 KP. In this example, two kills give you 6 and the four assists add another 4."
+      ],
+      [
+        "Add a boss hunt",
+        "A boss has its own final-hit value. Finish Iskald for 50 KP, or earn 1 KP for an eligible assist. Count only the award you received for that encounter."
+      ],
+      [
+        "Set a target",
+        "If you started with 140 KP, a 10 KP battle and the final hit on Iskald would leave you with 200. That covers the first weapon skin. Check your balance before confirming the purchase."
+      ]
+    ],
+    "cta": "Play for Kill Points"
+  },
+  {
+    "group": "Progression",
+    "label": "Gear & Cosmetics",
+    "path": "gear-and-cosmetics",
+    "img": "gear",
+    "h1": "Does Gear Change Your Damage in Dagger Online?",
+    "title": "Dagger Online Gear | Cosmetic Sets & KP Prices",
+    "desc": "See what changes when you equip a weapon skin, compare six cosmetic slots and plan the KP cost of a complete set at Arven’s shop.",
+    "intro": "A new blade changes the silhouette of your Warrior. The same attack still uses the same base damage. Pick the look you want to carry into your next fight.",
+    "steps": [
+      [
+        "Try it on at Arven’s shop",
+        "Preview a piece before buying it. Compare a weapon, armor, wings, cape, crown and aura separately. Keep the pieces you like and mix them with items from another set."
+      ],
+      [
+        "Price the first set",
+        "The first complete set costs 1,000 KP. The weapon accounts for 200, armor 240, wings 220, cape 100, crown 100 and aura 140. If you already own the weapon, those five remaining pieces total 800 KP."
+      ],
+      [
+        "Check what changes",
+        "Compare the same class using the same skill before and after equipping a skin. Differences in a hit can come from a critical strike, a shield or a combo. The weapon’s appearance adds no base damage."
+      ]
+    ],
+    "cta": "Explore Dagger Online"
+  },
+  {
+    "group": "Progression",
+    "label": "Rankings & Levels",
+    "path": "rankings-and-levels",
+    "img": "eclipse",
+    "h1": "How Rankings and Levels Work",
+    "title": "Dagger Online Rankings | Daily, Weekly & All-Time KP",
+    "desc": "Compare daily, weekly and lifetime rankings. Check when the boards reset and see why buying a cosmetic leaves your lifetime progress intact.",
+    "intro": "You have 350 lifetime KP and spend 200 on a weapon. Your available balance falls, but you keep the progress that took you to level 4.",
+    "steps": [
+      [
+        "Choose a leaderboard",
+        "Today tracks combat KP earned during the current UTC day. This Week starts on Monday at 00:00 UTC. All Time uses lifetime KP, so a new week leaves that total in place."
+      ],
+      [
+        "Read your level",
+        "The first milestones are 50 KP for level 2, 150 for level 3 and 350 for level 4. Level 5 starts at 650 lifetime KP. At 350, you have 300 left to earn."
+      ],
+      [
+        "Separate your balance from your rank",
+        "If all 350 points were available before the purchase, your balance is now 150. Your lifetime total remains 350. Other players can still move ahead as they earn points."
+      ]
+    ],
+    "cta": "Start Your Climb"
+  }
+]

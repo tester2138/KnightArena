@@ -92,12 +92,6 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
   return json({active:false})
  }
  if(path==='/mobile.html'||path==='/game'){
-  // Cold simulator launch precedes the first request. Never reset the session deadline on reload.
-  if(launchTimer){
-   clearTimeout(launchTimer);
-   launchTimer=null;
-   setTimeout(()=>{throw Error('Native session timeout before '+expected[0])},420000);
-  }
   console.log('Native page',path);
   res.setHeader('Content-Type','text/html; charset=utf-8');
   const page=path==='/game'?game.replace('"wss://127.0.0.1"','"'+socket+'"'):mobile;
@@ -135,4 +129,4 @@ server.listen(18443,'127.0.0.1',()=>{
  peer.on('close',code=>{throw Error('Partner disconnected '+code)});
  setInterval(()=>{if(peer.readyState===1)peer.send(JSON.stringify({input:{x:0,z:0,yaw:0}}))},400)
 });
-let launchTimer=setTimeout(()=>{throw Error('Simulator did not open the game')},420000);
+setTimeout(()=>{throw Error('Native session timeout before '+expected[0])},420000);

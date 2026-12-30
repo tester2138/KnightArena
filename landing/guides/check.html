@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guide layout review</title>
+<style>body{background:#14232a;color:white;font:15px/1.5 system-ui;margin:10px}button,select{font:inherit;padding:7px;margin:4px}iframe{border:0;background:#090e12;display:block;transform-origin:top left}#screen{overflow:hidden}pre{white-space:pre-wrap}</style></head>
+<body><h1>Guide layout review</h1><button id="run">Check all 30</button><select id="route" aria-label="Page"></select><select id="size" aria-label="Width"><option>390</option><option>320</option><option>768</option><option>1440</option></select><button id="show">Preview</button>
+<pre id="report">Ready</pre><div id="screen"></div>
+<script>
+const routes=/*routes*/[], $=s=>document.getElementById(s),problems=[];
+for(const route of ['/',...routes])$('route').add(new Option(route,route));
+function display(url,width){
+ const el=document.createElement('iframe');
+ el.width=width;el.height=width<700?844:1000;
+ const scale=Math.min(1,(innerWidth-24)/width);
+ el.style.transform='scale('+scale+')';$('screen').style.height=(el.height*scale)+'px';
+ return new Promise(resolve=>{
+  el.onload=()=>resolve(el);el.src=url;$('screen').replaceChildren(el)
+ })
+}
+$('show').onclick=()=>display($('route').value,+$('size').value);
+const wait=()=>new Promise(r=>setTimeout(r,120));
+function check(ok,what){if(!ok)throw Error(what)}
+function operate(d){
+ const q=x=>d.querySelector(x),lab=q('[data-lab]'),o=q('output'),kind=lab.dataset.lab;
+ if(kind==='map'){q('[data-pin="10"]').click();check(o.textContent.includes('Noxar')&&q('[data-spot="10"].lit'),'map')}
+ if(kind==='combo'){for(const n of [1,2,7])q('[data-skill="'+n+'"]').click();check(o.textContent.includes('Boosted'),'chain')}
+ if(q('details')){q('summary').click();check(q('details').open,'details')}
+ if(q('form')){
+  let f=q('form input'),prev=o.textContent;
+  if(f.type==='checkbox')f.click();else{f.value=Number(f.value)+1;f.dispatchEvent(new Event('input',{bubbles:true}))}
+  check(o.textContent!==prev,'no change '+kind)
+ }
+}
+$('run').onclick=async()=>{
+ $('run').disabled=$('show').disabled=true;problems.length=0;let checks=0;
+ for(const url of ['/',...routes]){
+  $('report').textContent=checks+' checks · '+url+'\n'+problems.join('\n');
+  try{
+   let frame=await display(url,390),d=frame.contentDocument;
+   check(d.location.pathname===url,'route '+d.location.pathname);
+   check(d.querySelectorAll('footer .field-index a').length===30,'footer');
+   check(d.querySelector('meta[name="robots"]').content.includes('noindex'),'robots');
+   check(d.querySelector('link[rel=canonical]').href==='https://daggeronline.com'+url,'canonical');
+   if(url!=='/'){
+    check(d.querySelector('.hero img').naturalWidth>0,'hero');
+    check(d.querySelectorAll('h1').length===1&&d.documentElement.lang==='en','heading');
+    check(d.querySelector('.play').getAttribute('href')==='/#home','play');
+   }
+   for(const width of [390,320,768,1440]){
+    frame.width=width;await wait();
+    if(url!=='/'&&(width===390||width===1440))operate(d);
+    let root=d.documentElement;
+    check(root.scrollWidth<=root.clientWidth+1,'overflow '+width+' '+root.scrollWidth);
+    for(const node of d.querySelectorAll('h1, .lab, .chapters, .field-index, .field-index a, .play, .lab button, .lab output')){
+     check(node.scrollWidth<=node.clientWidth+2||getComputedStyle(node).display==='inline','inner overflow '+node.className+' '+width)
+    }
+    checks++
+   }
+  }catch(e){problems.push(url+' '+e.message)}
+ }
+ $('report').textContent='Finished · '+checks+' / 124 layouts · '+problems.length+' issues\n'+problems.join('\n');
+ $('run').disabled=$('show').disabled=false
+}
+</script></body></html>
