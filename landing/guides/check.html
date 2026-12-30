@@ -19,9 +19,17 @@ const wait=()=>new Promise(r=>setTimeout(r,120));
 function check(ok,what){if(!ok)throw Error(what)}
 function operate(d){
  const q=x=>d.querySelector(x),lab=q('[data-lab]'),o=q('output'),kind=lab.dataset.lab;
- if(kind==='map'){q('[data-pin="10"]').click();check(o.textContent.includes('Noxar')&&q('[data-spot="10"].lit'),'map')}
+ if(kind==='map')for(const pin of d.querySelectorAll('[data-pin]')){
+  pin.click();
+  check(o.textContent.includes(pin.textContent)&&q('[data-spot].lit').dataset.spot===pin.dataset.pin,'map')
+ }
  if(kind==='combo'){for(const n of [1,2,7])q('[data-skill="'+n+'"]').click();check(o.textContent.includes('Boosted'),'chain')}
- if(q('details')){q('summary').click();check(q('details').open,'details')}
+ for(const panel of d.querySelectorAll('details')){
+  const trigger=panel.querySelector('summary');
+  check(!panel.open,'initial disclosure state');
+  trigger.click();check(panel.open && panel.querySelector('p').offsetHeight>0,'expand');
+  trigger.click();check(!panel.open,'collapse')
+ }
  if(q('form')){
   let f=q('form input'),prev=o.textContent;
   if(f.type==='checkbox')f.click();else{f.value=Number(f.value)+1;f.dispatchEvent(new Event('input',{bubbles:true}))}

@@ -5,7 +5,8 @@ const pages=[...require('./pages.json'),...require('./hunts.cjs')];
 const root='https://daggeronline.com';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const url=p=>'/'+p.path;
-const cover=p=>'/landing/'+(p.b?'art':'media')+'/'+p.img+'.jpg';
+const stills={'classes/warrior':'warrior','classes/assassin':'assassin','classes/archer':'archer','classes/mage':'mage','skill-combos':'combat','pvp-controls':'duelists','party-guide':'rally'};
+const cover=p=>'/landing/'+(p.b||stills[p.path]?'art':'media')+'/'+(stills[p.path]||p.img)+'.jpg';
 const site={'@type':'WebSite','@id':root+'/#website',url:root+'/',name:'Dagger Online'};
 const game={'@type':'VideoGame','@id':root+'/#game',name:'Dagger Online',url:root+'/',genre:['MMORPG','PvP'],gamePlatform:'Web browser',image:root+'/landing/media/bridge.jpg'};
 function metadata(title,desc,where,img,home=false){
@@ -37,7 +38,9 @@ function generate(p,i,preview){
  const tone=p.b?p.b.light:groupTone[['Discover','PvP Modes & Parties','Classes','Field Guides','Progression'].indexOf(p.group)];
  const facts=p.b?[p.zone,num(p.b.hp)+' HP',p.b.kp+' KP final hit']:stats[i];
  const head=p.b?`<h1>${p.label}</h1><p class="sub">${esc(p.h1.split(' • ')[1])}</p>`:`<h1>${esc(p.h1)}</h1>`;
- const label=p.b?p.label+' in '+p.zone:alt[p.img];
+ const still=stills[p.path];
+ const label=p.b?p.label+' in '+p.zone:still?({combat:'An Archer facing a rival in a fiery attack circle',duelists:'Two rivals fighting in the courtyard',rally:'A party crossing the river together'}[still]||p.label+' in combat in Dagger Online'):alt[p.img];
+ const width=['mage','assassin'].includes(still)?360:(still||p.b?640:1920);
  const book=p.b?'Boss hunts　/　'+idx(p.b.id):p.group+'　/　'+idx(i+1);
  return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -50,7 +53,7 @@ ${preview?'<meta http-equiv="Content-Security-Policy" content="connect-src &apos
 <script defer src="/landing/guide.js"></script></head>
 <body style="--tone:${tone}"><a class="skip" href="#field">Skip to guide</a>
 <header>${brand}${play('Play now')}</header>
-<main><div class="hero${p.b?' hunt':''}"><picture><img fetchpriority="high" alt="${esc(label)}" src="${img}" width="${p.b?640:1920}" height="${p.b?360:1080}"></picture>
+<main><div class="hero${p.b?' hunt':''}"><picture><img fetchpriority="high" alt="${esc(label)}" src="${img}" width="${width}" height="${width===1920?1080:360}"></picture>
 <div class="inside"><div class="eyebrow">${esc(book)}</div>${head}<p class="intro">${esc(p.intro)}</p>
 <div class="facts">${facts.map(f=>'<span>'+esc(f)+'</span>').join('')}</div></div></div>
 <div id="field" tabindex="-1">
@@ -66,6 +69,9 @@ module.exports=function compile(dir,preview){
  for(const file of homes){
   let h=fs.readFileSync(out(file),'utf8');
   const where=root+'/'+(file==='index.html'?'':file);
+  if(file==='index.html'&&h.includes('<div id="features"></div>')){
+   h=h.replace('<div id="features"></div>','<div id="features"></div><noscript><article style="max-width:720px;margin:auto;padding:28px"><h2>Play Dagger Online in your browser</h2><p>Choose a Warrior, Assassin, Archer or Mage in this real-time PvP MMORPG. Meet in Dawnwatch, duel one rival, enter the free-for-all Arena or join a party of up to five in World PvP. Hunt ten bosses in Twin Waters and spend Kill Points on cosmetic gear.</p><p>Enable JavaScript to sign in and play. The guides below are available without it.</p></article></noscript>')
+  }
   const title=h.match(/<title>(.*?)<\/title>/)[1],desc=h.match(/<meta name="description" content="([^"]*)"/)[1];
   const canonical=h.includes('rel="canonical"')?'':`<link rel="canonical" href="${where}">`;
   h=h.replace('</head>',()=>canonical+'<link rel="stylesheet" href="/landing/index.css">'+metadata(title,desc,where,root+'/landing/media/bridge.jpg',true)+'</head>');

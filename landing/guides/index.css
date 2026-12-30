@@ -9,3 +9,13 @@
 .field-index a:focus-visible{outline:2px solid #edc991;outline-offset:1px}
 @media(max-width:1040px){.index-links{grid-template-columns:repeat(3,1fr);gap:32px 18px}.field-index a{padding:11px 0}}
 @media(max-width:600px){.index-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}.field-index{padding:24px 6%}.field-index h3{font-size:18px;margin-bottom:8px}.field-index a{min-height:44px;overflow-wrap:anywhere}.index-title{font-size:11px;gap:12px}}
+
+@media(min-width:1041px){
+ .index-links{grid-template-columns:1.15fr 1.32fr 1.22fr 1fr 1.33fr 1.55fr;gap:1.3vw}
+ .index-links>div:last-child{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto repeat(5,1fr);column-gap:12px;grid-auto-flow:column;align-self:start}
+ .index-links>div:last-child h3{grid-column:1/-1}
+}
+@media(max-width:600px){
+ .index-links>div:nth-child(5),.index-links>div:nth-child(6){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+ .index-links>div:nth-child(n+5) h3{grid-column:1/-1}
+}
