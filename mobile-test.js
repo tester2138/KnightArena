@@ -5,10 +5,10 @@ const stick={getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),fir
 const hud={classList:{remove(){},contains:()=>false},setPointerCapture(){}};
 const ctx={document:{documentElement:{}},navigator:{userAgent:'iPhone',languages:['de-DE','ar-AE']},assert,$:id=>id==='stick'?stick:hud};
 vm.runInNewContext(runtime+'\n'+read('mobile')+`
-assert.equal(kaLocale,'ar');
-assert.equal(preferredLanguage(null,['ja-JP']),'en');
+assert.equal(kaLocale,'de');
+assert.equal(preferredLanguage(null,['ja-JP']),'ja');
 assert.equal(preferredLanguage('tr',['en-US']),'tr');
-assert.equal(preferredLanguage(null,['pt-BR']),'pt');
+assert.equal(preferredLanguage(null,['pt-BR']),'pt-BR');
 assert.equal(phone,true);
 let notifyInput=null,drag=false,yaw=0,pitch=.4,panel='',duel=null,me={dead:false},queue=[],enqueue=k=>queue.push(k),picked=false,pickUnder=()=>picked=true;
 pad.stick=1;

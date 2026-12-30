@@ -12,7 +12,8 @@ const battleWords={
  ur:'میدان چنیں|ایک بمقابلہ ایک|میدان|PvP|مقابلہ|آزاد جنگ|نیلا|سرخ|ٹیم چنیں|World PvP · 10 ◆|ٹیم کا انعام|جنگ میں شامل ہوں|حریف کا انتظار|نیلا دروازہ|سرخ دروازہ|اگلی جنگ|فاتح|کھلاڑی|محافظ|باہر|میچ|اپنا قلعہ',
  id:'Pilih medan perang|Arena 1v1|Arena|PvP|Duel|Semua melawan semua|Biru|Merah|Pilih tim|World PvP · 10 ◆|Hadiah tim|Bertempur|Menunggu lawan|Gerbang biru|Gerbang merah|Pertempuran baru|Pemenang|Pemain|Penjaga|Keluar|Laga|Bentengmu'
 };
-const words=(battleWords[kaLocale]||battleWords.en).split('|');
+const words=kaRow(battleWords,{0:kaUI.join,1:'1v1',4:kaUI.duel,11:kaUI.join,
+ 12:kaUI.loading+'…',15:kaUI.join,17:kaUI.nick,19:kaUI.back});
 words[3]='World PvP';
 let battlefield='arena',allegiance=0,scouting=false;
 const teamInk=t=>t===1?'#73ccff':'#ff8276';
@@ -43,7 +44,7 @@ function syncTrial(first=false){
  }
 }
 const gateNumbers=new Intl.NumberFormat(kaLocale);
-const clashText=({
+const clashText=kaRow({
  tr:'2 raund kazan|6 ile darbeyi savuştur|Kusursuz savunma|Çember daralıyor',
  en:'First to 2 wins|Parry with 6|Perfect guard|Circle closing',
  es:'Gana dos rondas|Bloquea con 6|Defensa perfecta|El círculo se cierra',
@@ -56,7 +57,7 @@ const clashText=({
  bn:'দুই রাউন্ড জিতুন|৬ দিয়ে ঠেকান|নিখুঁত রক্ষা|বৃত্ত ছোট হচ্ছে',
  ur:'دو راؤنڈ جیتیں|۶ سے روکیں|بہترین دفاع|دائرہ سکڑ رہا ہے',
  id:'Menangkan dua ronde|Tangkis dengan 6|Tangkisan sempurna|Lingkaran mengecil'
-})[kaLocale].split('|');
+});
 function duelScore(el){
  const m=w.contest,other=w.players.find(q=>q!==me);
  el.hidden=false;
@@ -67,7 +68,7 @@ function duelScore(el){
  const score=n=>n===2?'◆ ◆':n===1?'◆ ◇':'◇ ◇';
  updateMarkup(el,'<div class="duelScore"><b>'+score(own)+'</b><strong>'+esc(title)+'</strong><b>'+score(away)+'</b></div>');
 }
-const siegeCopy=({
+const siegeCopy=kaRow({
  tr:'Tek dünya · 400 × 400 m. Haritada hedefini işaretle, yürüyerek keşfet. Köprüyü 6 sn tut. Boss hasarı +%3, yıldızlı köprüde +%9. ✦ Her 100 sn yer değiştirir.|Taç Avı|Taçlı lideri yen ve 5 ⚔ kazan.',
  en:'One world · 400 × 400 m. Mark your destination and explore on foot. Hold for 6s. Each bridge adds 3% boss damage, the star bridge adds 9%. ✦ Moves every 100s.|Crown Hunt|Defeat the crowned leader for 5 ⚔.',
  fr:'Un monde · 400 × 400 m. Marque ta destination et explore à pied. Tiens un pont 6 s pour +3 % (✦ 9 %) de dégâts aux boss.|Chasse royale|Bats le porteur de couronne pour 5 ⚔.',
@@ -80,7 +81,7 @@ const siegeCopy=({
  hi:'एक दुनिया · 400 × 400 m। लक्ष्य चिह्नित करो और पैदल घूमो। पुल पर 6 सेकंड रहने से बॉस को 3% (✦ 9%) अधिक नुकसान।|ताज का शिकार|नेता को हराकर 5 ⚔ पाएँ।',
  bn:'এক বিশ্ব · 400 × 400 m। গন্তব্য চিহ্নিত করে পায়ে হেঁটে ঘুরুন। সেতু ৬ সেকেন্ড দখলে বসের ক্ষতি +৩% (✦ ৯%)।|মুকুট শিকার|নেতাকে হারিয়ে ৫ ⚔ পান।',
  ur:'ایک دنیا · 400 × 400 m۔ منزل کا نشان لگائیں اور پیدل گھومیں۔ پل پر ۶ سیکنڈ کا قبضہ باس کو ۳٪ (✦ ۹٪) زیادہ نقصان دیتا ہے۔|تاج کا شکار|سردار کو ہرا کر 5 ⚔ پائیں۔'
-})[kaLocale].split('|');
+});
 const bridgeInk=t=>t?teamInk(t):'#ffe6ac';
 function bridgeStrip(points){
  const percent=t=>points.length===5?Wilds.huntBonus(points,t):6*points.filter(p=>p.owner===t).length;
@@ -161,14 +162,14 @@ function warRadar(x,y,r){
 }
 
 function showSiegeResult(r){
- const copy=({
+ const copy=kaRow({
  tr:'Zafer|Yenilgi|KP kaydediliyor…|Kaydedildi|Lobi',en:'Victory|Defeat|Saving KP…|Saved|Lobby',
  ar:'النصر|الهزيمة|جارٍ الحفظ…|تم الحفظ|الردهة',fr:'Victoire|Défaite|Sauvegarde…|Enregistré|Salon',
  es:'Victoria|Derrota|Guardando…|Guardado|Sala',pt:'Vitória|Derrota|Salvando…|Salvo|Sala',
  zh:'胜利|战败|保存中…|已保存|大厅',ru:'Победа|Поражение|Сохранение…|Сохранено|Лобби',
  hi:'जीत|हार|सहेजा जा रहा है…|सहेजा गया|लॉबी',bn:'জয়|পরাজয়|সংরক্ষণ হচ্ছে…|সংরক্ষিত|লবি',
  ur:'فتح|شکست|محفوظ ہو رہا ہے…|محفوظ ہوگیا|لابی',id:'Menang|Kalah|Menyimpan…|Tersimpan|Lobi'
- })[kaLocale].split('|');
+ },{0:kaUI.win,1:kaUI.loss,4:kaUI.back});
  const pane=document.createElement('section');
  pane.id='warEnd';pane.setAttribute('role','status');
  pane.style.setProperty('--side',teamInk(r.winner));
