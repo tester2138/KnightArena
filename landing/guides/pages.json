@@ -5,7 +5,7 @@
     "path": "browser-mmorpg",
     "img": "bridge",
     "h1": "A Browser MMORPG You Can Play Without a Download",
-    "title": "Browser MMORPG With Real-Time PvP | Dagger Online",
+    "title": "Browser MMORPG With No Download | Dagger Online",
     "desc": "Play a real-time fantasy MMORPG in your browser. See how to enter the city, choose a character and find your first PvP fight without installing a client.",
     "intro": "A friend tells you the fight is at the river. Open Dagger Online in your browser, pick your character and head for the World PvP gate in Dawnwatch.",
     "steps": [
@@ -105,7 +105,7 @@
     "path": "world-pvp",
     "img": "bridge",
     "h1": "World PvP Between Two Castles",
-    "title": "Open-World PvP MMORPG | Dagger Online",
+    "title": "Dagger Online World PvP | Castles, Bridges & Bosses",
     "desc": "Fight over five bridges in a 400 × 400 m valley. Learn how bridge control changes boss hunts and when to leave a crossing to join your party.",
     "intro": "Your party has a choice. Cross the river now to reach a boss, or stay on the bridge long enough to make the hunt easier for everyone on your side.",
     "steps": [
@@ -130,7 +130,7 @@
     "path": "arena-pvp",
     "img": "arena",
     "h1": "Free-for-All Arena PvP",
-    "title": "Free-for-All Arena PvP | Dagger Online",
+    "title": "Dagger Online Arena | Free-for-All PvP Guide",
     "desc": "Learn when to chase, switch targets or back away in Dagger Online’s free-for-all Arena. Read a crowded fight from a player’s perspective.",
     "intro": "You can reach the wounded Archer in one dash. A Mage is already aiming at the space between you. Is the last hit worth spending your escape?",
     "steps": [
@@ -155,7 +155,7 @@
     "path": "1v1-duels",
     "img": "duel",
     "h1": "How to Win a Best-of-Three Duel",
-    "title": "1v1 PvP Duels | Dagger Online",
+    "title": "Dagger Online 1v1 Duels | Rules & PvP Tactics",
     "desc": "Learn the first-to-two format, see when the dueling ring closes and plan a response to your opponent’s opening move in Dagger Online.",
     "intro": "The first round tells you something about your opponent. If they dodge the moment you close in, give them the same opening next round and wait a beat.",
     "steps": [
@@ -230,7 +230,7 @@
     "path": "classes/warrior",
     "img": "arena",
     "h1": "Warrior Guide to Holding the Front Line",
-    "title": "Warrior Guide | Dagger Online",
+    "title": "Dagger Online Warrior Guide | Combos & Shield Timing",
     "desc": "Learn when to close the gap, where to stand for a Warrior finisher and how a successful combo gives you a brief shield in a crowded fight.",
     "intro": "The Warrior starts with 1,550 HP. That buys you time to choose where a fight happens. Spend it getting close enough to threaten more than one opponent.",
     "steps": [
@@ -255,7 +255,7 @@
     "path": "classes/assassin",
     "img": "duel",
     "h1": "Assassin Guide to Finishing a Fight",
-    "title": "Assassin Guide | Dagger Online",
+    "title": "Dagger Online Assassin Guide | When to Use Your Finisher",
     "desc": "Read the 45% health threshold, time a boosted finisher and leave yourself a way out after closing on a rival with twin daggers.",
     "intro": "An Assassin has one eye on the target’s health and the other on the way out. The point where those two decisions meet is often just below half health.",
     "steps": [
@@ -280,7 +280,7 @@
     "path": "classes/archer",
     "img": "archer",
     "h1": "Archer Guide to Fighting at Range",
-    "title": "Archer Guide | Dagger Online",
+    "title": "Dagger Online Archer Guide | Range, Traps & Combos",
     "desc": "See how distance affects an Archer’s finisher. Learn when to use a poison trap and how to make room for another shot on a bridge.",
     "intro": "Your bow can reach 29 metres. The hard part is keeping a clear retreat while the other player spends every skill they have to get closer.",
     "steps": [
@@ -305,7 +305,7 @@
     "path": "classes/mage",
     "img": "flame",
     "h1": "Mage Guide to Controlling a Crossing",
-    "title": "Mage Guide | Dagger Online",
+    "title": "Dagger Online Mage Guide | Freeze & Area Spells",
     "desc": "Set up a freeze, choose the centre of a spell and learn when a boosted Mage finisher can restore health in a crowded PvP fight.",
     "intro": "A Mage can reach a group from 25 metres away. At a narrow crossing, watch where opponents gather before you choose the target at the centre of your spell.",
     "steps": [

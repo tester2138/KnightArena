@@ -45,8 +45,7 @@ const displayText={
  ur:'ترتیبات|فریم ریٹ|ریزولیوشن|خودکار|پوری اسکرین|پوری اسکرین سے نکلیں|مکمل|براؤزر مینو یا ہوم اسکرین سے کھولیں۔',
  id:'Pengaturan|Laju bingkai|Resolusi|Otomatis|Layar penuh|Keluar layar penuh|Selesai|Coba menu browser atau buka dari layar utama.'
 };
-const displayLabels=displayText[kaLocale]?.split('|')||
- [kaUI.settings,'FPS',kaUI.resolution,'Auto',kaUI.full,kaUI.close+' · '+kaUI.full,kaUI.done,kaUI.retry];
+const displayLabels=(displayText[kaLocale]||displayText.en).split('|');
 let displayDialog;
 function fullMode(){return !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitIsFullScreen)}
 async function enterWideScreen(){
@@ -70,25 +69,10 @@ function setupDisplay(){
  dialog.innerHTML=`<header><h2 id="displayTitle">${title}</h2><output dir="ltr"></output></header>
  <fieldset><legend>${rate}</legend><div dir="ltr">${frameRates.map(n=>'<button type="button" data-rate="'+n+'">'+n+' FPS</button>').join('')}</div></fieldset>
  <label>${pixels}<select id="renderSize" dir="ltr"></select></label>
- <label class="displayLanguage"><span></span><select id="settingsLanguage"></select></label>
- <button id="applyLanguage" hidden type="button"></button>
  <footer><button id="switchScreen"></button><button id="displayDone">${done}</button></footer>
  <p role="status" hidden></p>`;
  document.body.append(dialog);
  const select=$('renderSize'),status=dialog.querySelector('p'),switcher=$('switchScreen');
- const languageSelect=$('settingsLanguage'),applyLanguage=$('applyLanguage');
- dialog.querySelector('.displayLanguage span').textContent=kaUI.language;
- const canRestart=()=>!me||(inTown()&&!crossingGate&&!saving&&!asking&&!billingWait&&!pendingKP.size);
- kaPicker(languageSelect,code=>{
-  applyLanguage.hidden=code===(savedLocale||'');
-  applyLanguage.disabled=!canRestart();
-  applyLanguage.textContent=canRestart()?'↻ '+kaUI.restart:townCopy[3];
- });
- applyLanguage.onclick=()=>{
-  if(!canRestart())return;
-  if(!kaSave(languageSelect.value)){status.hidden=false;status.textContent=kaUI.retry;return}
-  location.reload()
- };
  const icons={gear:'M10 2h4l.7 3 2 .9 2.6-1.5 2.1 3.4-2.2 2.1v4.2l2.2 2.1-2.1 3.4-2.6-1.5-2 .9-.7 3h-4l-.7-3-2-.9-2.6 1.5-2.1-3.4 2.2-2.1V9.9L2.6 7.8l2.1-3.4 2.6 1.5 2-.9z M15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 1 1 6.8 0',enter:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',leave:'M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6'};
  const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
  const wideButtons=[];
@@ -98,7 +82,6 @@ function setupDisplay(){
   if(phone)releasePad();
   if(me&&inTown())stopTown();else if(me)notifyInput?.();
   status.hidden=true;refresh();
-  languageSelect.value=savedLocale||'';applyLanguage.hidden=true;
   passwordButton.hidden=!online||!me||!inTown()||touring;
   dialog.showModal();
   dialog.querySelector('[aria-pressed=true]').focus()

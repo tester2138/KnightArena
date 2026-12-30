@@ -37,7 +37,7 @@ function operate(d){
  }
 }
 $('run').onclick=async()=>{
- $('run').disabled=$('show').disabled=true;problems.length=0;let checks=0;
+ $('run').disabled=$('show').disabled=true;problems.length=0;let checks=0;const metrics=[];
  for(const url of ['/',...routes]){
   $('report').textContent=checks+' checks · '+url+'\n'+problems.join('\n');
   try{
@@ -46,6 +46,24 @@ $('run').onclick=async()=>{
    check(d.querySelectorAll('footer .field-index a').length===30,'footer');
    check(d.querySelector('meta[name="robots"]').content.includes('noindex'),'robots');
    check(d.querySelector('link[rel=canonical]').href==='https://daggeronline.com'+url,'canonical');
+   if(url==='/'){
+    for (const width of [390,1440]){
+     if(width===1440){frame=await display('/',width);d=frame.contentDocument}
+     await wait();await wait();
+     const videos=[...d.querySelectorAll('#cinema video')],first=videos[0];
+     check(d.querySelector('h1').textContent.trim()==='Dagger Online','brand');
+     check(first.poster.endsWith(width===390?'flame-960.webp':'flame.jpg'),'poster '+width);
+     check(!videos[1].hasAttribute('src'),'next scene fetched immediately '+width);
+     check(!d.querySelector('#features video[poster],#features video[src]'),'offscreen media '+width);
+     check(d.querySelectorAll('.story').length>=5,'stories');
+     d.getElementById('register').click();
+     check(!d.getElementById('repeat').hidden,'register');
+     d.getElementById('login').click();
+     check(d.getElementById('repeat').hidden,'login');
+     const requests=frame.contentWindow.performance.getEntriesByType('resource').filter(r=>r.name.includes('/landing/media/'));
+     metrics.push(width+'px '+first.poster.split('/').pop()+' · media assigned '+d.querySelectorAll('video[src]').length+' · completed '+requests.map(r=>r.name.split('/').pop()).join(', '));
+    }
+   }
    if(url!=='/'){
     check(d.querySelector('.hero img').naturalWidth>0,'hero');
     check(d.querySelectorAll('h1').length===1&&d.documentElement.lang==='en','heading');
@@ -63,7 +81,7 @@ $('run').onclick=async()=>{
    }
   }catch(e){problems.push(url+' '+e.message)}
  }
- $('report').textContent='Finished · '+checks+' / 124 layouts · '+problems.length+' issues\n'+problems.join('\n');
+ $('report').textContent='Finished · '+checks+' / 124 layouts · '+problems.length+' issues\n'+metrics.join('\n')+'\n'+problems.join('\n');
  $('run').disabled=$('show').disabled=false
 }
 </script></body></html>

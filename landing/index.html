@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090c10">
-<meta name="description" content="Play Dagger Online in your browser. Cross the bridges of World PvP, hunt ten bosses, fight in the Arena or challenge a rival to a duel.">
-<title>Dagger Online · Browser PvP MMORPG</title>
+<meta name="description" content="Play Dagger Online, a real-time PvP MMORPG in your browser. Pick one of four classes, duel a rival or hunt ten world bosses with friends. No download required.">
+<title>Dagger Online | Play a PvP MMORPG in Your Browser</title>
+<link rel="preload" as="image" href="/landing/media/flame-960.webp" media="(max-width: 960px)" fetchpriority="high">
+<link rel="preload" as="image" href="/landing/media/flame.jpg" media="(width > 960px)" fetchpriority="high">
 <link rel="icon" href="/dagger-32.png">
 <link rel="stylesheet" href="/landing/home.css">
 <script defer src="/landing/home.js"></script>
@@ -31,11 +33,11 @@
 </svg>
 <main>
  <section id="home" aria-label="Dagger Online">
-  <div id="cinema"><video muted playsinline preload="none" poster="/landing/media/flame.jpg"></video></div>
-  <label class="language"><svg><use href="#world"/></svg><select id="lang" aria-label="Language / Dil"></select></label>
+  <div id="cinema"><video muted playsinline preload="none" aria-label="Dagger Online gameplay"></video></div>
+  <label class="language"><svg><use href="#world"/></svg><select id="lang" aria-label="Language / Dil"><option value="en">EN</option><option value="tr">TR</option></select></label>
   <div id="panel">
    <div class="edges" aria-hidden="true"></div>
-   <h1 lang="en"><svg><use href="#sword"/></svg><strong>Dagger</strong><span>Online</span></h1>
+   <h1 lang="en"><svg><use href="#sword"/></svg><strong>Dagger</strong> <span>Online</span></h1>
    <form id="entry" method="post">
     <div id="tabs">
      <button type="button" id="login" aria-pressed="true" data-copy="login"></button>
@@ -64,7 +66,7 @@
   </div>
   <a href="#rewards" id="explore"><span data-copy="discover"></span><svg viewBox="0 0 40 20"><path d="m4 3 16 10L36 3m-24 9 8 5 8-5"/></svg></a>
  </section>
- <div id="features"><!--STORIES--></div>
+ <div id="features"></div>
 </main>
 <footer><div class="flourish">◆</div><a class="gold" href="#home" data-copy="play"></a><small>© 2026 Dagger Online</small></footer>
 </body></html>

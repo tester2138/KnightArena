@@ -26,6 +26,18 @@ try{
     assert(!/arenaSocket|\/api\/|\/game\b|undefined|NaN/.test(html),slug);
     for(const [,file] of html.matchAll(/(?:src|poster|href)="\/(landing\/[^"]+)"/g))assert(fs.existsSync(dir+file),file)
    }
+   assert.equal(meta['@graph'][2]['@type'],'VideoGame');
+   const title=html.split('<title>')[1].split('</title>')[0].replaceAll('&amp;','&');
+   assert(title.includes('Dagger Online')&&title.length<=60,title);
+   if(!slug){
+    assert(html.includes('Dagger</strong> <span>Online'));
+    assert(html.includes('href="/landing/media/flame-960.webp"'));
+    assert(fs.statSync(dir+'landing/media/flame-960.webp').size<90000);
+    assert(!html.includes('poster="/landing/media/flame.jpg"'));
+    if(!html.includes('data-market='))assert.equal((html.match(/class="story"/g)||[]).length,9);
+   }
+   for(const [,asset] of html.matchAll(/srcset="\/(landing\/media\/[^"]+)"/g))assert(fs.existsSync(dir+asset));
+   if(slug==='gameplay')assert.equal((html.match(/ download=/g)||[]).length,6);
    const [body,foot]=html.split('<footer>');
    for(const p of pages){
     const link='href="/'+p.path+'"';

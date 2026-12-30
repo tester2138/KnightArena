@@ -79,3 +79,9 @@ h1{font-size:clamp(36px,9.7vw,56px);margin:17px 0}.hunt h1{font-size:clamp(54px,
 }
 @media(max-width:390px){.brand{font-size:13px;letter-spacing:.06em}header .play{padding:10px 14px;font-size:10px}header .play span{display:none}.calc,.pins{grid-template-columns:1fr}.beasts img{display:none}.rows>div{font-size:14px}.facts{row-gap:10px}.facts span{padding:0 8px}}
 @media(prefers-reduced-motion:no-preference){.play,.pins button,.ring i{transition:transform .25s,background-color .25s}.play:hover{transform:translateY(-2px)}}
+
+.assets{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.assets a,.press a{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+.assets a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--edge);padding:0 13px;font-size:14px;text-decoration:none}
+.assets a:hover{background:#efc98516}.press{border-top:1px solid var(--edge);margin-top:32px;padding-top:26px}
+.press p{max-width:72ch}.press strong{color:var(--cream)}

@@ -15,7 +15,7 @@ const notes=[
 module.exports=world.beasts.map((b,i)=>{
  const [zone,hook,intro,route,first,second]=notes[i], move=world.specials[i][1], echo=world.echoes[i][1], slug=b.name.toLowerCase();
  return {group:'Boss Hunts',label:b.name,path:'world-bosses/'+slug,img:slug,b,move,echo,zone,
- h1:b.name+' • '+hook,title:b.name+' Boss Guide | '+move+' & '+echo+' | Dagger Online',
+ h1:b.name+' • '+hook,title:b.name+' Boss Guide | '+zone+' & '+b.kp+' KP | Dagger Online',
  desc:`Find ${b.name} at ${zone} in Dagger Online. Learn how to avoid ${move} and ${echo}, see the attack map and plan a hunt worth ${b.kp} KP on the final hit.`,intro,
  steps:[['Route to '+zone,route],[move,first],[echo+' at half health',second]],cta:'Play Dagger Online'};
 });

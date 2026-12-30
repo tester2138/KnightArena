@@ -2,7 +2,7 @@
 const w=require('../../wildlands'), atlas=require('../../atlas'), arena=require('../../arena'), hunts=require('./hunts.cjs');
 const num=n=>n.toLocaleString('en-US');
 const idx=n=>String(n).padStart(2,'0');
-const clip=(id,label)=>`<figure><video poster="/landing/media/${id}.jpg" width="1920" height="1080" controls muted playsinline preload="none" aria-label="${label}" src="/landing/media/${id}.mp4"></video><figcaption>${label}</figcaption></figure>`;
+const clip=(id,label)=>`<figure><video poster="/landing/media/${id}-960.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="${label}" src="/landing/media/${id}.mp4"></video><figcaption>${label}</figcaption><div class="assets"><a download="Dagger-Online-${id}.jpg" href="/landing/media/${id}.jpg">Still · JPG</a><a download="Dagger-Online-${id}.mp4" href="/landing/media/${id}.mp4">Clip · MP4</a></div></figure>`;
 const tool=(name,heading,html)=>`<section class="lab" data-lab="${name}"><div class="eyebrow">Field notes</div><h2>${heading}</h2>${html}</section>`;
 function chart(id=0){
  const line=w.paths.map(path=>`<polyline points="${path.join(' ')}"/>`).join('');
@@ -46,7 +46,12 @@ function build(p){
  switch(p.path){
  case 'world-map':return tool('map','Find a boss in Twin Waters',`<div class="locate">${chart(1)}<div><p>Select a hunt to highlight its location. The gold bars mark bridges.</p><div class="pins">${hunts.map(q=>`<button data-pin="${q.b.id}" data-zone="${q.zone}" aria-pressed="${q.b.id===1}">${idx(q.b.id)}　${q.label}</button>`).join('')}</div><output>01　Elarion · Jade Grove</output></div></div>`);
  case 'world-bosses':return tool('bestiary','The ten of Twin Waters',`<p>Open any entry to check its two main attacks. KP values are for the final hit.</p><div class="beasts">${hunts.map(q=>`<details><summary><img loading="lazy" src="/landing/art/${q.img}.jpg" width="112" height="63" alt=""><span>${q.label}<small>${q.zone}</small></span><b>${q.b.kp} KP</b></summary><p>${num(q.b.hp)} HP · ${q.move} → ${q.echo}</p><p>${q.intro}</p></details>`).join('')}</div>`);
- case 'gameplay':return tool('films','From the courtyard to the river',`<div class="films">${clip('duel','Duel • Watch the distance between the two fighters.')+clip('arena','Arena • Check which players approach from the edges.')+clip('bridge','World PvP • Watch the group advance across the bridge.')}</div>`);
+ case 'gameplay':return tool('films','From the courtyard to the river',`<div class="films">${clip('duel','Duel • Watch the distance between the two fighters.')+clip('arena','Arena • Check which players approach from the edges.')+clip('bridge','World PvP • Watch the group advance across the bridge.')}</div>
+ <section class="press"><div class="eyebrow">For creators and editors</div>
+ <h3>Dagger Online media kit</h3>
+ <p>Download a full-size screenshot or gameplay clip above for your coverage. All three fights were captured in Dagger Online.</p>
+ <p><strong>Game summary</strong> · Dagger Online is a browser MMORPG where players can duel one on one, enter a free-for-all Arena or form a party of five to fight over bridges and hunt ten bosses in Twin Waters.</p>
+ <p>Official website · <a href="/">daggeronline.com</a></p></section>`);
  case 'classes':return tool('roster','Compare all four classes',rows(roles.map((r,i)=>[r+' · '+num(arena.classes[i][2])+' HP',styles[i]+'　/　'+badges[i]]))+'<p>Each bonus applies to a successful boosted finisher. Skill 6 lets every class guard a hit.</p>');
  case 'kill-points':return tool('kp','Calculate your battle KP',calc(number('PvP kills',2,'kills')+number('Assists',4,'assists')+`<label>Boss final hit<select name="boss"><option value="0">None</option>${hunts.map(q=>`<option value="${q.b.kp}">${q.label} · ${q.b.kp} KP</option>`).join('')}</select></label>`,'10 KP earned')+'<p>Try one battle with up to one boss final hit. This calculator uses your example numbers only.</p>');
  case 'world-pvp':return tool('bridges','Plan your hunt bonus',calc(range('ordinary',0,4,1,'Ordinary bridges')+'<label><input type="checkbox" name="star" checked> Hold the starred bridge</label>','1 ordinary + star · 12% extra boss damage'));

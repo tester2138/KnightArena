@@ -7,16 +7,16 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const url=p=>'/'+p.path;
 const stills={'classes/warrior':'warrior','classes/assassin':'assassin','classes/archer':'archer','classes/mage':'mage','skill-combos':'combat','pvp-controls':'duelists','party-guide':'rally'};
 const cover=p=>'/landing/'+(p.b||stills[p.path]?'art':'media')+'/'+(stills[p.path]||p.img)+'.jpg';
-const site={'@type':'WebSite','@id':root+'/#website',url:root+'/',name:'Dagger Online'};
+const site={'@type':'WebSite','@id':root+'/#website',url:root+'/',name:'Dagger Online',about:{'@id':root+'/#game'}};
 const game={'@type':'VideoGame','@id':root+'/#game',name:'Dagger Online',url:root+'/',genre:['MMORPG','PvP'],gamePlatform:'Web browser',image:root+'/landing/media/bridge.jpg'};
 function metadata(title,desc,where,img,home=false){
- const page={'@type':'WebPage',name:title,url:where,inLanguage:'en',description:desc,image:img,isPartOf:{'@id':site['@id']},about:game};
+ const page={'@type':'WebPage',name:title,url:where,'@id':where+'#page',inLanguage:home&&where.includes('/lang/')?where.split('/').pop().split('.')[0]:'en',description:desc,image:img,isPartOf:{'@id':site['@id']},about:{'@id':game['@id']}};
  return `<meta property="og:type" content="website"><meta property="og:site_name" content="Dagger Online">
  <meta property="og:url" content="${where}"><meta property="og:title" content="${esc(title)}">
  <meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${img}">
  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
  <meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${img}">
- <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[site,home?game:page]}).replaceAll('<','\\u003c')}</script>`
+ <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[site,page,{...game,description:'Dagger Online is a browser MMORPG with four classes, 1v1 duels, a free-for-all Arena and World PvP in Twin Waters.'}]}).replaceAll('<','\\u003c')}</script>`
 }
 function nav(current){
  const list=Object.entries(Object.groupBy(pages,p=>p.group)).map(([group,items])=>`<div><h3>${esc(group)}</h3>${items.map(g=>`<a href="${url(g)}"${current===g?' aria-current="page"':''}>${esc(g.label)}</a>`).join('')}</div>`).join('');
@@ -53,7 +53,7 @@ ${preview?'<meta http-equiv="Content-Security-Policy" content="connect-src &apos
 <script defer src="/landing/guide.js"></script></head>
 <body style="--tone:${tone}"><a class="skip" href="#field">Skip to guide</a>
 <header>${brand}${play('Play now')}</header>
-<main><div class="hero${p.b?' hunt':''}"><picture><img fetchpriority="high" alt="${esc(label)}" src="${img}" width="${width}" height="${width===1920?1080:360}"></picture>
+<main><div class="hero${p.b?' hunt':''}"><picture>${width===1920?'<source media="(max-width: 960px)" type="image/webp" srcset="'+img.replace('.jpg','-960.webp')+'">':''}<img fetchpriority="high" alt="${esc(label)}" src="${img}" width="${width}" height="${width===1920?1080:360}"></picture>
 <div class="inside"><div class="eyebrow">${esc(book)}</div>${head}<p class="intro">${esc(p.intro)}</p>
 <div class="facts">${facts.map(f=>'<span>'+esc(f)+'</span>').join('')}</div></div></div>
 <div id="field" tabindex="-1">
@@ -69,9 +69,7 @@ module.exports=function compile(dir,preview){
  for(const file of homes){
   let h=fs.readFileSync(out(file),'utf8');
   const where=root+'/'+(file==='index.html'?'':file);
-  if(file==='index.html'&&h.includes('<div id="features"></div>')){
-   h=h.replace('<div id="features"></div>','<div id="features"></div><noscript><article style="max-width:720px;margin:auto;padding:28px"><h2>Play Dagger Online in your browser</h2><p>Choose a Warrior, Assassin, Archer or Mage in this real-time PvP MMORPG. Meet in Dawnwatch, duel one rival, enter the free-for-all Arena or join a party of up to five in World PvP. Hunt ten bosses in Twin Waters and spend Kill Points on cosmetic gear.</p><p>Enable JavaScript to sign in and play. The guides below are available without it.</p></article></noscript>')
-  }
+  if(!preview)h=h.replace('</head>','<meta name="robots" content="index,follow,max-image-preview:large,max-video-preview:-1"></head>');
   const title=h.match(/<title>(.*?)<\/title>/)[1],desc=h.match(/<meta name="description" content="([^"]*)"/)[1];
   const canonical=h.includes('rel="canonical"')?'':`<link rel="canonical" href="${where}">`;
   h=h.replace('</head>',()=>canonical+'<link rel="stylesheet" href="/landing/index.css">'+metadata(title,desc,where,root+'/landing/media/bridge.jpg',true)+'</head>');
