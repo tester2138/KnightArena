@@ -50,9 +50,17 @@ adb start-server
 # Linux runners have no discrete GPU. Use the host Mesa driver to avoid
 # compiling the WebGL shaders through nested software Vulkan translators.
 export LIBGL_ALWAYS_SOFTWARE=1
-export DISPLAY=:97
-Xvfb :97 -screen 0 1280x720x24 -nolisten tcp >"$work/display.log" 2>&1 &
+# Xvfb publishes a free display number only after it starts accepting connections.
+Xvfb -displayfd 3 -screen 0 1280x720x24 -nolisten tcp 3>"$work/display-id" >"$work/display.log" 2>&1 &
 display_pid=$!
+for i in {1..100}; do
+ if ! kill -0 "$display_pid"; then cat "$work/display.log"; exit 1; fi
+ if [[ -s "$work/display-id" ]]; then break; fi
+ sleep .1
+done
+read -r display_id < "$work/display-id"
+[[ "$display_id" =~ ^[0-9]+$ ]]
+export DISPLAY=":$display_id"
 emulator -avd DaggerTest -port 5554 -no-snapshot -no-window -no-boot-anim -no-audio -gpu host -feature -Vulkan -no-metrics >"$work/emulator.log" 2>&1 &
 emulator_pid=$!
 # Use the same fixture as iOS. Only the temporary APK trusts a one-day test CA.
