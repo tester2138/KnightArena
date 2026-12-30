@@ -65,6 +65,12 @@ async function call(body,cookie='',host=live,e=env,origin='https://'+host){
  assert.match(auth.cookie,/HttpOnly; Secure; SameSite=Strict; Max-Age=1800/);
  const token=auth.cookie.split(';')[0];
  assert.equal((await call(page,token+'a')).code,401);
+ const start=Date.now;
+ try{
+  const later=start()+1800001;
+  Date.now=()=>later;
+  assert.equal((await call(page,token)).code,401);
+ }finally{Date.now=start}
  const data=(await call(page,token)).data;
  assert.equal(data.preview,false);
  assert.equal(data.cursor,'second');
@@ -84,5 +90,7 @@ async function call(body,cookie='',host=live,e=env,origin='https://'+host){
  const session=await call(login,'',stage,preview);
  assert.equal((await call(page,session.cookie,stage,preview)).data.preview,true);
  assert.equal(reads,prior);
+ db.set('admin/v1/access.json',{attempts:Array(12).fill(Date.now()),sessions:[]});
+ assert.equal((await call(login)).code,429);
  console.log('Admin isolation, session revocation, pagination, migration, balances and redaction passed');
 })().catch(err=>{console.error(err);process.exitCode=1});

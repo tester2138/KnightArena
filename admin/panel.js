@@ -154,4 +154,5 @@ $('query').oninput=filter;$('sort').onchange=filter;$('tests').onchange=render;
 $('reload').onclick=()=>refresh();
 addEventListener('pagehide',()=>lock());
 addEventListener('pageshow',e=>{if(e.persisted)refresh(true)});
-refresh(true);
+if(location.hostname==='daggeronline.com')location.replace('https://admin.daggeronline.com/');
+else refresh(true);
