@@ -14,12 +14,17 @@ module.exports=async function progress(req,res){
   if(!r.ok)return fail(503);
   const key=crypto.createPublicKey({key:Buffer.from((await r.json()).key,'base64'),format:'der',type:'spki'});
   if(!crypto.verify(null,Buffer.from(data),key,Buffer.from(sig,'base64')))return fail(403);
-  const {id,time,save,board,journal,social,protocol}=JSON.parse(data);
+  const {id,time,save,board,journal,social,protocol,telemetry}=JSON.parse(data);
   if(!/^[0-9a-f]{64}$/.test(id)||Math.abs(Date.now()-time)>60000)return fail(403);
   const {get,put,list,del,head}=await import('@vercel/blob');
   const campaign=id==='0'.repeat(64);
   const read=pathname=>get(pathname,{access:'private',useCache:false});
   const json=blob=>new Response(blob.stream).json();
+  if(telemetry&&campaign&&protocol==='ka3'&&!save&&!social&&!journal&&!board){
+   phase='telemetry';
+   await require('../admin/history.cjs').persist({get,put},telemetry);
+   return res.status(200).json({accepted:telemetry.key})
+  }
   if(social&&campaign&&protocol==='ka3'){
    phase='social';
    const path='social/v1/relations.json';

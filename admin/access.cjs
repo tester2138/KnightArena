@@ -76,13 +76,25 @@ async function handle(req,res,env,connect,fixtures){
   }
   if(action==='logout')set('');
   if(!valid)return send(401);
-  if(!['page','logout'].includes(action))return send(400);
+  if(!['page','logout','pulse','history','support','lookup'].includes(action))return send(400);
   const db=live?await connect():null;
   const state=await db?.auth();
   if(live&&!state?.value.sessions.some(s=>s.until>now&&s.id===hash(token)))return send(401);
   if(action==='logout'){
    if(db)await db.save(state,{...state.value,sessions:state.value.sessions.filter(s=>s.id!==hash(token))});
    return send(200);
+  }
+  if(['pulse','history','support'].includes(action)){
+   const result=await require('./insights.cjs').insights(action,db,env,preview,now);
+   return send(200,{...result,preview,until:Number(end),at:now});
+  }
+  if(action==='lookup'){
+   const nick=typeof name==='string'?name.trim().normalize('NFC'):'';
+   if(!nick||nick.length>64)return send(400);
+   const norm=s=>s.toLowerCase().replace(/i\u0307|ı/g,'i');
+   const found=preview?[...fixtures(null).rows,...fixtures('next').rows].find(r=>norm(r.name)===norm(nick)):
+     await require('./data.cjs').lookup(db,hash(norm(nick)),now);
+   return send(200,{rows:found?[found]:[],preview,until:Number(end),at:now});
   }
   if(cursor!=null&&(typeof cursor!=='string'||cursor.length>4096))return send(400);
   const data=preview?fixtures(cursor):await page(db,cursor??undefined,now);

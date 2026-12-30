@@ -160,7 +160,7 @@ function world(mode='arena',restore,classic=false){
   if(v.account)rewards.push({id:v.account,amount:1,reason:'assist',...(v.party?{source:'party'}:{})});
   return {id:live?.id||v.id,name:v.name,...(v.party?{party:true}:{})}
  });
- if(rewards.length)onDeath?.({killId,room,order,at,mode,match,killer:p?.name,fallen:q.name,victim:prey?(q.kind===5?'wild-':'warden-')+prey.id:q.publicKeyId||q.botId||String(q.id),rewards});
+ if(rewards.length)onDeath?.({killId,room,order,at,mode,match,killer:p?.name,fallen:q.name,victimType:prey?'hunt':q.kind===1?'bot':q.kind===0?'player':'other',victim:prey?(q.kind===5?'wild-':'warden-')+prey.id:q.publicKeyId||q.botId||String(q.id),rewards});
  event({kill:true,killId,from:p?.id??0,to:q.id,killer:p?.name,victim:q.name,assists,step:Math.round(w.time*1000),...(prey?{hunt:prey.kp}:{}),points,bounty,score:p?.score||0,pvpStreak:current&&!p?.dead&&!prey?p?.pvpStreak||0:0,streak:current&&!p?.dead?p?.streak||0:0,...(!p?{lava:true}:{})})
  }
  const buy=wear;

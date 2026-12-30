@@ -12,7 +12,18 @@ function summarize(c,i,save,name,now){
  // Match the game migration and validation rules without persisting a conversion.
  const a=open(save??{np:0,revision:0},{name,c},now);
  const day=Math.floor(now/86400000);
- return {slot:i+1,c,level:level(a.lifetime),test:!!a.test,
+ const sales=a.receipts.filter(r=>r.total>0&&r.lines?.length);
+ const gross=sales.reduce((s,r)=>s+r.total,0);
+ const first=sales.reduce((s,r)=>Math.min(s,r.at||Infinity),Infinity);
+ const weapon=sales.filter(r=>r.lines.some(l=>l.id%6===0)).reduce((s,r)=>Math.min(s,r.at||Infinity),Infinity);
+ const itemsById={},setsById={};
+ for(const sale of sales){
+  for(const line of sale.lines)if(Number.isInteger(line.id))itemsById[line.id]=(itemsById[line.id]||0)+1;
+  if(sale.scope==='SET'&&Number.isInteger(sale.setNo))setsById[sale.setNo]=(setsById[sale.setNo]||0)+1;
+ }
+ return {entered:!!save?.kp,battled:!!(a.enteredCombat||a.play),sales:sales.length,gross,itemsById,setsById,first:Number.isFinite(first)?first:null,weapon:Number.isFinite(weapon)?weapon:null,
+  loaded:a.lots.reduce((s,l)=>s+l.amount,0),refunded:a.refunds.reduce((s,l)=>s+l.n,0),
+  slot:i+1,c,level:level(a.lifetime),test:!!a.test,
   wallet:numeric(a.wallet),play:numeric(a.play),paid:numeric(a.paid),spent:numeric(a.spent),
   legacy:numeric(a.M),gift:numeric(a.gift),held:numeric(a.held??0),
   today:a.day?.n===day?numeric(a.day.play):0,
@@ -21,10 +32,11 @@ function summarize(c,i,save,name,now){
   hunts:numeric(a.combat?.hunts??0),items:a.owned.length,
   review:!!(a.review||a.blocked)};
 }
-async function profile(path,read,now){
+async function profile(path,read,now,optional=false){
  const id=path.slice(prefix.length,-5);
  if(!/^[0-9a-f]{64}$/.test(id))throw Error('Unexpected key');
  const p=await read(path);
+ if(!p&&optional)return null;
  if(!p||typeof p.name!=='string'||!p.name||p.name.length>64)throw Error('Missing account');
  const slots=Object.hasOwn(p,'slots')?p.slots:[p.c,null,null];
  if(!Array.isArray(slots)||slots.length!==3||slots.some(c=>c!==null&&(!Number.isInteger(c)||c<0||c>3)))throw Error('Invalid slots');
@@ -35,7 +47,7 @@ async function profile(path,read,now){
   const save=await read('progress/ka3/'+file)??await read('progress/v1/'+file);
   chars.push(summarize(c,i,save,p.name,now));
  }
- return {name:p.name,test:/^KAcheck[0-9a-f]{6}$/.test(p.name)||!!p.test||chars.some(r=>r.test),chars};
+ return {name:p.name,registeredAt:p.registeredAt||null,test:(process.env.DAGGER_TEST_ACCOUNTS||'').split(',').includes(p.name)||/^KAcheck[0-9a-f]{6}$/.test(p.name)||!!p.test||chars.some(r=>r.test),chars};
 }
 async function page({list,read},cursor,now){
  const items=await list({prefix,cursor,access:'private',limit:40});
@@ -47,4 +59,5 @@ async function page({list,read},cursor,now){
  }
  return {rows,cursor:items.hasMore?items.cursor:null};
 }
-module.exports={page,characterId};
+const lookup=(db,id,now)=>profile(prefix+id+'.json',db.read,now,true);
+module.exports={page,characterId,lookup};

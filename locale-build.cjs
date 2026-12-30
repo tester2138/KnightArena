@@ -5,7 +5,7 @@ const words=table.tr;
 for(const [lang,list] of Object.entries(table)){
  if(list.length!==words.length||list.some(x=>!x||/[<>"]/.test(x)))throw Error('Invalid labels: '+lang)
 }
-const runtime=require('./i18n/build.cjs').core(false)+'\n'+fs.readFileSync(__dirname+'/language.js','utf8').replace('/*LOCALES*/null',()=>JSON.stringify(table));
+const runtime=fs.readFileSync(__dirname+'/language.js','utf8').replace('/*LOCALES*/null',()=>JSON.stringify(table));
 function compile(s){
  return s.replace(/`[^`]*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,lit=>{
   if(lit.startsWith('`')||lit==="'canvas'"||lit==="'pointercancel'")return lit;

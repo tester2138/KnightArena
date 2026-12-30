@@ -27,8 +27,11 @@ function characterId(owner,slot){
 }
 // The separator cannot occur in a login name, so these aliases never collide with legacy names.
 const characterName=(name,slot)=>slot===0?name:name+'·'+(slot+1);
-function admit(res,{id,owner,name,c},key){
- const data=Buffer.from(JSON.stringify({id,owner,name,c,test:/^KAcheck[0-9a-f]{6}$/.test(name),exp:Date.now()+120000,nonce:crypto.randomUUID()})).toString('base64url');
+function actorKey(id,profile){
+ return profile.aid||crypto.createHash('sha256').update('analytics/v1/'+id+'/'+profile.salt).digest('hex').slice(0,24)
+}
+function admit(res,{id,owner,name,c,slot,aid,registeredAt,excluded},key){
+ const data=Buffer.from(JSON.stringify({id,owner,name,c,slot,aid,registeredAt,excluded,test:/^KAcheck[0-9a-f]{6}$/.test(name),exp:Date.now()+120000,nonce:crypto.randomUUID()})).toString('base64url');
  const ticket=data+'.'+crypto.sign(null,Buffer.from(data),key).toString('base64url');
  return res.status(200).json({ticket,name,c})
 }
@@ -96,7 +99,9 @@ module.exports=async function account(req,res){
     }
    }
    if(slots[slot]===null)return reply(409,'Bu alan boş.');
-   return admit(res,{owner,id:characterId(owner,slot),name:characterName(profile.name,slot),c:slots[slot]},key)
+   return admit(res,{owner,id:characterId(owner,slot),name:characterName(profile.name,slot),c:slots[slot],
+    slot,aid:actorKey(owner,profile),registeredAt:profile.registeredAt,excluded:!!profile.test||/^KAcheck[0-9a-f]{6}$/.test(profile.name)||
+      (process.env.DAGGER_TEST_ACCOUNTS||'').split(',').includes(profile.name)},key)
   }catch{return reply(503,'Hesap servisine ulaşılamadı. Lütfen yeniden dene.')}
  }
  const display=typeof name==='string'?name.trim().normalize('NFC'):'';
@@ -112,7 +117,7 @@ module.exports=async function account(req,res){
   const {put,get}=await import('@vercel/blob');
   const existing=await get(path,{access:'private',useCache:false});
   if(signup&&existing)return reply(409,'Bu nick kullanılıyor. Başka bir nick seç veya giriş yap.');
-  const profile=existing?await new Response(existing.stream).json():{name:display,slots:[null,null,null],salt:crypto.randomBytes(16).toString('hex')};
+  const profile=existing?await new Response(existing.stream).json():{name:display,registeredAt:Date.now(),aid:crypto.randomBytes(12).toString("hex"),slots:[null,null,null],salt:crypto.randomBytes(16).toString('hex')};
   const hash=await derive(password,profile.salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024});
   if(signup){
    profile.hash=hash.toString('hex');
@@ -143,7 +148,7 @@ module.exports=async function account(req,res){
    if(typeof next!=='string'||next.trim().length<12||next.length>1024||next===password)return reply(400,'Yeni şifreni kontrol et.');
    const salt=crypto.randomBytes(16).toString('hex');
    const updated=await derive(next,salt,32,{N:32768,r:8,p:3,maxmem:64*1024*1024});
-   await put(path,JSON.stringify({...profile,salt,hash:updated.toString('hex'),generation:(profile.generation||0)+1}),
+   await put(path,JSON.stringify({...profile,aid:actorKey(id,profile),salt,hash:updated.toString('hex'),generation:(profile.generation||0)+1}),
     {...options,allowOverwrite:true,ifMatch:existing.blob.etag});
    cookie(res);return res.status(200).json({changed:true})
   }

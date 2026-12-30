@@ -9,6 +9,7 @@
 <title>Yönetim · Dagger Online</title>
 <link rel="icon" href="/dagger-32.png">
 <link rel="stylesheet" href="/panel.css">
+<script defer src="/views.js"></script>
 <script defer src="/panel.js"></script>
 </head>
 <body>
@@ -39,10 +40,20 @@
  <header><div class="wrap"><div class="brand" lang="en"><svg><use href="#blade"/></svg>Dagger Online</div>
  <div class="tools"><span class="muted">Kerem</span><button id="logout"><svg class="icon"><use href="#exit"/></svg>Çıkış</button></div></div></header>
  <main class="wrap">
-  <div class="heading"><div><div class="eyebrow">Yönetim paneli</div><h1>Genel bakış</h1></div>
+  <nav id="nav" aria-label="Yönetim bölümleri">
+   <button data-tab="home" aria-pressed="true">Genel bakış</button><button data-tab="activity">Oyuncular</button>
+   <button data-tab="battle">Savaşlar</button><button data-tab="shop">Ekonomi</button>
+   <button data-tab="system">Sistem</button><button data-tab="accounts">Hesaplar</button>
+  </nav>
+  <div class="heading"><div><div class="eyebrow">Yönetim paneli</div><h1 id="pageTitle">Genel bakış</h1></div>
    <div class="tools"><small id="stamp"></small><button id="reload"><svg class="icon"><use href="#refresh"/></svg>Yenile</button></div>
   </div>
   <p role="status" id="status"></p>
+  <div id="insights"></div>
+  <div id="directory" hidden>
+  <form id="direct" method="post"><input aria-label="Tam hesap adı" placeholder="Tam hesap adı" maxlength="32" required><button>Ara</button><button type="button" id="audit">Tüm hesapları yükle</button></form>
+  <small>Hızlı arama yalnızca bir hesabı okur. Tüm listeyi açtığında KP dağılımı, kayıt adımları ve geçmiş mağaza fişleri de hesaplanır.</small>
+  <div id="extra"></div><div id="book" hidden>
   <section id="summary" aria-label="Temel göstergeler"></section>
   <div id="graphs">
    <section><h2>KP dağılımı</h2><small>Hesap bakiyesine göre filtrele</small><div id="buckets"></div></section>
@@ -60,6 +71,7 @@
    <div id="pager"><button id="prev" aria-label="Önceki sayfa">←</button><span id="page"></span><button id="next" aria-label="Sonraki sayfa">→</button></div>
   </section>
   <footer>Hesap sayısı aynı kişiye ait farklı kayıtları ayrı sayar. Botlar dahil edilmez. Yalnızca sistemde işaretli test hesapları ayrılır. KP değerleri kayıtlı son bakiyelerdir.</footer>
+  </div></div>
  </main>
 </div>
 <dialog id="detail" aria-labelledby="title"><button id="close" aria-label="Kapat">×</button><div id="body"></div></dialog>

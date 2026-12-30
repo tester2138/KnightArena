@@ -7,11 +7,13 @@ const {remoteStore}=require('./progress');
 function createWorld(origin,key,store=remoteStore()){
  const verify=require('./tickets')(key),active=new Set();
  const sessions=new Map();
+ const stats=store.telemetry&&process.env.DAGGER_STATS_OFF!=='1'?require('./telemetry.cjs').monitor(store.telemetry):null;
+ const sampler=stats?setInterval(()=>stats.sample(),1000).unref():null;
  const economy=require('./kp-session'),board=economy.standings(store);
  const pace=require('./pace')(),sizes=new Map();
  const journal=require('./battle-journal')(store,board);
  function award(event){
-  journal.death(event);
+  journal.death(event);stats?.target(event);
   pace.event(event,id=>sizes.has(id)?friends.groupSize(sizes.get(id)):1)
  }
  function reportPace(){
@@ -43,12 +45,16 @@ function createWorld(origin,key,store=remoteStore()){
  const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
+  if(req.url==='/admin-pulse'){
+   if(!stats||!require('./tickets').pulse(req.headers['x-dagger-pulse'],key)){res.statusCode=403;return res.end('{}')}
+   return res.end(JSON.stringify(stats.live()))
+  }
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
   res.end(JSON.stringify({progress:2,version:48,release:"48.0",worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
- hub.on('connection',socket=>{
+ hub.on('connection',(socket,req)=>{
   let ledger,r,w,game,inputs,frameCache,stream,version;
   let p,profile,standby=false,account,owner,seq=0,last=Date.now(),budget=60,until=last+1000;
   socket.on('error',()=>socket.terminate());
@@ -77,6 +83,7 @@ function createWorld(origin,key,store=remoteStore()){
    version=-1;loading=false;last=Date.now();seq=w.seq;
    ledger.attach(p,w);
    socket.send(JSON.stringify({progress:2,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),stores:require('./store.cjs').platforms(ledger.state),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
+   stats?.attach(account,profile,ledger.state,w.mode,req?.headers?.['user-agent']);
    socialId=ledger.state.publicId;friends.connect(socialId,peer);
    if(!profile.test&&!rate){rate=pace.bind(account,profile.c,ledger.state.play);sizes.set(account,socialId)}
   }
@@ -110,13 +117,13 @@ function createWorld(origin,key,store=remoteStore()){
   }
   async function leave(){
    if(leaving)return;
-   leaving=true;
+   leaving=true;stats?.leave(account,explicit);
    if(rate){rate.close();sizes.delete(account);rate=null}
    if(socialId)friends.disconnect(socialId,peer,explicit);
    sessions.delete(socket);
    if(p){
     lobby.leave(r,p);
-    try{await journal.close(account,ledger)}catch{socket.close(4010);return}finally{active.delete(owner)}
+    try{await journal.close(account,ledger)}catch{socket.close(4010);return}finally{stats?.retire(account);active.delete(owner)}
     if(socket.readyState===1){
      socket.send(JSON.stringify({saved:true}));
      setTimeout(()=>{if(socket.readyState===1)socket.close(1000,'saved')},3000).unref()
@@ -154,7 +161,7 @@ function createWorld(origin,key,store=remoteStore()){
       const saved=await store.load(account);
       const value=economy.session(store,board,account,profile,saved,data=>{
        if(socket.readyState===1&&!leaving)socket.send(JSON.stringify(data))
-      });
+      },stats);
       await value.prepare();return value
      });
      if(leaving||socket.readyState!==1)return abandon();
@@ -182,6 +189,7 @@ function createWorld(origin,key,store=remoteStore()){
    if(!a||![a.x,a.z,a.yaw].every(v=>Number.isFinite(v)&&Math.abs(v)<1e6))return socket.close(1008);
    last=Date.now();
    rate?.input(a,last);
+   if(stats&&(a.x||a.z||a.jump===true||a.dodge===true||Number.isInteger(a.k)&&a.k>=0&&a.k<7))stats.touch(account);
    inputs[p.id]={jump:a.jump===true||inputs[p.id]?.jump,dodge:a.dodge===true||inputs[p.id]?.dodge,x:a.x,z:a.z,yaw:a.yaw,k:Number.isInteger(a.k)?a.k:inputs[p.id]?.k,id:Number.isInteger(a.id)?a.id:0};
    if(net){
     const n=Array.isArray(b)?b[0]:b.seq;
@@ -200,9 +208,9 @@ function createWorld(origin,key,store=remoteStore()){
    if(socket.readyState===1)socket.send(JSON.stringify({result}));
    const room=r;
    if(rate){rate.close();sizes.delete(account);rate=null}
-   friends.disconnect(socialId,peer);sessions.delete(socket);lobby.leave(room,p);
+   stats?.leave(account,true);friends.disconnect(socialId,peer);sessions.delete(socket);lobby.leave(room,p);
    loading=true;p=null;
-   const written=Promise.resolve(journal.close(account,ledger)).finally(()=>active.delete(owner));
+   const written=Promise.resolve(journal.close(account,ledger)).finally(()=>{stats?.retire(account);active.delete(owner)});
    return {room,written,ready(){
     if(socket.readyState!==1)return;
     standby=true;loading=false;last=Date.now();
@@ -222,10 +230,12 @@ function createWorld(origin,key,store=remoteStore()){
    if(idle>15000||(!p&&idle>6000))return socket.terminate();
    if(!p)return;
    ledger.tick();
-   if(count%40===0&&rate)rate.sample(w.mode,friends.groupSize(socialId),Date.now());
+   if(count%40===0&&rate){
+    const size=friends.groupSize(socialId);rate.sample(w.mode,size,Date.now());stats?.party(account,size)
+   }
    if(idle>350)delete inputs[p.id];
    if(!send||socket.readyState!==1)return;
-   if(socket.bufferedAmount>Math.max(24000,w.players.length*512)){skips++;return}
+   if(socket.bufferedAmount>Math.max(24000,w.players.length*512)){skips++;stats?.skip();return}
    if(stream){
     let data=stream.encode(w,seq,version,net===2);
     if(net){
@@ -255,6 +265,7 @@ function createWorld(origin,key,store=remoteStore()){
    s.applied?.();
    const entry=s.finishWar?.();if(entry)ended.push(entry)
   }
+  stats?.frame(performance.now()-start);
   if(ended.length){
    const room=ended[0].room;
    room.settling=Promise.all([room.save(),...ended.map(e=>e.written)]).then(async()=>{
@@ -264,12 +275,13 @@ function createWorld(origin,key,store=remoteStore()){
    })
   }
  },25);
- server.on('close',()=>clearInterval(clock));
+ server.on('close',()=>{clearInterval(clock);clearInterval(sampler)});
  server.shutdown=async()=>{
   reportPace();server.close();
   for(const s of hub.clients)s.close(1001);
   await Promise.all([...lobby.all].map(r=>r.save?.()));
-  while(active.size)await new Promise(resolve=>setTimeout(resolve,50));await journal.flush();await friends.flush()
+  while(active.size)await new Promise(resolve=>setTimeout(resolve,50));await journal.flush();await friends.flush();
+  if(stats)await Promise.race([stats.flush(),new Promise(r=>setTimeout(r,1500).unref())])
  };
  return server
 }

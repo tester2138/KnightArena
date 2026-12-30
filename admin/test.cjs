@@ -89,6 +89,14 @@ async function call(body,cookie='',host=live,e=env,origin='https://'+host){
  assert.equal((await call(page,token,stage,preview)).code,401);
  const session=await call(login,'',stage,preview);
  assert.equal((await call(page,session.cookie,stage,preview)).data.preview,true);
+ for(const action of ['pulse','history','support','lookup']){
+  const body={action,name:'Astra'};
+  assert.equal((await call(body)).code,401);
+  const reply=await call(body,session.cookie,stage,preview);
+  assert.equal(reply.code,200);assert(reply.data.preview);
+  if(action==='lookup')assert.equal(reply.data.rows.length,1);
+  if(action==='history')assert.equal(reply.data.history.series.length,4);
+ }
  assert.equal(reads,prior);
  db.set('admin/v1/access.json',{attempts:Array(12).fill(Date.now()),sessions:[]});
  assert.equal((await call(login)).code,429);

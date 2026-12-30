@@ -96,13 +96,6 @@ final class ArenaController: UIViewController, WKNavigationDelegate, WKUIDelegat
         #if DEBUG
         config.websiteDataStore = .nonPersistent()
         #endif
-        // WebKit may only expose the bundle's development language.
-        if let data = try? JSONEncoder().encode(Locale.preferredLanguages),
-           let languages = String(data: data, encoding: .utf8) {
-            config.userContentController.addUserScript(WKUserScript(
-                source: "window.daggerLanguages = " + languages,
-                injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        }
         config.applicationNameForUserAgent = "DaggerMobile/1"
         config.allowsInlineMediaPlayback = true
         config.userContentController.add(Impact(), name: "impact")

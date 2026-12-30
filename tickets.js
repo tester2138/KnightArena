@@ -13,3 +13,9 @@ module.exports=function verifier(key=publicKey){
   used.set(profile.nonce,profile.exp);return profile
  }
 }
+
+module.exports.pulse=function(value,key=publicKey){
+ const [time,sig,extra]=String(value||'').split('.');
+ return !extra&&/^\d{13}$/.test(time)&&Math.abs(Date.now()-Number(time))<30000&&!!sig&&sig.length===86&&
+  crypto.verify(null,Buffer.from('Dagger:admin:pulse:'+time),key,Buffer.from(sig,'base64url'))
+};

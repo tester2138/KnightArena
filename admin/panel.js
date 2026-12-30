@@ -17,7 +17,7 @@ async function api(action,payload={}){
  return response.json();
 }
 function lock(message=''){
- epoch++;
+ epoch++;Analytics.reset();
  clearTimeout(timer);
  $('detail').close();
  $('dashboard').hidden=true;
@@ -37,7 +37,7 @@ $('login').onsubmit=async e=>{
  submit.disabled=true;$('error').textContent='Giriş kontrol ediliyor…';
  try{
   await api('login',{name:$('user').value,password:$('pass').value});
-  $('pass').value='';$('error').textContent='';await refresh();
+  $('pass').value='';$('error').textContent='';await Analytics.update();
  }catch(code){$('pass').value='';$('error').textContent=fail(code)}
  finally{submit.disabled=false}
 };
@@ -47,7 +47,7 @@ $('logout').onclick=async()=>{
  try{await api('logout');if(id===epoch)$('error').textContent=''}
  catch(code){if(id===epoch)$('error').textContent=code===401?'':'Çıkış doğrulanamadı. Tarayıcı çerezlerini temizle.'}
 };
-async function refresh(initial=false){
+async function refresh(initial=false,name=null){
  const id=++epoch;
  $('reload').disabled=true;
  $('status').textContent='Hesaplar okunuyor…';
@@ -55,7 +55,7 @@ async function refresh(initial=false){
  let cursor=null,at;
  try{
   do{
-   const data=await api('page',{cursor});
+   const data=name?await api('lookup',{name}):await api('page',{cursor});
    if(id!==epoch)return;
    if(data.preview!==!!$('demo')||seen.has(data.cursor))throw 503;
    if(at&&Math.floor(at/86400000)!==Math.floor(data.at/86400000))throw 503;
@@ -73,10 +73,11 @@ async function refresh(initial=false){
    unique.add(normalize(row.name));
    for(const k of ['wallet','play','spent','kills','assists','week','today'])row[k]=sum(row.chars,k);
   }
-  all=rows;
+  all=rows;$('query').value='';bucket=-1;$('tests').checked=!!name;
+  $('book').hidden=!rows.length;if(!rows.length)$('extra').replaceChildren();
   $('stamp').textContent='Son okuma '+new Date(at).toLocaleTimeString('tr-TR');
-  $('status').textContent='';
-  render();
+  $('status').textContent=!rows.length?'Hesap bulunamadı.':name?'Aranan hesap gösteriliyor.':'Tüm hesaplar yüklendi.';
+  if(rows.length)render();
  }catch(code){
   if(id!==epoch)return;
   if(code===401)return lock(initial?'':'Oturum süresi doldu. Tekrar giriş yap.');
@@ -89,6 +90,7 @@ function metric(icon,title,value,caption){
 }
 function render(){
  shown=all.filter(a=>$('tests').checked||!a.test);
+ Analytics.audit(shown);
  const chars=shown.flatMap(a=>a.chars),wallet=sum(shown,'wallet');
  $('testCount').textContent='('+fmt(all.length-all.filter(a=>!a.test).length)+')';
  $('summary').innerHTML=[
@@ -151,8 +153,8 @@ $('clear').onclick=()=>{bucket=-1;render()};
 $('prev').onclick=()=>{page--;table()};
 $('next').onclick=()=>{page++;table()};
 $('query').oninput=filter;$('sort').onchange=filter;$('tests').onchange=render;
-$('reload').onclick=()=>refresh();
+Analytics.init();
 addEventListener('pagehide',()=>lock());
-addEventListener('pageshow',e=>{if(e.persisted)refresh(true)});
+addEventListener('pageshow',e=>{if(e.persisted)Analytics.update(true,true)});
 if(location.hostname==='daggeronline.com')location.replace('https://admin.daggeronline.com/');
-else refresh(true);
+else Analytics.update(true,true);

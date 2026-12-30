@@ -125,7 +125,7 @@ function purchase(account,q,request,now=Date.now()){
  }
  for(let id of plan.ids)a.gear[id%6]=id;
  a.version++;a.appearance++;
- a.receipts.push({request,quote:q.quoteId,version:a.version,catalog:Atlas.version,useLegacy:q.useLegacy,total:plan.total,lines,at:now});
+ a.receipts.push({request,scope:q.scope,setNo:q.setNo,quote:q.quoteId,version:a.version,catalog:Atlas.version,useLegacy:q.useLegacy,total:plan.total,lines,at:now});
  if(!valid(a))throw Error('invalid');
  return a
 }
@@ -137,7 +137,7 @@ function settlement(account,{id,status,amount,event,refunded,original},now=Date.
  if(status==='confirmed'){
   if(lot)return account;
   if(!Number.isSafeInteger(amount)||amount<1)throw Error('amount');
-  a.lots.push({id,left:amount,amount,voided:0});a.paid+=amount;a.wallet+=amount;a.lifetime+=amount
+  a.lots.push({id,left:amount,amount,voided:0,at:now});a.paid+=amount;a.wallet+=amount;a.lifetime+=amount
  }else if(status==='refund'&&lot){
   if(![original,refunded].every(Number.isSafeInteger)||original<=0||refunded>original||refunded<0)throw Error('amount');
   const total=Number(BigInt(lot.amount)*BigInt(refunded)/BigInt(original)),n=total-lot.voided;
@@ -151,7 +151,7 @@ function settlement(account,{id,status,amount,event,refunded,original},now=Date.
    a.owned.splice(a.owned.indexOf(l.id),1);if(a.gear[l.id%6]===l.id)a.gear[l.id%6]=l.id%6
   }
   if(lot.left<n)throw Error('review');
-  lot.left-=n;lot.voided=total;a.paid-=n;a.wallet-=n;a.lifetime-=n;a.refunds.push({event,id,n,undone})
+  lot.left-=n;lot.voided=total;a.paid-=n;a.wallet-=n;a.lifetime-=n;a.refunds.push({event,id,n,undone,at:now,restored:account.spent-a.spent})
  }else throw Error('unknown');
  if(status==='refund')a.appearance++;
  a.version++;a.reached=now;

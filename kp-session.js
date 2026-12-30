@@ -68,7 +68,7 @@ function standings(store){
  }
  restore();return board
 }
-function session(store,board,id,profile,saved,send){
+function session(store,board,id,profile,saved,send,stats){
  let a=KP.open(saved,profile),revision=saved.revision,actor,world,writing,quote,busy=false,closed=false;
  let confirmed=structuredClone(a);
  const billing=require('./store.cjs');
@@ -110,9 +110,12 @@ function session(store,board,id,profile,saved,send){
   const row={revision:revision+1,change:randomUUID(),np:0,gear:value.gear,owned:value.owned,kp:value};
   return (async()=>{
    for(let pause=300;;pause=Math.min(pause*2,8000)){
-    try{await store.write(id,row);revision++;return}
+    try{await store.write(id,row);revision++;
+     // A monitoring fault must never trigger a second write.
+     try{stats?.commit(id,confirmed,value)}catch{}
+     return}
     catch(e){
-     if(/409/.test(e.message))throw Error('conflict');
+     stats?.error();if(/409/.test(e.message))throw Error('conflict');
      await new Promise(r=>setTimeout(r,pause))
     }
    }

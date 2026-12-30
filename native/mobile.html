@@ -37,26 +37,11 @@ dialog::backdrop{background:#02040acc}h2{font:24px Georgia;color:var(--gold);mar
 dialog p{font-size:15px;white-space:pre-line;margin:0 0 12px}#close{width:100%;margin-top:12px;border:1px solid var(--edge)}
 @media(max-height:500px){header{padding-bottom:0}nav{margin-bottom:8px}form{gap:6px}#notice:empty{display:none}section{gap:4px}main:has(#again:not([hidden])){align-items:start}main:has(#again:not([hidden])) header{align-self:center}}
 @media(max-width:600px) and (orientation:portrait){main{grid-template-columns:min(90vw,400px);align-content:center;gap:20px}body:before{background-position:center}header{padding:0}}
-
-.languages{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:min(52vw,245px);z-index:2}
-.languages select{color:var(--gold);text-overflow:ellipsis}
-main{padding-top:max(62px,calc(env(safe-area-inset-top) + 60px))}
-main>section{min-width:0}nav button,.gold,header button{overflow-wrap:anywhere;line-height:1.35}
-@media(max-height:500px) and (orientation:landscape){
- main{direction:ltr;padding-top:max(10px,env(safe-area-inset-top));grid-template-columns:minmax(0,1fr) minmax(265px,49%);gap:3vw}
- header{align-self:center;display:flex;flex-direction:column;gap:8px}
- .languages{position:absolute;top:max(5px,env(safe-area-inset-top));right:max(5vw,env(safe-area-inset-right));width:min(40vw,245px)}
- main{padding-top:max(54px,calc(env(safe-area-inset-top) + 48px));padding-bottom:6px}
- main>section{align-self:center}
- #notice{margin-top:0;font-size:11px}
- @media(max-height:375px){form,section{gap:3px}nav{margin-bottom:3px}label{min-height:28px}nav button{font-size:16px}}
- html[dir=rtl] main>section,html[dir=rtl] header{direction:rtl}
-}
 </style>
 </head>
 <body>
 <main>
-<header><div class="languages"><select id="lang"></select></div><h1 dir="ltr">Dagger<span>Online</span></h1><button id="help">Privacy & support</button></header>
+<header><h1>Dagger<span>Online</span></h1><button id="help">Privacy & support</button></header>
 <section>
 <nav id="tabs"><button id="login" aria-pressed="true">Log in</button><button id="join" aria-pressed="false">Register</button></nav>
 <form id="auth" method="post">
@@ -74,17 +59,15 @@ main>section{min-width:0}nav button,.gold,header button{overflow-wrap:anywhere;l
 'use strict';
 const preview=/*preview*/true;
 const $=id=>document.getElementById(id);
-/*LANGUAGE*/
-const tr=kaLocale==='tr',t=(en,tu)=>tr?tu:en;
-kaSelectEntry($('lang'),()=>busy);
-for(const [id,key] of Object.entries({login:'login',join:'register',save:'remember',help:'help',close:'close',welcome:'welcome',resume:'resume',logout:'logout',nick:'nick',pass:'secret',again:'again'})){
- const value=kaUI[key];
+const tr=navigator.language.startsWith('tr'),t=(en,tu)=>tr?tu:en;
+document.documentElement.lang=tr?'tr':'en';
+if(tr)for(const [id,value] of Object.entries({login:'Giriş yap',join:'Kayıt ol',save:'Bu cihazda beni hatırla',help:'Gizlilik ve destek',close:'Kapat',welcome:'Tekrar hoş geldin',resume:'Devam et',logout:'Bu cihazdan çıkış yap',nick:'Oyuncu adı',pass:'Şifre',again:'Şifreyi tekrarla'})){
  const el=$(id);if(el.tagName==='INPUT')el.placeholder=value;else el.textContent=value
 }
 for(const id of ['nick','pass','again'])$(id).setAttribute('aria-label',$(id).placeholder);
 let joining=false,busy=false;
 const note=text=>$('notice').textContent=text;
-const info=preview?'TEST · '+kaLanguages[kaMarket]:'';
+const info=preview?t('Preview · No accounts or saved progress','Test · Hesap ve kalıcı kayıt yok'):'';
 function mode(create){
  if(busy)return;
  joining=create;
@@ -93,7 +76,7 @@ function mode(create){
  $('again').hidden=!create;
  $('again').value='';$('again').required=create&&!preview;
  $('pass').autocomplete=create?'new-password':'current-password';
- $('enter').textContent=create?kaUI.register:kaUI.play;
+ $('enter').textContent=create?t('Create account','Hesap oluştur'):t('Choose character','Karakter seç');
  note(info)
 }
 function known(active){
@@ -119,9 +102,9 @@ const restore=preview?Promise.resolve():request('status').then(r=>{
 async function transact(fn){
  if(busy)return;
  busy=true;$('auth').inert=$('known').inert=true;
- note(kaUI.busy);
+ note(t('Connecting…','Bağlanıyor…'));
  try{await restore;await fn()}catch(e){
-  note(({'401':kaUI.invalid,'409':kaUI.taken,'429':kaUI.limit})[e.message]||kaUI.error)
+  note(({'401':t('Check your nickname and password.','Adını ve şifreni kontrol et.'),'409':t('Name taken. Choose another.','Bu isim alınmış.'),'429':t('Try again in a minute.','Bir dakika sonra tekrar dene.')})[e.message]||t('Could not connect. Please retry.','Bağlantı kurulamadı. Tekrar dene.'))
  }finally{busy=false;$('auth').inert=$('known').inert=false}
 }
 $('logout').onclick=()=>transact(async()=>{
@@ -131,8 +114,8 @@ $('auth').onsubmit=e=>{
  e.preventDefault();
  if(preview){try{sessionStorage.setItem('rosterPreview',joining?'new':'existing')}catch{}play();return}
  const name=$('nick').value.trim().normalize('NFC'),password=$('pass').value;
- if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(name))return note(kaUI.nick+' · 1–16 (Aa, 0–9, _ , -)');
- if(joining&&password!==$('again').value)return note(kaUI.mismatch);
+ if(!/^[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_-]{0,15}$/u.test(name))return note(t('Use 1–16 letters, numbers, _ or -','1–16 harf, rakam, _ veya - kullan.'));
+ if(joining&&password!==$('again').value)return note(t('Passwords do not match.','Şifreler eşleşmiyor.'));
  transact(async()=>{
   const r=await request(joining?'register':'login',{name,password,remember:$('remember').checked,landing:true});
   if(r.active){known(true);play()}else throw Error()
@@ -152,10 +135,10 @@ function privacy(){
  'Dagger Online uses your nickname, account ID, password verifier, session cookie, scores, gear, friends and gameplay to operate the multiplayer game. Other players see your name, rank and messages. Vercel and Render process game and connection data. We do not use it for ad tracking. For optional KP purchases we send a character identifier to Apple or Google and use transaction references to verify delivery and process refunds. The store handles payment details.\n\nProfile and progress stay with your account. Remembered sessions renew for up to a year at a time. Use Sign out to revoke this device. Use Social → player profile to report or block abuse. Reports include player IDs and the details you submit. We use your contact email only to handle your deletion request and confirm completion.\n\nYou can request deletion below. We manually remove the account and associated data within 30 days, except where retention is legally required. For access, corrections or support contact ',
  'Dagger Online çevrimiçi oyun için adını, hesap kimliğini, şifre doğrulama kaydını, oturum çerezini, puanlarını, ekipmanını, arkadaşlıklarını ve oyun verilerini kullanır. Diğer oyuncular adını, sıralamanı ve mesajlarını görebilir. Oyun ve bağlantı verilerini Vercel ve Render işler. Reklam takibi yapmıyoruz. KP satın alırsan karakter kimliğini Apple veya Google ile paylaşır, teslimat ve iadeler için işlem referanslarını kullanırız. Ödeme bilgilerini mağaza işler.\n\nHesap bilgileri ve ilerleme hesabında saklanır. Hatırlanan oturumlar her yenilemede bir yıla kadar uzar. Cihazdan çıkış yaparak oturumu iptal edebilirsin. Sosyal → oyuncu profilinden bildirim yapabilir veya oyuncuyu engelleyebilirsin. Bildirimler oyuncu kimliklerini ve yazdığın açıklamayı içerir. İletişim adresini yalnızca silme talebini işlemek ve sonucu bildirmek için kullanırız.\n\nAşağıdan hesabının silinmesini isteyebilirsin. Yasal saklama zorunlulukları dışında hesabını ve ilgili verileri en geç 30 gün içinde manuel olarak sileriz. Erişim, düzeltme ve destek için ')+support);
  const button=document.createElement('button');
- button.textContent=kaUI.delete;button.onclick=deletion;$('choices').append(button)
+ button.textContent=t('Delete account','Hesabı sil');button.onclick=deletion;$('choices').append(button)
 }
 function deletion(){
- $('title').textContent=kaUI.delete;
+ $('title').textContent=t('Delete account','Hesabı sil');
  $('body').textContent=t('This permanently removes all your characters, gear, KP and friends on every platform. We will confirm by email within 30 days.','Tüm karakterlerin, eşyaların, KP ve arkadaşların tüm platformlarda kalıcı olarak silinir. En geç 30 gün içinde e-postayla onay göndereceğiz.');
  if(preview){$('choices').replaceChildren(document.createTextNode(info));readFromStart();return}
  const form=document.createElement('form');form.method='post';
@@ -170,7 +153,7 @@ function deletion(){
   try{
    const r=await request('requestDeletion',{name:name.value,password:pass.value,email:email.value,confirm:confirm.checked});
    if(!r.receipt)throw Error();
-   $('body').textContent=t('Request received. Save this reference. ','Talep alındı. Bu numarayı sakla. ')+r.receipt+' · '+new Date(r.deadline).toLocaleDateString(kaMarket);
+   $('body').textContent=t('Request received. Save this reference. ','Talep alındı. Bu numarayı sakla. ')+r.receipt+' · '+new Date(r.deadline).toLocaleDateString();
    form.remove();readFromStart()
   }catch{form.querySelector('output').textContent=t('Could not confirm. Check your details or try again.','Doğrulanamadı. Bilgilerini kontrol edip tekrar dene.')}
   finally{pass.value='';form.inert=false}
