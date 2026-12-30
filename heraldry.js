@@ -148,16 +148,23 @@ function heraldLabels(city){
   const full=labelFor(q),width=cachedLabelWidth;
   const bh=bubble?h*(1.4+1.25*Math.ceil(width(bubble.text)/(h*15))):0;
   const th=badge?badge.height*factor+scale:0;
+  // At the city gates a phone has little room between signs and heads.
+  // Keep the crown below the sign when it fits without touching the face.
+  const offsets=city&&badge?[0,1.35,2.7,-Math.min(2.25,a[2]*.69/h)]:[0,1.35,2.7];
   const extra=leader===q||city&&isLaureate(q)?'⚔ ':'';
   let box,text,tw,show;
   const letters=full.length>6?Array.from(full):null;
   const short=letters?.length>6?letters.slice(0,5).join('')+'…':full;
-  for(const option of chosen||city||!target?[full,short,'']:[short,'']){
-   text=(joined&&side!=='party'?'◈ ':'')+tone.mark+' '+extra+option;show=!!option;
+  const options=chosen||city||!target?[full,short,'']:[short,''];
+  // When even a raised ribbon cannot fit, retain the office insignia and HP.
+  let compact=false;
+  for(const option of badge?[...options,full,short]:options){
+   if(badge&&!option){compact=true;continue}
+   text=(compact?badges[q.seat]+' ':'')+(joined&&side!=='party'?'◈ ':'')+tone.mark+' '+extra+option;show=!!option;
    tw=show?Math.min(width(text),h*14):0;
-   const bw=Math.max(sz+tw+h,badge?badge.width*factor:0,bubble?17*h:0),height=sz*.78+th+bh;
+   const bw=Math.max(sz+tw+h,badge&&!compact?badge.width*factor:0,bubble?17*h:0),height=sz*.78+(compact?0:th)+bh;
    const x=Math.min(W-bw/2,Math.max(bw/2,a[0]));
-   for(let offset of [0,1.35,2.7]){
+   for(const offset of offsets){
     const y=Math.max(height,a[1]-offset*h);
     if(panels&&panels.some(r=>x+bw/2>(r.left-2)*scale&&x-bw/2<(r.right+2)*scale&&y>(r.top-3)*scale&&y-height<(r.bottom+3)*scale))continue;
     if(city&&signBounds.some(r=>Math.abs(r.x-x)<(bw+r.w)/2&&y>r.y-r.h&&r.y>y-height))continue;
@@ -177,7 +184,7 @@ function heraldLabels(city){
    }
    continue
   }
-  if(q.id!==uid)nameBoxes.push(box);
+  nameBoxes.push(box);
   const {x,y}=box,cy=y-sz*.39;
   ctx.fillStyle='#050c18e0';ctx.beginPath();ctx.roundRect(x-(sz+tw)/2,y-sz*.68,sz+tw+h*.32,sz*.61,6*scale);ctx.fill();
   ctx.drawImage(crest(q.level,!large).canvas,x-(tw+sz)/2,cy-sz*.417,sz,sz*.834);
@@ -194,7 +201,7 @@ function heraldLabels(city){
    ctx.fillStyle='#ffffff77';ctx.fillRect(tx-tw/2,y-4*scale,fill,scale);
    if(joined&&side!=='party'){ctx.fillStyle=plateTones.party.bar;ctx.fillRect(tx-tw/2,y-6*scale,tw,scale)}
   }
-  if(badge)ctx.drawImage(badge.canvas,x-badge.width*factor/2,y-sz*.78-th,badge.width*factor,badge.height*factor);
+  if(badge&&!compact)ctx.drawImage(badge.canvas,x-badge.width*factor/2,y-sz*.78-th,badge.width*factor,badge.height*factor);
   if(bubble&&bubble.end>now){
    const top=y-box.h,rows=[''];
    for(const c of bubble.text){if(width(rows.at(-1)+c)>h*15)rows.push('');rows[rows.length-1]+=c}

@@ -116,7 +116,7 @@
    const prompt=el('summons');
    await until('invitation '+i,()=>!prompt.hidden&&prompt.querySelector('bdi').textContent==='Partner');
    const r=prompt.getBoundingClientRect();
-   if(Math.abs(r.left+r.width/2-innerWidth/2)>2||Math.abs(r.top+r.height/2-innerHeight/2)>2)throw Error('Invitation off center');
+   if(Math.abs(r.left+r.width/2-innerWidth/2)>2||Math.abs(r.top+r.height/2-innerHeight/2)>2)throw Error('Invitation off center '+JSON.stringify([r.left,r.top,r.width,r.height,innerWidth,innerHeight]));
    prompt.querySelector('[data-reply=yes]').click()
   }
   await until('party and friend',()=>society.people.some(m=>m.friend&&m.tag===partner.tag)&&partyMate(partner)&&el('inspectCard').dataset.side==='party');

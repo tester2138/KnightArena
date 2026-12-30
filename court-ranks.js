@@ -122,7 +122,7 @@ function renderCourt({rows,tab,page,pages,mine,found,total,crownRank,crownTotal}
 function inspectAt(x,y){
  const selectedId=inspectId||target;
  inspectId=0;let best=Infinity;
- const box=nameBoxes.find(b=>Math.abs(b.x-x*W/innerWidth)<=b.w/2&&b.y>=y*H/innerHeight&&b.y-b.h<=y*H/innerHeight);
+ const box=nameBoxes.find(b=>b.id!==uid&&Math.abs(b.x-x*W/innerWidth)<=b.w/2&&b.y>=y*H/innerHeight&&b.y-b.h<=y*H/innerHeight);
  if(box){
   const q=find(box.id);
   if(q&&!q.dead){

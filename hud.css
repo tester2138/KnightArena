@@ -142,6 +142,7 @@ body #inspectCard[data-side] .duelCard,#hud #victim[data-side] .duelCard{border-
  #company.playerActions #companyBody{gap:4px}
  #company.playerActions #companyBody .heroCard{padding-block:1px}
 }
+html.phone #inspectCard .cardName em{display:none}
 @media(max-width:700px){
  html.phone body #inspectCard{width:min(206px,43vw);left:50%;transform:translateX(-50%);top:calc(var(--t) + 47px)}
  html.phone #inspectCard .effigy{display:none}
@@ -172,7 +173,7 @@ html body #hud #kpOpen{
 }
 @keyframes kpFlare{0%{transform:scale(.98,.89)}40%{transform:scale(.96,1.02) skewX(4deg)}100%{transform:scale(1.05,1.1) skewX(-4deg)}}
 @keyframes kpDrift{0%{opacity:0;transform:translate(0,12px)}33%{opacity:1}100%{opacity:0;transform:translate(6px,-12px)}}
-@keyframes sealIn{from{opacity:0;transform:translate(-50%,-45%)}}
+@keyframes sealIn{from{opacity:.3}}
 html.phone body #hud #kpOpen{min-width:62px;height:44px;padding:0 5px 0 2px;font-size:14px}
 html.phone #hud #kpOpen svg{width:22px}
 html:not(.phone) body #hud #nav{margin-right:88px}
