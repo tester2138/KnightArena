@@ -15,7 +15,10 @@ const rosterText={
  ar:'شخصياتك|اختر الفئة|شخصية جديدة|خانة|أنشئ والعب|رجوع|خروج|اسحب للتدوير|معاينة العتاد X|اختيار الفئة دائم|إعادة المحاولة|تعذّر الاتصال|دخول المدينة…|أعد التحميل'
 };
 async function openRoster(preview=false){
- const t=(rosterText[kaLocale]||rosterText.en).split('|');
+ const t=kaRow(rosterText,{
+  0:kaUI.characters,1:kaUI.choose,2:kaUI.new,3:kaUI.slot,4:kaUI.create,5:kaUI.back,6:kaUI.logout,
+  7:kaUI.rotate,8:'✦ X',9:kaUI.permanent,10:kaUI.retry,11:kaUI.error,12:kaUI.loading+'…',13:kaUI.retry
+ });
  const home=()=>location.replace(window.daggerTouch?'/mobile.html':'/');
  const menu=$('menu'),root=document.createElement('div');
  root.id='roster';root.dir='ltr';
@@ -27,6 +30,7 @@ async function openRoster(preview=false){
  <button id="rosterBack" hidden></button><button id="rosterExit"></button></div>
  <div id="rosterStage"><div id="rosterBadge"></div>
  <div id="rosterCaption"><h2></h2><div id="rosterMoves"></div></div></div>`;
+ root.querySelector('#rosterPanel').dir=document.documentElement.dir;
  menu.append(root);menu.classList.add('selecting');rosterVisible=true;
  const list=$('rosterList'),back=$('rosterBack'),leave=$('rosterExit'),create=$('rosterCreate'),note=$('rosterStatus'),moves=$('rosterMoves');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

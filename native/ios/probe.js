@@ -21,6 +21,13 @@
  try{
   if(location.pathname==='/mobile.html'){
    await restore;
+   const picker=el('lang');
+   if(picker.options.length!==51||!picker.options[0].text.includes(' · '))throw Error('Missing locale choices');
+   if(!sessionStorage.getItem('localeProbe')){
+    sessionStorage.setItem('localeProbe','ja');
+    picker.value='ja';picker.dispatchEvent(new Event('change'));return
+   }
+   if(document.documentElement.lang!=='ja'||picker.value!=='ja'||el('login').textContent!=='ログイン')throw Error('Language not saved');
    if(!el('known').hidden){
     if(!sessionStorage.getItem('rejoin')){
      const sheet=el('sheet'),title=el('title');
@@ -41,6 +48,7 @@
   const city=()=>online&&kaReady&&w?.mode==='city'&&!touring&&me?.name==='Pilot'&&
     w.players.some(p=>p.name==='Partner')&&!el('hud').hidden&&!el('arrival')&&!gl.isContextLost();
   await until('three slots',()=>document.querySelectorAll('#rosterList [data-slot]').length===3&&!el('arrival'));
+  if(document.documentElement.lang!=='ja'||el('settingsLanguage').value!=='ja'||el('rosterTitle').textContent!=='キャラクター一覧')throw Error('Game language');
   document.querySelector('#rosterList [data-slot="2"]').click();
   const choices=document.querySelectorAll('#rosterList [data-class]');
   if(choices.length!==4)throw Error('Class list');
@@ -65,9 +73,12 @@
   }
   await until('touch HUD',()=>el('stick').getBoundingClientRect().width>60&&innerWidth>innerHeight);
   await step('city',innerWidth+'x'+innerHeight);
-  await until('city map',()=>el('townMap')?.getBoundingClientRect().width>0);
+  // An empty button has an intrinsic width before townRadar places it on the first frame.
+  await until('city map',()=>el('hud').classList.contains('peace')&&
+   el('townMap')?.style.left&&el('townMap').style.width&&el('townMap').getBoundingClientRect().width>0);
   const [kpBox,menuBox,mapBox]=['kpOpen','quickMenu','townMap'].map(id=>el(id).getBoundingClientRect());
-  if(!kpBox.width||!menuBox.width||kpBox.right>menuBox.left||menuBox.right>mapBox.left)throw Error('City HUD overlap');
+  if(!kpBox.width||!menuBox.width||kpBox.right>menuBox.left||menuBox.right>mapBox.left)
+   throw Error('City HUD overlap '+JSON.stringify([kpBox,menuBox,mapBox].map(b=>[b.left,b.right])));
   const store=el('kpStore');
   el('kpOpen').click();
   if(!store.open||el('kpPacks').children.length!==8||store.querySelector('#kpPacks button:enabled'))throw Error('Unverified checkout');

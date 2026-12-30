@@ -1,4 +1,4 @@
-const townCopy=({
+const townCopy=kaRow({
  tr:'Gündoğumu|ŞEHRE GİR|Şehri keşfet ve savaşa katılmak için bir kapıya yürü.|Şehre dön|Şehir sohbeti|Mesaj yaz…|Gönder|Şehirde kal|Geçiş yapılıyor…|Biraz yavaşla|Kapıya tekrar yaklaş|Yürü|Zıpla|Sohbet|Kamerayı çevir',
  en:'Dawnwatch|ENTER CITY|Explore the city and walk to a gate to join a battle.|Return to city|City chat|Write a message…|Send|Stay in town|Travelling…|Slow down a moment|Approach the gate again|Walk|Jump|Chat|Rotate camera',
  es:'Alborada|ENTRAR|Explora la ciudad y camina a una puerta para luchar.|Volver a la ciudad|Chat local|Escribe un mensaje…|Enviar|Quedarme|Viajando…|Espera un momento|Vuelve a la puerta|Andar|Saltar|Chat|Girar cámara',
@@ -11,8 +11,9 @@ const townCopy=({
  bn:'ভোর|শহরে প্রবেশ|শহর ঘুরুন এবং লড়াইয়ের জন্য ফটকে যান।|শহরে ফিরুন|শহরের চ্যাট|বার্তা লিখুন…|পাঠান|এখানে থাকুন|যাত্রা…|একটু অপেক্ষা করুন|ফটকে ফিরে যান|হাঁটুন|লাফান|চ্যাট|ক্যামেরা',
  ur:'سحر|شہر میں داخل ہوں|شہر گھومیں اور جنگ کے لیے دروازے پر جائیں۔|شہر واپسی|شہر کی چیٹ|پیغام لکھیں…|بھیجیں|یہیں رہیں|سفر…|کچھ دیر رکیں|دروازے کے قریب جائیں|چلیں|چھلانگ|چیٹ|کیمرہ',
  id:'Fajar|MASUK KOTA|Jelajahi kota dan dekati gerbang untuk bertarung.|Kembali ke kota|Obrolan kota|Tulis pesan…|Kirim|Tetap di kota|Berpindah…|Tunggu sebentar|Dekati gerbang lagi|Jalan|Lompat|Obrolan|Putar kamera'
-})[kaLocale].split('|');
-const tourName=({tr:'Şehri keşfet',en:'Explore the city',de:'Stadt erkunden',ar:'استكشف المدينة',zh:'探索城市',hi:'शहर देखें',es:'Explorar la ciudad',fr:'Explorer la ville',bn:'শহর দেখুন',pt:'Explorar a cidade',ru:'Осмотреть город',ur:'شہر دیکھیں',id:'Jelajahi kota'})[kaLocale];
+},{1:kaUI.tour,2:kaUI.tour+' · '+kaUI.join,3:kaUI.city,4:kaUI.chat,5:kaUI.chat+'…',
+ 6:kaUI.send,7:kaUI.stay,8:kaUI.loading+'…',11:kaUI.walk,12:kaUI.jump,13:kaUI.chat,14:kaUI.rotate});
+const tourName=({tr:'Şehri keşfet',en:'Explore the city',de:'Stadt erkunden',ar:'استكشف المدينة',zh:'探索城市',hi:'शहर देखें',es:'Explorar la ciudad',fr:'Explorer la ville',bn:'শহর দেখুন',pt:'Explorar a cidade',ru:'Осмотреть город',ur:'شہر دیکھیں',id:'Jelajahi kota'})[kaLocale]||kaUI.tour;
 let touring=false;
 function startTour(){
  cancelDemo();touring=true;
@@ -31,7 +32,7 @@ function tourTick(dt){
  const steps=Math.max(1,Math.ceil(dt/.025)),input={[uid]:townControl()};
  for(let i=0;i<steps;i++)game.tick(dt/steps,input)
 }
-const cityLabels=({
+const cityLabels=kaRow({
  tr:'Hesaptan çık|Satıcı|Gül Bahçesi|İpek Pazarı|Üç Köprü|Yel Değirmenleri|Haritada bir yer seç ve oraya yürü.',
  en:'Sign out|Merchant|Rose Gardens|Silk Market|Three Bridges|Windmills|Pick a spot on the map to walk there.',
  es:'Cerrar sesión|Mercader|Rosaleda|Mercado de seda|Tres puentes|Molinos|Elige un destino en el mapa.',
@@ -44,7 +45,7 @@ const cityLabels=({
  bn:'লগ আউট|বণিক|গোলাপ বাগান|রেশম বাজার|তিন সেতু|বায়ুকল|মানচিত্রে গন্তব্য বাছুন।',
  ur:'لاگ آؤٹ|تاجر|گلستان|ریشم بازار|تین پل|پن چکیاں|نقشے پر منزل چنیں۔',
  id:'Keluar akun|Pedagang|Taman Mawar|Pasar Sutra|Tiga Jembatan|Kincir Angin|Pilih tujuan di peta.'
-})[kaLocale].split('|');
+},{0:kaUI.logout,1:kaUI.shop});
 const destinations=[...townPlan.gates,townPlan.vendor];
 const trader={...townPlan.vendor,id:-29,kind:0,c:3,yaw:-.66,...wardrobe({gear:[30,31,2,33,34,5],owned:[30,31,33,34]})};
 const townNames=[words[4],words[2],words[3],trader.name+' · '+cityLabels[1]],bubbles=new Map();

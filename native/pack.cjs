@@ -11,7 +11,7 @@ function game(html,testing){
 }
 function online(dir,testing){
  const policy=testing?`<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">`:'';
- const front=read('mobile.html').replace('<!--policy-->',policy).replace('/*preview*/true',String(!!testing));
+ const front=read('mobile.html').replace('/*LANGUAGE*/',()=>require('../i18n/build.cjs').core(true)).replace('<!--policy-->',policy).replace('/*preview*/true',String(!!testing));
  fs.writeFileSync(dir+'mobile.html',front);
  fs.rmSync(dir+'training.html',{force:true})
 }
