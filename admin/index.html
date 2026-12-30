@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Yönetim · Dagger Online</title>
+<link rel="icon" href="/dagger-32.png">
+<link rel="stylesheet" href="/panel.css">
+<script defer src="/panel.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="blade" viewBox="0 0 42 52"><path fill="#f5cf87" d="M21 0l4 5-2 3v7l10-2 6-6-3 10-11 3v21l-4 11-4-11V20L6 17 3 7l6 6 10 2V8l-2-3z"/><path d="M21 24l3-2v18l-3 9zm-4-7 4-3 4 3-4 5z" fill="#86582a"/></symbol>
+ <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v2M16 3a4 4 0 0 1 0 8m2 4q4 1 4 6"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2l9 4-1 8q-1 5-8 8-7-3-8-8L3 6zm0 5v10m-4-7h8"/></symbol>
+ <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6l5 6-5 6-5-6z"/></symbol>
+ <symbol id="chart" viewBox="0 0 24 24"><path d="M3 18l7-7 4 4 7-9m-6 0h6v6"/></symbol>
+ <symbol id="exit" viewBox="0 0 24 24"><path d="M10 3H3v18h7m-1-9h13m-5-5 5 5-5 5"/></symbol>
+ <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6m12-4a9 9 0 0 0-17-2m-1 6a9 9 0 0 0 17 2"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+</svg>
+<!--environment-->
+<section id="gate" hidden>
+ <div class="art"><div class="brand"><svg><use href="#blade"/></svg>Dagger Online</div></div>
+ <form id="login" method="post">
+  <div class="eyebrow"><svg class="icon"><use href="#lock"/></svg> Dagger Online</div>
+  <h1>Yönetici girişi</h1>
+  <label>Kullanıcı adı<input id="user" autocomplete="username" required maxlength="32" autocapitalize="off" spellcheck="false"></label>
+  <label>Şifre<input type="password" id="pass" autocomplete="current-password" required maxlength="256"></label>
+  <button class="gold">Giriş yap <span>→</span></button>
+  <p role="alert" id="error"></p>
+ </form>
+</section>
+<div id="dashboard" hidden>
+ <header><div class="wrap"><div class="brand"><svg><use href="#blade"/></svg>Dagger Online</div>
+ <div class="tools"><span class="muted">Kerem</span><button id="logout"><svg class="icon"><use href="#exit"/></svg>Çıkış</button></div></div></header>
+ <main class="wrap">
+  <div class="heading"><div><div class="eyebrow">Yönetim paneli</div><h1>Genel bakış</h1></div>
+   <div class="tools"><small id="stamp"></small><button id="reload"><svg class="icon"><use href="#refresh"/></svg>Yenile</button></div>
+  </div>
+  <p role="status" id="status"></p>
+  <section id="summary" aria-label="Temel göstergeler"></section>
+  <div id="graphs">
+   <section><h2>KP dağılımı</h2><small>Hesap bakiyesine göre filtrele</small><div id="buckets"></div></section>
+   <section><h2>Karakter sınıfları</h2><div id="classes"></div></section>
+  </div>
+  <section id="accounts">
+   <div class="heading"><h2>Hesaplar <small id="count"></small></h2>
+    <div class="tools"><label class="search"><svg class="icon"><use href="#search"/></svg><input id="query" type="search" placeholder="Hesap ara" aria-label="Hesap ara"></label>
+     <select id="sort" aria-label="Sıralama"><option value="wallet">En yüksek KP</option><option value="low">En düşük KP</option><option value="play">En çok kazanılan</option><option value="spent">En çok harcanan</option><option value="kills">En çok öldürme</option><option value="name">İsim · A–Z</option></select>
+    </div>
+   </div>
+   <div class="filters"><label><input id="tests" type="checkbox"> Test hesaplarını dahil et <span id="testCount"></span></label><button id="clear" hidden></button></div>
+   <div class="row captions"><span>Hesap</span><span>Karakter</span><span>Öldürme / Asist</span><span>Oyunda kazanılan</span><span>Harcanan</span><span>KP bakiyesi</span><span></span></div>
+   <div id="rows"></div>
+   <div id="pager"><button id="prev" aria-label="Önceki sayfa">←</button><span id="page"></span><button id="next" aria-label="Sonraki sayfa">→</button></div>
+  </section>
+  <footer>Hesap sayısı aynı kişiye ait farklı kayıtları ayrı sayar. Botlar dahil edilmez. Yalnızca sistemde işaretli test hesapları ayrılır. KP değerleri kayıtlı son bakiyelerdir.</footer>
+ </main>
+</div>
+<dialog id="detail" aria-labelledby="title"><button id="close" aria-label="Kapat">×</button><div id="body"></div></dialog>
+</body></html>

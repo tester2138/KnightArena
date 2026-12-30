@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=p=>fs.readFileSync(p,'utf8');
 const source=read('native/mobile.html');
-const script=source.replace('/*LANGUAGE*/',()=>require('../i18n/build.cjs').core(true)).match(/<script>([\s\S]*?)<\/script>/)[1];
+const script=source.match(/<script>([\s\S]*?)<\/script>/)[1];
 const allowed=require('../moderation.cjs');
 const runtime=read('native/device.js');
 const previewBrowser={navigator:{language:'en',userAgent:'Macintosh DaggerMobile/1'},document:{addEventListener(){}},addEventListener(){},window:{}};
