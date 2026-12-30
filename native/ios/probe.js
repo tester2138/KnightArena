@@ -104,6 +104,25 @@
   report.close();company.close();await settled;
   await until('return to HUD',()=>!document.querySelector('dialog[open]')&&!el('hud').hidden&&document.visibilityState==='visible');
   await step('report');
+  const partner=w.players.find(p=>p.name==='Partner');
+  if(!partner.tag||!society.you)throw Error('Missing player identities');
+  inspectId=partner.id;
+  await until('target portrait',()=>!el('inspectCard').hidden&&el('inspectCard').dataset.actor===String(partner.id));
+  el('inspectCard').querySelector('.gauge').click();
+  await until('target social actions',()=>company.open&&company.querySelector('[data-op=invite]')&&company.querySelector('[data-op=request]'));
+  const closeProfile=closed(company);company.close();await closeProfile;
+  await step('invitations',society.you);
+  for(let i=0;i<2;i++){
+   const prompt=el('summons');
+   await until('invitation '+i,()=>!prompt.hidden&&prompt.querySelector('bdi').textContent==='Partner');
+   const r=prompt.getBoundingClientRect();
+   if(Math.abs(r.left+r.width/2-innerWidth/2)>2||Math.abs(r.top+r.height/2-innerHeight/2)>2)throw Error('Invitation off center');
+   prompt.querySelector('[data-reply=yes]').click()
+  }
+  await until('party and friend',()=>society.people.some(m=>m.friend&&m.tag===partner.tag)&&partyMate(partner)&&el('inspectCard').dataset.side==='party');
+  await pause(350);await step('social');
+  socialSend('leave');
+  await until('party left',()=>!society.party);
   for(const [gate,mode] of [[1,'arena'],[2,'siege'],[0,'duel'],[1,'arena']]){
    el('way'+gate).click();
    let trace=0;
@@ -119,6 +138,7 @@
    if(mode==='siege')document.querySelector('[data-team="1"]').click();
    el('joinGate').click();
    await until(mode+' entry',()=>online&&w.mode===mode&&document.querySelectorAll('#skills button').length===7);
+   if(!el('kpOpen').getBoundingClientRect().width)throw Error('Missing KP on '+mode);
    if(mode==='siege'){
     await until('capture points',()=>el('wildHolds')?.querySelectorAll('span').length===5);
     if(el('wildLine')||el('chartBtn')||el('front').getBoundingClientRect().left<innerWidth*.5)throw Error('World viewport blocked');

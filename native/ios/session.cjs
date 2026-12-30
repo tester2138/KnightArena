@@ -37,8 +37,8 @@ function ticket(name){
 }
 const cookie='__Host-probe='+crypto.randomBytes(24).toString('hex');
 let active=true,joins=0,reported=false,heard=false,filtered=true,session;
-let opponent,screen=Promise.withResolvers();
-const expected=['support','covered','city','chat','report','arena','siege','duel','match','arena','drop','retry','covered','returned','logout'];
+let opponent,screen=Promise.withResolvers(),sendPeer,friendAccepted=false,partyJoined=false;
+const expected=['support','covered','city','chat','report','invitations','social','arena','siege','duel','match','arena','drop','retry','covered','returned','logout'];
 const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/server.pem')},async(req,res)=>{
  const path=req.url.split('?')[0];
  res.setHeader('Cache-Control','no-store');
@@ -53,6 +53,15 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
    console.log('Simulator:',b.step,b.detail||'');
    assert.equal(b.step,expected.shift());
    if(b.step==='covered')screen.resolve();
+   if(b.step==='invitations'){
+    assert.match(b.detail,/^[A-F0-9]{12}$/);
+    sendPeer({social:{op:'request',tag:b.detail}});
+    sendPeer({social:{op:'invite',tag:b.detail}})
+   }
+   if(b.step==='social'){
+    assert(friendAccepted&&partyJoined);
+    console.log('Native friend and party invitations confirmed by both peers')
+   }
    if(b.step==='duel')opponent.start();
    if(b.step==='match'){
     await opponent.finish(b.detail);
@@ -120,10 +129,15 @@ server.on('upgrade',(req,s,head)=>{
 server.listen(18443,'127.0.0.1',()=>{
  const peer=new WS(socket,{ca:read(dir+'/ca.pem'),origin,headers:{'x-fixture-peer':'1'}});
  opponent=require('./partner.cjs')(message=>peer.send(JSON.stringify(message)));
- peer.on('open',()=>peer.send(JSON.stringify({ticket:ticket('Partner'),catalog:require('../../atlas').version,mode:'city'})));
+ sendPeer=msg=>peer.send(JSON.stringify(msg));
+ peer.on('open',()=>peer.send(JSON.stringify({ticket:ticket('Partner'),socialVersion:1,catalog:require('../../atlas').version,mode:'city'})));
  peer.on('message',raw=>{
   const packet=JSON.parse(raw);
   opponent.receive(packet);
+  if(packet.social){
+   if(packet.social.people.some(p=>p.name==='Pilot'&&p.friend))friendAccepted=true;
+   if(packet.social.party?.members.some(p=>p.name==='Pilot'))partyJoined=true
+  }
   if(packet.w)fs.writeFileSync(dir+'/ready','ok');
   if(packet.chat?.name==='Pilot'){
    if(packet.chat.text==='https://example.invalid')filtered=false;

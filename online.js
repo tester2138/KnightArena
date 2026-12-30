@@ -236,7 +236,7 @@ function enterWorld(url,ticket,choice){
   events()
  };
  socket.onclose=e=>{
-  clearTimeout(timer);stop?.();kaReady=false;if(saving)shopNote=kpText('İşlem kontrol ediliyor','Checking receipt');online=false;walkView=null;exitWorld=null;
+  clearTimeout(timer);stop?.();kaReady=false;if(saving)shopNote=kpText('İşlem kontrol ediliyor','Checking receipt');online=false;if(typeof syncInvitations==='function')syncInvitations();walkView=null;exitWorld=null;
   if(result)result.cancel();
   if($('travelling'))townBusy(false);sendTown=travelTo=null;
   if(returning||result){$('error').textContent='Bağlantı kesildi. Yeniden katılmak için sayfayı yenile.';return}

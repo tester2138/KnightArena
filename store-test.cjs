@@ -38,11 +38,13 @@ vm.runInNewContext(model.slice(model.indexOf('let fittedCount'),model.indexOf('f
  for(let i=0;i<20;i++)actor(10);
  assert(!actor(14).fitted);assert(actor(20).fitted)`,{me:{x:0,z:0},target:20,inspectId:0,w:{},phone:true,hypot:Math.hypot,assert});
 const rank=fs.readFileSync('court-ranks.js','utf8');
-vm.runInNewContext(rank.slice(rank.indexOf('function inspectAt'),rank.indexOf('function portraitLine'))+`
+vm.runInNewContext(rank.slice(rank.indexOf('function playerActions'),rank.indexOf('function courtSetup'))+rank.slice(rank.indexOf('function inspectAt'),rank.indexOf('function portraitLine'))+`
+ function openProfile(tag){assert.equal(tag,'player');calls++}
  inspectAt(20,20);assert.equal(inspectId,1);assert.equal(calls,0);
+ inspectAt(20,20);assert.equal(calls,1);calls=0;
  nameBoxes.length=0;inspectAt(20,20);assert.equal(inspectId,1);assert.equal(calls,0)
 `,{nameBoxes:[{x:20,y:22,w:10,h:6,id:1}],W:100,H:100,innerWidth:100,innerHeight:100,me:{},calls:0,
- openProfile(){throw Error('Unexpected profile')},follow(){},find:()=>({id:1,tag:'player'}),inTown:()=>true,
+ inspectId:0,target:0,uid:2,online:true,touring:false,follow(){},find:()=>({id:1,tag:'player'}),inTown:()=>true,
  w:{players:[{id:1,tag:'player'}]},dist:()=>5,obscured:()=>false,project:()=>[20,20,20],jumpY:()=>0,hypot:Math.hypot,assert});
 (async()=>{
  // Real session writer, fake verified provider, no live endpoints or credentials.

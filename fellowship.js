@@ -2,7 +2,230 @@
 let society={},companyTab='friends',matches=[],visiting,tryingProfile,portraitSlot=0,tryMine=false;
 let partyHealth=[],partyLog=[],rallyMark,profileRequest='',draft='',returnCard="",returnParty=false;
 const socialSend=(op,more={})=>marketSend?.({social:{op,...more}});
-const socialLabel=(tr,en,ar)=>kpText(tr,en,ar);
+const realmCopy={
+ "en": [
+  "Party invitation",
+  "Friend request",
+  "Open Dagger Online on iOS or Android to buy KP."
+ ],
+ "tr": [
+  "Parti daveti",
+  "Arkadaşlık isteği",
+  "KP satın almak için Dagger Online’ı iOS veya Android cihazına indir."
+ ],
+ "ar": [
+  "دعوة إلى فريق",
+  "طلب صداقة",
+  "لشراء نقاط KP، افتح Dagger Online على iOS أو Android."
+ ],
+ "bn": [
+  "দলে যোগ দেওয়ার আমন্ত্রণ",
+  "বন্ধুত্বের অনুরোধ",
+  "KP কিনতে iOS বা Android-এ Dagger Online খুলুন।"
+ ],
+ "ca": [
+  "Invitació al grup",
+  "Sol·licitud d’amistat",
+  "Obre Dagger Online a iOS o Android per comprar KP."
+ ],
+ "cs": [
+  "Pozvánka do skupiny",
+  "Žádost o přátelství",
+  "Chceš koupit KP? Otevři Dagger Online na iOS nebo Androidu."
+ ],
+ "da": [
+  "Gruppeinvitation",
+  "Venneanmodning",
+  "Åbn Dagger Online på iOS eller Android for at købe KP."
+ ],
+ "de": [
+  "Gruppeneinladung",
+  "Freundschaftsanfrage",
+  "Öffne Dagger Online auf iOS oder Android, um KP zu kaufen."
+ ],
+ "el": [
+  "Πρόσκληση σε ομάδα",
+  "Αίτημα φιλίας",
+  "Άνοιξε το Dagger Online σε iOS ή Android για να αγοράσεις KP."
+ ],
+ "es": [
+  "Invitación al grupo",
+  "Solicitud de amistad",
+  "Abre Dagger Online en iOS o Android para comprar KP."
+ ],
+ "fi": [
+  "Ryhmäkutsu",
+  "Kaveripyyntö",
+  "Voit ostaa KP:tä avaamalla Dagger Onlinen iOS- tai Android-laitteella."
+ ],
+ "fr": [
+  "Invitation à rejoindre le groupe",
+  "Demande d’ami",
+  "Ouvre Dagger Online sur iOS ou Android pour acheter des KP."
+ ],
+ "gu": [
+  "જૂથમાં જોડાવાનું આમંત્રણ",
+  "મિત્રતાની વિનંતી",
+  "KP ખરીદવા માટે iOS અથવા Android પર Dagger Online ખોલો."
+ ],
+ "he": [
+  "הזמנה לקבוצה",
+  "בקשת חברות",
+  "כדי לקנות KP, פתחו את Dagger Online במכשיר iOS או Android."
+ ],
+ "hi": [
+  "दल में शामिल होने का न्योता",
+  "दोस्ती का अनुरोध",
+  "KP खरीदने के लिए iOS या Android पर Dagger Online खोलें।"
+ ],
+ "hr": [
+  "Poziv u grupu",
+  "Zahtjev za prijateljstvo",
+  "Za kupnju KP-a otvori Dagger Online na uređaju s iOS-om ili Androidom."
+ ],
+ "hu": [
+  "Meghívás csapatba",
+  "Ismerősnek jelölés",
+  "KP vásárlásához nyisd meg a Dagger Online-t iOS-en vagy Androidon."
+ ],
+ "id": [
+  "Undangan grup",
+  "Permintaan pertemanan",
+  "Buka Dagger Online di iOS atau Android untuk membeli KP."
+ ],
+ "it": [
+  "Invito al gruppo",
+  "Richiesta di amicizia",
+  "Apri Dagger Online su iOS o Android per acquistare KP."
+ ],
+ "ja": [
+  "パーティーへの招待",
+  "フレンド申請",
+  "KPの購入には、iOS版またはAndroid版のDagger Onlineをご利用ください。"
+ ],
+ "kn": [
+  "ತಂಡಕ್ಕೆ ಆಹ್ವಾನ",
+  "ಸ್ನೇಹ ವಿನಂತಿ",
+  "KP ಖರೀದಿಸಲು iOS ಅಥವಾ Android ನಲ್ಲಿ Dagger Online ತೆರೆಯಿರಿ."
+ ],
+ "ko": [
+  "파티 초대",
+  "친구 요청",
+  "KP를 구매하려면 iOS 또는 Android에서 Dagger Online을 실행하세요."
+ ],
+ "ml": [
+  "സംഘത്തിലേക്കുള്ള ക്ഷണം",
+  "സൗഹൃദ അഭ്യർത്ഥന",
+  "KP വാങ്ങാൻ iOS അല്ലെങ്കിൽ Android ഉപകരണത്തിൽ Dagger Online തുറക്കുക."
+ ],
+ "mr": [
+  "गटात सामील होण्याचे आमंत्रण",
+  "मैत्रीची विनंती",
+  "KP विकत घेण्यासाठी iOS किंवा Android वर Dagger Online उघडा."
+ ],
+ "ms": [
+  "Jemputan kumpulan",
+  "Permintaan rakan",
+  "Buka Dagger Online pada iOS atau Android untuk membeli KP."
+ ],
+ "nl": [
+  "Groepsuitnodiging",
+  "Vriendschapsverzoek",
+  "Open Dagger Online op iOS of Android om KP te kopen."
+ ],
+ "no": [
+  "Gruppeinvitasjon",
+  "Venneforespørsel",
+  "Åpne Dagger Online på iOS eller Android for å kjøpe KP."
+ ],
+ "or": [
+  "ଦଳରେ ଯୋଗଦେବାକୁ ନିମନ୍ତ୍ରଣ",
+  "ବନ୍ଧୁତା ଅନୁରୋଧ",
+  "KP କିଣିବା ପାଇଁ iOS କିମ୍ବା Android ରେ Dagger Online ଖୋଲନ୍ତୁ।"
+ ],
+ "pa": [
+  "ਟੀਮ ਦਾ ਸੱਦਾ",
+  "ਦੋਸਤੀ ਦੀ ਬੇਨਤੀ",
+  "KP ਖਰੀਦਣ ਲਈ iOS ਜਾਂ Android ’ਤੇ Dagger Online ਖੋਲ੍ਹੋ।"
+ ],
+ "pl": [
+  "Zaproszenie do drużyny",
+  "Zaproszenie do znajomych",
+  "Aby kupić KP, otwórz Dagger Online na iOS lub Androidzie."
+ ],
+ "pt": [
+  "Convite para o grupo",
+  "Pedido de amizade",
+  "Para comprar KP, abre o Dagger Online no iOS ou Android."
+ ],
+ "ro": [
+  "Invitație în grup",
+  "Cerere de prietenie",
+  "Deschide Dagger Online pe iOS sau Android pentru a cumpăra KP."
+ ],
+ "ru": [
+  "Приглашение в группу",
+  "Заявка в друзья",
+  "Чтобы купить KP, откройте Dagger Online на iOS или Android."
+ ],
+ "sk": [
+  "Pozvánka do skupiny",
+  "Žiadosť o priateľstvo",
+  "Ak chceš kúpiť KP, otvor Dagger Online v systéme iOS alebo Android."
+ ],
+ "sl": [
+  "Povabilo v skupino",
+  "Prošnja za prijateljstvo",
+  "Za nakup KP odpri Dagger Online v sistemu iOS ali Android."
+ ],
+ "sv": [
+  "Gruppinbjudan",
+  "Vänförfrågan",
+  "Öppna Dagger Online på iOS eller Android för att köpa KP."
+ ],
+ "ta": [
+  "குழு அழைப்பு",
+  "நட்பு கோரிக்கை",
+  "KP வாங்க iOS அல்லது Android சாதனத்தில் Dagger Online ஐத் திறக்கவும்."
+ ],
+ "te": [
+  "బృందంలో చేరడానికి ఆహ్వానం",
+  "స్నేహ అభ్యర్థన",
+  "KP కొనడానికి iOS లేదా Androidలో Dagger Online తెరవండి."
+ ],
+ "th": [
+  "คำเชิญเข้าปาร์ตี้",
+  "คำขอเป็นเพื่อน",
+  "เปิด Dagger Online บน iOS หรือ Android เพื่อซื้อ KP"
+ ],
+ "uk": [
+  "Запрошення до групи",
+  "Запит на дружбу",
+  "Щоб купити KP, відкрийте Dagger Online на iOS або Android."
+ ],
+ "ur": [
+  "ٹیم میں شمولیت کی دعوت",
+  "دوستی کی درخواست",
+  "KP خریدنے کے لیے iOS یا Android پر Dagger Online کھولیں۔"
+ ],
+ "vi": [
+  "Lời mời vào nhóm",
+  "Lời mời kết bạn",
+  "Mở Dagger Online trên iOS hoặc Android để mua KP."
+ ],
+ "zh": [
+  "组队邀请",
+  "好友申请",
+  "请在 iOS 或 Android 版 Dagger Online 中购买 KP。"
+ ],
+ "zh-Hant": [
+  "組隊邀請",
+  "好友邀請",
+  "請在 iOS 或 Android 版 Dagger Online 中購買 KP。"
+ ]
+};
+const realmWords=realmCopy[kaLocale]||realmCopy.en;
+const socialLabel=(tr,en,ar)=>en==='Party invitation'?realmWords[0]:en==='Friend request'?realmWords[1]:kpText(tr,en,ar);
 let pinnedGear=new Set(),pinOwner;
 function readPins(owner){
  if(pinOwner===owner)return;
@@ -12,7 +235,65 @@ function readPins(owner){
   if(Array.isArray(ids))for(const id of ids)if(Number.isInteger(id)&&id>=6&&catalog[id])pinnedGear.add(id)
  }catch{}
 }
+// Invitations use server snapshots. A hidden or expired request never sends a stale response.
+let promptKey='',promptOwner='',promptTimer,replyLock=false;
+const deferredInvites=new Set();
+function incomingSocial(state){
+ const result=[];
+ if(state.invite?.leader&&state.invite.token)result.push({key:'party/'+state.invite.token,who:state.invite.leader,token:state.invite.token});
+ for(const who of state.people||[])if(who.pending==='in'&&!who.blocked)result.push({key:'friend/'+who.tag,who});
+ return result
+}
+function setupInvitations(){
+ const root=document.createElement('section');
+ root.id='summons';root.hidden=true;root.setAttribute('role','region');root.setAttribute('aria-labelledby','summonsTitle');
+ root.innerHTML='<button type="button" class="later">×</button><div aria-live="polite" aria-atomic="true"><small id="summonsTitle"></small><div class="sender"><span></span><bdi></bdi></div></div><footer><button type="button" data-reply="no"></button><button type="button" data-reply="yes"></button></footer>';
+ document.body.append(root);
+ root.querySelector('.later').ariaLabel=kaUI.close;
+ root.querySelector('[data-reply=no]').textContent=socialLabel('Reddet','Decline','رفض');
+ root.querySelector('[data-reply=yes]').textContent=socialLabel('Kabul et','Accept','قبول');
+ root.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')root.querySelector('.later').click()};
+ root.onclick=e=>{
+  const button=e.target.closest('button');
+  const entry=incomingSocial(society).find(v=>v.key===promptKey);
+  if(!button||!entry||replyLock||root.hidden||!online||touring)return;
+  deferredInvites.add(promptKey);
+  const answer=button.dataset.reply;
+  if(answer){
+   const yes=answer==='yes';
+   if(entry.token)socialSend(yes?'join':'decline',{token:entry.token});
+   else socialSend(yes?'accept':'reject',{tag:entry.who.tag})
+  }
+  replyLock=true;root.hidden=true;promptKey='';
+  setTimeout(()=>{replyLock=false;syncInvitations()},350)
+ };
+ // A store, report, or character dialog has priority over an incoming request.
+ document.addEventListener('close',()=>queueMicrotask(syncInvitations),true)
+}
+function syncInvitations(){
+ const root=$('summons');if(!root)return;
+ if(promptOwner!==society.you){promptOwner=society.you;deferredInvites.clear();promptKey=''}
+ const requests=incomingSocial(society);
+ for(const k of deferredInvites)if(!requests.some(v=>v.key===k))deferredInvites.delete(k);
+ const entry=requests.find(v=>v.key===promptKey)||requests.find(v=>!deferredInvites.has(v.key));
+ if(!entry||replyLock||!online||touring||!me||document.querySelector('dialog[open]')){
+  clearTimeout(promptTimer);promptKey='';root.hidden=true;return
+ }
+ if(entry.key===promptKey&&!root.hidden)return;
+ clearTimeout(promptTimer);promptKey=entry.key;
+ root.dataset.kind=entry.token?'party':'friend';
+ root.querySelector('small').textContent=entry.token?socialLabel('Parti daveti','Party invitation','دعوة فريق'):socialLabel('Arkadaşlık isteği','Friend request','طلب صداقة');
+ root.querySelector('.sender span').innerHTML=herald(entry.who.level);
+ root.querySelector('bdi').textContent=entry.who.name;
+ root.hidden=false;
+ // Defer unanswered friend requests to Social, never accept or reject automatically.
+ promptTimer=setTimeout(()=>{
+  if(promptKey!==entry.key)return;
+  deferredInvites.add(entry.key);promptKey='';syncInvitations()
+ },entry.token?30000:15000)
+}
 function socialSetup(){
+ setupInvitations();
  setupKP();
  const t=socialLabel;
  $('nav').insertAdjacentHTML('beforeend','<button hidden id="socialBtn">♢ '+t('Sosyal','Social','اجتماعي')+'</button>');
@@ -59,7 +340,13 @@ function socialSetup(){
   if(op==='join'||op==='decline')return socialSend(op,{token:society.invite?.token});
   if(op==='ready'||op==='stay')return socialSend(op,{token:society.party?.check?.token});
   if(op==='ping'){socialSend('ping');d.close();return}
-  if(op){socialSend(op,{tag});if(op==='invite')showCompany('party')}
+  if(op){
+   socialSend(op,{tag});
+   if(op==='invite'||op==='request'){
+    d.close();profileRequest='';
+    message((op==='invite'?kaUI.party:kaUI.friends)+' · '+(visiting?.name||tag)+' ↗',2)
+   }
+  }
  };
  d.onsubmit=e=>{
   e.preventDefault();const field=e.target.querySelector('input'),text=field.value.trim();
@@ -78,7 +365,7 @@ function stopFitting(){
  $('company').classList.remove('fitting')
 }
 function resetCompany(){
- $('company')?.close();stopFitting();$('hud').classList.remove('slim');
+ $('company')?.close();stopFitting();profileRequest='';$('hud').classList.remove('slim');
  $('socialBtn').hidden=!online||touring;rallyMark=null;matches=[];visiting=null;
  if(returnCard&&inTown()){const tag=returnCard;returnCard='';requestAnimationFrame(()=>openProfile(tag))}
 }
@@ -114,6 +401,7 @@ function showGear(){
 function socialPacket(data){
  const t=socialLabel,d=$('company');
  if(data.socialError){
+  if(data.socialError==='storage'){deferredInvites.clear();syncInvitations()}
   const text=({full:t('Parti dolu','Party full','الفريق مكتمل'),expired:t('Süre doldu','Expired','انتهت المهلة'),pending:t('Davet bekliyor','Invite pending','الدعوة معلقة'),city:t('Önce şehre dön','Return to the city first','عد إلى المدينة أولاً'),slow:t('Biraz bekle','Please wait','انتظر قليلاً'),storage:t('Kayıt yapılamadı','Unable to save','تعذر الحفظ')})[data.socialError]||t('Şu anda davet edilemiyor','Currently unavailable','غير متاح الآن');
   if(d.open)d.querySelector('output').textContent=text;else message(text,3);
   return
@@ -143,7 +431,7 @@ function socialPacket(data){
   return
  }
  if(data.social){
-  const before=society,old=society.party?.id;
+  const old=society.party?.id;
   society=data.social;readPins(society.you);
   if(returnParty&&inTown()){
    const team=returnParty;returnParty=false;
@@ -154,7 +442,7 @@ function socialPacket(data){
   const n=society.people.filter(p=>p.pending==='in').length+Number(!!society.invite)+Number(!!society.party?.check);
   $('socialBtn').textContent='♢ '+t('Sosyal','Social','اجتماعي')+(n?' · '+n:'');
   $('socialBtn').classList.toggle('waiting',!!n);
-  if(society.invite&&before.invite?.token!==society.invite.token)message(society.invite.leader.name+' · '+t('Parti daveti','Party invitation','دعوة فريق'),5);
+  syncInvitations();
   if(visiting&&d.open){
    const updated=[...society.people,...(society.party?.members||[])].find(p=>p.tag===visiting.tag);
    if(updated)visiting=updated;
@@ -246,7 +534,7 @@ function companyDraw(){
      else if(m.pending==='in')html+=btn('accept',t('Kabul et','Accept','قبول'),id)+btn('reject',t('Reddet','Decline','رفض'),id);
      else if(m.pending==='out')html+=btn('cancel',t('Gönderildi · Geri al','Sent · Cancel','إلغاء الطلب'),id);
      else if(m.available)html+=btn('request',t('Arkadaş ekle','Add friend','إضافة صديق'),id);
-     if(m.invite&&(!p||p.leader===self))html+=btn('invite',t('Partiye davet et','Invite to party','دعوة للفريق'),id);
+     if(m.invite&&(!p||p.leader===self&&p.members.length<5&&!p.check))html+=btn('invite',t('Partiye davet et','Invite to party','دعوة للفريق'),id);
      html+=btn(m.muted?'unmute':'mute',m.muted?t('Sesi aç','Unmute','إلغاء الكتم'):t('Sessize al','Mute','كتم'),id)+btn('block',t('Engelle','Block','حظر'),id)
     }
    }

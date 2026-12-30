@@ -4,6 +4,7 @@ function actorPlate(node,p,self){
  const name=fighterName(p),level=p.level||1;
  const identity=[p.id,level,name,p.c,p.seat].join('|');
  if(node.identity!==identity||!node.gauge?.isConnected){
+  if(self)node.dataset.office=office(p.seat)||'';
   node.identity=identity;
   node.innerHTML='<div class="duelCard"><div class="effigy">'+(p.kind===5?'♢':p.kind===4?'◆ '+p.beast:p.kind===3?'♜':cameo(p.c,level)+herald(level))+
    '</div><div class="vitals"><div class="cardName"><bdi>'+esc(name)+'</bdi>'+

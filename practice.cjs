@@ -12,7 +12,35 @@ function practice(){
  const mode=['city','arena','duel'].includes(query.get('mode'))?query.get('mode'):'siege';
  const back='/landscapes.html?boss='+b.name;
  mute=true;selected=2;
- if(mode==='city'){startTour()}
+ if(mode==='city'){
+  startTour();
+  // Only this isolated practice page can synthesize other players. No account, socket or save.
+  if(query.has('social')){
+   const king=Object.assign(game.add('Solenne',0),{x:1.6,z:9,level:20,seat:1,tag:'A00000000001'});
+   const pal=Object.assign(game.add('Kael',1),{x:-1.5,z:8,level:17,seat:2,tag:'A00000000002'});
+   const state={you:'A00000000003',people:[],recent:[]};
+   const profile=q=>({...q,mode:'city',available:true,invite:!state.party?.members.some(m=>m.tag===q.tag)});
+   touring=false;online=true;
+   $('hud').hidden=false;$('hud').classList.remove('touring');
+   const sync=()=>socialPacket({social:structuredClone(state)});
+   marketSend=({social:b})=>{
+    if(!b)return;
+    const q=[king,pal].find(p=>p.tag===b.tag);
+    if(b.op==='card'&&q)return socialPacket({profiles:[{...profile(q),...state.people.find(p=>p.tag===b.tag)}]});
+    if(b.op==='request'&&q)state.people.push({...profile(q),pending:'out'});
+    if(b.op==='invite'&&q)state.party={id:'demo',leader:state.you,members:[{...me,tag:state.you},profile(q)]};
+    if(b.op==='accept'||b.op==='reject')state.people=b.op==='accept'?[{...profile(pal),friend:true}]:[];
+    if(b.op==='join')state.party={id:'demo',leader:king.tag,members:[profile(king),{...me,tag:state.you}]};
+    if(b.op==='join'||b.op==='decline')state.invite=null;
+    queueMicrotask(sync)
+   };
+   if(query.get('social')==='receive'){
+    state.invite={token:'demo-party',leader:profile(king)};
+    state.people=[{...profile(pal),pending:'in'}]
+   }
+   sync()
+  }
+ }
  else{
   game=world(mode);w=game.w;me=game.add('Voyager',2);uid=me.id;me.team=1;
   game.bind(me,'rehearsal');game.spawn(me,true);resetRoom();

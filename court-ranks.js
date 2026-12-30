@@ -18,6 +18,42 @@ function requestCourt(tab=rankTab,page=0,mine=false,search=''){
  stopTown();rankTab=tab;
  marketSend({ranks:{tab,page,mine,search}})
 }
+// Allegiance and the legal target are independent in free-for-all and opposing factions.
+const plateTones={
+ party:{ink:'#aeedff',bar:'#39ceff',mark:'◈'},
+ ally:{ink:'#badcff',bar:'#589aff',mark:'⬟'},
+ safe:{ink:'#deceff',bar:'#ba97e5',mark:'◇'},
+ rival:{ink:'#ffb2a8',bar:'#ff4353',mark:'⚔'},
+ town:{ink:'#b4eed8',bar:'#51ceaa',mark:'•'}
+};
+function partyMate(q){
+ return !!q.tag&&q.tag!==society.you&&!!society.party?.members.some(m=>m.tag===q.tag)
+}
+function plateSide(q,party){
+ if(inTown())return party?'party':'town';
+ if(w.war&&me.team&&me.team===q.team)return party?'party':'ally';
+ if(q.dead||q.peace||q.evading||w.war&&(w.war.winner||protectedKeep(me)||protectedKeep(q)||w.war.open&&q.kind===3))return 'safe';
+ return 'rival'
+}
+function plateFor(node,q){
+ const joined=partyMate(q),side=plateSide(q,joined),clickable=!!(q.tag&&online&&!touring&&!q.dead);
+ const token=[q.id,q.tag,joined,side,clickable,q.seat].join('/');
+ if(node.plateToken===token)return;
+ node.plateToken=token;node.dataset.side=side;node.dataset.party=joined?'yes':'no';
+ node.dataset.social=clickable?'yes':'no';node.dataset.actor=String(q.id);
+ node.style.setProperty('--ink',plateTones[side].ink);
+ node.style.setProperty('--lifeColor',plateTones[side].bar);
+ node.dataset.mark=(joined&&side!=='party'?'◈ ':'')+plateTones[side].mark;
+ const label=[office(q.seat),fighterName(q),joined?kaUI.party:'',clickable?kpText('Sosyal','Social','اجتماعي'):''].filter(Boolean).join(' · ');
+ node.setAttribute('aria-label',label);
+ if(clickable)node.setAttribute('aria-haspopup','dialog');else node.removeAttribute('aria-haspopup')
+}
+function playerActions(q){
+ if(!q||q.dead||me.dead||q.id===uid)return false;
+ if(q.tag&&online&&!touring){openProfile(q.tag);return true}
+ if(touring&&q.gear){previewEquipment(q);return true}
+ return false
+}
 function courtSetup(){
  const badge=$('district');
  badge.tabIndex=0;badge.setAttribute('role','button');
@@ -49,10 +85,9 @@ function courtSetup(){
   el.onclick=e=>{
    if(el.hidden||!me||me.dead)return;
    const combat=el.id==='victim',q=find(combat?target:inspectId);
-   if(!q||q.dead)return;
-   if(combat&&(!q.tag&&!touring||q.kind>=2||e.target.closest('.effigy'))){follow(pursuit.id?0:target);return}
-   if(q.tag&&online&&!touring)openProfile(q.tag);
-   else if(touring&&q.gear)previewEquipment(q)
+   if(!q||q.dead||String(q.id)!==el.dataset.actor)return;
+   if(combat&&e.target.closest('.effigy')){follow(pursuit.id?0:target);return}
+   if(!playerActions(q)&&combat)follow(pursuit.id?0:target)
   };
   el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.stopPropagation();e.preventDefault();el.click()}};
   let timer;
@@ -85,11 +120,18 @@ function renderCourt({rows,tab,page,pages,mine,found,total,crownRank,crownTotal}
  }
 }
 function inspectAt(x,y){
+ const selectedId=inspectId||target;
  inspectId=0;let best=Infinity;
  const box=nameBoxes.find(b=>Math.abs(b.x-x*W/innerWidth)<=b.w/2&&b.y>=y*H/innerHeight&&b.y-b.h<=y*H/innerHeight);
  if(box){
   const q=find(box.id);
-  if(q&&!q.dead){if(!inTown()&&(!me.team||q.team!==me.team)){target=q.id;follow(target)}else{inspectId=q.id;target=0;follow(0)}return true}
+  if(q&&!q.dead){
+   const friendly=inTown()||w.war&&me.team&&q.team===me.team;
+   if(friendly){inspectId=q.id;target=0;follow(0)}
+   else{target=q.id;follow(target)}
+   if(selectedId===q.id)playerActions(q);
+   return true
+  }
  }
  for(const q of w.players){
   if(q===me||q.dead||q.kind===3||!inTown()&&(!me.team||q.team!==me.team))continue;
@@ -122,7 +164,7 @@ function inspectFrame(){
  if(!q||me.dead||forgeOpen()||dist(me,q)>26||q.dead||obscured(q)){
   el.hidden=true;inspectId=0;return
  }
- el.hidden=false;updateMarkup(el,portraitLine(q)+'<div class="lineage">'+rankName(q.level)+' · '+classes[q.c][0]+'</div>')
+ el.hidden=false;plateFor(el,q);updateMarkup(el,portraitLine(q)+'<div class="lineage">'+rankName(q.level)+' · '+classes[q.c][0]+'</div>')
 }
 function targetCard(){
  const card=$('victim'),q=find(target);
@@ -133,5 +175,5 @@ function targetCard(){
  if(!actor||!q&&!actor.dead){card.hidden=true;fallenId=0;return}
  if(actor.dead&&!inspectUntil)inspectUntil=performance.now()+1500;
  card.hidden=!!(actor.dead&&performance.now()>=inspectUntil);
- if(!card.hidden)actorPlate(card,actor,false)
+ if(!card.hidden){actorPlate(card,actor,false);plateFor(card,actor)}
 }
