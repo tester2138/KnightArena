@@ -1,12 +1,10 @@
 'use strict';
 const preview = /*PREVIEW*/false;
 const $ = id => document.getElementById(id);
-let lang = navigator.language.toLowerCase().startsWith('tr') ? 'tr' : 'en';
-try {
- const saved = localStorage.getItem('ka.locale');
- if (saved) lang = saved === 'tr' ? 'tr' : 'en';
-} catch {}
-const tr = lang === 'tr';
+/*LANGUAGE*/
+const tr = kaLocale==='tr';
+const markets=/*MARKETS*/null;
+const market=markets[kaMarket];
 const copy = tr ? {
  login:'Giriş yap',register:'Kayıt ol',welcome:'Tekrar hoş geldin',
  continue:'Devam et',switch:'Bu cihazdan çıkış yap',tour:'Hesapsız şehri gez',discover:'Oyunu keşfet',
@@ -24,12 +22,21 @@ const copy = tr ? {
  error:'Could not connect. Please try again.',busy:'Connecting…',
  test:'Preview · No account will be saved.'
 };
-document.documentElement.lang = lang;
-$('lang').value = lang;
-$('lang').onchange = e => {
- try { localStorage.setItem('ka.locale', e.target.value); } catch { return; }
- location.reload();
-};
+Object.assign(copy,kaUI,{continue:kaUI.resume,switch:kaUI.logout,create:kaUI.register});
+if(!tr&&kaLocale!=='en'){
+ copy.discover=kaUI.guide||'Dagger Online';
+ copy.saved=kaLanguages[kaMarket];
+ copy.badName=kaUI.nick+' · 1–16 (A–Z, 0–9, _ , -)';
+ copy.test='TEST · '+kaLanguages[kaMarket];
+ copy.watch='▶ Dagger Online';copy.close=kaUI.login;copy.pause='Ⅱ';copy.start='▶';copy.scene='Dagger Online';
+}
+kaSelectEntry($('lang'),()=>busy);
+document.querySelector('meta[name=description]').content=market.description;
+document.title='Dagger Online · '+copy.play+' | PvP MMORPG';
+// A direct visit does not overwrite a saved setting until the player enters.
+if(kaPage)for(const type of ['submit','click'])document.addEventListener(type,event=>{
+ if(event.target.closest('#tour,#continue')||type==='submit')kaSave(kaPage)
+},true);
 for (const el of document.querySelectorAll('[data-copy]')) el.textContent = copy[el.dataset.copy];
 const stories = [
  ['rewards','rewards',
@@ -196,13 +203,24 @@ $('watch').onclick=()=>{
 document.addEventListener('keydown',e=>{
  if (e.key==='Escape' && $('home').classList.contains('watching')) $('watch').click();
 });
-for (const [id,name,en,turkish] of stories) {
+$('features').replaceChildren();
+const localStories=tr||kaLocale==='en'?stories:[
+ [ 'rewards','rewards',['Play-to-Earn · P2E','PvP · KP',kaUI.kill+' +3 KP · '+kaUI.assist+' +1 KP. '+kaUI.payout]],
+ [ 'world-pvp','bridge',['400 × 400 m','World PvP',market.stories[1]]],
+ [ 'duels','duel',['Dawnwatch',kaUI.duel||'1v1',market.stories[2]]],
+ [ 'party','party',['PvP',kaUI.party||'Dagger Online',market.stories[3]]],
+ [ 'shop','gear',['Arven',kaUI.shop||'Dagger Online',market.stories[0]]]
+];
+for (const [id,name,en,turkish] of localStories) {
  const [tag,title,body]=tr?turkish:en;
  const section=document.createElement('section');
  section.className='story';
  section.id=id;
- section.innerHTML='<article><div class="kicker">'+tag+'</div><h2>'+title+'</h2><p>'+body+'</p></article>'+
+ section.innerHTML='<article><div class="kicker"></div><h2></h2><p></p></article>'+
  '<figure><video muted playsinline loop preload="none" poster="'+media(name)+'.jpg" data-src="'+media(name)+'.mp4" aria-label="'+tag+'"></video><div class="edges" aria-hidden="true">'+corners+'</div><button class="round"></button></figure>';
+ section.querySelector('.kicker').textContent=tag;
+ section.querySelector('h2').textContent=title;
+ section.querySelector('p').textContent=body;
  $('features').append(section);
  controls(section.querySelector('video'),section.querySelector('button'));
 }

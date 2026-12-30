@@ -18,9 +18,9 @@ async function request(action,body={}){
   if(checking)return response.ok?result:null;
   if(!response.ok){
    const message={
-    401:'Incorrect nickname or password.',
-    409:'That nickname is taken. Try another or log in.',
-    429:'Too many attempts. Try again in a minute.'
+    401:copy.invalid||'Incorrect nickname or password.',
+    409:copy.taken||'That nickname is taken. Try another or log in.',
+    429:copy.limit||'Too many attempts. Try again in a minute.'
    };
    statusLine.textContent=(tr?result.error:message[response.status])||copy.error;
    return;
