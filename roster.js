@@ -14,12 +14,27 @@ const rosterText={
  id:'Karaktermu|Pilih kelas|Karakter baru|Slot|Buat dan main|Kembali|Keluar|Geser untuk memutar|Pratinjau tingkat X|Kelas bersifat permanen|Ulangi|Koneksi gagal.|Memasuki kota…|Muat ulang daftar.',
  ar:'شخصياتك|اختر الفئة|شخصية جديدة|خانة|أنشئ والعب|رجوع|خروج|اسحب للتدوير|معاينة العتاد X|اختيار الفئة دائم|إعادة المحاولة|تعذّر الاتصال|دخول المدينة…|أعد التحميل'
 };
-async function openRoster(preview=false){
+let entryRoster;
+function accountHome(){location.replace(window.daggerTouch?'/mobile.html':'/')}
+async function requireAccount(){
+ entryRoster=null;
+ try{
+  const data=await accountRequest({action:'roster'});
+  if(data.active===true&&data.account&&Array.isArray(data.slots)){
+   entryRoster=data;return true
+  }
+ }catch(error){
+  if(error.status!==401&&error.status!==403)throw error
+ }
+ accountHome();return false
+}
+async function openRoster(preview=null){
  const t=kaRow(rosterText,{
   0:kaUI.characters,1:kaUI.choose,2:kaUI.new,3:kaUI.slot,4:kaUI.create,5:kaUI.back,6:kaUI.logout,
   7:kaUI.rotate,8:'✦ X',9:kaUI.permanent,10:kaUI.retry,11:kaUI.error,12:kaUI.loading+'…',13:kaUI.retry
  });
- const home=()=>location.replace(window.daggerTouch?'/mobile.html':'/');
+ const home=accountHome;
+ if(!entryRoster)return home();
  const menu=$('menu'),root=document.createElement('div');
  root.id='roster';root.dir='ltr';
  root.innerHTML=`<div id="rosterPanel">
@@ -125,7 +140,7 @@ async function openRoster(preview=false){
   try{audio??=new AudioContext();audio.resume()}catch{}
   const c=creating?selected:rows[i];
   if(preview){
-   finishSelection();chooseClass(c);startTour();exitWorld=home;return
+   finishSelection();chooseClass(c);preview();exitWorld=home;return
   }
   try{
    const request={slot:i,account:loginName};
@@ -135,6 +150,7 @@ async function openRoster(preview=false){
    await joinCharacter(data,request);
    finishSelection();$('hud').hidden=false;$('hud').tabIndex=-1;$('hud').focus({preventScroll:true});skillBelt()
   }catch(e){
+   if(e.status===401||e.status===403)return home();
    if((creating&&slot!==null)||e.status===409){create.hidden=true;list.replaceChildren();back.hidden=true;leave.hidden=false}
    failed(e.status===409?t[13]:e.code===4002?e.message:t[11])
   }
@@ -152,12 +168,7 @@ async function openRoster(preview=false){
   e.stopPropagation()
  });
  try{
-  let data;
-  if(preview){
-   let fresh=false;try{fresh=sessionStorage.getItem('rosterPreview')==='new'}catch{}
-   data={active:true,account:'Dawn',slots:[fresh?null:1,null,null]}
-  }else data=await accountRequest({action:'roster'});
-  if(!data.active)return home();
+  const data=entryRoster;entryRoster=null;
   rows=data.slots;loginName=data.account;
   show(rows.find(c=>c!==null)??0);paint()
  }catch{failed(t[11])}

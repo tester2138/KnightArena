@@ -23,6 +23,27 @@ async function checkConnectionScreen(){
   assert(!/training|offline arena|practice|appassets|loadFileURL/i.test(read(file)),file);
  assert(!source.includes('id="role"'));
 }
+async function accountGate(){
+ const roster=read('roster.js'),loader=read('loading.html');
+ assert(!/startTour|rosterPreview|touring=true|[?]tour=/.test(roster+read('town-ui.js')+read('grove.js')));
+ assert(loader.indexOf('await requireAccount()')>0&&loader.indexOf('await requireAccount()')<loader.indexOf('await fetch('));
+ const gate=roster.slice(roster.indexOf('let entryRoster'),roster.indexOf('async function openRoster'));
+ for(const mobile of [true,false]){
+  const routes=[];
+  const env={window:{daggerTouch:mobile},location:{search:'?tour=1',replace:path=>routes.push(path)}};
+  vm.runInNewContext(gate,env);
+  for(const result of [{active:false},{active:true},{status:401},{status:403}]){
+   env.accountRequest=async req=>{assert.equal(req.action,'roster');if(result.status)throw result;return result};
+   assert.equal(await env.requireAccount(),false);
+   assert.equal(routes.pop(),mobile?'/mobile.html':'/')
+  }
+  env.accountRequest=async()=>{throw Error('offline')};
+  await assert.rejects(env.requireAccount(),/offline/);
+  env.accountRequest=async()=>({active:true,account:'Test',slots:[0,null,null]});
+  assert.equal(await env.requireAccount(),true);
+  assert.equal(routes.length,0)
+ }
+}
 async function exercise(preview){
  const nodes={},requests=[],routes=[],sessionStorage=new Map();
  const el=id=>nodes[id]??={id,value:'',add(){},reset(){},setAttribute(){},replaceChildren(){},append(){},showModal(){}};
@@ -50,7 +71,7 @@ async function exercise(preview){
  else assert(requests[1].remember&&requests[1].landing&&!('c' in requests[1]))
 }
 (async()=>{
- await checkConnectionScreen();
+ await checkConnectionScreen();await accountGate();
  await exercise(true);await exercise(false);
  console.log('Mobile routes, staging isolation, registration, tablet controls and online-only packages OK')
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -46,6 +46,9 @@ try{
   build(dir,test);
   const html=read('index.html'),js=read('landing/home.js');
   const css=read('landing/home.css');
+  for(const page of [html,...fs.readdirSync(dir+'lang').map(f=>read('lang/'+f))])
+   assert(!/id="tour"|[?&]tour=|data-copy="tour"/.test(page));
+  assert(!/as a guest|Hesapsız|#tour/.test(js+css));
   for(const selector of ['#tabs button','.remember']){
    assert(css.split(selector+'{').slice(1).some(rule=>rule.split('}')[0].includes('min-height:44px')),selector);
   }
@@ -80,7 +83,7 @@ try{
    assert.equal(fs.readFileSync(dir+file+'.mp4').toString('ascii',4,8),'ftyp');
   }
  }
- const city=require('./practice.cjs').city('requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)');
- assert(city.includes('startTour()')&&!city.includes('startSession'));
- console.log('Landing and game routes, tour, footage, preview isolation OK');
+ const city=require('./practice.cjs').city('if(globalThis.arenaSocket && !await requireAccount())return;requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)');
+ assert(city.includes('previewEntry')&&!city.includes('startSession')&&!city.includes('location.search'));
+ console.log('Account-only landing, game routes, footage and preview isolation OK');
 }finally{fs.rmSync(dir,{recursive:true,force:true})}

@@ -13,21 +13,7 @@ const townCopy=kaRow({
  id:'Fajar|MASUK KOTA|Jelajahi kota dan dekati gerbang untuk bertarung.|Kembali ke kota|Obrolan kota|Tulis pesan…|Kirim|Tetap di kota|Berpindah…|Tunggu sebentar|Dekati gerbang lagi|Jalan|Lompat|Obrolan|Putar kamera'
 },{1:kaUI.tour,2:kaUI.tour+' · '+kaUI.join,3:kaUI.city,4:kaUI.chat,5:kaUI.chat+'…',
  6:kaUI.send,7:kaUI.stay,8:kaUI.loading+'…',11:kaUI.walk,12:kaUI.jump,13:kaUI.chat,14:kaUI.rotate});
-const tourName=({tr:'Şehri keşfet',en:'Explore the city',de:'Stadt erkunden',ar:'استكشف المدينة',zh:'探索城市',hi:'शहर देखें',es:'Explorar la ciudad',fr:'Explorer la ville',bn:'শহর দেখুন',pt:'Explorar a cidade',ru:'Осмотреть город',ur:'شہر دیکھیں',id:'Jelajahi kota'})[kaLocale]||kaUI.tour;
 let touring=false;
-function startTour(){
- cancelDemo();touring=true;
- game=world('city');w=game.w;me=game.add(tourName,selected);uid=me.id;
- game.spawn(me);yaw=me.yaw;resetRoom();prepareTown();
- $('menu').hidden=true;$('hud').classList.add('touring');
- $('identity').textContent=tourName;$('exit').textContent=kaText('Giriş yap');
- exitWorld=()=>{
-  $('passage').close();stopTown();touring=false;exitWorld=null;
-  $('hud').hidden=true;$('hud').classList.remove('peace','touring');
-  me=w=uid=game=null;poses.clear();ribbons.clear();pitch=.208;zoom=6.78;
-  $('menu').hidden=false
- }
-}
 function tourTick(dt){
  const steps=Math.max(1,Math.ceil(dt/.025)),input={[uid]:townControl()};
  for(let i=0;i<steps;i++)game.tick(dt/steps,input)

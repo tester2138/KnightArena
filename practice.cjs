@@ -2,11 +2,18 @@
 // combat simulation with no auth, durable economy or network client.
 exports.isolate=(html,version)=>{
  const policy='<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="connect-src &#39;self&#39;; form-action &#39;none&#39;">';
- return html.replace(/<script>window.arenaSocket=.*?<\/script>/,'')
+ return html.replace(/<script>window.arenaSocket=.*?<\/script>/,()=>'<script>'+startTour+'</script>')
   .replace('<meta charset="utf-8">','<meta charset="utf-8">'+policy)
   .replace('<title>','<title>TEST · '+version.slice(0,7)+' · ')
   .replace('<body>',()=>'<body><script>window.addEventListener("error",e=>{const box=document.createElement("pre");box.style="position:fixed;inset:0;z-index:10000000;white-space:pre-wrap;color:white;background:#111";box.textContent=e.error?.stack||e.message;document.body.append(box)})</script>')
 };
+function startTour(){
+ cancelDemo();touring=true;
+ game=world('city');w=game.w;me=game.add(kaUI.tour,selected);uid=me.id;
+ game.spawn(me);yaw=me.yaw;resetRoom();prepareTown();
+ $('menu').hidden=true;$('hud').classList.add('touring');
+ $('identity').textContent=kaUI.tour;$('exit').textContent=kaText('Giriş yap')
+}
 function practice(){
  const query=new URLSearchParams(location.search),b=Wilds.beasts.find(b=>b.name===query.get('boss'))||Wilds.beasts[0];
  const mode=['city','arena','duel'].includes(query.get('mode'))?query.get('mode'):'siege';
@@ -81,13 +88,18 @@ exports.play=page=>{
  if(!page.includes(start)||!page.includes(tick))throw Error('Practice hooks missing');
  return page.replace(start,()=> '('+practice+')()').replace(tick,tick+'else window.practiceStep(dt);')
 };
-// Preview uses the real roster UI with read-only fixtures and no game ticket.
+// Only the isolated preview form can start a roster rehearsal.
+function previewEntry(){
+ let state;
+ try{state=sessionStorage.getItem('rosterPreview')}catch{}
+ if(!['existing','new'].includes(state)){accountHome();return false}
+ entryRoster={account:'Dawn',slots:[state==='new'?null:1,null,null]};
+ return true
+}
 exports.city=page=>{
  const start='requestAnimationFrame(frame);if(window.arenaSocket)startSession(true)';
- if(!page.includes(start))throw Error('Tour hook missing');
- return page.replace(start,()=>`
-  requestAnimationFrame(frame);
-  if(!window.daggerTouch&&new URLSearchParams(location.search).has('tour')){
-   startTour();exitWorld=()=>location.assign('/')
-  }else await openRoster(true);`);
+ const guard='if(globalThis.arenaSocket && !await requireAccount())return;';
+ if(!page.includes(start)||!page.includes(guard))throw Error('Preview account hook missing');
+ return page.replace(guard,()=>`if(!(${previewEntry})())return;`)
+  .replace(start,'requestAnimationFrame(frame);await openRoster(startTour);');
 };

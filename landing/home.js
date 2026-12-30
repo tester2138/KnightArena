@@ -7,7 +7,7 @@ const markets=/*MARKETS*/null;
 const market=markets[kaMarket];
 const copy = tr ? {
  login:'Giriş yap',register:'Kayıt ol',welcome:'Tekrar hoş geldin',
- continue:'Devam et',switch:'Bu cihazdan çıkış yap',tour:'Hesapsız şehri gez',discover:'Oyunu keşfet',
+ continue:'Devam et',switch:'Bu cihazdan çıkış yap',discover:'Oyunu keşfet',
  play:'Karakter seç',create:'Hesap oluştur',nick:'Oyuncu adı',secret:'Şifre',again:'Şifreni tekrar yaz',
  remember:'Bu kişisel cihazda beni hatırla',saved:'Bu tarayıcıda açık bir oturum var.',watch:'Sadece videoyu izle',close:'Giriş kutusunu göster',pause:'Duraklat',start:'Oynat',scene:'Sahne',
  badName:'Adın 1–16 karakter olabilir. Harf, rakam, tire ve alt çizgi kullan.',mismatch:'Şifreler aynı olmalı.',
@@ -15,7 +15,7 @@ const copy = tr ? {
  test:'Test sürümü · Hesap kaydedilmez.'
 } : {
  login:'Log in',register:'Register',welcome:'Welcome back',
- continue:'Continue',switch:'Sign out on this device',tour:'Explore the city as a guest',discover:'Discover the game',
+ continue:'Continue',switch:'Sign out on this device',discover:'Discover the game',
  play:'Choose character',create:'Create account',nick:'Nickname',secret:'Password',again:'Confirm password',
  remember:'Remember me on this private device',saved:'You are signed in on this browser.',watch:'Watch gameplay only',close:'Show sign-in panel',pause:'Pause',start:'Play',scene:'Scene',
  badName:'Use 1–16 letters, numbers, hyphens or underscores.',mismatch:'Your passwords must match.',
@@ -35,7 +35,7 @@ document.querySelector('meta[name=description]').content=market.description;
 document.title='Dagger Online · '+copy.play+' | PvP MMORPG';
 // A direct visit does not overwrite a saved setting until the player enters.
 if(kaPage)for(const type of ['submit','click'])document.addEventListener(type,event=>{
- if(event.target.closest('#tour,#continue')||type==='submit')kaSave(kaPage)
+ if(event.target.closest('#continue')||type==='submit')kaSave(kaPage)
 },true);
 for (const el of document.querySelectorAll('[data-copy]')) el.textContent = copy[el.dataset.copy];
 const stories = /*STORIES*/[];

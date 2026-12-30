@@ -27,6 +27,8 @@ async function bootArena(files){
  const el=id=>document.getElementById(id);
  function progress(n,label){el('loadPct').textContent=n+'%';el('loadBar').style.width=n+'%';el('loadStage').textContent=kaText(label)}
  try{
+ // The online game must have a server-verified account before downloading assets.
+ if(globalThis.arenaSocket && !await requireAccount())return;
  // Feed the same gzip stream in order while later chunks are in flight.
  // Keep the five independent downloads and immutable cache keys.
  let next=0,done=0,head=0,parts=[];

@@ -27,7 +27,7 @@ module.exports=function landing(dir,preview){
     .replace(/<title>.*?<\/title>/,'<title>Dagger Online · '+escape(ui.play)+' | PvP MMORPG</title>')
     .replace(/<meta name="description".*?>/,'<meta name="description" content="'+escape(market.description)+'">')
     .replace('<!--STORIES-->',()=>'<article><h2>'+escape(market.description)+'</h2>'+market.stories.map(s=>'<p>'+escape(s)+'</p>').join('')+'</article>')
-    .replace(/data-copy="(login|register|remember|tour|play)">/g,(s,k)=>s+escape(ui[k]))
+    .replace(/data-copy="(login|register|remember|play)">/g,(s,k)=>s+escape(ui[k]))
     .replace('placeholder="Nickname"','placeholder="'+escape(ui.nick)+'"')
     .replace('placeholder="Password"','placeholder="'+escape(ui.secret)+'"');
   fs.writeFileSync(dir+(path(tag)||'index.html'),page);
