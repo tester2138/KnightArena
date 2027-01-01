@@ -86,6 +86,16 @@ const HuntItems=(()=>{
   "A08": "Yaban Pususu",
   "A09": "Dulun Çırağı",
   "A10": "Kum Zehri",
+  "R01": "İs Gözcüsü",
+  "R02": "Yeşim Mantis",
+  "R03": "Ayaz Şahini",
+  "R04": "Köz Gezgini",
+  "R05": "Alacakaranlık Güvesi",
+  "R06": "Kızıl Omurga",
+  "R07": "Güneşin Mirasçısı",
+  "R08": "Bozkır Kurdu",
+  "R09": "Kadim Dal Bekçisi",
+  "R10": "Anka Kanadı",
   "M01": "Kül Çancısı",
   "M02": "Koza Dokuyucusu",
   "M03": "Sessiz Koro",
@@ -98,7 +108,7 @@ const HuntItems=(()=>{
   "M10": "Üç Zehir Kâhini"
 };
  const armor=primary.filter(e=>sets[e.code]).map(e=>Object.freeze({...e,
-  code:['V','D','','C'][e.c]+e.code.slice(1),slot:3,name:sets[e.code],pair:e.code}));
+  code:['V','D','B','C'][e.c]+e.code.slice(1),slot:3,name:sets[e.code],pair:e.code}));
  const all=[...primary,...armor].sort((a,b)=>a.hp-b.hp||a.slot-b.slot);
  const byCode=new Map(all.map(e=>[e.code,e])),bySource=new Map(primary.map(e=>[e.source,e]));
  const outfits=new Map(armor.map(e=>[e.source,e]));

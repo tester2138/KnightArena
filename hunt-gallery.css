@@ -94,3 +94,69 @@ html.phone #hud.peace #lootCompass{right:calc(var(--r) + min(22dvh,92px) + 125px
  #lootGuide .lgPanel{grid-template-rows:auto auto minmax(0,1fr) 32px 15dvh}
  #lootGuide header strong{font-size:18px}
 }
+/* Pair display, class shortcuts, and direct navigation on the rarity scale. */
+#lgJobs{display:none}
+#lootGuide header small,#lootGuide #lgSpecs small,#lootGuide #lgRail button small{letter-spacing:normal;text-transform:none}
+@media(min-width:1000px) and (min-height:601px){
+ #lgJobs{display:flex;gap:2px;margin:auto;padding:3px;background:#090e18aa;border-radius:8px}
+ #lootGuide #lgJobs button{color:#b8c5d7;border:1px solid transparent;background:none;padding:7px 10px;font-size:12px}
+ #lootGuide #lgJobs button:is(:hover,[aria-pressed=true]){background:linear-gradient(#443932,#292732);border-color:#94754a;color:#ffe6ab}
+ #lootGuide #lgClass{display:none}
+ #lootGuide header small{margin-left:0}
+}
+#lootGuide #lgSeek{appearance:none;background:none;border:0;padding:0 7px;flex:1;accent-color:var(--light);height:29px;touch-action:pan-y;cursor:ew-resize}
+#lgSeek::-webkit-slider-runnable-track{border-radius:3px;height:4px;background:linear-gradient(90deg,#b2ced9,#68e5b7,#7abaff,#d79eff,#ff9663,#ffe092)}
+#lgSeek::-webkit-slider-thumb{appearance:none;border:2px solid var(--light);height:14px;width:14px;transform:rotate(45deg);margin-top:-5px;background:#121828;box-shadow:0 0 10px var(--light),inset 0 0 0 2px #121828,inset 0 0 0 6px var(--light)}
+#lgSeek::-moz-range-track{height:4px;background:linear-gradient(90deg,#b2ced9,#68e5b7,#7abaff,#d79eff,#ff9663,#ffe092)}
+#lgSeek:disabled{opacity:.35}
+#lgStage{background:linear-gradient(102deg,#02060d96,transparent 72%)}
+#lgPortrait{background:radial-gradient(ellipse closest-side at 43% 55%,color-mix(in srgb,var(--ember) 17%,transparent),transparent 99%);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#lgPortrait.duo{padding-right:25%}
+#lgPortrait .lgOrbit{left:50%;translate:-50% 0;pointer-events:none}
+#lgPortrait.duo .lgOrbit{left:37.5%}
+#lgPortrait>.lgPlate{height:min(93cqh,94cqw / var(--ratio))}
+#lgPortrait>.lgPlate,#lgPortrait>.lgCoin{z-index:1}
+#lootGuide #lgMatch{position:absolute;bottom:8%;right:3%;width:26%;height:62%;display:grid;grid-template-rows:1fr auto;gap:5px;padding:5px;z-index:2;background:linear-gradient(170deg,#101624b0,#030711cd);color:var(--light);border:1px solid color-mix(in srgb,var(--light) 48%,transparent);box-shadow:inset 0 0 25px #677bb022;border-radius:48% 48% 8px 8px / 20% 20% 8px 8px}
+#lootGuide #lgMatch:hover{background:#202b3a;box-shadow:0 0 12px #f4cb7c40}
+#lgMatch div{container-type:size;display:grid;place-items:center;min-height:0}
+#lgMatch span:last-child:not(.lgPlate){font:600 12px/1.18 Georgia,serif;overflow-wrap:anywhere}
+.lgStars{position:absolute;inset:0;pointer-events:none;z-index:2}
+.lgStars i{position:absolute;width:3px;height:3px;background:#fffbdf;box-shadow:0 0 5px 2px var(--ember);transform:rotate(45deg);opacity:.6}
+#lootGuide #lgRail button{background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--stone) 12%,#0a101c),#080c15 90%);border-bottom:2px solid #303a4a}
+#lootGuide #lgRail button:hover,#lootGuide #lgRail button[aria-pressed=true]{border-color:var(--stone);background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--stone) 25%,#101728),#080e17 88%)}
+#lgRail button>span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#lgRail button>small{font-size:11px}
+#lgRail .lgPlate{filter:saturate(1.16) contrast(1.12)}
+@media(prefers-reduced-motion:no-preference){
+ .lgStars i{animation:rangerMotes 4s linear infinite}
+ #lgPortrait>.lgPlate{animation:relicIn .22s ease-out,rangerLight 4s ease-in-out infinite alternate}
+ #lgRail button>div{transition:transform .24s}
+ #lgRail button:hover>div{transform:translateY(-2px)}
+}
+@keyframes rangerMotes{0%{transform:translateY(20px) rotate(45deg);opacity:0}30%{opacity:.85}100%{transform:translate(12px,-72px) rotate(135deg);opacity:0}}
+@keyframes rangerLight{0%{filter:contrast(1.13) saturate(1.17);translate:0 1%}100%{filter:contrast(1.12) saturate(1.24) brightness(1.14);translate:0 -1%}}
+@media(orientation:portrait){
+ .lgTools{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #lootGuide .lgTools input{grid-column:span 3}
+ #lgMine{grid-column:4}
+ #lgStage{grid-template-columns:minmax(0,1fr)}
+ #lgPortrait.duo{padding-right:min(25%,105px)}
+ #lootGuide #lgMatch{max-width:124px}
+ #lgSpecs{min-width:0}
+}
+@media(max-width:600px){
+ #lootGuide .lgTools select{font-size:11px;padding-inline:2px}
+ .lgScale{gap:5px;font-size:10px;letter-spacing:0}
+ #lootGuide #lgRail button{flex-basis:30%}
+ #lootGuide #lgOwned{font-size:10px}
+ #lootGuide .lgTools input{font-size:16px}
+}
+@media(max-height:500px){
+ #lootGuide .lgPanel{grid-template-rows:auto auto minmax(0,1fr) 28px min(22dvh,100px);gap:2px;padding:5px 10px}
+ #lootGuide #lgSpecs{padding-block:2px}
+ #lgSpecs h2{font-size:20px}
+ #lgRail button>span{white-space:nowrap;display:block}
+ #lootGuide #lgMatch{height:80%;padding:3px}
+ #lgMatch span:last-child:not(.lgPlate){font-size:10px}
+ #lgPortrait>small{display:none}
+}

@@ -7,7 +7,7 @@ async function test(){
  let prev=scale/1000+1,t=0;
  for(let n=0;n<100;n++){
   const weights=balance('fixture-'+n);
-  assert.equal(weights.size,83);
+  assert.equal(weights.size,93);
   let last=scale/1000+1;
   for(const e of catalog.all){
    const value=weights.get(e.code);
@@ -16,7 +16,18 @@ async function test(){
  }
  assert.equal(chances.get(catalog.all[0].code),scale/1000);
  assert.notDeepEqual(balance('fixture-A'),balance('fixture-B'));
- assert.equal(catalog.byCode.size,83);assert.equal(catalog.bySource.size,53);
+ assert.equal(catalog.byCode.size,93);assert.equal(catalog.bySource.size,53);
+ for(let c=0;c<4;c++){
+  const weapons=catalog.primary.filter(e=>e.c===c&&e.slot===0);
+  assert.equal(weapons.length,10);
+  assert.equal(weapons.filter(e=>!e.source.startsWith('tower-')).length,3);
+  for(const weapon of weapons){
+   const suit=catalog.outfits.get(weapon.source);
+   assert.equal(suit.pair,weapon.code);assert.equal(suit.c,c);
+   assert.equal(suit.hp,weapon.hp);
+   assert.ok(chances.get(suit.code)<chances.get(weapon.code))
+  }
+ }
  for(const item of catalog.all){
   const [zone,key]=item.source.split('-'),id=+key;
   let actor;
@@ -43,6 +54,16 @@ async function test(){
   }
  }
  for(let floor=1;floor<=7;floor++){
+  const trialRoom=world('tower',{floor}),hunter=trialRoom.add('Scout',2);
+  const drops=ground(trialRoom.w,()=>offset);
+  let offset=0;
+  for(const target of trialRoom.w.players.slice(0,5)){
+   const source='tower-'+target.beast,armor=catalog.outfits.get(source);
+   if(!armor)continue;
+   offset=chances.get(armor.pair);
+   trialRoom.hit(hunter,target,1e6,0)
+  }
+  assert.deepEqual(list(drops).map(x=>catalog.byCode.get(x.code).c).sort(),[0,1,2,3]);
   const game=world('tower',{floor}),g=ground(game.w,()=>0),p=game.add('Hero',1);
   for(const npc of game.w.players.slice(0,5)){
    game.hit(p,npc,1e6,0);game.hit(p,npc,1e6,0)
@@ -91,7 +112,7 @@ async function test(){
  const ctx={HuntItems:catalog,sin:Math.sin,cos:Math.cos,TAU:2*Math.PI,time:1,offset3:(a,F,x,y,z)=>P(a[0]+x,a[1]+y,a[2]+z),mix3:(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),plus:(a,b,t)=>a.map((x,i)=>x+t*b[i]),rod:check,quad:check,lathe:()=>{},triangle:check,halo:check};
  vm.runInNewContext(fs.readFileSync('hunt-art.js','utf8')+'\n'+fs.readFileSync('hunt-armor.js','utf8'),ctx);
  const origin=P(0,0,0),rig={P,chest:axes,neck:origin,head:axes,hands:[-1,1].map(s=>({s,shoulder:origin,elbow:origin,wrist:origin})),legs:[{knee:origin,foot:origin}],pelvis:axes,motion:{power:.5,m:{run:.3}}};
- assert.equal(catalog.armor.length,30);
+ assert.equal(catalog.armor.length,40);
  for(const item of catalog.armor){
   const p={huntSkin:item.pair+'N01P01'+item.code,c:item.c,id:4};
   const suit=ctx.huntSuit(p);assert.equal(suit.name,item.name);
@@ -99,6 +120,6 @@ async function test(){
   ctx.huntCuirass(item,P,2);
  }
  for(const f of ['hunt-items.js','hunt-gallery.js','hunt-ui.js'])assert.doesNotMatch(fs.readFileSync(f,'utf8'),/\bppm\b|hunt-server|dropRate|dropChance/);
- console.log('53 sources, 30 outfits, 40 weapon profiles, 7 floors, race, expiry, storage and reconnect passed')
+ console.log('53 sources, 40 outfits, 40 weapon profiles, 7 floors, race, expiry, storage and reconnect passed')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
