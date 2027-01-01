@@ -1,7 +1,7 @@
 'use strict';
 const Analytics=(()=>{
  const {catalog,bosses,entry}=/*CATALOG*/null;
- const modes={siege:'World PvP',arena:'Arena',duel:'Düello',city:'Şehir',trial:'Deneme'};
+ const modes={tower:'Tower',siege:'World PvP',arena:'Arena',duel:'Düello',city:'Şehir',trial:'Deneme'};
  const devices={web:'Web',ios:'iOS',android:'Android',unknown:'Bilinmeyen'};
  const days=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
  const accents=['#f2c680','#6cd9c4','#a995ee','#77b7ed','#df947a'];

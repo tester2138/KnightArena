@@ -50,7 +50,7 @@ function createWorld(origin,key,store=remoteStore()){
    return res.end(JSON.stringify(stats.live()))
   }
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:2,version:48,release:"48.0",worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege','tower'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:51,release:"51.0",tower:{floors:7,species:35,room:require('./tower').capacity},worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege','tower'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});

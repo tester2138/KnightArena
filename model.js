@@ -404,14 +404,14 @@ function hearth(x,y,z){
 function finish(){
  const field=inValley();
  if(field)for(const [x,z,y] of beacons)hearth(x,y,z);
- if(!field&&!showTown())for(let [x,y,z] of pillars){
+ if(!field&&!showTown()&&w?.mode!=='tower')for(let [x,y,z] of pillars){
  hearth(x,y,z);
  if(!frostActive())halo([x,y+.34,z],2.5,"#ff7826",.88)}
  gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.DYNAMIC_DRAW);
  uploadHumans();
  movingSun?.();mirrorPass?.();
  if(lensPass&&!lensPass.begin())lensPass=null;
- gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(showTown())drawTown();else if(field)drawValley();else{drawArena();(inCourt()?cloister:rampart)()}
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(showTown())drawTown();else if(field)drawValley();else if(w?.mode==='tower')spireHall();else{drawArena();(inCourt()?cloister:rampart)()}
  if(!movingSun&&hasStencil&&!field){
  let shadow=uniformFor(prog,'castShadow');
  gl.uniform1f(shadow,1);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);

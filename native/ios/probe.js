@@ -148,7 +148,7 @@
     el('worldBook').close();await atlasClosed
    }
    if(mode==='tower'){
-    await until('tower render',()=>el('spireMeter')?.offsetWidth>0&&w.contest.floor===1&&new Set(w.players.filter(p=>p.kind===5).map(p=>p.beast)).size===5);
+    await until('tower render',()=>el('spireMeter')?.offsetWidth>0&&w.contest.floor===1&&spireVertices>0&&spireStorey===1&&new Set(w.players.filter(p=>p.kind===5).map(p=>p.beast)).size===5);
     document.querySelectorAll('#skills button')[5].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));
     await until('tower guard',()=>me.shield>0||me.cd[5]>0)
    }

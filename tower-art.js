@@ -14,9 +14,27 @@ function spireModel(p,d){
  const last=spireBursts.find(e=>e.from===p.id),swing=last?max(0,1-(time-last.at)*3):0;
  const fall=p.dead?beastClamp((6-p.dead)/.65):0;
  const c=cos(p.yaw),s=sin(p.yaw),size=(.94+k*.054)*(f===4?1.19:1)*(1-fall*.72);
- const P=(x,y,z)=>[p.x+(x*c+z*s)*size,(y-fall*.44)*size,p.z+(z*c-x*s)*size];
+ const P=(x,y,z)=>{
+  const weight=beastClamp((y-.4)*.8);
+  const angle=weight*(cast*.3-swing*.6)*([0,4].includes(b.shape)?1:.32);
+  const X=x*cos(angle)+z*sin(angle),Z=z*cos(angle)-x*sin(angle)+weight*(swing*.44-cast*.14-p.hit*.78);
+  return [p.x+(X*c+Z*s)*size,(y-fall*.44-weight*swing*.24)*size,p.z+(Z*c-X*s)*size]
+ };
  const base=p.hit?'#fff4d4':b.base,trim=b.trim,glow=b.light,bone=f===7?'#fffcdf':'#dfc49d';
- const seg=(a,u,h,l,color=base,g=0,n=low?4:6)=>rod(P(...a),P(...u),h*size,l*size,color,g,n);
+ const ornate=!low&&d<(phone?10:16);
+ const skin=f===2?-22:f===3?-24:f===6?-20:f===5?-27:-23;
+ function seg(a,u,h,l,color=base,g=0,n=low?4:6){
+  const A=P(...a),B=P(...u),r1=h*size,r2=l*size;
+  if(low||g>.4||max(h,l)<.08)return rod(A,B,r1,r2,color,g,n);
+  const start=idx,m=color===bone?-26:color===trim&&f!==2?-23:skin;
+  const profile=l===0?[[0,r1*.61],[.16,r1],[.48,r1*.77],[1,.001]]:
+   [[0,r1*.76],[.15,r1],[.56,(r1+r2)*.55],[.89,r2],[1,r2*.7]];
+  lathe(A,B,profile,color,ornate?10:6,-30);
+  for(let j=start;j<idx;j+=10){
+   geometry[j+6]*=5;geometry[j+7]*=3;geometry[j+9]=m
+  }
+ }
+
  const gem=(x,y,z,h,color=glow,g=1.3)=>{
   seg([x,y-h*1.35,z],[x,y,z],0,h,color,g);
   seg([x,y,z],[x,y+h*1.35,z],h,0,color,g)
@@ -70,6 +88,17 @@ function spireModel(p,d){
    const high=r==='scorpion',v=[.34*sin(t*3-j*.56),y+(high?.34*(j+1):.18*sin(j*.93+t)),tail[2]+(high?-.43*cos(j*.63):-.23)];
    seg(tail,v,.17-j*.021,.15-j*.021,j%2?trim:base);tail=v
   }
+  if(ornate)for(const side of sides){
+   // Paired fluted ribs, hinged jaw and swept cheek fins.
+   for(let j=0;j<6;j++){
+    const z0=.37-j*.18;
+    seg([side*.17,y+.28,z0],[side*.39,y-.1,z0-.27],.135,.052,j%2?trim:base);
+    seg([side*.24,y+.22,z0],[side*.33,y+.52,z0-.47],.087,0,bone)
+   }
+   seg([x+side*.11,h-.16,z],[x+side*.095,h-.16-.1*cast,z+.48],.1,.04,trim);
+   seg([x+side*.17,h+.08,z+.22],[x+side*.47,h+.27,z-.3],.099,0,trim);
+   for(let j=0;j<4;j++)seg([x+side*.125,h-.07,z+j*.08+.16],[x+side*.12,h-.21,z+j*.08+.21],.038,0,bone)
+  }
   if(r==='scorpion')seg(tail,[tail[0],tail[1]-.31,tail[2]+.57],.19,0,glow,.8);
   if(r==='spider')gem(0,y+.45,-.37,.49,glow,.5);
   for(let i=0;i<(low?3:8);i++)seg([0,y+.16,.6-i*.2],[.16*sin(i*3),y+(r==='spine'?1.1:.6)+.21*cos(i*1.6),.19-i*.2],.16,0,f===3?glow:trim,.28);
@@ -93,11 +122,36 @@ function spireModel(p,d){
    seg(shoulder,elbow,.158,.122);seg(elbow,hand,.17,.094,trim);
    gem(...shoulder,broad?.325:.2,base,0);gem(...hand,r==='fist'?.31:.116,trim,.1);
    if(!low)for(let i=0;i<3;i++)seg(shoulder,[side*(width+.31+i*.08),y+.61-i*.11,-i*.12],.128,0,i===0?glow:trim,.18);
+   if(ornate){
+    // Follow the forearm with a scalloped vambrace. Collar and skirt plates overlap the gait.
+    for(let j=0;j<4;j++){
+     const A=mix3(elbow,hand,.14+j*.18),B=mix3(elbow,hand,.35+j*.18);
+     seg(A,B,.178-j*.009,.157-j*.009,j%2?base:trim);
+     seg([side*.04,y+.11-j*.14,width-.012],[side*width*.94,y+.25-j*.14,width*.49],.08,.11,j%2?trim:base);
+     seg([side*.09,y+.64,-.1],[side*(.36+j*.046),y+.74+j*.08,-.38],.091,0,j%2?trim:base)
+    }
+    seg([side*.21,y+.52,.05],[side*.08,y+.29,.23],.126,.038,trim);
+    seg([side*.09,y+.64,.096],[side*.23,y+.52,.22],.071,.033,trim);
+    seg([0,y+.66,.14],[0,y+.32,.26],.054,.029,bone);
+    for(let j=0;j<4;j++){
+     const a=side*(.36+j*.68),l=.42+.11*cos(t*3+j);
+     const A=[.21*sin(a),y-.31,.21*cos(a)],B=[l*sin(a),y-.84-.07*sin(j),l*cos(a)-walk*.12];
+     seg(A,B,.094,.145,j%2?base:trim);
+     gem(B[0],B[1],B[2],.044,glow,.51)
+    }
+    for(let j=0;j<5;j++){
+     const h=y+.23-j*.13;
+     seg([side*(width+.04),h,-.17],[side*(.52+j*.049),.24+sin(t*2+j)*.12,-.43-j*.11-walk*.24],.14,.024,j%2?base:trim)
+    }
+   }
    if(side===-1&&r==='shield'){seg([-.49,y-.69,.56],[-.49,y+.46,.56],.32,.53,trim);gem(-.49,y,.99,.23)}
    if(side===1&&!['fist','moth','swarm','seraph','throne','crag'].includes(r)){
     const [x,h,z]=hand,tip=[x,h+1.1-swing*.96,z+.16+swing*.88];
     seg([x,h-.76,z-.16],tip,.055,.046,bone);
-    if(['hammer','mace','anvil'].includes(r))seg([x-.36,tip[1],tip[2]],[x+.36,tip[1],tip[2]],.25,.32,trim);
+    if(r==='mace'){
+     gem(...tip,.31,trim,0);
+     for(let i=0;i<10;i++)seg(tip,[x+.47*sin(i*TAU/10),tip[1]+.47*cos(i*TAU/10),tip[2]+.16*sin(i*5)],.124,0,bone)
+    }else if(['hammer','anvil'].includes(r))seg([x-.36,tip[1],tip[2]],[x+.36,tip[1],tip[2]],.25,.32,trim);
     else if(['staff','lantern','eclipse','crown'].includes(r)){gem(...tip,.19);arc(...tip,.32,.3,t,trim)}
     else if(r==='bow')for(const j of sides)seg(hand,[x,h+j*.94,z-.39],.078,.02,trim);
     else if(r==='axe'||r==='scythe')for(const j of sides)seg(tip,[x+j*(r==='axe'?.53:.81),tip[1]-.3,tip[2]+.3],.19,0,bone);
@@ -117,7 +171,15 @@ function spireModel(p,d){
    const u=j/(n-1),edge=[side*(2.14-u*1.15),y+1.35-2.25*u+flap*(1.6-u),-.96+.36*sin(t*3+u)];
    const a=j<2?joint:[side*(1-u),y+.98-u*.77+flap,-.51];
    seg(a,edge,f===6?.14:.19,0,j%3?trim:f===7?bone:glow,j%3?.05:.52,4);
-   if(f===6)triangle(P(...root),P(...a),P(...edge),base,.09)
+   if(j>0){
+    const v=(j-1)/(n-1),prev=[side*(2.14-v*1.15),y+1.35-2.25*v+flap*(1.6-v),-.96+.36*sin(t*3+v)];
+    triangle(P(...root),P(...prev),P(...edge),f===6?'#60172d':trim,.03);
+    if(ornate){
+     seg(root,edge,.058,.013,f===7?bone:trim);
+     seg(mix3(root,edge,.46),edge,.074,.003,j%2?glow:bone,.16);
+     if(f===5&&j%3===0)gem(...mix3(root,edge,.75),.08)
+    }
+   }
   }
   if(r==='seraph'||r==='throne')for(let i=0;i<2;i++)seg(root,[side*(1.4+i*.5),y+2-i*3+flap,-.81],.22,0,bone)
  }
@@ -127,19 +189,97 @@ function spireModel(p,d){
   arc(0,y+1,-.47,r==='eclipse'?.8:.56,r==='throne'?t:0,t,glow)
  }
 }
+// Only one storey resides on the GPU at a time. The hall is not a shadow caster:
+// its enclosing roof would otherwise darken every character.
+let spireBuffer,spireVertices=0,spireStorey=0;
+function spireHall(){
+ const b=Spire.floors[w.contest.floor-1];
+ if(spireBuffer&&spireStorey===b.floor)return draw(spireBuffer,spireVertices);
+ const saved=geometry,prior=idx;
+ geometry=new Float32Array(2300000);idx=0;
+ const start=idx;
+ const block=['#564149','#27433c','#365472','#4a3439','#403150','#382638','#736455'][b.floor-1];
+ const slab=['#887371','#588077','#83a3b9','#82625e','#6f6084','#835568','#b9aca3'][b.floor-1];
+ const {base,trim,light}=b;
+ const P=(a,r,y)=>[r*sin(a),y,r*cos(a)];
+ const line=(a,r,R,y,width,c,g)=>rod(P(a,r,y),P(a,R,y),width,width,c,g,4);
+ const n=24,step=TAU/n;
+ for(let i=0;i<n;i++){
+  const a=i*step;
+  const at=(v,r,y)=>P(a+step*v,r,y);
+  const face=(u,v,r,y,Y,c,g)=>quad(at(u,r,y),at(u,r,Y),at(v,r,Y),at(v,r,y),c,g);
+  // Colonnade with a recessed luminous window, pointed archivolts and hanging finials.
+  face(-.5,.5,55,-1,31,block,-2);
+  face(-.23,.23,54,3,18,light,-3.8);
+  for(const s of [-1,1]){
+   for(const u of [.07,.22,.36]){
+    rod(at(u*s,53,0),at(u*s,53,19),u===.36?.76:.18,.16,trim,-2,7)
+   }
+   for(const r of [51.6,52.3]){
+    const X=(v,h)=>at(s*v,r,h);
+    rod(X(.49,0),X(.49,10),1,.69,block,-2,9);
+    for(const h of [1,1.7,8.5,9.7,10.2])rod(X(.49,h),X(.49,h+.31),1.06,.99,trim,0,9);
+    for(let j=0;j<8;j++){
+     const arc=t=>X(.49*(1-t*t),10+9*t);
+     rod(arc(j/8),arc((j+1)/8),.58,.56,r<52?trim:block,-2,8)
+    }
+    rod(X(.48,11.2),X(.42,17.1),.44,.012,trim)
+   }
+   rod(at(.2*s,51,19),at(0,50.5,15),.09,.09,trim);
+   rod(at(.5*s,52,17),at(.15*s,27,28),1.1,.48,block,-2)
+  }
+  for(const h of [2,18,19.5,23]){
+   rod(at(-.5,52.4,h),at(.5,52.4,h),.48,.48,trim,-2,7)
+  }
+  rod(at(0,50.5,15.6),at(0,50.5,13.4),.75,0,light,.89);
+  rod(at(0,50.5,15.6),at(0,50.5,16.7),.75,0,trim);
+  face(-.5,.5,51,-1,1.9,block,-2);
+  triangle(at(-.5,56,25),[0,40,0],at(.5,56,25),base,-2);
+  triangle(at(-.5,56,-.028),at(.5,56,-.028),[0,-.028,0],block,-2);
+  // Alternating radial masonry. The play plane is exactly y=0.
+  for(let j=0;j<18;j++){
+   const r=3*j,R=r+3,m=1+Math.floor(j/3);
+   for(let t=0;t<m;t++){
+    const l=(t+(j%2)*.5)/m,h=l+1/m;
+    const tile=(i+t+j)%4===0?block:slab;
+    quad(at(l,r,0),at(l,R,0),at(h,R,0),at(h,r,0),tile,-2);
+    line(a+l*step,r,R,.005,.017,base,0)
+   }
+  }
+  for(const size of [8,22,38]){
+   const point=(x,z)=>at(x,z,.024);
+   const A=point(0,size-2.4),B=point(-.24,size),C=point(0,size+2.4),D=point(.24,size);
+   triangle(A,B,C,trim,0);triangle(A,C,D,base,0);
+   rod(A,C,.037,.022,light,.56,4);
+   line(a,size+2.4,size+4,.035,.048,trim,.32)
+  }
+  for(let j=0;j<b.floor;j++){
+   const radius=14+j*4;
+   line(a,radius,radius+.48,.05,.055,light,.78)
+  }
+ }
+ for(let r=3;r<52;r+=3)ring(0,0,r,base,.014,144,.045);
+ for(const r of [4,8,22,38,48]){
+  ring(0,0,r+.16,trim,.035,144,.084);ring(0,0,r,light,.043,144,.031);
+  ring(0,0,r-.16,trim,.033,144,.07)
+ }
+ spireBuffer??=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,spireBuffer);
+ gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(start,idx),gl.STATIC_DRAW);
+ spireVertices=(idx-start)/10;geometry=saved;idx=prior;spireStorey=b.floor;
+ draw(spireBuffer,spireVertices)
+}
 function drawSpire(){
  const b=Spire.floors[w.contest.floor-1];
- // Concentric buttresses beyond the playable radius leave every path clear.
- for(let j=0;j<20;j++){
-  const a=TAU*j/20,x=50*sin(a),z=50*cos(a),h=12+b.floor*1.4;
-  if((x-eye[0])*fw[0]+(z-eye[2])*fw[2]<-5)continue;
-  const at=(u,y)=>[50*sin(a+u),y,50*cos(a+u)];
-  rod(at(0,0),at(0,h),1.85,1,b.base,0,8);
-  for(const v of [-1,1])rod(at(0,h*.65),at(v*TAU/40,h+.2),1.29,.46,b.trim);
-  rod(at(0,h),at(0,h+5),.93,0,b.light,.6);
-  rod([x*.96,2,z*.96],[x*.96,h*.73,z*.96],.14,.05,b.light,.91)
+ for(let i=0;i<24;i++){
+  const a=i*TAU/24,x=50*sin(a),z=50*cos(a);
+  if((x-eye[0])*fw[0]+(z-eye[2])*fw[2]<-4)continue;
+  rod([x,0,z],[x,3.2,z],.89,.44,b.base,-2,7);
+  rod([x,3.2,z],[x,3.8,z],.56,1.14,b.trim,0,9);
+  for(let j=-2;j<=2;j++){
+   const h=time*4+i*31+j*5;
+   rod([x+j*.21,3.8,z],[x+.26*sin(h),6.1-.63*Math.abs(j)+.5*sin(h),z+.23*cos(h)],.48,.003,j?b.light:'#fff6d0',1,6)
+  }
  }
- for(const r of [8,23,40,48])ring(0,0,r,b.trim,.064,84,.073);
  for(const p of w.players){
   if(p.kind!==5||p.dead&&p.dead<5.35)continue;
   const d=dist(me,p);
@@ -149,6 +289,16 @@ function drawSpire(){
  }
 }
 function spireEffects(){
+ const b=Spire.floors[w.contest.floor-1];
+ for(let j=0;j<72;j++){
+  const a=j*2.4,r=2+j%19,x=me.x+sin(a)*r+.23*sin(time+a),z=me.z+cos(a)*r;
+  const y=(time*.67+j*.71)%5;
+  rod([x,y,z],[x+.018,y+.081,z],.021,.003,b.light,1.1,3)
+ }
+ for(let i=0;i<24;i++){
+  const a=i*TAU/24,x=50*sin(a),z=50*cos(a);
+  if(hypot(x-me.x,z-me.z)<46)halo([x,4.6,z],4.4,b.light,.8)
+ }
  for(const p of w.players){
   if(!p.warning)continue;
   const u=beastClamp(1-(p.warning.end-w.time)/p.warning.span);
@@ -174,6 +324,7 @@ function spireEffects(){
 }
 function resetSpire(){
  spireBursts.length=0;
+ if(spireBuffer&&w?.mode!=='tower'){gl.deleteBuffer(spireBuffer);spireBuffer=null;spireStorey=spireVertices=0}
  $('spireDoor')?.remove();$('spireMeter')?.remove();
  if(w?.mode==='city'&&(spireOnline||spirePractice)){
   $('hud').insertAdjacentHTML('beforeend','<button id="spireDoor" dir="ltr">♜　TOWER</button>');
@@ -181,7 +332,7 @@ function resetSpire(){
    const dlg=$('passage');
    if(dlg.open||crossingGate)return;
    stopTown();
-   dlg.innerHTML='<small>♜　 TOWER　 /　 PvPvE</small><h2 id="gateTitle">Cinder Watch</h2><p>7 × 5　 ·　 ⚔ 18 = 1 KP</p><p>'+kpText('Son vuruşla ilerle. Ölünce katın korunur. Şehre dönüş veya kopma sayacı sıfırlar.','Land the last hit to climb. Death keeps your floor. Leaving or disconnecting resets your run.','تقدم بالضربة الأخيرة. تحتفظ بطابقك بعد الموت. تنتهي الجولة بالمغادرة أو انقطاع الاتصال.')+'</p><button id="joinGate">'+kaUI.join+'</button><button id="stay">'+townCopy[7]+'</button>';
+   dlg.innerHTML='<small>♜　 TOWER　 /　 PvPvE</small><h2 id="gateTitle">Cinder Watch</h2><p>1 / 7　 ·　 ⚔ 18 → 1 KP</p><p>'+kpText('Son vuruşla ilerle. Ölünce katın korunur. Şehre dönüş veya kopma sayacı sıfırlar.','Land the last hit to climb. Death keeps your floor. Leaving or disconnecting resets your run.','تقدم بالضربة الأخيرة. تحتفظ بطابقك بعد الموت. تنتهي الجولة بالمغادرة أو انقطاع الاتصال.')+'</p><button id="joinGate">'+kaUI.join+'</button><button id="stay">'+townCopy[7]+'</button>';
    $('stay').onclick=()=>dlg.close();
    $('joinGate').onclick=()=>{dlg.close();(spirePractice||travelTo)?.({mode:'tower'})};
    dlg.showModal()
@@ -204,6 +355,6 @@ function spireHUD(){
  el.dataset.draw=key;
  const bar=el.querySelector('div'),laps=Math.floor(n/b.goal),v=floor===7?n%b.goal:min(n,b.goal);
  bar.setAttribute('aria-valuenow',v);bar.firstChild.style.width=(100*v/b.goal)+'%';
- updateText(el.querySelector('span'),(floor===7?'↻ '+laps+'  ':'')+'⚔ '+v+'/'+b.goal+'　 ·　'+n%b.rate+'/'+b.rate+' KP');
+ updateText(el.querySelector('span'),(floor===7?'↻ '+laps+'  ':'')+'⚔ '+v+'/'+b.goal+'  ·  '+n%b.rate+'/'+b.rate+' → 1 KP');
  el.querySelector('button').hidden=!Spire.ready(w,me)
 }
