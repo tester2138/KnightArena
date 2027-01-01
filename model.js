@@ -70,6 +70,7 @@ function knight(p,unused,hero=false){
  const {power,sweep,k,phase,gait,wind,strike}=motion;
  const detail=hero||p===me,distance=hypot(x-eye[0],z-eye[2]);
  const {near,fitted}=detail?{near:true,fitted:true}:costumeLOD(p,distance);
+ if(p.huntSkin&&typeof huntMantle==='function'&&near)huntMantle(p,r,detail);
  const rank=tierOf(p,1),cape=tierOf(p,3),[,color,base,trim,cloth]=houses[rank];
  const plate=p.hit?'#8e574c':base,hide='#311e18',iron='#65707b';
  const f=chest[2],N=detail?16:fitted?9:near?7:6;
@@ -187,6 +188,8 @@ function knight(p,unused,hero=false){
  if(p.shield||p.peace)ring(x,z,.89,p.shield?'#ffe18b':'#5bc8ff',.045,32,.027)
 }
 function weapon(p,r,G,s,detail,col,gold,steel){
+ const relic=typeof HuntItems!=='undefined'&&p.huntSkin&&HuntItems.byCode.get(p.huntSkin.slice(0,3));
+ const custom=relic&&relic.c===p.c&&typeof huntWeapon==='function';
  const tier=tierOf(p,0);
  [,col,steel,gold]=houses[tier];
  const shine=tier?.97+.18*tier:0;
@@ -206,6 +209,10 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  let D=r.hands[s>0?1:0].axis;
  let across=norm(cross(D,F[2])),out=norm(cross(across,D));
  const B=(t,u=0,v=0)=>offset3(G,[D,across,out],length*t,u,v);
+ if(custom){
+  if(p.id&&!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,huntTint(relic),phase);
+  return huntWeapon(relic,(x,y=0,z=0)=>B(x/length,y,z),detail&&!r.far,power)
+ }
  if(tier){
   if(p.id&&!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,col,phase);
   drawRelic(c,tier,s,detail,(x,y,z=0)=>B(x/length,y,z));return
@@ -262,7 +269,12 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  let released=act&&k!==5&&time-act.t>=contactDelay(c,k)*.68&&phase<.83;
  let pull=released?0:r.hands[0].draw;
  let nock=mix3(T(-.04,0,-.245),r.hands[0].grip,min(1,pull*1.24));
- if(tier){
+ if(custom){
+  const point=(x,y=0,z=0)=>T(.034*Math.abs(x)+z,x*(1-.05*pull),y-.062*pull*Math.abs(x));
+  huntWeapon(relic,point,detail&&!r.far,power);
+  col=huntTint(relic);
+  for(let h of [-1,1])line(point(.92*h,-.23),nock,.004,col,1.4)
+ }else if(tier){
   const point=(x,y,z=0)=>T(.034*Math.abs(x)+z,x*(1-.05*pull),y-.062*pull*Math.abs(x));
   drawRelic(c,tier,s,detail,point);
   for(let h of [-1,1])line(point(.921*h,tier===1?-.22:tier===7?-.227:-.23),nock,.003,'#e9dcbe',1.1)
@@ -298,6 +310,7 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  }else{
  let D=r.hands[1].axis;
  let T=(h,u=0,v=0)=>offset3(G,[D,F[0],F[2]],h,u,v);
+ if(custom)return huntWeapon(relic,T,detail&&!r.far,power);
  if(tier)return drawRelic(c,tier,s,detail,T);
  line(T(-.96),T(.94),.022,'#442e23');line(T(.66),T(.93),.038,gold);
  gem(T(1),.071,col,1.12);

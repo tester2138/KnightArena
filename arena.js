@@ -135,11 +135,13 @@ function world(mode='arena',restore,classic=false){
   q.venom=null;q.dead=3;q.deaths++;q.pvpStreak=q.streak=q.air=0;
   if(q.kind!==5){event({kill:true,from:p.id,to:q.id,points:0});return}
   const amount=tower.slay(p,q);if(!amount)return;
+  w.onHunt?.(q,p);
   const match=w.contest.floor,killId=[room,match,q.id,state.n].join('/'),order=++serial;
   if(killer.account)onDeath?.({killId,room,order,at:Date.now(),mode,match,killer:p.name,fallen:q.name,victimType:'hunt',victim:'tower-'+q.beast,towerRule:2,rewards:[{id:killer.account,amount,reason:'hunt'}]});
   event({kill:true,killId,from:p.id,to:q.id,killer:p.name,victim:q.name,assists:[],step:Math.round(w.time*1000),tower:true,hunt:amount,points:amount,streak:0});return
  }
  const prey=q.kind>=4?(typeof module!=='undefined'?require('./wildlands'):Wilds).get(q.beast):null;
+ if(prey)w.onHunt?.(q,p);
  const scored=prey||q.kind<2&&['arena','siege','duel','tower'].includes(mode);
  const winner=scored&&p&&p.kind<2&&killer.key!==identity(q).key;
  const current=!source||source.life===killer?.life;

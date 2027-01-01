@@ -101,7 +101,7 @@ function session(store,board,id,profile,saved,send,stats){
  function expose(value,initial=false){
   confirmed=value;
   if(closed||!actor){board.set(value);return}
-  Object.assign(actor,{level:require('./atlas').level(value.lifetime),gear:value.gear.slice(),owned:value.owned.slice(),
+  Object.assign(actor,{huntSkin:value.huntLook?.join('')||'',level:require('./atlas').level(value.lifetime),gear:value.gear.slice(),owned:value.owned.slice(),
    skin:Math.floor(value.gear[0]/6),appearanceVersion:value.appearance});
   board.set(value,actor);
   if(!initial)send({privateSelf:KP.self(value)})
@@ -156,11 +156,38 @@ function session(store,board,id,profile,saved,send,stats){
    }).catch(()=>answer(request,'conflict')).finally(()=>{busy=false;writing=null})
   }catch(e){quote=null;answer(request,e.message)}
  }
+ // Reserve a place in the same account writer immediately, even during a KP commit.
+ let chain=null;
+ function hunt(code,award=false){
+  const item=require('./hunt-items').byCode.get(code);
+  if(closed||!item||(!award&&(chain||busy||item.slot<0||!confirmed.loot?.[code]||
+    item.c>=0&&item.c!==a.c)))return Promise.reject(Error('unavailable'));
+  const run=async()=>{
+   while(writing)await writing;
+   const next=structuredClone(a);
+   if(award){
+    next.loot??={};next.loot[code]=(next.loot[code]||0)+1
+   }else{
+    next.huntLook??=['','',''];
+    next.huntLook[item.slot]=next.huntLook[item.slot]===code?'':code;
+    next.appearance++
+   }
+   if(!KP.valid(next))throw Error('invalid hunt');
+   next.version++;busy=true;quote=null;
+   writing=snapshot(next).then(()=>{a=next;expose(next)}).finally(()=>{busy=false;writing=null});
+   return writing
+  };
+  const task=(chain||Promise.resolve()).then(run);
+  const fence=task.catch(()=>{}).finally(()=>{if(chain===fence)chain=null});
+  chain=fence;
+  return task
+ }
  return {
+  hunt,
   async prepare(){
    if(!saved.kp||saved.kp.archiveMs==null)await snapshot(confirmed)
   },
-  get busy(){return busy},get state(){return confirmed},
+  get busy(){return busy||!!chain},get state(){return confirmed},
   attach(p,w){
    actor=p;world=w;quote=null;
    p.publicKeyId=a.publicId;p.tag=require('./social').code(a.publicId);expose(confirmed,true)
@@ -177,8 +204,8 @@ function session(store,board,id,profile,saved,send,stats){
    }).finally(()=>{busy=false;writing=null});
    await writing
   },
-  cut(){quote=null;return writing},
-  close(){closed=true;board.remove(a);return writing},
+  cut(){quote=null;return chain||writing},
+  close(){closed=true;board.remove(a);return chain||writing},
   redeem,operation,rank:b=>{
    const page=board.page(confirmed,b);
    page.rows=page.rows.map(({botId,...r})=>r);

@@ -75,14 +75,15 @@ function createWorld(origin,key,store=remoteStore()){
    move:next=>{lobby.leave(r,p);attach(next,capabilities.delta,capabilities,true)},
    unlock:()=>{loading=false;last=Date.now()}
   };
+  let seenGround=-1,wearing=false;
   function attach(joined,delta,request,group=false){
    ({r,p}=joined);({game,w,inputs,cache:frameCache}=r);
    stream=(w.mode==='siege'||w.mode==='city')&&delta===1?(r.stream??=stateFrame.siegeStream()):null;
    net=stream&&w.mode==='siege'&&[1,2].includes(request.net)?request.net:0;
    trace=net&&request.trace===1;ack=ackAt=skips=0;
    version=-1;loading=false;last=Date.now();seq=w.seq;
-   ledger.attach(p,w);
-   socket.send(JSON.stringify({progress:2,tower:1,towerVersion:2,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),stores:require('./store.cjs').platforms(ledger.state),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
+   seenGround=-1;ledger.attach(p,w);
+   socket.send(JSON.stringify({progress:2,treasures:1,tower:1,towerVersion:2,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),stores:require('./store.cjs').platforms(ledger.state),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
    stats?.attach(account,profile,ledger.state,w.mode,req?.headers?.['user-agent']);
    socialId=ledger.state.publicId;friends.connect(socialId,peer);
    if(!profile.test&&!rate){rate=pace.bind(account,profile.c,ledger.state.play);sizes.set(account,socialId)}
@@ -145,7 +146,7 @@ function createWorld(origin,key,store=remoteStore()){
    if(standby&&!b.mode)return;
    if(!p){
     if(!['ka3',Atlas.version].includes(b.catalog))return socket.close(4009,'Update required');
-    capabilities={delta:b.delta,net:b.net,trace:b.trace,socialVersion:b.socialVersion};
+    capabilities={treasures:b.treasures,delta:b.delta,net:b.net,trace:b.trace,socialVersion:b.socialVersion};
     const mode='city';
     if(!valid({...b,mode}))return socket.close(1008);
     if(!standby)profile=verify(b.ticket);
@@ -176,6 +177,20 @@ function createWorld(origin,key,store=remoteStore()){
     if(!joined){await abandon();return socket.close(1013,'Dolu')}
     if(leaving||socket.readyState!==1){lobby.leave(joined.r,joined.p);await abandon();return}
     attach(joined,b.delta,b);
+    return
+   }
+   if(b.pickup!==undefined||b.wearHunt!==undefined){
+    if(standby||!r||!ledger||!w.players.includes(p))return;
+    const room=r,actor=p;
+    const answer=(status,item)=>{
+     if(!leaving&&p===actor&&room===r&&socket.readyState===1)socket.send(JSON.stringify({huntStatus:status,item,drop:b.pickup,wear:b.wearHunt}))
+    };
+    if(typeof b.pickup==='string'&&b.pickup.length===36&&r.ground){
+     const code=r.ground.item(b.pickup);answer(await r.ground.take(b.pickup,p,ledger),code)
+    }else if(typeof b.wearHunt==='string'&&b.wearHunt.length===3&&!wearing&&w.mode==='city'){
+     wearing=true;
+     try{await ledger.hunt(b.wearHunt);answer('worn')}catch{answer('invalid')}finally{wearing=false}
+    }else answer('invalid');
     return
    }
    if(b.social)return friends.action(socialId,b.social);
@@ -241,6 +256,10 @@ function createWorld(origin,key,store=remoteStore()){
    if(idle>350)delete inputs[p.id];
    if(!send||socket.readyState!==1)return;
    if(socket.bufferedAmount>Math.max(24000,w.players.length*512)){skips++;stats?.skip();return}
+   if(r.ground&&capabilities.treasures===1){
+    const packet=r.ground.packet(seenGround);
+    if(packet){seenGround=packet[0];socket.send(packet[1])}
+   }
    if(stream){
     let data=stream.encode(w,seq,version,net===2);
     if(net){

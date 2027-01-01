@@ -545,6 +545,7 @@ function drawBattle(dt){
    animateCharacter({...p,x:act.x+(p.x-act.x)*t,z:act.z+(p.z-act.z)*t})
   }else animateCharacter(p)
  }}
+ globalThis.daggerHunt?.draw();
  if(w.mode==='tower')drawSpire();
  if(w.war?.open)drawWilds();
  if(w.war){frameProbe?.crowd(fighting);if(Math.abs(me.x)<245&&(Math.abs(me.z)<284||Math.abs(Math.abs(me.z)-valley.gate)<230))warDetails(me.team)}

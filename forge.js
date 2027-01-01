@@ -134,7 +134,7 @@ const planNow=()=>Atlas.offer(wallet,pick,buySet,useLegacy);
 const pendingKey=()=>'ka3.pending.'+me.name;
 function syncWallet(a){
  const last=wallet;
- wallet=a;
+ wallet=a;globalThis.daggerHunt?.update(a);
  if(a.recent)awardReceipts(a.recent);
  if(me&&online&&a.level>last.level&&a.publicId===last.publicId&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const id of ['stats','identity'])$(id)?.animate([{filter:'brightness(1)'},{filter:'brightness(2.4)'},{filter:'brightness(1)'}],600);
  if(me&&online&&+a.play>0&&last.play==='0')message(kpText('Savaşarak KP (Kill Points) kazanırsın','Earn KP (Kill Points) in battle','اكسب KP في القتال'),3);
@@ -290,7 +290,7 @@ function forgeAction(e){
  if(a.id!==undefined||a.slot!==undefined||b.id==='backBag')useLegacy=buySet=false;
  if(b.id==='signSale'&&confirmation){shopRequest('commit')}
  else if(b.id==='backBag'){whole=false;forgeBack();return}
- else if(b.id==='details'){shopNote=(wallet.owned.length-6)+' / 60 · '+classes[me.c][0]}
+ else if(b.id==='details'){if(globalThis.daggerHunt?.open())return;shopNote=(wallet.owned.length-6)+' / 60 · '+classes[me.c][0]}
  else if(a.slot!==undefined){
   section=+a.slot;pick=panel==='bag'?me.gear[section]:6*catalog[pick].tier+section;
   angle=catalog[pick].looks[me.c].previewPose;whole=false;singleView=null

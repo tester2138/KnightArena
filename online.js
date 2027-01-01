@@ -112,13 +112,14 @@ function enterWorld(url,ticket,choice){
  const socket=new WebSocket(url);
  const protocol=location.hash==='#sample'?0:location.hash==='#baseline'?1:2;
  const predict=protocol===2&&location.hash!=='#stream';
- const capabilities={socialVersion:1,catalog:Atlas.version,delta:1,net:protocol,trace:frameProbe?1:0};
+ const capabilities={treasures:1,socialVersion:1,catalog:Atlas.version,delta:1,net:protocol,trace:frameProbe?1:0};
  let jitter=0,lastArrival,snapshotAt;
  let destination,stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,...capabilities}));
  socket.onmessage=e=>{
   const packet=JSON.parse(e.data);
+  if(packet?.ground||packet?.huntStatus){globalThis.daggerHunt?.receive(packet);return}
   if(packet.social||packet.profiles||packet.socialError||packet.partyEvent||packet.partyHealth){socialPacket(packet);return}
   if(packet.group&&packet.w)destination={mode:packet.w.mode};
   if(packet.awards){awardReceipts(packet.awards);return}
@@ -162,6 +163,7 @@ function enterWorld(url,ticket,choice){
    spireOnline=packet.towerVersion===2;
    kaReady=packet.progress===2&&packet.catalog===Atlas.version;
    marketSend=b=>{if(socket.readyState===1)socket.send(JSON.stringify(b))};
+   globalThis.daggerHunt?.join(!!packet.treasures);
    if(kaReady)syncWallet(packet.privateSelf);
    else wallet={wallet:me.np||0,owned:me.owned||[0,1,2,3,4,5],remaining:0,version:0};
    resetRoom();if(kaReady){awardReceipts(wallet.recent||[]);recoverSale()}
@@ -247,6 +249,7 @@ function enterWorld(url,ticket,choice){
   events()
  };
  socket.onclose=e=>{
+  globalThis.daggerHunt?.join(false);
   clearTimeout(timer);stop?.();kaReady=false;if(saving)shopNote=kpText('İşlem kontrol ediliyor','Checking receipt');online=false;if(typeof syncInvitations==='function')syncInvitations();walkView=null;exitWorld=null;
   if(result)result.cancel();
   if($('travelling'))townBusy(false);sendTown=travelTo=null;

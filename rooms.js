@@ -18,6 +18,7 @@ function rooms(store,onDeath,partyAssist,partyOf=()=>null){
   const game=world(mode,restore,store.classicFixture===true);game.onDeath?.(onDeath);game.onParty?.(partyAssist);
   for(const p of game.w.players)if(p.botId)p.tag=require('./social').code(p.botId);
   const r={game,w:game.w,inputs:{},cache:new Map(),size:0};
+  if(['siege','tower','trial'].includes(mode))r.ground=require('./hunt-server.cjs').ground(game.w);
   all.add(r);return r
  }
  const arena=make('arena'),city=make('city');
@@ -151,7 +152,10 @@ function rooms(store,onDeath,partyAssist,partyOf=()=>null){
     const p=r.w.players[0],a=r.inputs[p.id]||{};
     if(!r.paused){
      if(a.dodge){r.test.evade(a);a.dodge=false}
-     r.test.step(dt,a);publish(r)
+     const before=r.test.result;
+     r.test.step(dt,a);
+     if(!before&&r.test.result==='won')r.ground.win(r.test.index,p);
+     publish(r)
     }
    }else{
     if(r.w.mode==='tower')align(r);

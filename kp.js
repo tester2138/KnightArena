@@ -21,7 +21,7 @@ function towerAward(match,victim,amount,rule){
 const base=[0,1,2,3,4,5],DAY=86400000;
 const days=t=>Math.floor(t/DAY),week=t=>Math.floor((days(t)+3)/7);
 function valid(a){
- return (a.towerKills===undefined||Array.isArray(a.towerKills)&&a.towerKills.length===7&&
+ return require('./hunt-items').valid(a)&&(a.towerKills===undefined||Array.isArray(a.towerKills)&&a.towerKills.length===7&&
   a.towerKills.every(n=>Number.isSafeInteger(n)&&n>=0))&&Array.isArray(a.owned)&&new Set(a.owned).size===a.owned.length&&base.every(k=>a.owned.includes(k))&&
   a.owned.every(k=>Number.isInteger(k)&&Atlas.catalog[k])&&Array.isArray(a.gear)&&a.gear.length===6&&
   a.gear.every((v,i)=>v%6===i&&a.owned.includes(v))&&
@@ -45,7 +45,7 @@ function open(old,profile,now=Date.now()){
  return copy
 }
 function self(a){
- return {publicId:a.publicId,towerKills:a.towerKills.slice(),wallet:String(a.wallet),lifetime:String(a.lifetime),owned:a.owned.slice(),gear:a.gear.slice(),level:Atlas.level(a.lifetime),
+ return {loot:{...a.loot},huntLook:a.huntLook?.slice()||['','',''],publicId:a.publicId,towerKills:a.towerKills.slice(),wallet:String(a.wallet),lifetime:String(a.lifetime),owned:a.owned.slice(),gear:a.gear.slice(),level:Atlas.level(a.lifetime),
   remaining:String(a.remaining),combat:a.combat||{kills:0,assists:0},recent:a.recent||[],version:a.version,held:String(a.held||0),play:String(a.play)}
 }
 function period(a,k,n){

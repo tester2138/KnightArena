@@ -78,6 +78,30 @@ function practice(){
   }else if(mode==='duel'){
    const peer=game.add('Rival',1);peer.team=-1;game.spawn(peer,true);target=peer.id
   }
+  // No network, account or reward writer in the fixture. Production never includes this function.
+  if(query.has('treasure')&&mode==='tower'){
+   const example=HuntItems.byCode.get(query.get('treasure'))||HuntItems.byCode.get('W04');
+   const ui=globalThis.daggerHunt;
+   const bag={loot:{},huntLook:['','','']};
+   const item={id:'sample',x:me.x,z:me.z-1.8,code:example.code,until:Date.now()+90000};
+   let taken=false;
+   me.c=selected=Math.max(0,example.c);me.hp=classes[me.c][2];me.peace=1000;
+   const show=()=>ui.receive({ground:taken?[]:[item],clock:Date.now()});
+   ui.join(true,b=>{
+    if(b.pickup===item.id&&!taken){
+     if(Math.hypot(me.x-item.x,me.z-item.z)>3.5)return ui.receive({huntStatus:'closer',drop:item.id});
+     taken=true;bag.loot[item.code]=1;ui.update(bag);show();ui.receive({huntStatus:'taken',item:item.code})
+    }else if(taken&&b.wearHunt===item.code&&example.slot>=0){
+     bag.huntLook[example.slot]=bag.huntLook[example.slot]?'':item.code;
+     me.huntSkin=bag.huntLook.join('');ui.update(bag);
+    }
+   });
+   show();
+   const bagButton=document.createElement('button');bagButton.textContent='◆ Loot';
+   bagButton.style='position:fixed;z-index:5000;top:30%;left:10px;background:#111c2a;padding:10px;color:wheat';
+   bagButton.onclick=()=>ui.open();document.body.append(bagButton)
+  }
+
   yaw=me.yaw;lastEvent=0;
   $('menu').hidden=true;$('hud').hidden=false;skillBelt()
  }
