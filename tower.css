@@ -5,8 +5,10 @@
 #spireMeter strong{color:var(--ember);font-family:var(--serif)}
 #spireMeter div{height:6px;background:#03030b;box-shadow:0 1px #fff3;margin:5px 0}
 #spireMeter i{display:block;height:100%;background:var(--ember);box-shadow:0 0 8px var(--ember);transition:width .24s}
+#spireMeter button:not([hidden]){display:block}
 #spireMeter button{pointer-events:auto;width:100%;color:#171022;background:var(--ember);min-height:42px;font-weight:800;margin-top:4px}
 html.phone #hud :is(#spireDoor,#spireMeter){top:calc(var(--t) + 62px);left:var(--l);font-size:11px;padding:5px 8px}
-html.phone #hud #spireMeter{width:164px}
+html.phone #hud #spireMeter{width:172px}
+#spireMeter span{display:block;font-size:.94em;letter-spacing:0}
 html.phone #hud #spireDoor{min-height:38px}
 @media(max-height:420px){html.phone #hud #spireMeter button{position:absolute;left:100%;top:0;width:65px;margin:0 4px}}

@@ -147,6 +147,12 @@
     const atlasClosed=closed(el('worldBook'));
     el('worldBook').close();await atlasClosed
    }
+   if(mode==='arena'||mode==='tower'){
+    // Wait for the first live snapshot in the new room. A transfer packet
+    // alone is not sufficient evidence that the new input stream is ready.
+    const stamp=w.time;
+    await until(mode+' fresh frame',()=>w.time>stamp+.12&&!me.dead&&!me.lock&&!me.frozen&&!me.cd[5]&&!panel)
+   }
    if(mode==='tower'){
     await until('tower render',()=>el('spireMeter')?.offsetWidth>0&&w.contest.floor===1&&spireVertices>0&&spireStorey===1&&new Set(w.players.filter(p=>p.kind===5).map(p=>p.beast)).size===5);
     document.querySelectorAll('#skills button')[5].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));
