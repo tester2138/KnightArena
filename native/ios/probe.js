@@ -154,7 +154,12 @@
     await until(mode+' fresh frame',()=>w.time>stamp+.12&&!me.dead&&!me.lock&&!me.frozen&&!me.cd[5]&&!panel)
    }
    if(mode==='tower'){
-    await until('tower render',()=>el('spireMeter')?.offsetWidth>0&&el('spireMeter').querySelector('[role=progressbar]')?.getAttribute('aria-valuemax')==='18'&&el('spireMeter').querySelector('.spirePips')?.childElementCount===18&&w.contest.floor===1&&spireVertices>0&&spireStorey===1&&new Set(w.players.filter(p=>p.kind===5).map(p=>p.beast)).size===5);
+    await until('tower render',()=>{
+     const meter=el('spireMeter');
+     return meter?.offsetWidth>0&&meter.querySelector('[role=progressbar]')?.getAttribute('aria-valuemax')==='18'&&
+      meter.querySelector('.spirePips')?.childElementCount===18&&meter.querySelector('b')?.textContent===''&&
+      w.contest.floor===1&&spireVertices>0&&spireStorey===1&&new Set(w.players.filter(p=>p.kind===5).map(p=>p.beast)).size===5
+    });
     document.querySelectorAll('#skills button')[5].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));
     await until('tower guard',()=>me.shield>0||me.cd[5]>0)
    }

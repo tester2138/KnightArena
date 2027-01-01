@@ -55,9 +55,13 @@ function practice(){
  }
  else{
   game=world(mode,mode==='tower'?{floor}:undefined);w=game.w;me=game.add('Voyager',2);uid=me.id;me.team=1;
-  game.bind(me,'rehearsal');game.spawn(me,true);resetRoom();
+  game.bind(me,'rehearsal');game.spawn(me,true);
+  if(mode==='tower'&&query.has('ready')){
+   const remaining=query.get('ready')==='last'?1:0;
+   w.contest.counts[uid]=Spire.floors[floor-1].goal-remaining
+  }
+  resetRoom();
   if(mode==='tower'){
-   if(query.has('ready'))w.contest.counts[uid]=Spire.floors[floor-1].goal;
    me.x=0;me.z=17;me.yaw=Math.PI;target=1;
    if(query.has('finish'))w.players[0].hp=1
   }else if(w.war){

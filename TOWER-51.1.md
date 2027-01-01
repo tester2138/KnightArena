@@ -20,3 +20,9 @@ Chrome üzerinde test sürümü 2144108 ile birinci, dördüncü ve yedinci katl
 - Sıçrama yerdeki önceden sabitlenmiş hedefe yönelir. Görsel iz ve havalanma sunucudaki konumu, darbe anını veya alanını değiştirmez.
 - Her kat için tek statik salon tamponu tutulur. Mobilde uzak yaratıklarda ayrıntı azalır. Yerdeki uyarılar ve kamera koruması kalır.
 - Sunucu kuralları, odalar, ödeme oranları ve kayıtlar değişmez. Denge tablosu önceki kontrollü denemeyi gösterir.
+
+## İkinci kontrol
+
+İlk denemede Balthor oyuncuyla tam aynı konuma indiğinde görüş doğrultusuna göre yapılan kontrol yetersiz kaldı. 0,95 metreden yakında karakteri açıkta bırakan çizim devreye giriyor. Dıştaki boynuzlar ve kanatlar yaratığın yönünü gösteriyor. Hareketli ad etiketleri kat paneli, tehlike sayacı ve geçiş düğmesinin alanından uzak duruyor.
+
+Tamamlanmış katla başlatılan prova artık başlangıç sayısını seri olarak göstermiyor. Sadece test alanında ready=last ve finish=1 birlikte kullanıldığında kalan son av ile geçiş, düğme ve KP bölmeleri sınanabiliyor.

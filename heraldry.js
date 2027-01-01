@@ -62,6 +62,10 @@ function combatBounds(){
  }
  if(boundsDirty){
   hudBounds=['front','stats','victim','feed'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width&&b.height);
+  if(w.mode==='tower'){
+   const meter=$('spireMeter');
+   if(meter)for(const node of [meter,...meter.querySelectorAll('button:not([hidden]),output:not([hidden])')])hudBounds.push(node.getBoundingClientRect())
+  }
   boundsDirty=false
  }
  return hudBounds

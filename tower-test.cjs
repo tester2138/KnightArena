@@ -77,6 +77,8 @@ assert.equal(account.wallet,113);
  player.peace=0;scene.time=3.1;assert.equal(api.spireDanger(scene,player),b);
  player.dead=1;assert.equal(api.spireDanger(scene,player),null);
  const mob={id:7,x:0,z:1,beast:116,yaw:3.13,run:true};
+ assert(api.spireInFront({...mob,z:0}));assert(api.spireInFront({...mob,z:-.5}));
+ assert(!api.spireInFront({...mob,z:-1.2}));
  assert(api.spireInFront(mob));assert(!api.spireInFront({...mob,z:-1}));
  assert(!api.spireInFront({...mob,x:2}));
  const first=api.spireStepPose(mob);api.advance();

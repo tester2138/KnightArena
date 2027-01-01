@@ -18,6 +18,8 @@ function spireView(dt){
 function spireInFront(p){
  const x=p.x-me.x,z=p.z-me.z,back=-x*fw[0]-z*fw[2];
  const reach=(me.x-eye[0])*fw[0]+(me.z-eye[2])*fw[2];
+ // A pounce can land exactly on the avatar. The view vector is then zero.
+ if(x*x+z*z<.95*.95)return true;
  return back>.12&&back<reach+.25&&Math.abs(x*rt[0]+z*rt[2])<1.04&&
   (eye[1]-1)*back<max(.01,reach)*(Spire.get(p.beast).floor===4?2.1:1.62)
 }
@@ -53,8 +55,10 @@ function spireModel(p,d,veil=false){
  function seg(a,u,h,l,color=base,g=0,n=low?4:6){
   const A=P(...a),B=P(...u),r1=h*size,r2=l*size;
   if(veil){
+   const span=max(Math.abs(a[0]),Math.abs(u[0]));
+   if(span>.81||min(a[1],u[1])>2.25)return rod(A,B,r1*.75,r2*.75,color,g,5);
    if(max(h,l)<.14||g>.4)return;
-   return rod(A,B,.017,.009,trim,.16,3,false)
+   return rod(A,B,.018,.009,glow,.32,3,false)
   }
   if(low||g>.4||max(h,l)<.08)return rod(A,B,r1,r2,color,g,n);
   const start=idx,m=color===bone?-26:color===trim&&f!==2?-23:skin;
@@ -386,7 +390,9 @@ function drawSpire(){
   const d=dist(me,p);
   if(!p.dead)visibleOrder.push(p);
   if((p.x-eye[0])*fw[0]+(p.z-eye[2])*fw[2]<-3||d>62||idx>13100000)continue;
-  spireModel(spireStepPose(p),d,d<10&&spireInFront(p))
+  const veil=d<10&&spireInFront(p);
+  if(veil&&!p.dead)ring(p.x,p.z,.84,Spire.get(p.beast).light,.064,28,.034);
+  spireModel(spireStepPose(p),d,veil)
  }
 }
 function spireEffects(){
@@ -481,6 +487,7 @@ function resetSpire(){
  spireBursts.length=0;
  if(spireBuffer&&w?.mode!=='tower'){gl.deleteBuffer(spireBuffer);spireBuffer=null;spireStorey=spireVertices=0}
  $('spireDoor')?.remove();$('spireMeter')?.remove();
+ boundsDirty=true;
  if(w?.mode==='city'&&(spireOnline||spirePractice)){
   $('hud').insertAdjacentHTML('beforeend','<button id="spireDoor" dir="ltr">♜　TOWER</button>');
   $('spireDoor').onclick=()=>{
@@ -510,7 +517,7 @@ function spireHUD(){
  if(!el)return;
  const {floor,counts}=w.contest,b=Spire.floors[floor-1],n=counts[uid]||0;
  const threat=spireDanger(w,me),output=el.querySelector('output');
- output.hidden=!threat;
+ if(output.hidden===!!threat){output.hidden=!threat;boundsDirty=true}
  if(threat)updateText(output,'⚠ '+Spire.get(threat.beast).skill+' · '+(Math.ceil((threat.warning.end-w.time)*10)/10).toFixed(1)+' s');
  if(me.dead||n<spireCount||w.time>=spireUntil)spireChain=0;
  if(n>spireCount&&!me.dead){
@@ -527,5 +534,6 @@ function spireHUD(){
  updateText(el.querySelector('span'),(floor===7?'↻ '+laps+'  ':'')+'⚔ '+v+'/'+b.goal+'  ·  '+(b.rate-n%b.rate)+' → 1 KP');
  const pips=el.querySelector('.spirePips').children;
  for(let i=0;i<pips.length;i++)pips[i].classList.toggle('lit',i<n%b.rate);
- el.querySelector('button').hidden=!Spire.ready(w,me)
+ const ascent=el.querySelector('button');
+ if(ascent.hidden===Spire.ready(w,me)){ascent.hidden=!ascent.hidden;boundsDirty=true}
 }
