@@ -1009,7 +1009,8 @@ void main(){
  }
  // Carved seams in the Tower pavement carry a travelling pulse.
  // Keep the original stone normal, albedo, texture resolution and shadows.
- if(mat< -2.04&&mat> -2.4){
+ // Floor codes -2.10 to -2.40, with half a step for interpolation.
+ if(mat< -2.075&&mat> -2.425){
   float tier=floor((-mat-2.)*20.+.5)-1.;
   vec3 tint=tier<1.5?vec3(1.,.36,.055):tier<2.5?vec3(.16,.93,.58):
    tier<3.5?vec3(.27,.68,1.):tier<4.5?vec3(1.,.18,.024):
