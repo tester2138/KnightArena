@@ -162,7 +162,7 @@ function townKey(e){
  if(/^Key[WASDQE]$/.test(k)){keys[k]=true;notifyInput?.()}
 }
 function townControl(){
- const paused=$('company')?.open||$('courtBoard')?.open||displayDialog?.open||forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
+ const paused=$('lootGuide')?.open||$('huntBook')?.open||$('company')?.open||$('courtBoard')?.open||displayDialog?.open||forgeOpen()||crossingGate||$('passage').open||document.activeElement===$('say');
  const x=paused?0:+!!keys.KeyD-!!keys.KeyA+pad.x,z=paused?0:+!!keys.KeyW-!!keys.KeyS+pad.z;
  const jump=!paused&&jumpQueued;jumpQueued=false;
  if(paused||x||z||keys.KeyQ||keys.KeyE||drag){walkRoute=null;merchantIntent=null}
@@ -252,7 +252,7 @@ function townHud(){
  updateText($('districtName'),zone?cityLabels[zone]:townCopy[0]);
  if(!touring)updateText($('identity'),(isLaureate(me)?'⚔ ':'')+townTag(me)+'　·　'+cost(wallet.wallet));
  if(atGate===townPlan.vendor?!townPlan.nearVendor(me,.65):!townPlan.gateAt(me,.65))atGate=null;
- if($('company')?.open||crossingGate||forgeOpen()||$('passage').open||displayDialog?.open)return;
+ if($('lootGuide')?.open||$('huntBook')?.open||$('company')?.open||crossingGate||forgeOpen()||$('passage').open||displayDialog?.open)return;
  const g=townPlan.gateAt(me);
  if(g&&atGate!==g&&(!walkRoute||walkRoute.gate===g)){
   atGate=g;openGate(g)

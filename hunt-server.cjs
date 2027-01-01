@@ -2,6 +2,20 @@
 const {randomInt,randomUUID}=require('node:crypto');
 const items=require('./hunt-items');
 const ttl=90000,range=3.5;
+// These weights stay in the world process. One draw, disjoint windows.
+ const chances=new Map();
+ for(const e of items.primary){
+  const base=Math.round(1000*Math.pow(.05,e.weight)),armor=items.outfits.get(e.source);
+  chances.set(e.code,base);
+  if(armor)chances.set(armor.code,Math.floor(base*.97))
+ }
+ function select(source,value){
+  const first=items.bySource.get(source);if(!first)return;
+  const threshold=chances.get(first.code);
+  if(value<threshold)return first;
+  const second=items.outfits.get(source);
+  if(second&&value<threshold+chances.get(second.code))return second
+ }
 function ground(w,roll=()=>randomInt(1000000),now=Date.now){
  const active=new Map();
  let revision=0,cache;
@@ -12,8 +26,8 @@ function ground(w,roll=()=>randomInt(1000000),now=Date.now){
   for(const [id,d] of active)if(t>=d.until){active.delete(id);dirty()}
  }
  function drop(source,q){
-  const item=items.bySource.get(source);
-  if(!item||roll()>=item.ppm)return;
+  const item=select(source,roll());
+  if(!item)return;
   const d={id:randomUUID(),code:item.code,x:q.x,z:q.z,until:now()+ttl};
   active.set(d.id,d);dirty();return d
  }
@@ -50,4 +64,4 @@ function ground(w,roll=()=>randomInt(1000000),now=Date.now){
  }
  return {packet,take,win,item:id=>active.get(id)?.code}
 }
-module.exports={ground,ttl,range};
+module.exports={ground,ttl,range,chances,select};

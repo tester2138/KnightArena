@@ -71,7 +71,9 @@ function knight(p,unused,hero=false){
  const detail=hero||p===me,distance=hypot(x-eye[0],z-eye[2]);
  const {near,fitted}=detail?{near:true,fitted:true}:costumeLOD(p,distance);
  if(p.huntSkin&&typeof huntMantle==='function'&&near)huntMantle(p,r,detail);
- const rank=tierOf(p,1),cape=tierOf(p,3),[,color,base,trim,cloth]=houses[rank];
+ const suit=p.huntSkin&&typeof huntSuit==='function'&&huntSuit(p);
+ const rank=suit?1:tierOf(p,1),cape=tierOf(p,3),[,color,base,trim,cloth]=suit?suit.palette:houses[rank];
+ if(suit&&near)huntDress(p,r,suit,detail,fitted);
  const plate=p.hit?'#8e574c':base,hide='#311e18',iron='#65707b';
  const f=chest[2],N=detail?16:fitted?9:near?7:6;
  const cap=(A,B,prof,col,g=0,n=N)=>{
@@ -181,7 +183,7 @@ function knight(p,unused,hero=false){
  if(rank||c===3)finery(p,r,detail,plate,cloth,trim,color,fitted);
  if(p.kind!==2){
  if(cape)cloak(p,r,houses[cape][4],houses[cape][3],detail);
- if(rank&&near)houseArms(p,r,rank,detail);
+ if(rank&&near&&!suit)houseArms(p,r,rank,detail);
  ornaments(p,r,detail);
  if(wingsVisible||hero&&typeof forgeOpen==="function"&&forgeOpen())plumes(p,P,color,trim,plate,near,detail,hero,power)
  }
@@ -189,7 +191,7 @@ function knight(p,unused,hero=false){
 }
 function weapon(p,r,G,s,detail,col,gold,steel){
  const relic=typeof HuntItems!=='undefined'&&p.huntSkin&&HuntItems.byCode.get(p.huntSkin.slice(0,3));
- const custom=relic&&relic.c===p.c&&typeof huntWeapon==='function';
+ const custom=relic&&relic.slot===0&&relic.c===p.c&&typeof huntWeapon==='function';
  const tier=tierOf(p,0);
  [,col,steel,gold]=houses[tier];
  const shine=tier?.97+.18*tier:0;

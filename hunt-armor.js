@@ -1,0 +1,169 @@
+// Each pattern combines a cut, spine count, crest height, hem and dye. Meshes
+// follow the live skeleton, including crouches, recoil and landing compression.
+const huntPatterns=(()=>{
+ const cuts={
+  V:['grate 3 10 62 423939 c69259 581e19','shell 4 24 61 294438 b2bc68 132e25','ice 5 21 81 52709c d8f3ff 273b62','horn 2 31 47 332c35 da7734 641b0f','moon 4 29 77 514573 d8c9ef 392064','dragon 4 21 61 251e31 c98860 751121','sun 6 32 94 e4d9b3 ffe99a 363049','grate 2 15 55 26354f e3955c 21263d','spire 5 33 99 294977 bbdfee 1a2d63','dragon 6 31 93 31222a e37931 621f12'],
+  D:['veil 1 7 39 39282c c28455 29181c','fang 2 14 51 1d3c33 a7b949 17382c','wolf 2 17 59 b8d4e0 729aaa e6e5de','shard 3 11 47 342835 cd6437 461e19','moth 3 19 73 352540 b499de 371c49','bat 4 16 62 2c1722 c66059 801332','eclipse 3 17 81 cec5ae f4d380 252139','wolf 1 11 45 65402a d89856 51241e','web 4 21 77 32273c b895ca 421737','fang 3 24 53 70502e f4bd53 512c24'],
+  C:['bell 2 12 93 543736 b27b44 501d19','shell 3 13 99 205247 c5af65 163732','ice 5 24 92 667e99 e1f8ff 405478','shard 4 23 93 3d2b27 b87735 55251c','moth 5 26 96 4c315f dbaade 361f42','horn 3 33 99 411c28 d2b991 5f0c20','eclipse 7 27 108 d6caa5 ffd476 141124','web 3 17 85 553c62 e8bedf 301736','scarab 4 21 91 19346a cca74c 101d3b','cobra 3 32 101 254138 d9b456 0c3023']
+ };
+ const result=new Map();
+ for(const e of HuntItems.armor){
+  const [cut,count,crown,hem,base,trim,cloth]=cuts[e.code[0]][e.n-1].split(' ');
+  const palette=[e.name,huntTint(HuntItems.byCode.get(e.pair)),'#'+base,'#'+trim,'#'+cloth];
+  result.set(e.code,{...e,cut,count:+count,crown:+crown/100,hem:+hem/100,palette})
+ }
+ return result
+})();
+function huntSuit(p){
+ const suit=huntPatterns.get(p.huntSkin.slice(-3));
+ return suit?.c===p.c?suit:null
+}
+function huntCuirass(e,C,f){
+ const [,light,base,gold]=huntPatterns.get(e.code).palette;
+ const T=(x,y,z=0)=>C(x*cos(f*.47)+z*sin(f*.47),y+.4+.045*sin(f),z*cos(f*.47)-x*sin(f*.47));
+ lathe(T(0,-.21),T(0,.17),[[0,.14,.1],[.53,.22,.13],[.87,.23,.12],[1,.085,.07]],base,9,0,plus(T(0,0,1),T(0,0),-1));
+ for(const s of [-1,1]){
+  rod(T(s*.16,.15),T(s*.31,.07),.097,.053,gold,.16,5);
+  rod(T(0,-.07,.15),T(s*.21,.13,.07),.018,.007,light,1.3,4)
+ }
+ rod(T(0,.15),T(0,.19),.095,.083,gold,.14,8)
+}
+function huntDress(p,r,e,detail,fitted){
+ const {P,chest,neck,head,hands,legs,motion}=r,{c,cut,count,crown,hem,grade:g}=e;
+ const [,ink,plate,gold,cloth]=e.palette;
+ const dark='#13131e',white='#fff5d9',bulk=c===0?1:c===1?.62:.81;
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const t=reduced?0:time,v=t*(1.5+e.weight)+p.id,pulse=.5+.5*sin(v*2);
+ const glow=.69+e.weight*.97+.23*pulse+.32*motion.power;
+ const H=(x,y,z)=>offset3(neck,head,x,y,z);
+ const bar=(a,b,w=.008,col=gold,l=.12,end=w)=>rod(a,b,w,end,col,l,detail?5:3);
+ const stone=(a,w,col=ink,l=glow)=>{
+  const mid=plus(a,chest[1],.14*w);
+  bar(plus(a,chest[1],-w*1.6),mid,0,col,l,w);
+  bar(mid,plus(a,chest[1],1.38*w),w,col,l,0)
+ };
+ const ringlet=(F,x,y,z,radius,n,col,turn=0,light=.35)=>{
+  const a=i=>F(x+radius*cos(turn+TAU*i/n),y+radius*sin(turn+TAU*i/n),z);
+  for(let i=0;i<n;i++)bar(a(i),a(i+1),.009,col,light)
+ };
+ // A hollow helmet rim and a recessed visor leave room for the face rig.
+ const hood=c!==0,wide=hood?.172:.153;
+ lathe(H(0,-.021,.004),H(0,.366,.004),[[0,.127,.126],[.48,wide,.171],[.77,wide*.93,.157],[.94,.101,.091],[1,.004,.004]],hood?cloth:plate,detail?14:8,hood?-32:-30,head[2]);
+ for(const s of [-1,1]){
+  triangle(H(0,.047,.187),H(s*.144,.18,.12),H(0,.248,.184),dark);
+  bar(H(0,.237,.188),H(s*.145,.197,.126),.014,gold);
+  bar(H(s*.025,.164,.191),H(s*.101,.181,.165),.006,ink,glow,.012);
+  bar(H(0,.032,.173),H(s*.146,.19,.125),.009,gold);
+  if(['horn','wolf','dragon','fang','bat'].includes(cut)){
+   const m=H(s*(cut==='wolf'?.147:.241),.26,-.01);
+   bar(H(s*.12,.178,.02),m,.059,gold,.09,.042);
+   bar(m,H(s*(cut==='dragon'?.39:.182),.26+crown*.78,-crown*.66),.043,cut==='wolf'?cloth:plate,.12,0)
+  }
+  if(cut==='grate'||cut==='bell')for(let i=1;i<=3;i++)
+   bar(H(s*.026*i,.136,.185-.005*i),H(s*.019*i,.056,.169),.006,gold);
+  if(cut==='veil'||cut==='web'||cut==='fang'){
+   triangle(H(0,-.029,.188),H(0,.145,.201),H(.128*s,.131,.163),plate);
+   bar(H(0,.073,.206),H(s*.111,.14,.177),.006,ink,.88)
+  }
+ }
+ stone(H(0,.263,.17),.024);
+ const sun=['sun','eclipse','scarab','moon'].includes(cut);
+ if(sun){
+  const radius=cut==='moon'?.252:.32;
+  ringlet(H,0,.195,-.196,radius,detail?24:12,gold,v*.09);
+  if(fitted)for(let i=0;i<count*2;i++){
+   const a=i*Math.PI/count+v*.22;
+   const at=u=>H(u*cos(a),.195+u*sin(a),-.195);
+   bar(at(radius),at(radius+(i%2?.049:.122)),.013,ink,glow,0)
+  }
+ }else if(!['horn','wolf','dragon','bat','veil'].includes(cut)){
+  const n=c===1?3:5;
+  for(let i=0;i<n;i++){
+   const a=i/(n-1)*2-1;
+   bar(H(a*.118,.28,.08),H(a*.17,.312+crown*(.83-.31*Math.abs(a)),-.07),.03,cut==='ice'?ink:gold,.35,0)
+  }
+ }
+ // Layered shoulder fans, segmented vambraces and light along the moving limbs.
+ for(const {s,shoulder,wrist,elbow} of hands){
+  const S=(x,y,z)=>offset3(shoulder,chest,s*x*bulk,y*bulk,z*bulk);
+  const long=['dragon','ice','spire','shard'].includes(cut);
+  const wing=['moth','bat','scarab','web'].includes(cut);
+  const fan=fitted?count:Math.min(2,count);
+  for(let j=0;j<fan;j++){
+   const a=(j+.5)/fan,beat=wing?.047*sin(3*v+a*2):0;
+   const span=wing?.44+.23*sin(a*4):long?.36:.286;
+   const tip=S(span+.05*motion.power,.25-.39*a+beat+(long?crown*.74:wing?.29:0),.02-.35*a-(wing?.23:0));
+   const A=S(.029,.131,.16-.29*a),B=S(.167,.045-.14*a,.19-.24*a),C=S(.115,.128,-.097-.12*a);
+   triangle(A,tip,B,j%2?plate:cloth);triangle(C,B,tip,plate);
+   bar(B,tip,.014,gold,.16,.004);
+   if(cut==='web'&&j)bar(A,C,.005,ink,.62);
+   if(long||wing||cut==='sun')bar(A,tip,.008,ink,glow,.002);
+   if(cut==='shell')bar(A,tip,.064,plate,.15,.009);
+   if(cut==='bell'||cut==='grate')bar(tip,S(span,.17-.39*a,-.35*a),.019,gold,.31,.038)
+  }
+  if(cut==='cobra')for(let j=0;j<2;j++){
+   if(s===-1&&j)continue;
+   let A=S(-.08,.05,-.13);
+   for(let i=1;i<=5;i++){
+    const u=i/5,B=S(.1+.31*u-.27*j+.072*sin(5*u+v),.53*u-.12*j,-.16+.13*u*u);
+    bar(A,B,.03+.013*u,plate);A=B
+   }
+   stone(A,.067,gold,.2);stone(plus(A,chest[2],.064),.02)
+  }
+  if(fitted){
+   const at=u=>mix3(wrist,elbow,u);
+   lathe(wrist,elbow,[[0,.064],[.19,.081],[.66,.105],[.81,.096]],plate,7,-30,chest[2]);
+   for(const u of [.12,.63])bar(at(u),at(u+.05),.104,gold);
+   bar(plus(at(.18),chest[0],s*.079),plus(at(.75),chest[0],s*.101),.009,ink,glow)
+  }
+ }
+ if(!fitted)return;
+ for(const {foot,knee} of legs){
+  const axis=r.pelvis[2];
+  lathe(foot,knee,[[.08,.089],[.38,.105],[.88,.119],[1.04,.117]],plate,7,-30,axis);
+  stone(plus(knee,axis,.117),.032,gold,.22);
+  bar(plus(foot,axis,.1),plus(knee,axis,.121),.009,ink,glow,.004)
+ }
+ // Split, wind-driven back panels. A shorter mantle leaves equipped wings clear.
+ for(const s of [-1,1]){
+  const at=(u,w)=>{
+   const wave=sin(3*t-4*u+s*.62+p.id);
+   return P(s*(.015+.217*w+u*(c===1?.16:.122)+.038*u*wave),1.55-u*(.49+hem*(c===1?.67:.92))+.09*w*u+.11*motion.m.run*u,-.232-.11*u-.11*u*u-.07*u*wave-.36*motion.m.run*u+.04*w*w)
+  };
+  const rows=detail?9:4;
+  for(let i=0;i<rows;i++){
+   const a=i/rows,b=(i+1)/rows;
+   quad(at(a,0),at(a,1),at(b,1),at(b,0),cloth,-.23);
+   bar(at(a,1),at(b,1),.009,gold);
+   bar(at(a,.13),at(b,.13),.005,ink,.38+g*.14);
+   if(i===rows-1)bar(at(b,0),at(b,1),.012,gold)
+  }
+  for(const z of [-1,1])for(let j=0;j<3;j++){
+   bar(P(s*.226,1.56-j*.087,.148*z),P(0,1.42-j*.08,.269*z),.013,gold,.25);
+   if(j===0)bar(P(s*.194,1.552,.192*z),P(0,1.445,.276*z),.006,ink,glow)
+  }
+ }
+ for(const side of [-1,1]){
+  const z=side*.29;
+  ringlet(P,0,1.45,z,.092,4,gold,.06*sin(v));
+  stone(P(0,1.45,z),.049);if(detail)halo(P(0,1.45,z),.148,ink,.24)
+ }
+ if(!g||reduced)return;
+ for(let i=0;i<(detail?g*2+2:g);i++){
+  const a=i*2.399+v*.66,u=(t*.78+i*.371)%1;
+  const A=P(.46*cos(a),1.41+u*.39,.315*sin(a));
+  if(g>=3)bar(A,plus(A,[.034*sin(a),1,.027],.12*(1-u)),.022*(1-u),ink,glow,0);
+  stone(A,.012*(1-u),i%3?ink:white)
+ }
+ if(g>=4&&sin(v*3)>.22)for(const s of [-1,1]){
+  let q=P(0,1.46,-.304);
+  for(let i=1;i<=7;i++){
+   const u=i/7,a=P(s*.56*u,1.45+.34*u+.046*sin(i*34+v*11),-.3+.14*u);
+   bar(q,a,.005,white,1.7);q=a
+  }
+ }
+ if(g===5)for(let i=0;i<5;i++){
+  const a=v*.61+i*TAU/5;
+  stone(P(.57*cos(a),1.86+.13*sin(a*2+v),.39*sin(a)),.023)
+ }
+}

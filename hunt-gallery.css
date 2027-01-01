@@ -1,0 +1,91 @@
+/* Field guide. The gold book stays next to the currency button. */
+#hud #lootCompass,#hud #lootPin{position:fixed;z-index:7;pointer-events:auto;cursor:pointer;border:1px solid #dfb473;border-radius:6px;background:linear-gradient(165deg,#253353,#0a1021 72%);box-shadow:inset 0 0 0 2px #101625,inset 0 0 14px #6784b253,0 3px 9px #0008;color:#ffe6ab}
+#hud #lootCompass{top:16px;right:97px;width:44px;height:42px;padding:3px}
+#hud #lootCompass svg{width:32px;height:32px;filter:drop-shadow(0 0 4px #ffad5b70)}
+#hud #lootCompass:hover,#hud #lootCompass:focus-visible{background:#414878}
+html:not(.phone) body #hud:not(.slim) #nav{margin-right:140px}
+#hud #lootPin{right:14px;top:108px;max-width:min(40vw,300px);font:600 12px/1.4 system-ui;letter-spacing:0;padding:7px 11px}
+#lootPin i{display:inline-block;color:#6efbfd;font:700 18px/1 system-ui}
+#hud #lootPin[hidden]{display:none}
+@media(max-width:1100px){html:not(.phone) #hud #lootCompass{top:9px;right:141px}}
+html.phone #hud #lootCompass{right:calc(var(--r) + 117px);top:var(--t);height:44px}
+html.phone #hud.peace #lootCompass{right:calc(var(--r) + min(22dvh,92px) + 125px)}
+@media(max-width:760px){html.phone #hud #lootCompass,html.phone #hud.peace #lootCompass{right:var(--r);top:calc(var(--t) + 99px)}html.phone #hud #lootPin{top:auto;bottom:22%;right:var(--r)}}
+#lootGuide{--light:#ffe099;--line:#b299604f;--ink:#111724;--face:Georgia,'Times New Roman',serif;position:fixed;inset:0;margin:auto;width:min(1060px,96vw);height:min(765px,94dvh);max-width:98vw;max-height:98dvh;padding:0;overflow:hidden;border:1px solid #bc9b62;border-radius:13px;color:#ebe8e1;background:radial-gradient(ellipse at 22% 30%,#283a4f 0,transparent 55%),linear-gradient(125deg,#101727,#0b111d 72%);box-shadow:0 22px 98px #000b,inset 0 0 0 4px #0a0f1b,inset 0 0 0 5px #ffe2ae22;text-align:left;font:14px/1.35 system-ui;user-select:none}
+#lootGuide::backdrop{background:#030712cc;backdrop-filter:blur(5px)}
+#lootGuide *{box-sizing:border-box}
+#lootGuide :is(button,select,input){pointer-events:auto;cursor:pointer;font:600 13px/1.2 system-ui;letter-spacing:0;text-shadow:none;text-transform:none;color:#ece4cf;background:#101927;border:1px solid #3e5165;border-radius:6px;padding:9px 12px;min-width:0;height:auto;touch-action:manipulation}
+#lootGuide :is(button,select,input):focus-visible{outline:2px solid #fff2ac;outline-offset:-2px}
+#lootGuide button:hover:not(:disabled),#lootGuide button[aria-pressed=true]{background:#2c394b;color:#ffe6af;border-color:#efc380}
+#lootGuide button:disabled{opacity:.35}
+#lootGuide .lgPanel{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) 42px min(24dvh,178px);gap:9px;padding:15px 23px 19px}
+#lootGuide header,.lgTools,.lgScale,.lgActions{display:flex;align-items:center;gap:10px}
+#lootGuide header strong{font:normal 25px var(--face);color:#f8da9f;letter-spacing:.01em}
+#lootGuide header small{margin-left:auto;color:#b2c7db;font:600 12px system-ui}
+#lootGuide #lgExit,#lootGuide .lgScale button{min-width:38px;height:37px;font:23px/1 system-ui;padding:0;border:1px solid #be9c6855;color:#f4ce8b}
+.lgTools select{flex:1}
+#lootGuide input{flex:1.65;cursor:text;user-select:text}
+#lootGuide input::placeholder{color:#a7b3c3}
+#lgStage{display:grid;grid-template-columns:43% 1fr;min-height:0;position:relative;border-block:1px solid var(--line);touch-action:pan-y}
+#lgPortrait{display:grid;place-items:center;isolation:isolate;position:relative;min-height:0;overflow:hidden;cursor:grab;background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--light) 19%,transparent),transparent)}
+#lgPortrait>small{position:absolute;bottom:12px;left:10px;font:12px monospace;color:#b4c6d9}
+.lgOrbit{position:absolute;height:81%;aspect-ratio:1;border:1px solid color-mix(in srgb,var(--light) 22%,transparent);border-radius:50%;outline:1px dashed #e8cf8f3b;outline-offset:7px;box-shadow:inset 0 0 40px #e9c4820d}
+.lgOrbit:after,.lgOrbit:before{content:"✧";font:27px var(--face);position:absolute;color:var(--light);top:50%;left:0;transform:translate(-50%,-50%)}
+.lgOrbit:after{left:100%}
+.lgPlate,.lgCoin{display:block;position:relative;aspect-ratio:var(--ratio,1);background-repeat:no-repeat;background-position:center;height:min(100cqh,100cqw / var(--ratio,1));max-width:100%;flex:none;pointer-events:none}
+.lgPlate{mix-blend-mode:lighten;mask-image:linear-gradient(90deg,transparent 0%,black 7%,black 93%,transparent),linear-gradient(transparent,black 6%,black 92%,transparent);mask-composite:intersect}
+#lgPortrait,#lgRail button>div{container-type:size}
+#lgPortrait .lgPlate{height:min(98cqh,94cqw / var(--ratio));filter:contrast(1.12) saturate(1.12)}
+.lgCoin{height:min(82cqh,80cqw);display:grid;place-items:center}
+.lgCoin svg{width:100%;height:100%;overflow:visible}
+#lgSpecs{align-self:center;max-height:100%;padding:13px 12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#lgSpecs h2{font:normal clamp(24px,3.15vw,42px)/1.1 var(--face);color:#fff4d7;letter-spacing:-.02em;margin:8px 0 15px;text-shadow:0 2px 8px #0005}
+.lgBadge{font:700 12px/1.4 system-ui;text-transform:uppercase;letter-spacing:.1em;color:var(--light)}
+.lgTarget{border-left:2px solid var(--light);padding:8px 12px;background:linear-gradient(90deg,#ffffff0b,transparent)}
+.lgTarget b{font-size:17px;color:#f6ebd6}
+#lgSpecs small{display:block;color:#b5c6d9;font-size:13px;margin-top:3px}
+.lgPrice{color:#ffda9b;font-weight:600;margin-top:13px}
+.lgActions{flex-wrap:wrap;margin-top:16px}
+#lootGuide .lgActions button:first-child{color:#201b16;background:linear-gradient(#f6dfaa,#d6ac6a);border-color:#ffe09b;font-weight:700;padding:11px 15px}
+#lootGuide .lgActions button:first-child:hover{background:#fceaca;color:#17130f}
+.lgActions span{font-size:12px;color:#8fe0ba}
+.lgScale{color:#acbed0;font:600 11px/1 system-ui;text-transform:uppercase;letter-spacing:.11em}
+.lgScale i{flex:1;height:1px;background:linear-gradient(90deg,#b6daed55,#c8a1ec88)}
+.lgScale i:last-of-type{background:linear-gradient(90deg,#c8a1ec88,#fada8488)}
+.lgScale b{color:#ffdfa8;font-variant-numeric:tabular-nums}
+#lgRail{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;position:relative;scrollbar-width:thin;scrollbar-color:#ad8d5d #0d1622;padding:0 1px 7px;overscroll-behavior:contain;touch-action:pan-y}
+#lootGuide #lgRail button{flex:0 0 clamp(117px,13.8vw,157px);display:grid;grid-template-rows:1fr auto auto;gap:2px;min-height:0;padding:5px 6px 7px;border-color:#48516099;border-top:2px solid var(--stone);background:radial-gradient(ellipse at top,color-mix(in srgb,var(--stone) 16%,#111b28),#0d1520);touch-action:pan-y}
+#lootGuide #lgRail button[aria-pressed=true]{border:1px solid var(--stone);box-shadow:inset 0 0 0 2px #080e17,inset 0 0 0 3px var(--stone)}
+#lgRail button>div{display:grid;place-items:center;min-height:0}
+#lgRail button>span,#lgRail button>small{font:normal 14px/1.25 var(--face);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lgRail button>small{font:500 10px system-ui;color:var(--stone)}
+@media(prefers-reduced-motion:no-preference){.lgOrbit{animation:relicTurn 34s linear infinite}#lgPortrait .lgPlate{animation:relicIn .32s ease-out}}
+@keyframes relicTurn{to{transform:rotate(360deg)}}
+@keyframes relicIn{from{opacity:.2;transform:translateY(6px)}}
+@media(max-height:600px),(max-width:780px){
+ #lootGuide{width:97vw;height:97dvh}
+ #lootGuide .lgPanel{gap:4px;padding:8px 12px;grid-template-rows:auto auto minmax(0,1fr) 30px min(23dvh,110px)}
+ #lootGuide header strong{font-size:19px}
+ #lootGuide #lgExit,#lootGuide .lgScale button{height:29px;min-width:34px;font-size:20px}
+ #lootGuide :is(button,select,input),#lootGuide .lgActions button:first-child{font-size:12px;padding:6px}
+ .lgTools,.lgActions{gap:5px}
+ #lgStage{grid-template-columns:40% 1fr}
+ #lgSpecs{padding:5px 6px}
+ #lgSpecs h2{font-size:23px;margin:3px 0 6px}
+ #lgSpecs small,.lgPrice,.lgBadge{font-size:11px}
+ .lgTarget{padding:3px 8px}
+ .lgTarget b{font-size:13px}
+ .lgPrice,.lgActions{margin-top:5px}
+ #lootGuide #lgRail button{flex-basis:116px;padding:2px 3px}
+ #lgRail button>span{font-size:12px}
+ #lgRail button>small,#lgSpecs .lgExtra{display:none}
+}
+@media(orientation:portrait){
+ .lgTools{display:grid;grid-template-columns:repeat(3,1fr)}
+ #lootGuide input{grid-column:span 2}
+ #lgMine{grid-column:3;grid-row:1}
+ #lgStage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ #lgSpecs{max-height:30dvh}
+ #lootGuide .lgPanel{grid-template-rows:auto auto minmax(0,1fr) 32px 15dvh}
+ #lootGuide header strong{font-size:18px}
+}

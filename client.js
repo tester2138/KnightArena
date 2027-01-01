@@ -37,7 +37,7 @@ function requestJump(){
  frameProbe?.intent(true);jumpQueued=true;notifyInput?.()
 }
 function control(){
- if(typeof $==='function'&&($('company')?.open||$('worldBook')?.open||$('kpStore')?.open))return {x:0,z:0,yaw,k:null,id:target};
+ if(typeof $==='function'&&($('company')?.open||$('worldBook')?.open||$('kpStore')?.open||$('lootGuide')?.open||$('huntBook')?.open))return {x:0,z:0,yaw,k:null,id:target};
  if(w.mode==='city')return townControl();
  let t=find(target);
  if(!t||t.dead||t.peace||w.war&&dist(me,t)>42||protectedKeep(t)||t.kind===3&&(!t.hp||dist(me,t)>35)){
@@ -74,6 +74,7 @@ function toggle(s){
 }
 $('exit').onclick=()=>exitWorld?.();
 addEventListener('keydown',e=>{
+ if($('lootGuide')?.open||$('huntBook')?.open)return;
  if(!me&&rosterVisible)return;
  if(!me&&(e.target.closest?.('#gate,select')||$('campaign')))return;
 
@@ -481,6 +482,7 @@ function clashArt(){
 }
 let beastZoom=0,beastLift=0;
 function drawBattle(dt){
+ globalThis.lootGuide?.guide();
  if(inTown()){townFrame(dt);return}
  let back=me.x*sin(yaw)+me.z*cos(yaw),edge=w.war?100:back+Math.sqrt(max(0,49.5**2-me.x**2-me.z**2+back**2));
  let opponent=find(target);

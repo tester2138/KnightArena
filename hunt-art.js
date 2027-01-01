@@ -1,7 +1,7 @@
 // Weapon coordinates follow the animated grip. X along the blade, Y across, Z through it.
 const huntColors=['','#ff753d','#70efa6','#83dfff','#ff5422','#ce95ff','#ff335e','#ffdb79'];
 const huntSpecial={W08:'#ff9555',W09:'#78aaff',W10:'#ff6026',A08:'#f5a057',A09:'#ff64bc',A10:'#ffbf42',R08:'#ffdea2',R09:'#61ffe2',R10:'#ffaf35',M08:'#e897ff',M09:'#51ffe5',M10:'#acff48',N01:'#cb8bff'};
-function huntTint(e){return huntSpecial[e.code]||huntColors[e.n]||'#ffe5a4'}
+function huntTint(e){return huntSpecial[e.pair||e.code]||huntColors[e.n]||'#ffe5a4'}
 function huntWeapon(e,T,near,power=0){
  const {n,c,grade:g,weight:q,code}=e,ink=huntTint(e),gold=n===3||n===5||code==='W09'?'#bcd5ec':'#dcad5f';
  const metal=n===7?'#eee8cd':n===3?'#568cc0':'#424559',dark='#181725',lit='#fff3d2';

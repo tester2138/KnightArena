@@ -82,8 +82,8 @@ function practice(){
   if(query.has('treasure')&&mode==='tower'){
    const example=HuntItems.byCode.get(query.get('treasure'))||HuntItems.byCode.get('W04');
    const ui=globalThis.daggerHunt;
-   const bag={loot:{},huntLook:['','','']};
-   const item={id:'sample',x:me.x,z:me.z-1.8,code:example.code,until:Date.now()+90000};
+   const bag={loot:{},huntLook:['','','','']};
+   const item={id:'sample',x:me.x+1.26,z:me.z-2.1,code:example.code,until:Date.now()+90000};
    let taken=false;
    me.c=selected=Math.max(0,example.c);me.hp=classes[me.c][2];me.peace=1000;
    const show=()=>ui.receive({ground:taken?[]:[item],clock:Date.now()});

@@ -13,6 +13,7 @@ for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m
 const pack=z.gzipSync(html.slice(cut,html.lastIndexOf('</script>')),{level:6});
 const dir='dist/';
 fs.mkdirSync(dir,{recursive:true});
+fs.cpSync('hunt-plates',dir+'hunt-plates',{recursive:true});
 for(const file of fs.readdirSync('identity'))if(/^dagger[-.]/.test(file))fs.copyFileSync('identity/'+file,dir+file);
 const parts=[];
 for(let i=0;i<pack.length;i+=900000){

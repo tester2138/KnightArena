@@ -56,24 +56,62 @@ const HuntItems=(()=>{
   ["warden-10", "N01", "Noxar", "Gecenin İki Kanadı", 72000],
  ];
  const levels=[...new Set(entries.map(e=>e[4]))].sort((a,b)=>a-b);
- const all=entries.map(([source,code,enemy,name,hp])=>{
+ const primary=entries.map(([source,code,enemy,name,hp])=>{
   const weight=levels.indexOf(hp)/(levels.length-1);
-  const ppm=Math.round(1000*Math.pow(.05,weight));
   const grade=Math.min(5,Math.floor(weight*6));
   const c='WARM'.indexOf(code[0]);
   const slot=c>=0?0:code[0]==='N'?1:code[0]==='P'?2:-1;
-  return Object.freeze({code,source,enemy,name,hp,weight,grade,c,slot,ppm,n:Number(code.slice(1))})
+  return Object.freeze({code,source,enemy,name,hp,weight,grade,c,slot,n:Number(code.slice(1))})
  });
- const byCode=new Map(all.map(e=>[e.code,e])),bySource=new Map(all.map(e=>[e.source,e]));
+ // Complete outfits occupy a fourth cosmetic slot. Three-character codes keep
+ // the previous wire shape and can be stacked with a weapon, brooch and wings.
+ const sets={
+  "W01": "Kül Yargıcı",
+  "W02": "Bataklık Şövalyesi",
+  "W03": "Ayaz Başmuhafızı",
+  "W04": "Volkanın Demircisi",
+  "W05": "Güve Süvarisi",
+  "W06": "Kızıl Soy",
+  "W07": "Taçsız Güneş",
+  "W08": "Lacivert Dökümcü",
+  "W09": "Buz Bazilikası",
+  "W10": "Kül Dağının Varisi",
+  "A01": "Kömür İzci",
+  "A02": "Zehir Terzisi",
+  "A03": "Kar Kurdu",
+  "A04": "Bazalt Kasabı",
+  "A05": "Gece İpeği",
+  "A06": "Kan Tüneği",
+  "A07": "Işığın Hırsızı",
+  "A08": "Yaban Pususu",
+  "A09": "Dulun Çırağı",
+  "A10": "Kum Zehri",
+  "M01": "Kül Çancısı",
+  "M02": "Koza Dokuyucusu",
+  "M03": "Sessiz Koro",
+  "M04": "Lav Başrahibi",
+  "M05": "Alacakaranlık Elçisi",
+  "M06": "Ejder Ayini",
+  "M07": "Kara Şafak",
+  "M08": "Gece Ağcısı",
+  "M09": "Gömülü Hanedan",
+  "M10": "Üç Zehir Kâhini"
+};
+ const armor=primary.filter(e=>sets[e.code]).map(e=>Object.freeze({...e,
+  code:['V','D','','C'][e.c]+e.code.slice(1),slot:3,name:sets[e.code],pair:e.code}));
+ const all=[...primary,...armor].sort((a,b)=>a.hp-b.hp||a.slot-b.slot);
+ const byCode=new Map(all.map(e=>[e.code,e])),bySource=new Map(primary.map(e=>[e.source,e]));
+ const outfits=new Map(armor.map(e=>[e.source,e]));
+
  const valid=a=>{
   const counts=a.loot??{},look=a.huntLook??['','',''];
   return !!counts&&typeof counts==='object'&&!Array.isArray(counts)&&Object.entries(counts).every(([k,v])=>byCode.has(k)&&Number.isSafeInteger(v)&&v>0)&&
-   Array.isArray(look)&&look.length===3&&look.every((k,i)=>{
+   Array.isArray(look)&&(look.length===3||look.length===4)&&look.every((k,i)=>{
     if(k==='')return true;
     const e=byCode.get(k);
     return e?.slot===i&&counts[k]>0&&(e.c<0||a.c===e.c)
    })
  };
- return {all,byCode,bySource,valid}
+ return {all,primary,armor,byCode,bySource,outfits,valid}
 })();
 if(typeof module!=='undefined')module.exports=HuntItems;

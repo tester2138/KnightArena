@@ -169,6 +169,7 @@ function session(store,board,id,profile,saved,send,stats){
     next.loot??={};next.loot[code]=(next.loot[code]||0)+1
    }else{
     next.huntLook??=['','',''];
+    if(next.huntLook.length===3)next.huntLook.push('');
     next.huntLook[item.slot]=next.huntLook[item.slot]===code?'':code;
     next.appearance++
    }
@@ -180,7 +181,7 @@ function session(store,board,id,profile,saved,send,stats){
   const task=(chain||Promise.resolve()).then(run);
   const fence=task.catch(()=>{}).finally(()=>{if(chain===fence)chain=null});
   chain=fence;
-  return task
+  return task.finally(()=>fence)
  }
  return {
   hunt,

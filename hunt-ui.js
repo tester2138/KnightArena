@@ -15,7 +15,7 @@ globalThis.daggerHunt=(()=>{
   toast??=make('div','','huntNotice');toast.setAttribute('role','status');
   toast.hidden=false;toast.textContent=text;clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,3100)
  }
- const pct=e=>(e.ppm/10000).toFixed(4).replace(/0$/,'')+'%';
+
  function fill(){
   const top=book.scrollTop;
   book.replaceChildren();
@@ -31,7 +31,7 @@ globalThis.daggerHunt=(()=>{
    const info=make('span','','',row);
    make('strong',e.name+(owned?' × '+owned:''),'',info);
    const who=e.c<0?tr('Ortak','Shared'):['Warrior','Assassin','Archer','Mage'][e.c];
-   make('small',who+' · '+e.enemy+' · '+pct(e),'',info);
+   make('small',who+' · '+e.enemy+' · '+e.hp+' HP'+(e.slot===3?tr(' · Tam set',' · Full set'):''),'',info);
    if(owned&&e.slot>=0&&(e.c<0||me.c===e.c)){
     const b=make('button',on?tr('Çıkar','Remove'):tr('Kuşan','Equip'),'',row);
     b.disabled=!inTown()&&!send;
@@ -42,17 +42,19 @@ globalThis.daggerHunt=(()=>{
  }
  function open(){
   if(!enabled)return false;
-  if(!book)book=make('dialog','','huntBook');
+  if(!book){book=make('dialog','','huntBook');book.id='huntBook'}
   fill();if(!book.open)book.showModal();return true
  }
  function post(data){if(send)send(data);else if(enabled)marketSend(data)}
  function join(on,preview=null){
+  if(!on)globalThis.lootGuide?.reset();
   enabled=on;send=preview;book?.close();inventory={};look=[];
   if(toast)toast.hidden=true;
   for(const d of drops.values())d.btn.remove();drops.clear()
  }
  function update(a){
   inventory=a.loot||{};look=a.huntLook||[];
+  globalThis.lootGuide?.sync();
   if(book?.open)fill()
  }
  function receive(msg){
@@ -101,7 +103,8 @@ globalThis.daggerHunt=(()=>{
    const C=(xx,yy,zz)=>[x+xx,y+yy,z+zz];
    // Support each object just above the ground on a luminous, rotating plinth.
    const P=(u,b=0,c=0)=>C(.48*(u*cos(f*.42)-b*sin(f*.42)),.31+.049*sin(f)+.48*c,.48*(u*sin(f*.42)+b*cos(f*.42)));
-   if(e.c>=0&&dist<15)huntWeapon(e,P,dist<7,.24);
+   if(e.slot===3&&dist<15)huntCuirass(e,C,f);
+   else if(e.slot===0&&dist<15)huntWeapon(e,P,dist<7,.24);
    else {rod(C(0,.09,0),C(0,.36,0),0,.17,color,1.45,6);rod(C(0,.36,0),C(0,.59,0),.17,.001,color,1.25,6)}
    for(let i=0;i<12;i++){
     const pt=j=>C(.49*cos(j*TAU/12+f*.22),.065,.49*sin(j*TAU/12+f*.22));
@@ -117,5 +120,5 @@ globalThis.daggerHunt=(()=>{
    btn.hidden=false;d.note.textContent=(dist>3.5?Math.ceil(dist)+' m':tr('Yerden al','Pick up'))+' · '+Math.max(0,Math.ceil((d.expires-performance.now())/1000))+'s'
   }
  }
- return {join,receive,draw,update,open}
+ return {join,receive,draw,update,open,owned:k=>inventory[k]||0,worn:k=>look.includes(k),canWear:()=>enabled&&(inTown()||!!send),wear:code=>post({wearHunt:code})}
 })();
