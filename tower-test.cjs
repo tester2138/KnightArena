@@ -66,7 +66,15 @@ assert.equal(account.wallet,113);
  const src=require('node:fs').readFileSync('tower-art.js','utf8');
  const api=new Function('Spire','const {hypot,min,max,sin,cos}=Math,beastClamp=x=>min(1,max(0,x));'+
   'const fw=[0,-.5,-.86],rt=[1,0,0],me={x:0,z:0},eye=[0,4,6];let time=0;'+src+
-  ';return {spireDanger,spireInFront,spireStepPose,advance:()=>time+=.05}')(book);
+  ';return {spireDyes,spireLights,spireScale,spireNameHeight,spireDanger,spireInFront,spireStepPose,advance:()=>time+=.05}')(book);
+ for(const colors of [api.spireDyes,api.spireLights]){
+  assert.equal(new Set(colors).size,book.roster.length);
+  assert(colors.every(c=>/^#[a-f0-9]{6}$/.test(c)));
+ }
+ for(const b of book.roster){
+  assert(api.spireScale(b)>.85&&api.spireScale(b)<1.6);
+  assert(api.spireNameHeight({beast:b.id})>2*api.spireScale(b));
+ }
  const player={x:0,z:0},a={kind:5,warning:{end:3,zones:[[0,0,6,1.7]]}},
   b={kind:5,warning:{end:4,zones:[[0,0,3,0]]}},scene={time:2,players:[b,a]};
  assert.equal(api.spireDanger(scene,player),b);

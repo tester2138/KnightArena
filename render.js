@@ -408,6 +408,27 @@ void main(){
  #endif
  vec3 n=normalize(N);if(dot(n,V)<0.)n=-n;
  #ifndef ACTORS
+ // Tower windows carry local nave coordinates in N. Leaded panes, a rotating
+ // rose and slow clouds share the existing noise map, including in reflections.
+ if(abs(mat+4.43)<.012){
+  vec2 pane=N.xy;
+  float offset=N.z;
+  vec2 q=vec2(pane.x,(pane.y-.62)*2.38);
+  float radius=length(q),a=atan(q.y,q.x+.00001);
+  float spoke=abs(cos(a*5.+.16*clock+offset));
+  float petal=abs(radius-.21-.46*spoke);
+  float tracery=min(abs(radius-.79),min(abs(radius-.16),petal));
+  vec2 tile=fract(vec2(pane.x+pane.y*2.4,pane.x-pane.y*2.4)*2.7);
+  vec2 border=min(tile,1.-tile);
+  float lead=smoothstep(.009,.039,min(border.x,border.y));
+  float ash=noise2D(pane*vec2(3.3,4.5)+vec2(offset,-clock*.46));
+  float hot=.29+.52*ash+.19*sin(offset+pane.y*5.-clock*.91);
+  vec3 glass=mix(vec3(.039,.034,.086),surface*1.09,hot*(.43+.57*lead));
+  glass+=surface*.49*exp(-3.2*abs(pane.x));
+  glass=mix(glass,vec3(.081,.042,.063),.93*(1.-smoothstep(.032,.066,tracery)));
+  glass+=mix(surface,vec3(1.,.94,.75),.46)*(.9*exp(-129.*tracery)+.43*exp(-9.*radius));
+  gl_FragColor=vec4(mix(glass,mist,smoothstep(22.,101.,depth)*.24),1.);return;
+ }
  // The reflection is already filtered by the water waves or the rough marble.
  // Keep the silhouettes and lighting, omit subpixel grooves and wet highlights.
  if(reflection>.5){
@@ -985,6 +1006,28 @@ void main(){
   c*=mix(vec3(.86,.91,1.),vec3(1.12,1.,.85),block);
   float moss=smoothstep(.39,.77,weather+.21*mortar+.27*(leak-.5))*(1.-smoothstep(.0,5.3,wp.y));
   c=mix(c,c*vec3(.38,.73,.29),moss);
+ }
+ // Carved seams in the Tower pavement carry a travelling pulse.
+ // Keep the original stone normal, albedo, texture resolution and shadows.
+ if(mat< -2.04&&mat> -2.4){
+  float tier=floor((-mat-2.)*20.+.5)-1.;
+  vec3 tint=tier<1.5?vec3(1.,.36,.055):tier<2.5?vec3(.16,.93,.58):
+   tier<3.5?vec3(.27,.68,1.):tier<4.5?vec3(1.,.18,.024):
+   tier<5.5?vec3(.56,.24,1.):tier<6.5?vec3(.97,.055,.15):vec3(1.,.72,.19);
+  float radius=length(wp.xz);
+  float a=atan(wp.z,wp.x+.0001);
+  float inlay=abs(fract(radius/3.+.5)-.5);
+  float joint=abs(inlay-.045);
+  float angle=abs(sin(12.*a));
+  float vein=abs(noise2D(wp.xz*.42+.39*b.xy)-.48);
+  float lava=1.-smoothstep(.0,.055,vein);
+  float pulse=.5+.5*cos(1.4*radius-1.8*clock+.42*sin(12.*a));
+  float lit=exp(-joint*129.)*(.22+.78*pulse)*(.48+.52*angle);
+  float flow=smoothstep(.64,.99,pulse)*lava;
+  float forge=1.-step(.35,abs(tier-4.));
+  float aura=.37*exp(-.27*abs(radius-48.))+.22*exp(-.68*abs(radius-8.));
+  c*=.94-.19*lava;
+  c+=tint*(lit*.42+flow*(.17+forge*.94)+aura*(.62+.38*sin(clock*2.+a*24.))+.17*forge*lava);
  }
  if(deck){
   vec2 bond=uv*vec2(.69,1.22);

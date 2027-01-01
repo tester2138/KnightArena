@@ -23,10 +23,10 @@ function suitQuad(A,B,C,D,color,mat,u,v,x,y){
  }
 }
 const latheRows=[[],[]];
-function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1]){
+function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1],beastUV=false){
  const axis=plus(B,A,-1),len=hypot(axis[0],axis[1],axis[2]);if(len<.001)return;
  const d=[axis[0]/len,axis[1]/len,axis[2]/len];
- const u=norm(cross(d,Math.abs(dot(side,d))>.98?[1,0,0]:side)),v=cross(d,u),co=rgb(color),circle=unitCircle(n),marked=g< -29.5,dye=marked?suitDye(color):0;
+ const u=norm(cross(d,Math.abs(dot(side,d))>.98?[1,0,0]:side)),v=cross(d,u),co=rgb(color),circle=unitCircle(n),marked=beastUV||g< -29.5,dye=marked?suitDye(color):0;
  for(let j=0;j<profile.length;j++){
   const item=profile[j],t=item[0],r=item[1],w=item[2]===undefined?r:item[2];
   const a=profile[max(0,j-1)],b=profile[min(profile.length-1,j+1)],slope=(a[1]-b[1])/max(.001,(b[0]-a[0])*len);
@@ -42,7 +42,7 @@ function lathe(A,B,profile,color,n=10,g=0,side=[0,0,1]){
    const length=Math.sqrt(normal[0]*normal[0]+normal[1]*normal[1]+normal[2]*normal[2])||1;
    normal[0]/=length;normal[1]/=length;normal[2]/=length;
    if(marked){
-    const st=h[2]??(h[2]=[0,0,0]);st[0]=i/n;st[1]=t;st[2]=dye
+    const st=h[2]??(h[2]=[0,0,0]);st[0]=beastUV?5*i/n:i/n;st[1]=beastUV?3*t:t;st[2]=dye
    }
    if(i&&j){
     const l=last[i-1],m=last[i],q=row[i-1];
