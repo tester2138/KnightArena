@@ -201,7 +201,9 @@ function openGate(g){
   const tip=document.createElement('p');
   tip.textContent='PvP　·　'+clashText[0]+'　·　'+clashText[1];
   d.querySelector('select').after(tip);
-  d.querySelector('select').onchange=e=>tip.hidden=e.target.value!=='-1'
+  const select=d.querySelector('select'),goal=globalThis.lootGuide?.destination;
+  select.onchange=e=>tip.hidden=e.target.value!=='-1';
+  if(goal?.mode===2){select.value=String(goal.id);tip.hidden=true}
  }
  let team=0;const submit=$('joinGate');submit.disabled=i===2&&!touring;
  if(touring){

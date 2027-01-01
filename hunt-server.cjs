@@ -3,12 +3,22 @@ const {randomInt,randomUUID}=require('node:crypto');
 const items=require('./hunt-items');
 const ttl=90000,range=3.5;
 // These weights stay in the world process. One draw, disjoint windows.
- const chances=new Map();
+// Stable per item across all rooms and restarts. The production tuning
+// stays in the service configuration, never in a public asset or packet.
+const scale=1_000_000_000;
+function balance(tuning){
+ const table=new Map();
+ const value=code=>require('node:crypto').createHash('sha256').update(tuning+'|'+code).digest().readUInt32BE(0)/4294967296;
  for(const e of items.primary){
-  const base=Math.round(1000*Math.pow(.05,e.weight)),armor=items.outfits.get(e.source);
-  chances.set(e.code,base);
-  if(armor)chances.set(armor.code,Math.floor(base*.97))
+  const base=scale/1000*Math.pow(.05,e.weight);
+  const adjust=e.weight===0?1:e.weight===1?1+.008*value(e.code):.992+.016*value(e.code);
+  table.set(e.code,Math.round(base*adjust));
+  const armor=items.outfits.get(e.source);
+  if(armor)table.set(armor.code,Math.round(base*(.962+.016*value(armor.code))))
  }
+ return table
+}
+const chances=balance(process.env.HUNT_TUNING||'development');
  function select(source,value){
   const first=items.bySource.get(source);if(!first)return;
   const threshold=chances.get(first.code);
@@ -16,7 +26,7 @@ const ttl=90000,range=3.5;
   const second=items.outfits.get(source);
   if(second&&value<threshold+chances.get(second.code))return second
  }
-function ground(w,roll=()=>randomInt(1000000),now=Date.now){
+function ground(w,roll=()=>randomInt(scale),now=Date.now){
  const active=new Map();
  let revision=0,cache;
  function dirty(){revision++;cache=null}
@@ -64,4 +74,4 @@ function ground(w,roll=()=>randomInt(1000000),now=Date.now){
  }
  return {packet,take,win,item:id=>active.get(id)?.code}
 }
-module.exports={ground,ttl,range,chances,select};
+module.exports={ground,ttl,range,chances,select,balance,scale};

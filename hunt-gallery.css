@@ -7,10 +7,15 @@ html:not(.phone) body #hud:not(.slim) #nav{margin-right:140px}
 #hud #lootPin{right:14px;top:108px;max-width:min(40vw,300px);font:600 12px/1.4 system-ui;letter-spacing:0;padding:7px 11px}
 #lootPin i{display:inline-block;color:#6efbfd;font:700 18px/1 system-ui}
 #hud #lootPin[hidden]{display:none}
-@media(max-width:1100px){html:not(.phone) #hud #lootCompass{top:9px;right:141px}}
+@media(max-width:1160px){html:not(.phone) #hud #lootCompass{top:9px;right:141px}}
 html.phone #hud #lootCompass{right:calc(var(--r) + 117px);top:var(--t);height:44px}
 html.phone #hud.peace #lootCompass{right:calc(var(--r) + min(22dvh,92px) + 125px)}
-@media(max-width:760px){html.phone #hud #lootCompass,html.phone #hud.peace #lootCompass{right:var(--r);top:calc(var(--t) + 99px)}html.phone #hud #lootPin{top:auto;bottom:22%;right:var(--r)}}
+@media(min-width:571px) and (max-width:760px){html.phone #hud #lootCompass,html.phone #hud.peace #lootCompass{right:calc(var(--r) + 49px);top:calc(var(--t) + 49px)}html.phone #hud #lootPin{top:auto;bottom:22%;right:var(--r)}}
+@media(max-width:570px){
+ html.phone #hud #lootCompass{top:calc(var(--t) + 48px);right:calc(var(--r) + 70px)}
+ html.phone #hud.peace #lootCompass{top:calc(var(--t) + 48px);right:calc(var(--r) + min(22dvh,92px) + 78px)}
+ html.phone #hud #lootPin{top:auto;bottom:22%;right:var(--r)}
+}
 #lootGuide{--light:#ffe099;--line:#b299604f;--ink:#111724;--face:Georgia,'Times New Roman',serif;position:fixed;inset:0;margin:auto;width:min(1060px,96vw);height:min(765px,94dvh);max-width:98vw;max-height:98dvh;padding:0;overflow:hidden;border:1px solid #bc9b62;border-radius:13px;color:#ebe8e1;background:radial-gradient(ellipse at 22% 30%,#283a4f 0,transparent 55%),linear-gradient(125deg,#101727,#0b111d 72%);box-shadow:0 22px 98px #000b,inset 0 0 0 4px #0a0f1b,inset 0 0 0 5px #ffe2ae22;text-align:left;font:14px/1.35 system-ui;user-select:none}
 #lootGuide::backdrop{background:#030712cc;backdrop-filter:blur(5px)}
 #lootGuide *{box-sizing:border-box}
@@ -33,7 +38,7 @@ html.phone #hud.peace #lootCompass{right:calc(var(--r) + min(22dvh,92px) + 125px
 .lgOrbit:after,.lgOrbit:before{content:"✧";font:27px var(--face);position:absolute;color:var(--light);top:50%;left:0;transform:translate(-50%,-50%)}
 .lgOrbit:after{left:100%}
 .lgPlate,.lgCoin{display:block;position:relative;aspect-ratio:var(--ratio,1);background-repeat:no-repeat;background-position:center;height:min(100cqh,100cqw / var(--ratio,1));max-width:100%;flex:none;pointer-events:none}
-.lgPlate{mix-blend-mode:lighten;mask-image:linear-gradient(90deg,transparent 0%,black 7%,black 93%,transparent),linear-gradient(transparent,black 6%,black 92%,transparent);mask-composite:intersect}
+.lgPlate{mix-blend-mode:lighten;mask-image:linear-gradient(90deg,transparent 0%,black 12%,black 88%,transparent),linear-gradient(transparent,black 6%,black 92%,transparent);mask-composite:intersect}
 #lgPortrait,#lgRail button>div{container-type:size}
 #lgPortrait .lgPlate{height:min(98cqh,94cqw / var(--ratio));filter:contrast(1.12) saturate(1.12)}
 .lgCoin{height:min(82cqh,80cqw);display:grid;place-items:center}

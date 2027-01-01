@@ -879,7 +879,8 @@ function spireGate(){
   $('joinGate').textContent=(touring&&!spirePractice?kaText('Giriş yap'):words[11])+'　·　'+labels[1]+' '+floor
  };
  d.querySelectorAll('[data-floor]').forEach(el=>el.onclick=()=>pick(+el.dataset.floor));
- pick(top);
+ const goal=globalThis.lootGuide?.destination;
+ pick(goal?.mode===0&&goal.floor<=top?goal.floor:top);
  $('stay').onclick=()=>d.close();
  $('joinGate').onclick=()=>{
   if(chosen>top||townPlan.gateAt(me,.55)?.mode!=='tower'||crossingGate)return;

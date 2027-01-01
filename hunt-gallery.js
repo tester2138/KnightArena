@@ -76,7 +76,9 @@ globalThis.lootGuide=(()=>{
   selected=Math.max(0,Math.min(rows.length-1,i));
   const e=rows[selected],owned=has(e),job=heroes(e),ink=inks[e.grade];
   d.style.setProperty('--light',ink);
-  for(const b of rail.children)b.setAttribute('aria-pressed',String(b===rail.children[selected]));
+  const old=rail.querySelector('[aria-pressed="true"]');
+  if(old)old.setAttribute('aria-pressed','false');
+  rail.children[selected].setAttribute('aria-pressed','true');
   const active=rail.children[selected];
   if(align)rail.scrollLeft=active.offsetLeft-rail.clientWidth/2+active.offsetWidth/2;
   $('lgPrev').disabled=selected===0;$('lgNext').disabled=selected===rows.length-1;
@@ -86,10 +88,11 @@ globalThis.lootGuide=(()=>{
    tr('Yalnızca avdan düşer · Satın alınamaz','Hunt only · Not for sale');
   const route=e.store?e.mode===4?tr('Başlangıç ekipmanı','Starter gear'):tr('Şehir · Arven','City · Arven'):modeNames[e.mode];
   const action=inTown()?(e.store?tr('Arven’e yürü','Walk to Arven'):tr('Kapıya yürü','Walk to gate')):tr('Hedefi işaretle','Track target');
+  const lockedFloor=e.mode===0&&e.floor>Spire.unlocked(typeof spirePractice!=='undefined'&&spirePractice?spirePractice.counts:wallet.towerKills);
   const extra=e.slot===3?tr('Miğfer, gövde, omuzlar, kolluklar, çizme ve pelerin','Helm, chest, shoulders, bracers, boots and mantle'):e.mode===3?tr('Doğrudan para ile satılmaz. KP gerekir.','No direct cash purchase. Requires KP.'):e.slot===-1?tr('Koleksiyon mührü','Collection seal'):e.store?'':tr('Yerdeki eşyaya yaklaş ve ilk sen dokun.','Get close and tap the drop first.');
   const paired=e.pair||(!e.store&&HuntItems.outfits.get(e.source)?.code);
   specs.innerHTML='<div class="lgBadge">'+grades[e.grade]+'　·　'+job+'　/　'+e.label+'</div><h2>'+e.name+'</h2>'+
-   '<div class="lgTarget"><b>'+route+(e.enemy?'　·　'+e.enemy:'')+'</b><small>'+(e.hp?e.hp.toLocaleString(kaLocale)+' HP　·　':'')+address(e)+'</small></div>'+
+   '<div class="lgTarget"><b>'+route+(e.enemy?'　·　'+e.enemy:'')+'</b><small>'+(e.hp?e.hp.toLocaleString(kaLocale)+' HP　·　':'')+address(e)+(lockedFloor?tr(' · Kilitli',' · Locked'):'')+'</small></div>'+
    '<div class="lgPrice">'+note+'</div><small class="lgExtra">'+extra+'</small>'+
    '<div class="lgActions">'+(e.mode===4?'':'<button id="lgTrack">'+action+'　↗</button>')+
    (paired?'<button id="lgPair">'+(e.pair?tags[1]:tags[2])+'　⇄</button>':'')+
@@ -113,6 +116,7 @@ globalThis.lootGuide=(()=>{
   $('lgOwned').textContent=collection.filter(has).length+' / '+collection.length+'　'+tr('ganimet','drops');
   rail.innerHTML=rows.map((e,i)=>'<button style="--stone:'+inks[e.grade]+'" data-card="'+i+'" aria-label="'+e.code+' · '+e.name+'"><div>'+art(e)+'</div><span>'+e.name+'</span><small>'+heroes(e)+(has(e)?' ✓':'')+'</small></button>').join('');
   if(!rows.length){
+   selected=0;
    portrait.innerHTML='';specs.innerHTML='<h2>'+tr('Eşya bulunamadı','No matches')+'</h2><button id="lgClear">'+tr('Filtreleri temizle','Clear filters')+'</button>';
    $('lgClear').onclick=()=>{clearFilters();refresh()};$('lgIndex').textContent='0 / 0';
    $('lgPrev').disabled=$('lgNext').disabled=true;return
@@ -124,8 +128,10 @@ globalThis.lootGuide=(()=>{
   if(inTown()&&!crossingGate){
    stopTown();atGate=null;
    const g=bridge(e);
-   if(e.store&&townPlan.nearVendor(me)){openMerchant();return}
-   walkToGate(g);notifyInput?.()
+   const preview=e.store&&e.c===me.c&&online&&!touring;
+   const view=preview?{pick:e.id,section:e.store.slot,angle:e.store.looks[e.c].previewPose,whole:false,scroll:0}:null;
+   if(e.store&&townPlan.nearVendor(me)){merchantIntent=view;openMerchant();return}
+   walkToGate(g);if(walkRoute)merchantIntent=view;notifyInput?.()
   }
   guide()
  }
@@ -192,5 +198,5 @@ globalThis.lootGuide=(()=>{
   };
   node.onpointercancel=()=>{dragOrigin=null;locked=false}
  }
- return {guide,reset,sync(){if(d.open)refresh(rows[selected]?.code)}}
+ return {guide,reset,get destination(){return tracked},sync(){if(d.open)refresh(rows[selected]?.code)}}
 })();

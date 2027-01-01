@@ -1,10 +1,21 @@
 'use strict';
-const assert=require('node:assert/strict'),{world}=require('./arena'),{ground,chances,select}=require('./hunt-server.cjs');
+const assert=require('node:assert/strict'),{world}=require('./arena'),{ground,chances,select,balance,scale}=require('./hunt-server.cjs');
 const catalog=require('./hunt-items'),spire=require('./tower'),land=require('./wildlands'),kp=require('./kp'),econ=require('./kp-session');
 const trial=require('./trials');
 const list=g=>JSON.parse(g.packet(-1)[1]).ground;
 async function test(){
- let prev=1001,t=0;
+ let prev=scale/1000+1,t=0;
+ for(let n=0;n<100;n++){
+  const weights=balance('fixture-'+n);
+  assert.equal(weights.size,83);
+  let last=scale/1000+1;
+  for(const e of catalog.all){
+   const value=weights.get(e.code);
+   assert.ok(value<last&&value>=scale/20000);last=value
+  }
+ }
+ assert.equal(chances.get(catalog.all[0].code),scale/1000);
+ assert.notDeepEqual(balance('fixture-A'),balance('fixture-B'));
  assert.equal(catalog.byCode.size,83);assert.equal(catalog.bySource.size,53);
  for(const item of catalog.all){
   const [zone,key]=item.source.split('-'),id=+key;
@@ -15,7 +26,7 @@ async function test(){
   }else actor=zone==='tower'?spire.get(id):land.get(id);
   assert.equal(actor.hp,item.hp);assert.equal(actor.name,item.enemy);
   const ppm=chances.get(item.code);
-  assert.ok(ppm<prev&&ppm>=50);prev=ppm;
+  assert.ok(ppm<prev&&ppm>=scale/20000);prev=ppm;
   assert.equal(item.ppm,undefined);
   const start=item.slot===3?chances.get(item.pair):0;
   assert.equal(select(item.source,start).code,item.code);
@@ -25,7 +36,7 @@ async function test(){
   const w={mode:zone==='tower'?'tower':zone==='trial'?'trial':'siege',players:[]},p={kind:0,hp:500,x:1,z:1};
   w.players.push(p);
   for(const pass of [true,false]){
-   const g=ground(w,()=>pass?start+ppm-1:999999);
+   const g=ground(w,()=>pass?start+ppm-1:scale-1);
    if(zone==='trial'){g.win(id,p);g.win(id,p)}
    else w.onHunt({kind:zone==='warden'?4:5,beast:id,x:0,z:0},p);
    assert.deepEqual(list(g).map(x=>x.code),pass?[item.code]:[])
