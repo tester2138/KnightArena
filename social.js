@@ -154,7 +154,7 @@ function social(store,board,join,now=Date.now){
  }
  function partyAssist(p,victim,w){
   const id=p.publicKeyId,party=parties.get(id);
-  if(!party||!['arena','siege'].includes(w.mode)||!peers.has(id)||peers.get(id).player()!==p||
+  if(!party||!['arena','siege','tower'].includes(w.mode)||!peers.has(id)||peers.get(id).player()!==p||
      !peers.get(id).connected()||party.members.includes(victim.publicKeyId)||!w.players.includes(p)||w.mode==='siege'&&victim.team===p.team)return [];
   return party.members.map(k=>peers.get(k)).filter(c=>c&&c.room()===w&&c.connected()&&c.player()!==p&&
    w.players.includes(c.player())&&!c.player().spectator&&(w.mode!=='siege'||p.team===c.player().team)).map(c=>c.player())
@@ -269,7 +269,7 @@ function social(store,board,join,now=Date.now){
   }
   return Math.max(1,n)
  }
- return {groupSize,action,connect,disconnect,remember,refresh,tick,partyAssist,muted,ready,record,flush:()=>saving,view}
+ return {groupOf:id=>parties.get(id),groupSize,action,connect,disconnect,remember,refresh,tick,partyAssist,muted,ready,record,flush:()=>saving,view}
 }
 module.exports={social,code};
 

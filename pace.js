@@ -3,7 +3,7 @@
 // No reads/writes of balances. Active = meaningful movement, jump or cast in the last 10 seconds.
 function pace(){
  const online=new Map(),samples=new Map(),thresholds=[];
- const valid=mode=>['siege','arena','duel'].includes(mode);
+ const valid=mode=>['siege','arena','duel','tower'].includes(mode);
  function bind(id,c,play){
   const tracker={c,play,first:play===0,seconds:0,last:-Infinity};
   online.set(id,tracker);

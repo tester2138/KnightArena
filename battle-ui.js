@@ -12,7 +12,7 @@ function actorPlate(node,p,self){
    '<div class="status"><bdi></bdi><span></span></div></div></div>';
   node.lastWidth=null;node.gauge=node.querySelector('.gauge i');node.value=node.querySelector('.cardName b');
   node.info=node.querySelector('.status bdi');node.effects=node.querySelector('.status span');
-  node.title=p.kind>=4?name+' · +'+Wilds.get(p.beast).kp+' KP':[name,rankName(level),office(p.seat)].filter(Boolean).join(' · ')
+  node.title=w.mode==='tower'&&p.kind===5?Spire.get(p.beast).skill:p.kind>=4?name+' · +'+Wilds.get(p.beast).kp+' KP':[name,rankName(level),office(p.seat)].filter(Boolean).join(' · ')
  }
  const pct=Math.max(0,Math.min(100,hp*100/maxHP));
  updateText(node.value,hp+' / '+maxHP+(self?'':'  ·  '+Math.ceil(pct)+'%'));
@@ -23,7 +23,7 @@ function actorPlate(node,p,self){
  updateText(node.info,self?classes[p.c][0]:Math.round(dist(me,p))+' m');
  const state=p.dead?kpText('Yenildi','Defeated','هُزم'):[p.shield?'⛨ '+Math.ceil(p.shield):'',statusText(p)].filter(Boolean).join(' · ');
  node.effects.classList.toggle('effect',!!state);
- updateText(node.effects,state||(p.kind>=4?'+'+Wilds.get(p.beast).kp+' KP':self?cost(wallet.wallet):office(p.seat)))
+ updateText(node.effects,state||(w.mode==='tower'&&p.kind===5?Spire.get(p.beast).skill:p.kind>=4?'+'+Wilds.get(p.beast).kp+' KP':self?cost(wallet.wallet):office(p.seat)))
 }
 let chainTaught=false;
 function castingBar(){

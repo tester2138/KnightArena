@@ -123,8 +123,8 @@
   await pause(350);await step('social');
   socialSend('leave');
   await until('party left',()=>!society.party);
-  for(const [gate,mode] of [[1,'arena'],[2,'siege'],[0,'duel'],[1,'arena']]){
-   el('way'+gate).click();
+  for(const [gate,mode] of [[-1,'tower'],[1,'arena'],[2,'siege'],[0,'duel'],[1,'arena']]){
+   el(gate===-1?'spireDoor':'way'+gate).click();
    let trace=0;
    await until(mode+' gate',()=>{
     if(el('passage').open&&el('joinGate'))return true;
@@ -146,6 +146,11 @@
     if(!el('worldBook').open)throw Error('Atlas inaccessible');
     const atlasClosed=closed(el('worldBook'));
     el('worldBook').close();await atlasClosed
+   }
+   if(mode==='tower'){
+    await until('tower render',()=>el('spireMeter')?.offsetWidth>0&&w.contest.floor===1&&new Set(w.players.filter(p=>p.kind===5).map(p=>p.beast)).size===5);
+    document.querySelectorAll('#skills button')[5].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));
+    await until('tower guard',()=>me.shield>0||me.cd[5]>0)
    }
    if(mode==='arena'){
     document.querySelectorAll('#skills button')[5].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));

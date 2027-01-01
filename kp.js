@@ -39,6 +39,7 @@ function rewards(account,entries){
  for(const {room,order,at,killId,victim,amount,reason,source,mode,match,killer,fallen} of entries){
   if(!Number.isSafeInteger(order)||order<1||!Number.isSafeInteger(at)||!room||!killId||
    !(reason==='assist'&&amount===1||reason==='kill'&&amount===3||
+     reason==='hunt'&&mode==='tower'&&amount===1&&require('./tower').roster.some(m=>m.floor===match&&victim==='tower-'+m.id)||
      reason==='hunt'&&mode==='siege'&&(require('./wildlands').beasts.some(b=>victim==='warden-'+b.id&&amount===b.kp)||
        require('./wildlands').trails.some(b=>victim==='wild-'+b.id&&amount===b.kp))))throw Error('Invalid award');
   if((a.cursors[room]||0)>=order)continue;

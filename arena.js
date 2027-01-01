@@ -73,6 +73,7 @@ function arenaLeader(w){
  return leader
 }
 function world(mode='arena',restore,classic=false){
+ let tower;
  const siege=mode==='siege',pair=mode==='duel';
  const rules=siege?(typeof module!=='undefined'?require('./frontier'):{siegeWorld,siegePosition,protectedKeep,inLava}):null;
  function bound(p,x,z){
@@ -81,6 +82,7 @@ function world(mode='arena',restore,classic=false){
   const r=hypot(p.x,p.z);const radius=w.contest?.radius??17;if(r>radius){p.x*=radius/r;p.z*=radius/r}
  }
  function legal(p,q){
+  if(tower)return !(p.team&&p.team===q.team)&&(!p.kind||!q.kind)&&w.players.includes(p)&&w.players.includes(q);
   return !siege||(!w.war.winner&&(!w.war.open||q.kind!==3&&p.kind!==3)&&p.team!==q.team&&!rules.protectedKeep(p)&&!rules.protectedKeep(q))
  }
  const w={players:[],events:[],seq:0,time:0};let uid=0,pending=[];w.mode=mode;let front;
@@ -99,6 +101,7 @@ function world(mode='arena',restore,classic=false){
  const bot=kind===1&&citizens.find(b=>b.name===name);
  if(bot){p.level=bot.level;p.botId=bot.botId}
  p.assists=0;life(p);
+ if(tower&&!kind)w.contest.counts[p.id]=0;
  w.players.push(p);return p}
  function event(e){w.events.push({...e,n:++w.seq});if(w.events.length>100)w.events.shift()}
  function spawn(p,first=false){
@@ -128,8 +131,16 @@ function world(mode='arena',restore,classic=false){
  state.closed=true;
  const killer=p&&identity(p),contributors=[...state.hits.values()].filter(v=>v.key!==killer?.key);
  state.hits.clear();
+ if(tower&&(q.kind===5||p?.kind===5)){
+  q.venom=null;q.dead=3;q.deaths++;q.pvpStreak=q.streak=q.air=0;
+  if(q.kind!==5){event({kill:true,from:p.id,to:q.id,points:0});return}
+  if(!tower.slay(p,q))return;
+  const match=w.contest.floor,killId=[room,match,q.id,state.n].join('/'),order=++serial;
+  if(killer.account)onDeath?.({killId,room,order,at:Date.now(),mode,match,killer:p.name,fallen:q.name,victimType:'hunt',victim:'tower-'+q.beast,rewards:[{id:killer.account,amount:1,reason:'hunt'}]});
+  event({kill:true,killId,from:p.id,to:q.id,killer:p.name,victim:q.name,assists:[],step:Math.round(w.time*1000),hunt:1,points:1,streak:0});return
+ }
  const prey=q.kind>=4?(typeof module!=='undefined'?require('./wildlands'):Wilds).get(q.beast):null;
- const scored=prey||q.kind<2&&['arena','siege','duel'].includes(mode);
+ const scored=prey||q.kind<2&&['arena','siege','duel','tower'].includes(mode);
  const winner=scored&&p&&p.kind<2&&killer.key!==identity(q).key;
  const current=!source||source.life===killer?.life;
  
@@ -146,7 +157,7 @@ function world(mode='arena',restore,classic=false){
  const rewards=[],at=Date.now(),order=++serial;
  if(winner&&killer.account)rewards.push({id:killer.account,amount:prey?prey.kp:3,reason:prey?'hunt':'kill'});
  // Freeze eligible accounts now. Later party changes must never affect a replay.
- if(winner&&killer.account&&shareParty&&['arena','siege'].includes(mode)){
+ if(winner&&killer.account&&shareParty&&['arena','siege','tower'].includes(mode)){
   const seen=new Set([killer.key,identity(q).key,...contributors.map(c=>c.key)]);
   for(const member of shareParty(p,q,w)){
    const who=identity(member);
@@ -238,6 +249,7 @@ function world(mode='arena',restore,classic=false){
    Object.assign(front,{wild,snapshot:()=>({...prior(),...wild.snapshot()})})
   }
  }
+ else if(mode==='tower')tower=(typeof module==='undefined'?spireLife:require('./tower').life)(w,add,life,hit,event,restore?.floor??1);
  else if(mode==='arena'){
  citizens.slice(0,12).forEach(({name,c,gear},i)=>{
   const p=add(name,c,1,{gear,owned:gear}),a=i*TAU/12;
@@ -256,6 +268,7 @@ function world(mode='arena',restore,classic=false){
  w.time+=dt;
  front?.wild?.wildlife();
  for(let p of w.players){
+ if(tower&&p.kind===5){tower.step(p,dt);continue}
  if(p.kind===5){front.wild.roam(p,dt);continue}
  if(p.kind===4){front.wild.step(p,dt);continue}
  if(p.kind===3){p.hit=max(0,p.hit-dt);continue}

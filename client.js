@@ -145,6 +145,7 @@ for(const name of ['pointercancel','lostpointercapture'])addEventListener(name,e
 
 function events(){
  for(let e of w.events){if(e.n<=lastEvent)continue;lastEvent=e.n;
+ if(e.spireImpact){spireBurst(e);continue}
  if(e.killId){reportDeath(e);continue}
  let a=find(e.from);if(!a)continue;
  if(e.quake){quake(e);continue}
@@ -273,7 +274,7 @@ function labels(){
  ctx.fillStyle='#0a1215d4';ctx.strokeStyle='#ecd19c';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.stroke();
  ctx.fillStyle='#d7be8960';ctx.fillRect(x-r,y-1,2*r,2);ctx.fillRect(x-1,y-r,2,2*r);
  ctx.beginPath();ctx.arc(x,y,r*.21,0,TAU);ctx.fill();ctx.fillStyle='#f1dba1';ctx.fillText(kaLocale==='tr'?'K':'N',x,y-r+(phone?11:-9));
- for(let q of w.players)if(!q.dead){ctx.fillStyle=q===hunt?.rival?'#ffdf57':q.id===uid?'white':q.kind===2?'#d1a96c':q.id===target?'#ffdc36':'#ff5465';
+ for(let q of w.players)if(!q.dead){ctx.fillStyle=q===hunt?.rival?'#ffdf57':q.id===uid?'white':q.kind===5?'#ffa537':me.team&&q.team===me.team?'#5faaff':q.kind===2?'#d1a96c':q.id===target?'#ffdc36':'#ff5465';
  ctx.beginPath();ctx.arc(x+q.x*r/50,y+q.z*r/50,q.id===uid?4:2.5,0,TAU);ctx.fill()}
  ctx.strokeStyle='white';ctx.beginPath();ctx.moveTo(x+me.x*r/50,y+me.z*r/50);ctx.lineTo(x+me.x*r/50+sin(yaw)*12,y+me.z*r/50+cos(yaw)*12);ctx.stroke()
 }
@@ -287,7 +288,7 @@ function updateText(node,text){
  if(node.textContent!==text)node.textContent=text
 }
 function hud(){
- inspectFrame();if(inTown()){townHud();return}
+ spireHUD();inspectFrame();if(inTown()){townHud();return}
  actorPlate($('stats'),me,true);
  targetCard();castingBar();
  if(duel)duelHud();huntHud();battleHud();
@@ -536,10 +537,11 @@ function drawBattle(dt){
    animateCharacter({...p,x:act.x+(p.x-act.x)*t,z:act.z+(p.z-act.z)*t})
   }else animateCharacter(p)
  }}
+ if(w.mode==='tower')drawSpire();
  if(w.war?.open)drawWilds();
  if(w.war){frameProbe?.crowd(fighting);if(Math.abs(me.x)<245&&(Math.abs(me.z)<284||Math.abs(Math.abs(me.z)-valley.gate)<230))warDetails(me.team)}
  if(duel)shrineField(duel.index);
- shadowCount=idx;if(w.war?.open){const firstOmen=idx;omenArt();liftSpells(firstOmen)}if(w.war&&w.contest&&Math.abs(me.z)<100)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
+ shadowCount=idx;if(w.mode==='tower')spireEffects();if(w.war?.open){const firstOmen=idx;omenArt();liftSpells(firstOmen)}if(w.war&&w.contest&&Math.abs(me.z)<100)bridgeArt();clashArt();effects();const statusStart=idx;conditionArt();if(w.war)liftSpells(statusStart);atmosphere(false);escort(me);huntArt();
  if(duel){warningMesh(duel);dashTrail(duel)}
  finish();labels();
 }

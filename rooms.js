@@ -3,7 +3,16 @@ const trial=require('./trials');
 const {writer}=require('./progress');
 // Reserved server record, distinct from all nickname-derived account records.
 const campaignId='0'.repeat(64);
-function rooms(store,onDeath,partyAssist){
+function rooms(store,onDeath,partyAssist,partyOf=()=>null){
+ const tower=require('./tower');
+ function align(r){
+  const teams=new Map();
+  for(const p of r.w.players)if(!p.kind){
+   const party=partyOf(p.publicKeyId);
+   if(party&&!teams.has(party))teams.set(party,p.id);
+   p.team=party?teams.get(party):0
+  }
+ }
  const all=new Set();
  function make(mode,restore){
   const game=world(mode,restore,store.classicFixture===true);game.onDeath?.(onDeath);game.onParty?.(partyAssist);
@@ -78,6 +87,15 @@ function rooms(store,onDeath,partyAssist){
   for(const p of w.players)p.run=false
  }
  async function join(mode,profile,saved,team,index){
+  if(mode==='tower'){
+   const floor=index??1;
+   if(!Number.isInteger(floor)||floor<1||floor>7)return null;
+   const available=[...all].filter(x=>x.w.mode===mode&&x.w.contest.floor===floor&&x.size<tower.capacity);
+   const party=partyOf(saved.publicId);
+   const r=(party&&available.find(x=>x.w.players.some(q=>!q.kind&&partyOf(q.publicKeyId)===party)))||available[0]||make(mode,{floor});
+   const joined=insert(r,mode,profile,saved,team);
+   joined.p.publicKeyId=saved.publicId;align(r);return joined
+  }
   // Pair and insert synchronously, including simultaneous arrivals.
   const r=mode==='duel'?([...all].find(o=>o.w.mode==='duel'&&o.size===1&&!o.w.contest?.champion)||make(mode)):await select(mode);
   if(r.settling)await r.settling;
@@ -120,7 +138,8 @@ function rooms(store,onDeath,partyAssist){
    queueSignal()
   }
   if(!r.size&&r.save)r.save();
-  if(!r.size&&['trial','duel'].includes(r.w.mode))all.delete(r)
+  if(r.w.mode==='tower')delete r.w.contest.counts[p.id];
+  if(!r.size&&['trial','duel','tower'].includes(r.w.mode))all.delete(r)
  }
  function tick(dt,send){
   if(champion&&city.w.time>=champion.until){champion=null;queueSignal()}
@@ -135,6 +154,7 @@ function rooms(store,onDeath,partyAssist){
      r.test.step(dt,a);publish(r)
     }
    }else{
+    if(r.w.mode==='tower')align(r);
     const winner=r.w.war?.winner;
     if(r.game.front)r.w.vacant=!r.size;
     r.game.tick(dt,r.inputs);

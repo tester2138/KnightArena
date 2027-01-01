@@ -38,7 +38,7 @@ function ticket(name){
 const cookie='__Host-probe='+crypto.randomBytes(24).toString('hex');
 let active=true,joins=0,reported=false,heard=false,filtered=true,session;
 let opponent,screen=Promise.withResolvers(),sendPeer,friendAccepted=false,partyJoined=false;
-const expected=['support','covered','city','chat','report','invitations','social','arena','siege','duel','match','arena','drop','retry','covered','returned','logout'];
+const expected=['support','covered','city','chat','report','invitations','social','tower','arena','siege','duel','match','arena','drop','retry','covered','returned','logout'];
 const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/server.pem')},async(req,res)=>{
  const path=req.url.split('?')[0];
  res.setHeader('Cache-Control','no-store');

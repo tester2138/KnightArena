@@ -20,7 +20,7 @@ function createWorld(origin,key,store=remoteStore()){
   const result=pace.take();
   if(result.rows.length&&require.main===module)console.info('Dagger combat rates',JSON.stringify(result))
  }
- const lobby=require('./rooms')(store,award,(...args)=>friends.partyAssist(...args));
+ const lobby=require('./rooms')(store,award,(...args)=>friends.partyAssist(...args),id=>friends.groupOf(id));
  const friends=require('./social').social(store,board,async (group,check,valid)=>{
   const locked=[];
   try{
@@ -50,7 +50,7 @@ function createWorld(origin,key,store=remoteStore()){
    return res.end(JSON.stringify(stats.live()))
   }
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:2,version:48,release:"48.0",worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:48,release:"48.0",worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege','tower'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
@@ -60,7 +60,7 @@ function createWorld(origin,key,store=remoteStore()){
   socket.on('error',()=>socket.terminate());
   let loading=false,leaving=false,lastChat=0;
   function valid(b){
-   return ['city','arena','siege','duel','trial'].includes(b.mode)&&
+   return ['city','arena','siege','duel','trial','tower'].includes(b.mode)&&
     (b.mode!=='siege'||[1,-1].includes(b.team))&&
     (b.mode!=='trial'||Number.isInteger(b.stage)&&b.stage>=0&&b.stage<5)
   }
@@ -82,7 +82,7 @@ function createWorld(origin,key,store=remoteStore()){
    trace=net&&request.trace===1;ack=ackAt=skips=0;
    version=-1;loading=false;last=Date.now();seq=w.seq;
    ledger.attach(p,w);
-   socket.send(JSON.stringify({progress:2,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),stores:require('./store.cjs').platforms(ledger.state),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
+   socket.send(JSON.stringify({progress:2,tower:1,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),stores:require('./store.cjs').platforms(ledger.state),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
    stats?.attach(account,profile,ledger.state,w.mode,req?.headers?.['user-agent']);
    socialId=ledger.state.publicId;friends.connect(socialId,peer);
    if(!profile.test&&!rate){rate=pace.bind(account,profile.c,ledger.state.play);sizes.set(account,socialId)}
@@ -94,11 +94,14 @@ function createWorld(origin,key,store=remoteStore()){
     loading=false;last=Date.now();
     if(socket.readyState===1)socket.send(JSON.stringify({declined:reason}))
    };
-   if(!valid(b)||w.war?.winner||(city?townPlan.gateAt(p,.55)?.mode!==destination:b.mode!=='city'))return decline('gate');
+   const climb=b.mode==='tower'&&require('./tower').ready(w,p);
+   const allowed=city?(destination==='tower'||townPlan.gateAt(p,.55)?.mode===destination):b.mode==='city'||climb;
+   if(!valid(b)||w.war?.winner||!allowed)return decline('gate');
+   const stage=b.mode==='tower'?(climb?w.contest.floor+1:1):b.stage;
    loading=true;delete inputs[p.id];
    // Keep one account writer and carry the authoritative loadout across every transfer.
    let next;
-   try{await journal.wait(account);await ledger.cut();if(leaving)return;next=await lobby.join(b.mode,profile,ledger.state,b.team,b.stage)}
+   try{await journal.wait(account);await ledger.cut();if(leaving)return;next=await lobby.join(b.mode,profile,ledger.state,b.team,stage)}
    catch{return decline('world')}
    if(!next)return decline('full');
    if(leaving||socket.readyState!==1){lobby.leave(next.r,next.p);return}

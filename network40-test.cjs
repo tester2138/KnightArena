@@ -50,6 +50,23 @@ async function player(n){
  a.act('invite',{tag:f.tag});await a.packet('full',v=>v.socialError==='full');
  a.act('transfer',{tag:b.tag});await b.until('transfer',v=>v.party.leader===b.tag);
  b.act('chat',{text:'Ready'});await e.packet('party chat',v=>v.partyEvent?.text==='Ready');
+ // Enter separately in one party. A forged floor and tally must be ignored.
+ for(const peer of [a,b,f]){
+  assert.equal(peer.first.tower,1);
+  peer.send(JSON.stringify({travel:true,mode:'tower',stage:7,floor:7,counts:999}));
+  const frame=await peer.packet('tower',v=>v.w?.mode==='tower');
+  assert.equal(frame.w.contest.floor,1);assert.equal(frame.w.contest.counts[frame.id],0);
+  if(peer===f){
+   const [x,y,z]=frame.w.players.filter(p=>!p.kind);
+   assert(x.team&&x.team===y.team&&!z.team)
+  }
+ }
+ a.send(JSON.stringify({travel:true,mode:'tower',stage:7,kills:9999}));
+ await a.packet('early ascent denied',v=>v.declined==='gate');
+ for(const peer of [a,b,f]){
+  peer.send(JSON.stringify({travel:true,mode:'city'}));
+  await peer.packet('tower exit',v=>v.w?.mode==='city')
+ }
  b.act('rally',{mode:'siege',team:-1});
  for(const peer of [a,c,d,e])peer.act('ready',{token:await peer.until('check',v=>v.party?.check?.token)});
  for(const peer of [a,b,c,d,e]){

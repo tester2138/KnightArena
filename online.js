@@ -151,6 +151,7 @@ function enterWorld(url,ticket,choice){
   if(!joined){
    if(![1,2].includes(packet.progress)||packet.w?.mode!==choice.mode){socket.close();return}
    clearTimeout(timer);jitter=0;lastArrival=undefined;joined=true;uid=packet.id;w=packet.w;lastEvent=w.seq;me=find(uid);online=true;
+   spireOnline=packet.tower===1;
    kaReady=packet.progress===2&&packet.catalog===Atlas.version;
    marketSend=b=>{if(socket.readyState===1)socket.send(JSON.stringify(b))};
    if(kaReady)syncWallet(packet.privateSelf);

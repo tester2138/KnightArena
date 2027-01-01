@@ -31,7 +31,7 @@ function partyMate(q){
 }
 function plateSide(q,party){
  if(inTown())return party?'party':'town';
- if(w.war&&me.team&&me.team===q.team)return party?'party':'ally';
+ if((w.war||w.mode==='tower')&&me.team&&me.team===q.team)return party?'party':'ally';
  if(q.dead||q.peace||q.evading||w.war&&(w.war.winner||protectedKeep(me)||protectedKeep(q)||w.war.open&&q.kind===3))return 'safe';
  return 'rival'
 }

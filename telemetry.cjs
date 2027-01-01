@@ -77,7 +77,7 @@ function monitor(send,clock=Date.now){
   }
   if(mode!==p.mode){
    p.mode=mode;plus(r.n,'entries_'+mode);
-   if(['siege','duel','arena'].includes(mode)){r.sets.battle.add(uid);if(p.registered)r.sets.newBattle.add(uid)}
+   if(['siege','duel','arena','tower'].includes(mode)){r.sets.battle.add(uid);if(p.registered)r.sets.newBattle.add(uid)}
   }
  }
  function leave(id,natural){
@@ -105,7 +105,7 @@ function monitor(send,clock=Date.now){
    if(t-p.last>=60000)continue;
    a++;plus(n,'active_'+p.mode);
    if(p.track&&t-p.registered<60*86400000)plus(r.seconds,p.cid);
-   if(['arena','siege','duel'].includes(p.mode)){
+   if(['arena','siege','duel','tower'].includes(p.mode)){
     plus(n,'classSec'+p.c);plus(n,'partySec'+p.party)
    }
   }

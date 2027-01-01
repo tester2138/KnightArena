@@ -16,9 +16,14 @@ function startTour(){
 }
 function practice(){
  const query=new URLSearchParams(location.search),b=Wilds.beasts.find(b=>b.name===query.get('boss'))||Wilds.beasts[0];
- const mode=['city','arena','duel'].includes(query.get('mode'))?query.get('mode'):'siege';
+ const mode=['city','arena','duel','tower'].includes(query.get('mode'))?query.get('mode'):'siege';
  const back='/landscapes.html?boss='+b.name;
  mute=true;selected=2;
+ const floor=Math.min(7,Math.max(1,parseInt(query.get('floor'),10)||1));
+ spirePractice=()=>{
+  query.set('mode','tower');query.set('floor',mode==='tower'?floor+1:1);query.delete('ready');
+  location.search=query
+ };
  if(mode==='city'){
   startTour();
   // Only this isolated practice page can synthesize other players. No account, socket or save.
@@ -49,9 +54,13 @@ function practice(){
   }
  }
  else{
-  game=world(mode);w=game.w;me=game.add('Voyager',2);uid=me.id;me.team=1;
+  game=world(mode,mode==='tower'?{floor}:undefined);w=game.w;me=game.add('Voyager',2);uid=me.id;me.team=1;
   game.bind(me,'rehearsal');game.spawn(me,true);resetRoom();
-  if(w.war){
+  if(mode==='tower'){
+   if(query.has('ready'))w.contest.counts[uid]=Spire.floors[floor-1].goal;
+   me.x=0;me.z=17;me.yaw=Math.PI;target=1;
+   if(query.has('finish'))w.players[0].hp=1
+  }else if(w.war){
    prepareTerritories();prepareValley();$('hud').classList.add('warring');
    const boss=game.front.wild.hosts[b.id-1];
    const a=b.id===8?Math.PI:Math.round(Math.atan2(b.x,b.z)*4/Math.PI)*Math.PI/4;

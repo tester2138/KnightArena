@@ -459,6 +459,7 @@ function drawRally(){
  ctx.save();ctx.textAlign='center';ctx.font='bold '+Math.round(24*W/innerWidth)+'px system-ui';ctx.fillStyle='#70ffe0';ctx.fillText('⚑',a[0],a[1]);ctx.restore()
 }
 function region(m){
+ if(m==='tower')return 'TOWER';
  const tr=['Şehir','Arena','PvP','Düello','Sefer','Köprü','Kapı','Vadi','Yeniden doğuyor','Çevrimdışı'];
  const en=['City','Arena','PvP','Duel','Trial','Bridge','Gate','Valley','Respawning','Offline'];
  const ar=['المدينة','الحلبة','PvP','مبارزة','حملة','الجسر','البوابة','الوادي','عودة','غير متصل'];

@@ -109,7 +109,7 @@ function townBusy(on){
  if(on)stopTown()
 }
 function resetRoom(){
- resetCompany();clearReports();resetAtlas();$('guideBook')?.close();
+ resetSpire();resetCompany();clearReports();resetAtlas();$('guideBook')?.close();
  if(!$('town'))townSetup();
  clearFight();stopOrbit();townBusy(false);if(phone)releasePad();
  duel=null;panel='';atGate=walkRoute=null;walkView=radarBounds=null;inspectId=fallenId=0;merchantIntent=null;courtSetup();
