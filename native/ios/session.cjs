@@ -62,7 +62,12 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
     sendPeer({social:{op:'invite',tag:b.detail}})
    }
    if(b.step==='social'){
-    assert(friendAccepted&&partyJoined);
+    // The simulator reports over HTTP. Its independent peer receives the
+    // two acknowledgements over a different TLS stream, in either order.
+    const until=Date.now()+10000;
+    while(!(friendAccepted&&partyJoined)&&Date.now()<until)
+     await new Promise(resolve=>setTimeout(resolve,50));
+    assert(friendAccepted&&partyJoined,'Missing peer confirmation '+JSON.stringify({friendAccepted,partyJoined}));
     console.log('Native friend and party invitations confirmed by both peers')
    }
    if(b.step==='duel')opponent.start();

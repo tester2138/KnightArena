@@ -9,12 +9,15 @@
   maxPause=Math.max(maxPause,Math.round(now-last));last=now
  },250);
  async function until(label,fn){
-  const end=Date.now()+60000;
+  // On software-rendered simulators a long walk can take over a minute.
+  // Limit simulated travel too, so stalled navigation cannot pass.
+  const walking=label.endsWith(' gate');
+  const end=Date.now()+(walking?120000:60000),started=walking?w.time:0;
   while(!fn()){
    if(label.includes(' gate')&&!online){
     throw Error(label+' disconnected, max timer gap '+maxPause+' ms, visible '+document.visibilityState+', context lost '+gl.isContextLost())
    }
-   if(Date.now()>end)throw Error(label+' '+[el('error'),el('mode'),el('loadStage')].map(x=>x?.textContent?.slice(0,100)).join(' '));
+   if(Date.now()>end||walking&&w.time-started>45)throw Error(label+' '+[el('error'),el('mode'),el('loadStage')].map(x=>x?.textContent?.slice(0,100)).join(' '));
    await pause(100)
   }
  }
@@ -120,7 +123,7 @@
    prompt.querySelector('[data-reply=yes]').click()
   }
   await until('party and friend',()=>society.people.some(m=>m.friend&&m.tag===partner.tag)&&partyMate(partner)&&el('inspectCard').dataset.side==='party');
-  await pause(350);await step('social');
+  await step('social');
   socialSend('leave');
   await until('party left',()=>!society.party);
   for(const [gate,mode] of [[4,'tower'],[1,'arena'],[2,'siege'],[0,'duel'],[1,'arena']]){
