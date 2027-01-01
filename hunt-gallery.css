@@ -162,7 +162,11 @@ html.phone #hud.peace #lootCompass{right:calc(var(--r) + min(22dvh,92px) + 125px
 .lgPlate[data-piece=C08]{clip-path:polygon(0 0,87% 0,87% 24%,100% 51%,100% 100%,0 100%,0 62%,9% 49%,9% 39%,0 31%)}
 #lgMatch .lgPlate{animation:none}
 /* The same plate is used in the strip and the large inspection view. */
+/* Blend the whole stacking context too. An animated plate is isolated from
+   the panel background, which would otherwise reveal the black sprite mat. */
+#lgPortrait:has(>.lgPlate[data-piece^="folio-"]),#lgRail button>div,.lgParts button>div{mix-blend-mode:lighten}
 .lgPlate[data-piece^="folio-"]{mask-image:none}
+#lgPortrait:has(>.lgPlate[data-piece^="folio-"])>.lgPlate{height:min(86cqh,86cqw / var(--ratio))}
 #lgSpecs:has(.lgParts) h2{font-size:clamp(22px,2.7vw,36px);margin:3px 0 9px}
 #lgSpecs .lgParts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}
 #lootGuide .lgParts button{display:grid;gap:3px;grid-template-rows:clamp(34px,6.8dvh,61px) auto;padding:4px 1px;line-height:1.1;font-size:clamp(10px,1.05vw,12px);color:#c5d2e4;background:linear-gradient(#090e16,#182333);border:1px solid #394a5c}
@@ -183,8 +187,14 @@ html.phone #hud.peace #lootCompass{right:calc(var(--r) + min(22dvh,92px) + 125px
 @media(orientation:portrait){
  #lgSpecs{max-height:36dvh}
  #lgSpecs:has(.lgParts) .lgTarget b{font-size:14px}
- #lootGuide .lgParts button{font-size:clamp(9px,2.4vw,12px)}
- #lootGuide .lgParts button>span{letter-spacing:-.025em}
+ #lgSpecs .lgParts{grid-template-columns:1.14fr 1fr 1fr 1.25fr 1.15fr .93fr .93fr}
+ #lootGuide .lgParts button{min-width:0;font:600 clamp(9px,2.5vw,12px)/1.25 Arial,sans-serif}
+ #lootGuide .lgParts button>span{letter-spacing:-.025em;overflow-wrap:normal}
+}
+@media(max-width:500px){
+ #lgSpecs .lgParts{gap:2px}
+ #lootGuide .lgParts button{padding:3px 0}
+ #lootGuide .lgParts button>span{white-space:nowrap}
 }
 @media(max-height:460px){
  #lgSpecs:has(.lgParts) .lgTarget{padding-block:1px}
