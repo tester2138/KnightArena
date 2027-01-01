@@ -60,3 +60,28 @@ assert.equal(account.wallet,113);
  assert.equal(lobby.all.size,2);
  console.log('TOWER 35 casts, all 7 floors, 906 hunts, 113 receipts, replay, PvP, party and 101 concurrent simulated players on six channels OK')
 })().catch(e=>{console.error(e);process.exitCode=1})
+
+// Exercise the actual client helpers against overlapping server volumes.
+{
+ const src=require('node:fs').readFileSync('tower-art.js','utf8');
+ const api=new Function('Spire','const {hypot,min,max,sin,cos}=Math,beastClamp=x=>min(1,max(0,x));'+
+  'const fw=[0,-.5,-.86],rt=[1,0,0],me={x:0,z:0},eye=[0,4,6];let time=0;'+src+
+  ';return {spireDanger,spireInFront,spireStepPose,advance:()=>time+=.05}')(book);
+ const player={x:0,z:0},a={kind:5,warning:{end:3,zones:[[0,0,6,1.7]]}},
+  b={kind:5,warning:{end:4,zones:[[0,0,3,0]]}},scene={time:2,players:[b,a]};
+ assert.equal(api.spireDanger(scene,player),b);
+ player.x=1.7;assert.equal(api.spireDanger(scene,player),a);
+ player.x=6;assert.equal(api.spireDanger(scene,player),a);
+ player.x=6.01;assert.equal(api.spireDanger(scene,player),null);
+ player.x=2;player.peace=1;assert.equal(api.spireDanger(scene,player),null);
+ player.peace=0;scene.time=3.1;assert.equal(api.spireDanger(scene,player),b);
+ player.dead=1;assert.equal(api.spireDanger(scene,player),null);
+ const mob={id:7,x:0,z:1,beast:116,yaw:3.13,run:true};
+ assert(api.spireInFront(mob));assert(!api.spireInFront({...mob,z:-1}));
+ assert(!api.spireInFront({...mob,x:2}));
+ const first=api.spireStepPose(mob);api.advance();
+ const next=api.spireStepPose({...mob,x:.2,yaw:-3.13});
+ assert(next.stride>first.stride&&Math.abs(next.yaw-first.yaw)<.04);
+ assert.equal(api.spireStepPose({...mob,x:5}).stride,next.stride);
+ assert(!Object.hasOwn(mob,'stride'));
+}

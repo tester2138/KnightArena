@@ -139,7 +139,8 @@ function heraldLabels(city){
  for(const q of list){
   const chosen=q.id===target||q.id===inspectId,d=dist(q,me),bubble=city&&bubbles.get(q.id);
   if(d>21&&!chosen&&!bubble)continue;
-  const a=project([q.x,2.66+floorY(q)+jumpY(q),q.z]);
+  const spireMob=w.mode==='tower'&&q.kind===5;
+  const a=project([q.x,(spireMob?spireNameHeight(q):2.66)+floorY(q)+jumpY(q),q.z]);
   if(!a||a[0]<0||a[0]>W||a[1]<0||a[1]>H||obscured(q))continue;
   const large=d<=12||chosen,sz=scale*(phone?(large?25:21):(large?36:32)),title=office(q.seat);
   const joined=partyMate(q),side=q.id===uid?'ally':plateSide(q,joined),tone=plateTones[side];
@@ -155,7 +156,7 @@ function heraldLabels(city){
   let box,text,tw,show;
   const letters=full.length>6?Array.from(full):null;
   const short=letters?.length>6?letters.slice(0,5).join('')+'…':full;
-  const options=chosen||city||!target?[full,short,'']:[short,''];
+  const options=chosen||city||!target||spireMob&&large?[full,short,'']:[short,''];
   // When even a raised ribbon cannot fit, retain the office insignia and HP.
   let compact=false;
   for(const option of badge?[...options,full,short]:options){

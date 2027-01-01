@@ -12,3 +12,16 @@ html.phone #hud #spireMeter{width:172px}
 #spireMeter span{display:block;font-size:.94em;letter-spacing:0}
 html.phone #hud #spireDoor{min-height:38px}
 @media(max-height:420px){html.phone #hud #spireMeter button{position:absolute;left:100%;top:0;width:65px;margin:0 4px}}
+#spireMeter{background:linear-gradient(112deg,#0c101bf7,#1e1b27eb),#101421;box-shadow:0 4px 16px #0006,inset 0 0 0 2px #08060dcc,inset 0 0 0 3px #eedbac32}
+#spireMeter header,#spireMeter .spirePips{display:flex;align-items:center;justify-content:space-between;gap:3px}
+#spireMeter header strong{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#spireMeter header b{color:#fff2ba;font:800 1em system-ui}
+#spireMeter div{height:5px;border-radius:3px;overflow:hidden}
+#spireMeter div i{background:linear-gradient(90deg,var(--ember),#fff3cc)}
+#spireMeter .spirePips{margin:5px 0 2px;height:4px;gap:2px}
+#spireMeter .spirePips i{flex:1;background:#46414b;box-shadow:none;transform:skewX(-22deg)}
+#spireMeter .spirePips .lit{background:#ffda87;box-shadow:0 0 5px #ffca6155}
+#spireMeter output:not([hidden]){display:block;position:absolute;top:calc(100% + 5px);left:0;width:100%;border-left:3px solid #ff6447;color:#fff1d8;background:#370e16ed;padding:6px 5px;font:700 .98em system-ui;text-align:center}
+#spireMeter button:not([hidden]){position:static;border-radius:3px;letter-spacing:0;font-size:1em;width:100%;margin:7px 0 0;min-height:44px}
+@media(max-height:420px){html.phone #hud #spireMeter button:not([hidden]){position:absolute;left:100%;width:108px;white-space:normal;top:0;margin:0 5px;padding:4px}}
+@media(prefers-reduced-motion:reduce){#spireMeter i{transition:none}}
