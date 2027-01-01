@@ -101,7 +101,7 @@ function world(mode='arena',restore,classic=false){
  const bot=kind===1&&citizens.find(b=>b.name===name);
  if(bot){p.level=bot.level;p.botId=bot.botId}
  p.assists=0;life(p);
- if(tower&&!kind)w.contest.counts[p.id]=0;
+ if(tower&&!kind)w.contest.counts[p.id]=save.towerKills?.[w.contest.floor-1]??0;
  w.players.push(p);return p}
  function event(e){w.events.push({...e,n:++w.seq});if(w.events.length>100)w.events.shift()}
  function spawn(p,first=false){
@@ -134,10 +134,10 @@ function world(mode='arena',restore,classic=false){
  if(tower&&(q.kind===5||p?.kind===5)){
   q.venom=null;q.dead=3;q.deaths++;q.pvpStreak=q.streak=q.air=0;
   if(q.kind!==5){event({kill:true,from:p.id,to:q.id,points:0});return}
-  if(!tower.slay(p,q))return;
+  const amount=tower.slay(p,q);if(!amount)return;
   const match=w.contest.floor,killId=[room,match,q.id,state.n].join('/'),order=++serial;
-  if(killer.account)onDeath?.({killId,room,order,at:Date.now(),mode,match,killer:p.name,fallen:q.name,victimType:'hunt',victim:'tower-'+q.beast,rewards:[{id:killer.account,amount:1,reason:'hunt'}]});
-  event({kill:true,killId,from:p.id,to:q.id,killer:p.name,victim:q.name,assists:[],step:Math.round(w.time*1000),hunt:1,points:1,streak:0});return
+  if(killer.account)onDeath?.({killId,room,order,at:Date.now(),mode,match,killer:p.name,fallen:q.name,victimType:'hunt',victim:'tower-'+q.beast,towerRule:2,rewards:[{id:killer.account,amount,reason:'hunt'}]});
+  event({kill:true,killId,from:p.id,to:q.id,killer:p.name,victim:q.name,assists:[],step:Math.round(w.time*1000),tower:true,hunt:amount,points:amount,streak:0});return
  }
  const prey=q.kind>=4?(typeof module!=='undefined'?require('./wildlands'):Wilds).get(q.beast):null;
  const scored=prey||q.kind<2&&['arena','siege','duel','tower'].includes(mode);

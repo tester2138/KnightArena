@@ -27,13 +27,13 @@ function prepareTown(){
   triangle([x,H+1.73,z],[x+1.9,H+1.38,z+.3],[x,H+.95,z],'#a02f37',-.2)
  }
  function gate({x,z,color,cloth,mode}){
-  const duel=mode==='duel',war=mode==='siege',h=duel?4.8:war?4.6:3.7;
+  const spire=mode==='tower',duel=mode==='duel',war=mode==='siege',h=spire?5.7:duel?4.8:war?4.6:3.7;
   const P=(u,v,d=0)=>[x+u,v,z+d];
   const arc=(i,r,d)=>{
    const a=Math.PI*i/32;
    return P(r*cos(a),h+r*sin(a)*(duel?1.45:war?.52:1),d)
   };
-  const stone=duel?'#d9e6e1':war?'#535569':'#c99860';
+  const stone=spire?'#665581':duel?'#d9e6e1':war?'#535569':'#c99860';
   // Recessed entrance with a luminous vault and two carved archivolts.
   quad(P(-2.8,0),P(2.8,0),P(2.8,h),P(-2.8,h),color,-4);
   for(let i=0;i<32;i++){
@@ -50,7 +50,7 @@ function prepareTown(){
     block(u,0,z-1.5,1.6,9,2.7,stone);
     for(let j=-1;j<=1;j++)block(u+j*1.22,9,z-1.5,.35,1,2.65,lime);
     for(const y of [1,6.8,8.6])block(u,y,z-1.5,1.72,.32,2.86,rock)
-   }else tower(u,z-1,duel?10:7,1.55,duel?slate:null);
+   }else tower(u,z-1,spire?11:duel?10:7,1.55,spire?'#392452':duel?slate:null);
    block(x+3.07*s,0,z+.4,.36,h,.43,stone);
    for(const [r,d] of [[2.71,.91],[2.24,.04]])bar(P(r*s,0,d),P(r*s,h,d),.052,color,1.7);
    const face=war?1.48:.92;
@@ -81,8 +81,19 @@ function prepareTown(){
     triangle(q(j-.42,.98),q(j+.42,.98),q(j,j%2?1.33:1.77),color,1.6)
    }
   }
-  // Three different crowns keep the portals readable above a crowded plaza.
-  if(!war&&!duel){
+  if(spire){
+   tower(x,z-2,14,2.46,'#382349');
+   for(let i=0;i<7;i++){
+    const y=8.53+.74*i;
+    post(x,z-2,y,.16,2.63,2.48,i%2?brass:color,1.26,12);
+    const point=(side,v)=>P(side,3.5+i*.45+v,.32);
+    for(const s of [-1,1])bar(point(0,.46),point(s*.67,0),.064,brass,1.6)
+   }
+   for(let i=0;i<5;i++){
+    const r=1.1+i*.14;
+    for(const s of [-1,1])bar(P(r*s,.05,2+i*1.4),P(0,.05,1+i*1.4),.044,color,1)
+   }
+  }else if(!war&&!duel){
    scenery.roof(P,7.01,5.96,2.94,2.35,'#224954');
    for(const side of [-1,1])scenery.lantern(P,side*2.86,6.92,1.42,1.28);
    for(let j=0;j<3;j++)post(x,z,9.2+j*.45,.55,.61-.15*j,.36-.15*j,brass,-.2,8)
@@ -352,7 +363,13 @@ function townMotion(){
   quad(blade(5.1,0),blade(5.52,0),blade(5.52,1),blade(5.1,.95),'#b23726',-.2)
  }
  for(const [x,z] of townPlan.lamps)halo([x,3.4,z],1.24,'#ffb345',.65);
- for(const {x,z,color} of townPlan.gates){
+ for(const {x,z,color,mode} of townPlan.gates){
+  if(mode==='tower'){
+   for(let j=0;j<7;j++){
+    const a=time*1.2+TAU*j/7,y=9+j*.7+.18*sin(a);
+    halo([x+2.72*cos(a),y,z-2+2.72*sin(a)],1.84,color,.84)
+   }
+  }
   for(const s of [-1,1])halo([x+4.35*s,2.34,z+1.82],1.68,color,.56);
   for(let i=0;i<33;i++){
    const t=(time*.27+i*.618)%1,u=x+sin(i*31.3+t*.67)*2.45,v=t*4.89,d=z+.38+(i%4)*.22;

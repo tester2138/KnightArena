@@ -123,8 +123,8 @@
   await pause(350);await step('social');
   socialSend('leave');
   await until('party left',()=>!society.party);
-  for(const [gate,mode] of [[-1,'tower'],[1,'arena'],[2,'siege'],[0,'duel'],[1,'arena']]){
-   el(gate===-1?'spireDoor':'way'+gate).click();
+  for(const [gate,mode] of [[4,'tower'],[1,'arena'],[2,'siege'],[0,'duel'],[1,'arena']]){
+   el('way'+gate).click();
    let trace=0;
    await until(mode+' gate',()=>{
     if(el('passage').open&&el('joinGate'))return true;
@@ -135,6 +135,12 @@
     }
     return false
    });
+   if(mode==='tower'){
+    const floors=el('passage').querySelectorAll('[data-floor]');
+    if(townPlan.gateAt(me,.55)?.mode!=='tower'||floors.length!==7||floors[0].disabled||
+     floors[0].getAttribute('aria-pressed')!=='true'||[...floors].slice(1).some(b=>!b.disabled))throw Error('Tower gate or locks');
+    if(el('joinGate').getBoundingClientRect().bottom>innerHeight)throw Error('Tower entry clipped')
+   }
    if(mode==='siege')document.querySelector('[data-team="1"]').click();
    el('joinGate').click();
    await until(mode+' entry',()=>online&&w.mode===mode&&document.querySelectorAll('#skills button').length===7);

@@ -20,10 +20,13 @@ function practice(){
  const back='/landscapes.html?boss='+b.name;
  mute=true;selected=2;
  const floor=Math.min(7,Math.max(1,parseInt(query.get('floor'),10)||1));
- spirePractice=()=>{
-  query.set('mode','tower');query.set('floor',mode==='tower'?floor+1:1);query.delete('ready');
+ spirePractice=({stage})=>{
+  query.set('mode','tower');query.set('floor',stage);query.delete('ready');
   location.search=query
  };
+ // Isolated fixtures only. No account or persistent writes.
+ const highest=Math.max(1,Math.min(7,Number(query.get('unlocked'))||1));
+ spirePractice.counts=Spire.floors.map(b=>b.floor<highest?b.goal:b.floor===highest&&query.has('partial')?3:0);
  if(mode==='city'){
   startTour();
   // Only this isolated practice page can synthesize other players. No account, socket or save.
@@ -56,6 +59,7 @@ function practice(){
  else{
   game=world(mode,mode==='tower'?{floor}:undefined);w=game.w;me=game.add('Voyager',2);uid=me.id;me.team=1;
   game.bind(me,'rehearsal');game.spawn(me,true);
+  if(mode==='tower')w.contest.counts[uid]=spirePractice.counts[floor-1];
   if(mode==='tower'&&query.has('ready')){
    const remaining=query.get('ready')==='last'?1:0;
    w.contest.counts[uid]=Spire.floors[floor-1].goal-remaining

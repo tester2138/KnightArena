@@ -27,7 +27,7 @@ function awardReceipts(rows){
 let burstCount=0,lastFinish=-Infinity,activeSalute=null;
 function commendation(e){
  if(e.hunt){
-  const boss=e.hunt>=12;
+  const boss=!e.tower&&e.hunt>=12;
   return {count:0,burst:0,boss,title:boss?(e.from!=null&&e.from!==uid?'BOSS ASSIST':'BOSS SLAYER'):kpText('AV BAŞARILI','HUNT COMPLETE','صيد ناجح'),tier:boss?2:0}
  }
  const count=e.pvpStreak??e.streak??0;
@@ -48,7 +48,7 @@ function reportDeath(e){
  knownDeaths.add(e.killId);
  if(knownDeaths.size>256)knownDeaths.delete(knownDeaths.values().next().value);
  reports.unshift({...e,at:performance.now(),clock:new Date().toLocaleTimeString(kaLocale,{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})});if(reports.length>30)reports.pop();
- if(!e.lava&&(e.from===uid||(e.hunt>=12&&shareOf(e)>0))){
+ if(!e.lava&&(e.from===uid||(!e.tower&&e.hunt>=12&&shareOf(e)>0))){
   const medal=commendation(e),last=salutes.at(-1);
   // Show every name from an area attack. Never bury a milestone under the next hit.
   if(last&&!medal.boss&&!last.medal.boss&&last.step===e.step&&last.list.length<3&&!!last.list[0].hunt===!!e.hunt){

@@ -50,7 +50,7 @@ function createWorld(origin,key,store=remoteStore()){
    return res.end(JSON.stringify(stats.live()))
   }
   if(req.url==='/progress-key')return res.end(JSON.stringify({key:store.key}));
-  res.end(JSON.stringify({progress:2,version:51,release:"51.0",tower:{floors:7,species:35,room:require('./tower').capacity},worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege','tower'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
+  res.end(JSON.stringify({progress:2,version:52,release:"52.0",tower:{persistent:true,floors:7,species:35,room:require('./tower').capacity},worldPvP:{encounters:2,width:2*terrain.halfX,length:2*terrain.halfZ,fastTravel:false,huntingGrounds:terrain.grounds().length,bosses:terrain.beasts.length,continuous:true,perSide:Number(process.env.SIEGE_SIDE_LIMIT)||null},catalog:Atlas.version,arena:'Kül Hisarı',players:sessions.size,limit:20,modes:['city','arena','duel','trial','siege','tower'],siege:[...lobby.all].find(r=>r.game.front)?.size||0}))
  });
  const hub=new WebSocketServer({server,maxPayload:1024,perMessageDeflate:{threshold:512},
   verifyClient:info=>info.origin===origin});
@@ -82,7 +82,7 @@ function createWorld(origin,key,store=remoteStore()){
    trace=net&&request.trace===1;ack=ackAt=skips=0;
    version=-1;loading=false;last=Date.now();seq=w.seq;
    ledger.attach(p,w);
-   socket.send(JSON.stringify({progress:2,tower:1,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),stores:require('./store.cjs').platforms(ledger.state),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
+   socket.send(JSON.stringify({progress:2,tower:1,towerVersion:2,catalog:Atlas.version,group,id:p.id,net,w:stateFrame.publicWorld(w),stores:require('./store.cjs').platforms(ledger.state),privateSelf:require('./kp').self(ledger.state)}));sessions.set(socket,p);
    stats?.attach(account,profile,ledger.state,w.mode,req?.headers?.['user-agent']);
    socialId=ledger.state.publicId;friends.connect(socialId,peer);
    if(!profile.test&&!rate){rate=pace.bind(account,profile.c,ledger.state.play);sizes.set(account,socialId)}
@@ -95,9 +95,11 @@ function createWorld(origin,key,store=remoteStore()){
     if(socket.readyState===1)socket.send(JSON.stringify({declined:reason}))
    };
    const climb=b.mode==='tower'&&require('./tower').ready(w,p);
-   const allowed=city?(destination==='tower'||townPlan.gateAt(p,.55)?.mode===destination):b.mode==='city'||climb;
+   const allowed=city?townPlan.gateAt(p,.55)?.mode===destination:b.mode==='city'||climb;
    if(!valid(b)||w.war?.winner||!allowed)return decline('gate');
-   const stage=b.mode==='tower'?(climb?w.contest.floor+1:1):b.stage;
+   const stage=b.mode==='tower'?(b.stage===undefined?(climb?w.contest.floor+1:1):b.stage):b.stage;
+   if(b.mode==='tower'&&(!Number.isInteger(stage)||stage<1||stage>7||
+    (climb?stage!==w.contest.floor+1:stage>require('./tower').unlocked(ledger.state.towerKills))))return decline('gate');
    loading=true;delete inputs[p.id];
    // Keep one account writer and carry the authoritative loadout across every transfer.
    let next;

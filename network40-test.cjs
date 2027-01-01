@@ -13,6 +13,8 @@ async function player(n){
  const inbox=[];
  s.on('message',raw=>{
   const p=JSON.parse(raw);
+  if(p.w)s.scene=p.w;
+  if(Array.isArray(p))s.scene=require('./wire').applySiege(p,s.scene);
   if(p.social)s.view=p.social;
   if(p.chat||p.declined||p.socialError||p.partyEvent||p.id||p.profiles)inbox.push(p)
  });
@@ -50,10 +52,23 @@ async function player(n){
  a.act('invite',{tag:f.tag});await a.packet('full',v=>v.socialError==='full');
  a.act('transfer',{tag:b.tag});await b.until('transfer',v=>v.party.leader===b.tag);
  b.act('chat',{text:'Ready'});await e.packet('party chat',v=>v.partyEvent?.text==='Ready');
- // Enter separately in one party. A forged floor and tally must be ignored.
+ // No remote gate, even with a forged count. Walk the real route as three clients.
+ a.send(JSON.stringify({travel:true,mode:'tower',stage:1}));
+ await a.packet('remote denied',v=>v.declined==='gate');
+ const gate=require('./town').townPlan.gates.find(g=>g.mode==='tower');
+ const idle=setInterval(()=>{for(const peer of [c,d,e])peer.send(JSON.stringify({input:{x:0,z:0,yaw:0}}))},900);
+ try{
+  await Promise.all([a,b,f].map(peer=>require('./city-live-helpers.cjs').walk({
+   self:()=>peer.scene.players.find(p=>p.id===peer.first.id),
+   send:(input={x:0,z:0,yaw:0})=>peer.send(JSON.stringify({input}))
+  },gate)))
+ }finally{clearInterval(idle)}
+ // Enter separately in one party. No client can forge a floor or tally.
  for(const peer of [a,b,f]){
   assert.equal(peer.first.tower,1);
   peer.send(JSON.stringify({travel:true,mode:'tower',stage:7,floor:7,counts:999}));
+  await peer.packet('locked floor',v=>v.declined==='gate');
+  peer.send(JSON.stringify({travel:true,mode:'tower',stage:1,counts:999}));
   const frame=await peer.packet('tower',v=>v.w?.mode==='tower');
   assert.equal(frame.w.contest.floor,1);assert.equal(frame.w.contest.counts[frame.id],0);
   if(peer===f){

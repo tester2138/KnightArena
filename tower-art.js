@@ -805,33 +805,105 @@ function spireDanger(world,player){
  return first
 }
 let spireChain=0,spireUntil=0,spireCount=0;
+// Each card is a small view through an arch, tinted from its actual level.
+function spireVista(b){
+ const f=b.floor,key='vista'+f;
+ const sky=['#fc6434','#48df94','#64c7fc','#ff4222','#ae75ff','#fc2d60','#ffcd61'][f-1];
+ const symbols=[
+  'M60 19L74 44L66 42L69 55L50 55L45 42L56 27L54 44Z',
+  'M60 55Q31 51 32 30Q52 30 60 55Q61 31 88 24Q88 55 60 55M60 42L53 26L60 14L67 26Z',
+  'M60 13V58M40 25L80 48M40 48L80 25M52 20L60 27L68 20M41 34L51 31L49 21M79 34L69 31L71 21',
+  'M64 13L43 38H56L49 60L78 29H63Z',
+  'M70 15A23 23 0 1 0 80 48A20 20 0 0 1 70 15M72 23L75 32L84 35L75 37L72 46L69 37L60 35L69 32Z',
+  'M60 52L35 36L27 17L52 28L60 41L68 28L93 17L85 36ZM60 16L65 25L60 34L55 25Z',
+  'M60 9V20M60 51V62M33 35H44M76 35H87M41 16L49 24M71 46L79 54M41 54L49 46M71 24L79 16'
+ ];
+ const peaks=[19,37,60,83,101].map((x,i)=>{
+  const y=(i===2?64:80)+((f*7+i*11)%17),r=i===2?11:6;
+  return '<path d="M'+(x-r)+' 134V'+y+'l'+r+' -18 '+r+' 18V134Z" fill="#0b0d1b" stroke="'+b.trim+'" stroke-width=".8"/>'+
+   [0,1,2].map(k=>'<path d="M'+(x-2)+' '+(y+4+9*k)+'q2 -5 4 0v4h-4Z" fill="'+b.light+'"/>').join('')
+ }).join('');
+ return '<svg aria-hidden="true" viewBox="0 0 120 132" preserveAspectRatio="xMidYMid slice"><defs>'+
+  '<radialGradient id="'+key+'" cy=".58" r=".67"><stop stop-color="'+b.light+'"/><stop offset=".46" stop-color="'+sky+'"/><stop offset="1" stop-color="#0d1024"/></radialGradient></defs>'+
+  '<path fill="url(#'+key+')" d="M0 0H120V132H0Z"/>'+
+  '<path fill="#151125" opacity=".48" d="M0 40L14 69L31 56L59 94L85 61L97 72L120 34V132H0Z"/>'+
+  '<circle cx="60" cy="35" r="26" fill="#17132f" fill-opacity=".56" stroke="'+b.light+'"/>'+
+  (f===7?'<circle cx="60" cy="35" r="15" fill="#0a0e20" stroke="#fff3af" stroke-width="3"/>':'')+
+  '<path stroke-linejoin="round" stroke-linecap="round" d="'+symbols[f-1]+'" fill="'+([3,7].includes(f)?'none':b.light)+'" stroke="#fff3d1" stroke-width="1.9"/>'+
+  peaks+'<path d="M0 102L25 88L60 105L95 88L120 102V132H0Z" fill="#0c0c1a"/>'+
+  '<path d="M3 134V56Q3 25 60 3Q117 25 117 56V134M28 132L60 98L92 132" fill="none" stroke="'+b.light+'" opacity=".75"/></svg>'
+}
+function spireGate(){
+ const d=$('passage');
+ if(d.open||crossingGate)return;
+ const labels=kaRow({
+  tr:'Yankı Kulesi|Kat|Kilitli|Açık|Her av|Kat seç|Son vuruşlar karakterine kaydedilir.',
+  en:'Echo Tower|Floor|Locked|Open|Per kill|Choose a floor|Final blows are saved for this character.',
+  de:'Echoturm|Etage|Gesperrt|Offen|Pro Kill|Etage wählen|Letzte Treffer zählen für diesen Charakter.',
+  es:'Torre del Eco|Piso|Bloqueado|Abierto|Por baja|Elige un piso|Los golpes finales se guardan para este personaje.',
+  fr:'Tour des Échos|Étage|Verrouillé|Ouvert|Par monstre|Choisir un étage|Les coups fatals sont enregistrés pour ce personnage.',
+  pt:'Torre dos Ecos|Andar|Bloqueado|Aberto|Por abate|Escolha um andar|Os golpes finais ficam salvos neste personagem.',
+  ru:'Башня эха|Этаж|Закрыт|Открыт|За убийство|Выберите этаж|Последние удары сохраняются для персонажа.',
+  zh:'回声塔|层|未解锁|已解锁|每次击杀|选择楼层|最后一击计入当前角色的进度。',
+  ja:'残響の塔|階|未解放|解放済み|討伐ごと|階を選択|とどめを刺したキャラクターに進捗が保存されます。',
+  ko:'메아리의 탑|층|잠김|열림|처치당|층 선택|마지막 일격을 가한 캐릭터에 진행도가 저장됩니다.',
+  ar:'برج الصدى|الطابق|مغلق|مفتوح|لكل قتل|اختر طابقًا|تُحفظ الضربات القاضية لهذه الشخصية.',
+  pl:'Wieża Echa|Piętro|Zamknięte|Otwarte|Za zabicie|Wybierz piętro|Ostatnie ciosy są zapisywane dla tej postaci.',
+  it:'Torre degli Echi|Piano|Bloccato|Aperto|Per uccisione|Scegli il piano|I colpi di grazia sono salvati per il personaggio.',
+  id:'Menara Gema|Lantai|Terkunci|Terbuka|Tiap monster|Pilih lantai|Pukulan terakhir tersimpan untuk karakter ini.'
+ });
+ const counts=spirePractice?spirePractice.counts:wallet.towerKills;
+ const top=Spire.unlocked(counts);
+ let chosen=top;
+ const cards=Spire.floors.map((b,i)=>{
+  const locked=b.floor>top,n=counts?.[i]||0,done=n>=b.goal;
+  const score=b.floor===7?n%b.goal:min(n,b.goal);
+  const lock='<i aria-hidden="true" class="gateLock"></i>';
+  return '<button type="button" data-floor="'+b.floor+'" style="--tone:'+b.light+'" aria-label="'+labels[1]+' '+b.floor+' · '+b.title+' · '+labels[locked?2:3]+' · '+b.kp+' KP" '+(locked?'disabled':'')+'>'+
+   '<span class="vista">'+spireVista(b)+'</span><span class="storey">'+labels[1]+' '+b.floor+'</span>'+
+   '<strong>'+b.title+'</strong><span class="yield">+'+b.kp+' KP</span><span class="stageCount">'+
+   (locked?lock+labels[2]:(done&&b.floor<7?'✓ ':'')+score+'/'+b.goal)+'</span>'+
+   '<i class="stageRail" style="--completed:'+100*score/b.goal+'%"></i></button>'
+ }).join('');
+ d.style.setProperty('--ink','#e2ba79');
+ d.innerHTML='<div class="spireSelect"><header><small>'+labels[5]+'　·　PvPvE</small><h2 id="gateTitle">'+labels[0]+'</h2></header>'+
+  '<div dir="ltr" class="storeys">'+cards+'</div><div class="floorFacts" aria-live="polite"></div>'+
+  '<footer><button id="stay">'+townCopy[7]+'</button><button id="joinGate"></button></footer></div>';
+ const pick=floor=>{
+  if(floor>top)return;
+  chosen=floor;
+  const b=Spire.floors[floor-1],hp=Spire.roster.slice((floor-1)*5,floor*5);
+  d.querySelectorAll('[data-floor]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.floor===floor));
+  d.querySelector('.floorFacts').innerHTML='<b dir="ltr" style="color:'+b.light+'">'+b.title+'　·　'+hp[0].hp+'–'+hp[4].hp+' HP　·　+'+b.kp+' KP</b> <span>'+labels[4]+'</span><br>'+
+   (spirePractice?'':labels[6]);
+  $('joinGate').textContent=(touring&&!spirePractice?kaText('Giriş yap'):words[11])+'　·　'+labels[1]+' '+floor
+ };
+ d.querySelectorAll('[data-floor]').forEach(el=>el.onclick=()=>pick(+el.dataset.floor));
+ pick(top);
+ $('stay').onclick=()=>d.close();
+ $('joinGate').onclick=()=>{
+  if(chosen>top||townPlan.gateAt(me,.55)?.mode!=='tower'||crossingGate)return;
+  d.close();
+  if(touring&&!spirePractice)return exitWorld();
+  (spirePractice||travelTo)?.({mode:'tower',stage:chosen})
+ };
+ $('say').blur();stopTown();d.showModal();tone(392,.53,.045,'sine',784)
+}
 function resetSpire(){
  spireFXFrames=0;spireSteps.clear();spireLift=spireChain=spireUntil=spireCount=0;
  spireBursts.length=0;
  if(spireBuffer&&w?.mode!=='tower'){gl.deleteBuffer(spireBuffer);spireBuffer=null;spireStorey=spireVertices=0}
- $('spireDoor')?.remove();$('spireMeter')?.remove();
+ $('spireMeter')?.remove();
  boundsDirty=true;
- if(w?.mode==='city'&&(spireOnline||spirePractice)){
-  $('hud').insertAdjacentHTML('beforeend','<button id="spireDoor" dir="ltr">♜　TOWER</button>');
-  $('spireDoor').onclick=()=>{
-   const dlg=$('passage');
-   if(dlg.open||crossingGate)return;
-   stopTown();
-   dlg.innerHTML='<small>♜　 TOWER　 /　 PvPvE</small><h2 id="gateTitle">Cinder Watch</h2><p>1 / 7　 ·　 ⚔ 18 → 1 KP</p><p>'+kpText('Son vuruşla ilerle. Ölünce katın korunur. Şehre dönüş veya kopma sayacı sıfırlar.','Land the last hit to climb. Death keeps your floor. Leaving or disconnecting resets your run.','تقدم بالضربة الأخيرة. تحتفظ بطابقك بعد الموت. تنتهي الجولة بالمغادرة أو انقطاع الاتصال.')+'</p><button id="joinGate">'+kaUI.join+'</button><button id="stay">'+townCopy[7]+'</button>';
-   $('stay').onclick=()=>dlg.close();
-   $('joinGate').onclick=()=>{dlg.close();(spirePractice||travelTo)?.({mode:'tower'})};
-   dlg.showModal()
-  }
- }
  if(w?.mode!=='tower')return;
  const b=Spire.floors[w.contest.floor-1];
  const next=Spire.floors[b.floor];
  spireCount=w.contest.counts[uid]||0;
- const pips='<i></i>'.repeat(b.rate);
+ const pips='<i></i>'.repeat(min(b.goal,18));
  $('hud').insertAdjacentHTML('beforeend','<section id="spireMeter" dir="ltr" style="--ember:'+b.light+'"><header><strong>♜ '+b.floor+'/7　'+b.title+'</strong><b></b></header><div role="progressbar" aria-label="TOWER" aria-valuemin="0" aria-valuemax="'+b.goal+'"><i></i></div><span></span><aside class="spirePips" aria-hidden="true">'+pips+'</aside><button hidden></button><output hidden></output></section>');
  const button=$('spireMeter').querySelector('button');
  if(next)button.textContent='↑ '+next.floor+' · '+next.title;
- button.onclick=()=>{if(Spire.ready(w,me)&&!crossingGate)(spirePractice||travelTo)?.({mode:'tower'})};
+ button.onclick=()=>{if(Spire.ready(w,me)&&!crossingGate)(spirePractice||travelTo)?.({mode:'tower',stage:b.floor+1})};
  spireHUD()
 }
 function spireHUD(){
@@ -854,9 +926,9 @@ function spireHUD(){
  const bar=el.querySelector('div'),laps=Math.floor(n/b.goal),v=floor===7?n%b.goal:min(n,b.goal);
  bar.setAttribute('aria-valuenow',v);bar.firstChild.style.width=(100*v/b.goal)+'%';
  updateText(el.querySelector('b'),spireChain>=2?'×'+spireChain:'');
- updateText(el.querySelector('span'),(floor===7?'↻ '+laps+'  ':'')+'⚔ '+v+'/'+b.goal+'  ·  '+(b.rate-n%b.rate)+' → 1 KP');
+ updateText(el.querySelector('span'),(floor===7?'↻ '+laps+'  ':'')+'⚔ '+v+'/'+b.goal+'  ·  +'+b.kp+' KP');
  const pips=el.querySelector('.spirePips').children;
- for(let i=0;i<pips.length;i++)pips[i].classList.toggle('lit',i<n%b.rate);
+ for(let i=0;i<pips.length;i++)pips[i].classList.toggle('lit',i<Math.floor(v*pips.length/b.goal));
  const ascent=el.querySelector('button');
  if(ascent.hidden===Spire.ready(w,me)){ascent.hidden=!ascent.hidden;boundsDirty=true}
 }

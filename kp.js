@@ -1,9 +1,28 @@
 'use strict';
 const Atlas=require('./atlas'),{randomUUID}=require('node:crypto');
+const tower=require('./tower');
+// Pre-52 receipts were awarded only after a group of kills. A surviving
+// receipt proves all lower gates and at least one group, never unrecorded kills.
+function legacyTower(a){
+ const counts=tower.floors.map(()=>0);
+ for(const r of a.recent||[]){
+  if(r.mode!=='tower'||!Number.isInteger(r.match)||!tower.floors[r.match-1])continue;
+  for(let i=0;i<r.match-1;i++)counts[i]=Math.max(counts[i],tower.floors[i].goal);
+  if(r.reason==='hunt')counts[r.match-1]+=20-2*r.match
+ }
+ return counts
+}
+function towerAward(match,victim,amount,rule){
+ const floor=tower.floors[match-1];
+ if(!floor||floor.floor!==match||!tower.roster.some(m=>m.floor===match&&victim==='tower-'+m.id))return false;
+ // Pending legacy journal records must settle at the original value.
+ return rule===2?amount===floor.kp:rule===undefined&&amount===1
+}
 const base=[0,1,2,3,4,5],DAY=86400000;
 const days=t=>Math.floor(t/DAY),week=t=>Math.floor((days(t)+3)/7);
 function valid(a){
- return Array.isArray(a.owned)&&new Set(a.owned).size===a.owned.length&&base.every(k=>a.owned.includes(k))&&
+ return (a.towerKills===undefined||Array.isArray(a.towerKills)&&a.towerKills.length===7&&
+  a.towerKills.every(n=>Number.isSafeInteger(n)&&n>=0))&&Array.isArray(a.owned)&&new Set(a.owned).size===a.owned.length&&base.every(k=>a.owned.includes(k))&&
   a.owned.every(k=>Number.isInteger(k)&&Atlas.catalog[k])&&Array.isArray(a.gear)&&a.gear.length===6&&
   a.gear.every((v,i)=>v%6===i&&a.owned.includes(v))&&
   [a.M,a.remaining,a.play,a.wallet,a.lifetime,a.remainder,a.spent,a.version].every(n=>Number.isSafeInteger(n)&&n>=0)&&
@@ -17,6 +36,7 @@ function open(old,profile,now=Date.now()){
   reached:now,publicId:randomUUID(),name:profile.name,c:profile.c,seq:0,receipts:[],lots:[],refunds:[],review:false};
  if(a.c!==profile.c||!valid(a))throw Error('Invalid KP snapshot');
  const copy=structuredClone(a);
+ copy.towerKills??=legacyTower(a);
  if(copy.archiveMs==null){copy.archiveMs=copy.remainder;copy.remainder=0;
   copy.combatBase={play:copy.play,reached:copy.reached,day:copy.day,week:copy.week}
  }
@@ -25,7 +45,7 @@ function open(old,profile,now=Date.now()){
  return copy
 }
 function self(a){
- return {publicId:a.publicId,wallet:String(a.wallet),lifetime:String(a.lifetime),owned:a.owned.slice(),gear:a.gear.slice(),level:Atlas.level(a.lifetime),
+ return {publicId:a.publicId,towerKills:a.towerKills.slice(),wallet:String(a.wallet),lifetime:String(a.lifetime),owned:a.owned.slice(),gear:a.gear.slice(),level:Atlas.level(a.lifetime),
   remaining:String(a.remaining),combat:a.combat||{kills:0,assists:0},recent:a.recent||[],version:a.version,held:String(a.held||0),play:String(a.play)}
 }
 function period(a,k,n){
@@ -36,14 +56,22 @@ function period(a,k,n){
 function rewards(account,entries){
  const a=structuredClone(account),lines=[];
  a.cursors??={};a.combat??={kills:0,assists:0};
- for(const {room,order,at,killId,victim,amount,reason,source,mode,match,killer,fallen} of entries){
+ for(const {room,order,at,killId,victim,amount,reason,source,mode,match,killer,fallen,towerRule} of entries){
   if(!Number.isSafeInteger(order)||order<1||!Number.isSafeInteger(at)||!room||!killId||
    !(reason==='assist'&&amount===1||reason==='kill'&&amount===3||
-     reason==='hunt'&&mode==='tower'&&amount===1&&require('./tower').roster.some(m=>m.floor===match&&victim==='tower-'+m.id)||
+     reason==='hunt'&&mode==='tower'&&towerAward(match,victim,amount,towerRule)||
      reason==='hunt'&&mode==='siege'&&(require('./wildlands').beasts.some(b=>victim==='warden-'+b.id&&amount===b.kp)||
        require('./wildlands').trails.some(b=>victim==='wild-'+b.id&&amount===b.kp))))throw Error('Invalid award');
   if((a.cursors[room]||0)>=order)continue;
   a.cursors[room]=order;
+  if(mode==='tower'&&reason==='hunt'){
+   a.towerKills??=legacyTower(a);
+   if(towerRule===2)a.towerKills[match-1]++;
+   else{
+    for(let i=0;i<match-1;i++)a.towerKills[i]=Math.max(a.towerKills[i],tower.floors[i].goal);
+    a.towerKills[match-1]+=20-2*match
+   }
+  }
   for(const [k,n] of [['day',days(at)],['week',week(at)]]){
    if(a[k]?.n>n)continue;
    const b=period(a,k,n);
@@ -67,7 +95,7 @@ function rewards(account,entries){
 // Never expose a cancellation or an arbitrary amount as a client command.
 function rebuild(account,baseline,history,cancelled){
  const a=structuredClone(account);
- for(const k of ['day','week','combat','cursors','lastRewards','recent','play','reached'])a[k]=structuredClone(baseline[k]);
+ for(const k of ['day','week','combat','towerKills','cursors','lastRewards','recent','play','reached'])a[k]=structuredClone(baseline[k]);
  a.wallet-=account.play-a.play;a.lifetime-=account.play-a.play;
  const next=rewards(a,history.filter(e=>!cancelled.has(e.killId)));
  if(next.wallet<(a.held||0)||next.play<(a.usedPlay||0)||!valid(next))throw Error('review');

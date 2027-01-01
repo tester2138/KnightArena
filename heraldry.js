@@ -144,7 +144,7 @@ function heraldLabels(city){
   const chosen=q.id===target||q.id===inspectId,d=dist(q,me),bubble=city&&bubbles.get(q.id);
   if(d>21&&!chosen&&!bubble)continue;
   const spireMob=w.mode==='tower'&&q.kind===5;
-  const a=project([q.x,(spireMob?spireNameHeight(q):2.66)+floorY(q)+jumpY(q),q.z]);
+  const a=project([q.x,(spireMob?spireNameHeight(q):q.kind>=2?2.66:2.38)+floorY(q)+jumpY(q),q.z]);
   if(!a||a[0]<0||a[0]>W||a[1]<0||a[1]>H||obscured(q))continue;
   const large=d<=12||chosen,sz=scale*(phone?(large?25:21):(large?36:32)),title=office(q.seat);
   const joined=partyMate(q),side=q.id===uid?'ally':plateSide(q,joined),tone=plateTones[side];

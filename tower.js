@@ -1,14 +1,14 @@
 // Encounter data is shared with the renderer, isolated preview and server.
 const Spire=(()=>{
  const floors=[
-  ['Cinder Watch','#ff9c50','#482b2b','#cd8354',18,18],
-  ['Jade Mire','#89ff89','#153737','#60a988',32,16],
-  ['Frost Choir','#80ebff','#193859','#94bcdf',56,14],
-  ['Magma Court','#ff7630','#39252a','#a26b53',96,12],
-  ['Veil of Dusk','#da9aff','#302046','#9660be',150,10],
-  ['Blood Eyrie','#ff4056','#281829','#a43b51',224,8],
-  ['Eclipse Throne','#ffea94','#48334b','#ebce85',330,6]
- ].map(([title,light,base,trim,goal,rate],i)=>({title,light,base,trim,goal,rate,floor:i+1}));
+  ['Cinder Watch','#ff9c50','#482b2b','#cd8354',18],
+  ['Jade Mire','#89ff89','#153737','#60a988',32],
+  ['Frost Choir','#80ebff','#193859','#94bcdf',56],
+  ['Magma Court','#ff7630','#39252a','#a26b53',96],
+  ['Veil of Dusk','#da9aff','#302046','#9660be',150],
+  ['Blood Eyrie','#ff4056','#281829','#a43b51',224],
+  ['Eclipse Throne','#ffea94','#48334b','#ebce85',330]
+ ].map(([title,light,base,trim,goal],i)=>({title,light,base,trim,goal,kp:2**i,floor:i+1}));
  // Name, signature, articulated anatomy, attack geometry.
  const roster=[
   ['Orvath','Cinder Maul','mace',0],['Selkir','Rust Arrow','bow',1],['Varkesh','Coal Pounce','hound',2],['Neruva','Furnace Bloom','staff',3],['Draughal','Oath Splitter','axe',4],
@@ -20,11 +20,16 @@ const Spire=(()=>{
   ['Aurelith','Sun Glaive','sunblade',4],['Caelion','Orbital Lock','orrery',5],['Ilyrion','Dawn Spear','angel',1],['Thaeriel','Six Rays','throne',6],['Solvane','Black Sunrise','eclipse',3]
  ].map(([name,skill,rig,shape],i)=>{
   const rank=i%5,tier=Math.floor(i/5),level=floors[tier];
-  return {id:101+i,name,skill,rig,shape,rank,...level,hp:420+tier*83+rank*46,power:47+9*tier+rank*6,
+  return {id:101+i,name,skill,rig,shape,rank,...level,hp:(420+rank*46)*level.kp,power:47+9*tier+rank*6,
    span:[.93,1.12,1.04,1.61,1.25,1.44,1.38][shape]+rank*.035,reach:[3,14,8,12,5,5,10][shape]}
  });
  const get=id=>roster[id-101];
- return {floors,roster,get,capacity:20,ready:(w,p)=>w.mode==='tower'&&!p.dead&&w.contest.floor<7&&w.contest.counts[p.id]>=floors[w.contest.floor-1].goal}
+ // A completed floor stays open even when the player farms a lower floor.
+ const unlocked=counts=>{
+  const first=floors.findIndex((b,i)=>(counts?.[i]??0)<b.goal);
+  return first<0?floors.length:first+1
+ };
+ return {floors,roster,get,unlocked,capacity:20,ready:(w,p)=>w.mode==='tower'&&!p.dead&&w.contest.floor<7&&w.contest.counts[p.id]>=floors[w.contest.floor-1].goal}
 })();
 if(typeof module!=='undefined')module.exports=Spire;
 
@@ -93,8 +98,8 @@ function spireLife(w,add,life,hit,event,floor){
  function slay(p,q){
   q.warning=null;q.run=false;q.dead=6;
   if(!p||p.kind||!w.players.includes(p))return false;
-  const count=state.counts[p.id]=(state.counts[p.id]||0)+1;
-  return count%data.rate===0
+  state.counts[p.id]++;
+  return data.kp
  }
  return {step,slay}
 }

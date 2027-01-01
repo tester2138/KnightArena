@@ -32,12 +32,13 @@ const cityLabels=kaRow({
  ur:'لاگ آؤٹ|تاجر|گلستان|ریشم بازار|تین پل|پن چکیاں|نقشے پر منزل چنیں۔',
  id:'Keluar akun|Pedagang|Taman Mawar|Pasar Sutra|Tiga Jembatan|Kincir Angin|Pilih tujuan di peta.'
 },{0:kaUI.logout,1:kaUI.shop});
-const destinations=[...townPlan.gates,townPlan.vendor];
+// Keep the existing marker IDs for the merchant and the three PvP routes.
+const destinations=[...townPlan.gates.slice(0,3),townPlan.vendor,townPlan.gates[3]];
 const trader={...townPlan.vendor,id:-29,kind:0,c:3,yaw:-.66,...wardrobe({gear:[30,31,2,33,34,5],owned:[30,31,33,34]})};
-const townNames=[words[4],words[2],words[3],trader.name+' · '+cityLabels[1]],bubbles=new Map();
+const townNames=[words[4],words[2],words[3],trader.name+' · '+cityLabels[1],kaLocale==='tr'?'KULE':'TOWER'],bubbles=new Map();
 let travelTo,sendTown,atGate,crossingGate=false;
 function townIcon(i){
- const paths=['M5 3L25 23M27 3L7 23M5 3L6 8 22 24M27 3L26 8 10 24M18 26L26 18M6 18L14 26M23 22L29 28M9 22L3 28','M16 2L20 10 30 16 20 21 16 30 12 21 2 16 12 10ZM16 10L21 16 16 22 11 16Z','M3 28V8H7V12H11V5H15V9H18V5H22V12H26V8H29V28H20V22A4 4 0 0 0 12 22V28Z','M6 11H26L28 28H4ZM11 14V8A5 5 0 0 1 21 8V14M12 20L16 24L20 20L16 16Z'];
+ const paths=['M5 3L25 23M27 3L7 23M5 3L6 8 22 24M27 3L26 8 10 24M18 26L26 18M6 18L14 26M23 22L29 28M9 22L3 28','M16 2L20 10 30 16 20 21 16 30 12 21 2 16 12 10ZM16 10L21 16 16 22 11 16Z','M3 28V8H7V12H11V5H15V9H18V5H22V12H26V8H29V28H20V22A4 4 0 0 0 12 22V28Z','M6 11H26L28 28H4ZM11 14V8A5 5 0 0 1 21 8V14M12 20L16 24L20 20L16 16Z','M5 29H27L23 24V13L26 10V4H21V8H18V4H14V8H11V4H6V10L9 13V24ZM13 28V21Q16 15 19 21V28M9 14H23'];
  return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+paths[i]+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'
 }
 function townSetup(){
@@ -181,6 +182,11 @@ function townMessage({id,name,text}){
  bubbles.set(id,{text,end:performance.now()+5600})
 }
 function openGate(g){
+ if(g.mode==='tower'){
+  if(spireOnline||spirePractice||touring)spireGate();
+  else message(townCopy[10]);
+  return
+ }
  const d=$('passage'),i=townPlan.gates.indexOf(g);
  const options=i===0?'<select aria-label="'+words[4]+'"><option value="-1">PvP · '+words[17]+'</option>'+guardians.map(([name],j)=>'<option value="'+j+'">'+words[18]+' '+(j+1)+' · '+name+'</option>').join('')+'</select>':
  i===1?'<p>'+words[5]+'</p>':'<p>'+words[8]+'</p><div id="townTeams">'+[1,-1].map((t,j)=>'<button data-team="'+t+'" style="--side:'+teamInk(t)+'">'+words[6+j]+'</button>').join('')+'</div>';
@@ -295,7 +301,7 @@ function placeWaymarks(){
   const mark=$('way'+i),a=project([g.x,i===3?3.05:7.8,g.z]),distance=dist(g,me);
   const active=walkRoute?.gate===g;
   mark.classList.toggle('walking',active);
-  const hide=!a||a[0]<0||a[0]>W||(i!==3&&(me.z<g.z||distance<2.1));
+  const hide=!a||(g.mode!=='tower'&&(a[0]<0||a[0]>W))||(i!==3&&(me.z<g.z||distance<2.1));
   if(mark.hidden!==hide)mark.hidden=hide;
   if(hide)continue;
   items.push({i,g,mark,distance,active,a})
@@ -332,7 +338,7 @@ function walkMap(e){
  const {x,y,k}=radarHit;
  const u=e.clientX*W/innerWidth-x,v=e.clientY*H/innerHeight-y;
  const a=Math.round(u/k),b=Math.round(v/k+22);
- let goal=destinations.find(g=>hypot(g.x-a,g.z-b)<8);
+ let goal=destinations.filter(g=>hypot(g.x-a,g.z-b)<8).sort((p,q)=>hypot(p.x-a,p.z-b)-hypot(q.x-a,q.z-b))[0];
  if(!goal){
   // Snap clicks on roofs and water to a nearby street.
   let best=8;

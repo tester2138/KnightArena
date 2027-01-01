@@ -89,7 +89,7 @@ function rooms(store,onDeath,partyAssist,partyOf=()=>null){
  async function join(mode,profile,saved,team,index){
   if(mode==='tower'){
    const floor=index??1;
-   if(!Number.isInteger(floor)||floor<1||floor>7)return null;
+   if(!Number.isInteger(floor)||floor<1||floor>tower.unlocked(saved.towerKills))return null;
    const available=[...all].filter(x=>x.w.mode===mode&&x.w.contest.floor===floor&&x.size<tower.capacity);
    const party=partyOf(saved.publicId);
    const r=(party&&available.find(x=>x.w.players.some(q=>!q.kind&&partyOf(q.publicKeyId)===party)))||available[0]||make(mode,{floor});

@@ -3,7 +3,8 @@ const townPlan=(()=>{
  const gates=[
   {mode:'duel',x:-18,z:-24,color:'#80e7ff',cloth:'#145087'},
   {mode:'arena',x:0,z:-27,color:'#ffcc66',cloth:'#9e421c'},
-  {mode:'siege',x:18,z:-24,color:'#ff7773',cloth:'#942340'}
+  {mode:'siege',x:18,z:-24,color:'#ff7773',cloth:'#942340'},
+  {mode:'tower',x:-31,z:-24,color:'#cd9aff',cloth:'#472167'}
  ];
  const bounds={x:65,north:-30.5,south:75};
  const vendor={mode:'merchant',name:'Arven',x:9,z:4,color:'#8effcb'};
@@ -20,6 +21,7 @@ const townPlan=(()=>{
  }
  for(const s of [-1,1]){
   for(const [x,z,h] of [[31,-16,8],[31,-7,6],[31,3,9],[31,12,7],[31,21,8],[21,28,6],[11,28,8],[9,-27,7]]){
+   if(s<0&&((x===31&&z===-16)||(x===34&&z===-26)))continue;
    houses.push([s*x,z,h]);add(s*x,z,3.25,3.55)
   }
   for(const [x,z] of [[22,2],[22,12],[12,19]]){
@@ -34,6 +36,7 @@ const townPlan=(()=>{
  }
  for(const s of [-1,1]){
   for(const [x,z,h] of [[34,-26,7],[46,-26,9],[60,-24,7],[60,-10,8],[61,4,6],[60,17,9],[60,31,8],[61,50,7],[60,63,8],[50,70,6],[39,70,7],[15,70,9],[6,70,6],[34,37,7],[43,37,6],[27,58,8]]){
+   if(s<0&&((x===31&&z===-16)||(x===34&&z===-26)))continue;
    houses.push([s*x,z,h]);add(s*x,z,3.25,3.55)
   }
   for(const [x,z] of [[39,-15],[52,-15],[54,22],[36,29],[53,34],[54,54],[19,52],[8,58],[43,61],[18,36],[8,35]]){
