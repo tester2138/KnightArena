@@ -381,9 +381,33 @@ function spireModel(p,d,veil=false){
 // Only one storey resides on the GPU at a time. The hall is not a shadow caster:
 // its enclosing roof would otherwise darken every character.
 let spireBuffer,spireVertices=0,spireStorey=0;
-function spireHall(){
+// Wall panels are contiguous in the existing static buffer. Cull only when
+// every corner lies outside one clip plane, then combine adjacent draws.
+// Floor, roof and long cross braces always render. Never cull a visible reflection.
+const spireWalls=[];
+function spireWallVisible(wall,mirror){
+ const x=wall.x-eye[0],y=mirror*wall.y-eye[1],z=wall.z-eye[2];
+ for(const axis of [rt,up]){
+  const slope=(axis===rt?W:H)/(2*F);
+  for(let sign=-1;sign<=1;sign+=2){
+   const a=fw[0]*slope+sign*axis[0],b=fw[1]*slope+sign*axis[1],c=fw[2]*slope+sign*axis[2];
+   if(a*x+b*y+c*z+Math.abs(a)*wall.rx+Math.abs(b)*wall.ry+Math.abs(c)*wall.rz<-.01)return false
+  }
+ }
+ return true
+}
+function spireDrawHall(mirror){
+ let start=0;
+ for(const panel of spireWalls){
+  if(spireWallVisible(panel,mirror))continue;
+  if(panel.start>start)draw(spireBuffer,panel.start-start,start);
+  start=panel.end
+ }
+ draw(spireBuffer,spireVertices-start,start)
+}
+function spireHall(mirror=1){
  const b=Spire.floors[w.contest.floor-1];
- if(spireBuffer&&spireStorey===b.floor)return draw(spireBuffer,spireVertices);
+ if(spireBuffer&&spireStorey===b.floor)return spireDrawHall(mirror);
  const saved=geometry,prior=idx;
  geometry=new Float32Array(2780000);idx=0;
  const start=idx;
@@ -393,10 +417,12 @@ function spireHall(){
  const P=(a,r,y)=>[r*sin(a),y,r*cos(a)];
  const line=(a,r,R,y,width,c,g)=>rod(P(a,r,y),P(a,R,y),width,width,c,g,4);
  const n=24,step=TAU/n;
+ spireWalls.length=0;
  for(let i=0;i<n;i++){
   const a=i*step;
   const at=(v,r,y)=>P(a+step*v,r,y);
   const face=(u,v,r,y,Y,c,g)=>quad(at(u,r,y),at(u,r,Y),at(v,r,Y),at(v,r,y),c,g);
+  const first=idx;
   // Colonnade with a recessed luminous window, pointed archivolts and hanging finials.
   face(-.5,.5,55,-1,31,block,-2);
   const glass=(v,h)=>vertex(at(v*.285,53.86,10.5+h*7.5),[v,h,i*.573],rgb(light),-4.43);
@@ -416,7 +442,6 @@ function spireHall(){
     rod(X(.48,11.2),X(.42,17.1),.44,.012,trim)
    }
    rod(at(.2*s,51,19),at(0,50.5,15),.09,.09,trim);
-   rod(at(.5*s,52,17),at(.15*s,27,28),1.1,.48,block,-2)
   }
   for(const h of [2,18,19.5,23]){
    rod(at(-.5,52.4,h),at(.5,52.4,h),.48,.48,trim,-2,7)
@@ -424,8 +449,6 @@ function spireHall(){
   rod(at(0,50.5,15.6),at(0,50.5,13.4),.75,0,light,.89);
   rod(at(0,50.5,15.6),at(0,50.5,16.7),.75,0,trim);
   face(-.5,.5,51,-1,1.9,block,-2);
-  triangle(at(-.5,56,25),[0,40,0],at(.5,56,25),base,-2);
-  triangle(at(-.5,56,-.028),at(.5,56,-.028),[0,-.028,0],block,-2);
   // Window tracery changes with the floor. All relief stays outside the walking radius.
   const seal=(u,h,v,H,width=.086,color=trim,g=.22)=>rod(at(u,50.8,h),at(v,50.8,H),width,width*.65,color,g,4,false);
   for(const side of [-1,1]){
@@ -446,6 +469,20 @@ function spireHall(){
   post(3.8,3.99,1.14,1.11,light,.56);
   post(.52,.78,.94,.87,trim,0);
   for(const side of [-1,1])rod(at(side*.08,50,3.52),at(side*.124,50,5.49),.2,.009,trim,0,6);
+  let l=Infinity,r=-Infinity,d=Infinity,u=-Infinity,near=Infinity,far=-Infinity;
+  for(let j=first;j<idx;j+=10){
+   const x=geometry[j],y=geometry[j+1],z=geometry[j+2];
+   l=min(l,x);r=max(r,x);d=min(d,y);u=max(u,y);near=min(near,z);far=max(far,z)
+  }
+  spireWalls.push({start:first/10,end:idx/10,x:(l+r)/2,y:(d+u)/2,z:(near+far)/2,
+   rx:(r-l)/2,ry:(u-d)/2,rz:(far-near)/2})
+ }
+ for(let i=0;i<n;i++){
+  const a=i*step;
+  const at=(v,r,y)=>P(a+step*v,r,y);
+  for(const s of [-1,1])rod(at(.5*s,52,17),at(.15*s,27,28),1.1,.48,block,-2)
+  triangle(at(-.5,56,25),[0,40,0],at(.5,56,25),base,-2);
+  triangle(at(-.5,56,-.028),at(.5,56,-.028),[0,-.028,0],block,-2);
   // Alternating radial masonry. The play plane is exactly y=0.
   for(let j=0;j<18;j++){
    const r=3*j,R=r+3,m=1+Math.floor(j/3);
@@ -477,7 +514,7 @@ function spireHall(){
  gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(start,idx),gl.STATIC_DRAW);
  if(idx>geometry.length)throw Error('Tower hall exceeds its vertex budget');
  spireVertices=(idx-start)/10;geometry=saved;idx=prior;spireStorey=b.floor;
- draw(spireBuffer,spireVertices)
+ spireDrawHall(mirror)
 }
 const spireSteps=new Map();
 function spireStepPose(p){

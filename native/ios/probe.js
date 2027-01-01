@@ -158,7 +158,7 @@
      const meter=el('spireMeter');
      return meter?.offsetWidth>0&&meter.querySelector('[role=progressbar]')?.getAttribute('aria-valuemax')==='18'&&
       meter.querySelector('.spirePips')?.childElementCount===18&&meter.querySelector('b')?.textContent===''&&
-      w.contest.floor===1&&spireVertices>0&&spireStorey===1&&spireFXFrames>=2&&new Set(w.players.filter(p=>p.kind===5).map(p=>p.beast)).size===5
+      w.contest.floor===1&&spireVertices>0&&spireWalls.length===24&&spireStorey===1&&spireFXFrames>=2&&new Set(w.players.filter(p=>p.kind===5).map(p=>p.beast)).size===5
     });
     if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('Tower WebGL error');
     document.querySelectorAll('#skills button')[5].dispatchEvent(new PointerEvent('pointerdown',{pointerId:7}));

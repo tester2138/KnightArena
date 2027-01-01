@@ -75,19 +75,20 @@ function sampleWalk(view,now){
 let notifyInput=null;
 function inputSender(socket,lastSnapshot){
  let last=null,lastSent=-Infinity,lastSkill=-Infinity,next=null,stopped=false;
- function send(){
+ function send(urgent=false){
   if(stopped||socket.readyState!==1)return;
   const now=performance.now();
   // Never consume a queued cast or purchase while the transport is blocked.
   // On a stalled mobile WebView the outbound queue may drain in one burst.
   // Coalesce motion before sampling controls, preserving the current key state.
   // A quiet connection still gets periodic input to detect recovery.
-  if(socket.bufferedAmount>384)return;
+  if(socket.bufferedAmount>(urgent?2048:384))return;
   const lag=lastSnapshot?now-lastSnapshot():0;
-  if(lag>650&&now-lastSent<(lag>1800?1000:200))return;
+  if(!urgent&&lag>650&&now-lastSent<(lag>1800?1000:200))return;
   const wait=Math.max(lastSent+18,lastSkill+35)-now;
   if(wait>0){
-   if(next===null)next=setTimeout(()=>{next=null;send()},Math.ceil(wait));
+   if(urgent&&next!==null){clearTimeout(next);next=null}
+   if(next===null)next=setTimeout(()=>{next=null;send(urgent)},Math.ceil(wait));
    return
   }
   const input=control();
@@ -98,10 +99,12 @@ function inputSender(socket,lastSnapshot){
   last=input;lastSent=now
  }
  const interval=setInterval(send,40);
- notifyInput=send;
+ // A deliberate key or touch transition takes priority over periodic motion.
+ const immediate=()=>send(true);
+ notifyInput=immediate;
  return ()=>{
   stopped=true;clearInterval(interval);clearTimeout(next);
-  if(notifyInput===send){notifyInput=null;localMotion=null}
+  if(notifyInput===immediate){notifyInput=null;localMotion=null}
  }
 }
 function enterWorld(url,ticket,choice){

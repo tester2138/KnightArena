@@ -280,7 +280,7 @@ function makeMirror(){
    if(city)drawTown(true);else drawValley(true);
    figurePass(true);drawHumans();drawCasters(1)
   }else{
-   if(w?.mode==='tower')spireHall();else{drawArena(true);(inCourt()?cloister:rampart)(true)}
+   if(w?.mode==='tower')spireHall(-1);else{drawArena(true);(inCourt()?cloister:rampart)(true)}
    figurePass(true);drawHumans();draw(dynamic,shadowCount/10)
   }
   gl.disable(gl.SCISSOR_TEST);

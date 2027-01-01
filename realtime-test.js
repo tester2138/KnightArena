@@ -38,6 +38,10 @@ assert.equal(frames.at(-1).input.x,1);
 now+=40;input.x=-1;interval();
 assert.equal(frames.at(-1).input.k,null);
 assert.equal(frames.length,before+2);
+// Shield inputs must not wait behind a periodic update on a stalled network.
+now+=2000;interval();
+now+=3;input.k=5;notifyInput();assert.equal(scheduled.t,15);
+now+=15;scheduled.f();assert.equal(frames.at(-1).input.k,5);
 end()
 `)(assert);
 const render=fs.readFileSync('render.js','utf8');
