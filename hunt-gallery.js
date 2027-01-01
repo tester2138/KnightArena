@@ -7,6 +7,8 @@ globalThis.lootGuide=(()=>{
  const grades=tr('Başlangıç|Seçkin|Nadir|Destansı|Efsanevi|Kadim','Initiate|Uncommon|Rare|Epic|Legendary|Mythic').split('|');
  const inks=['#b2ced9','#68e5b7','#7abaff','#d79eff','#ff9663','#ffe092'];
  const tags=tr('Tüm türler|Silah|Tam zırh|Aksesuar|Mühür|Zırh parçası','All types|Weapon|Full armor|Accessory|Seal|Armor piece').split('|');
+ const parts=tr('Miğfer|Gövde|Omuzlar|Kolluklar|Çizme|Pelerin','Helm|Chest|Shoulders|Bracers|Boots|Cloak').split('|');
+ tags.push(...parts.map(p=>p+' · Set'));
  const slotNames=tr('Silah|Zırh|Kanat|Pelerin|Taç|Aura','Weapon|Armor|Wings|Cape|Crown|Aura').split('|');
  const modeNames=['Tower','World PvP','Trial',tr('KP mağazası','KP shop'),tr('Başlangıç','Starter')];
  const classesList=[tr('Tüm sınıflar','All classes'),...jobs,common];
@@ -41,26 +43,53 @@ globalThis.lootGuide=(()=>{
  });
  function contents(){
   // KP purchases use one item ID with four class-specific meshes.
-  const cls=+$('lgClass').value,job=cls>0&&cls<=4?cls-1:me.c;
-  const shop=Atlas.catalog.filter(i=>i.enabled&&(i.tier||i.slot<=1)).map(i=>({
-   code:'K'+i.id,id:i.id,store:i,c:job,mode:i.tier?3:4,type:i.slot===0?1:i.slot===1?5:3,
-   label:slotNames[i.slot],name:skinTitle(i,job),grade:Math.floor(i.tier/2),
-   site:houseName(i.tier),enemy:'',hp:0
-  }));
+  const shop=Atlas.catalog.filter(i=>i.enabled&&(i.tier||i.slot<=1)).flatMap(i=>
+   (i.slot<2?[0,1,2,3]:[-1]).map(job=>({
+    code:'K'+i.id+(job<0?'':'-'+jobs[job]),id:i.id,store:i,c:job,mode:i.tier?3:4,type:i.slot===0?1:i.slot===1?5:3,
+    label:slotNames[i.slot],name:skinTitle(i,job<0?me.c:job),grade:Math.floor(i.tier/2),
+    site:houseName(i.tier),enemy:i.tier?'Arven':''
+   })));
   return [...collection,...shop].sort((a,b)=>a.grade-b.grade||(a.store?1:0)-(b.store?1:0)||(a.store?a.store.price-b.store.price:a.hp-b.hp))
  }
  const has=e=>e.store?wallet.owned.includes(e.id):!!daggerHunt.owned(e.code);
  let firstOpen=true,rows=[],selected=0,mine=false,tracked=null,dragOrigin=null,lastHint=0,locked=false;
- function art(e){
-  if(e.store)return '<div class="lgCoin">'+engraving(e.store,e.c)+'</div>';
+ // Pixel boundaries follow the actual gutters, including nonuniform rows.
+ const folios={
+  W1:[[0,256,512,768,1024,1280,1536],[0,256,462,712,1024]],
+  W2:[[0,280,561,841,1122,1402],[0,280,527,781,1122]],
+  T1:[[0,256,512,768,1024,1280,1536],[0,256,512,768,1024]],
+  T2:[[0,280,561,841,1122,1402],[0,280,561,841,1122]],
+  X1:[[0,283,561,841,1122,1402],[0,263,558,780,1122]],
+  X2:[[0,280,561,841,1123,1402],[0,275,561,784,1122]],
+  PV1:[[0,229,458,690,916,1145,1374],[0,229,450,670,886,1145]],
+  PV2:[[0,229,452,687,916,1145,1374],[0,218,445,658,887,1145]],
+  PD1:[[0,229,458,687,916,1145,1374],[0,229,449,670,894,1145]],
+  PD2:[[0,229,458,693,916,1145,1374],[0,226,450,673,896,1145]],
+  PB1:[[0,229,458,688,916,1145,1374],[0,229,457,679,901,1145]],
+  PB2:[[0,229,457,687,916,1145,1374],[0,226,450,669,890,1145]],
+  PC1:[[0,229,453,695,916,1145,1374],[0,222,442,662,884,1145]],
+  PC2:[[0,229,458,687,916,1145,1374],[0,226,450,668,890,1145]]
+ };
+ function plate(file,code,left,top,width,height,ratio){
+  const x=width===1?0:left/(1-width),y=height===1?0:top/(1-height);
+  return '<span class="lgPlate" data-piece="'+code+'" style="--ratio:'+ratio+';background-image:url(hunt-plates/'+file+'.webp);background-size:'+100/width+'% '+100/height+'%;background-position:'+x*100+'% '+y*100+'%"></span>'
+ }
+ function cell(sheet,col,row){
+  const [x,y]=folios[sheet],w=x[col+1]-x[col],h=y[row+1]-y[row];
+  return plate('folio'+sheet,'folio-'+sheet+'-'+col+'-'+row,x[col]/x.at(-1),y[row]/y.at(-1),w/x.at(-1),h/y.at(-1),w/h)
+ }
+ function art(e,part=-1){
+  if(e.store){
+   const {tier,slot}=e.store,side=tier>5?'2':'1';
+   if(slot>=2)return cell('X'+side,(tier-1)%5,slot-2);
+   return cell((slot?'T':'W')+side,tier>5?tier-6:tier,e.c)
+  }
+  if(part>=0&&e.slot===3)return cell('P'+e.code[0]+(e.n>5?'2':'1'),part,(e.n-1)%5);
   const armor=e.slot===3,seal=e.slot===-1,wing=e.slot===1,clasp=e.slot===2;
   const ranger=armor&&e.c===2;
   const file=ranger?'Rangers':wing||seal?'Sig':clasp?'Trial':armor?e.pair[0]+(e.n>5?'2':'1'):e.code[0]+'X';
   // Each source plate has its own row break. Project just the item's rectangle.
-  const frame=(left,top,width,height,ratio)=>{
-   const x=width===1?0:left/(1-width),y=height===1?0:top/(1-height);
-   return '<span class="lgPlate" data-piece="'+e.code+'" style="--ratio:'+ratio+';background-image:url(hunt-plates/'+file+'.webp);background-size:'+100/width+'% '+100/height+'%;background-position:'+x*100+'% '+y*100+'%"></span>'
-  };
+  const frame=(...rect)=>plate(file,e.code,...rect);
   const col=(e.n-1)%5,lower=e.n>5;
   if(wing)return frame(0,0,1,.692,2.18);
   if(seal)return frame((e.n-1)/7,.701,1/7,.226,.94);
@@ -74,12 +103,12 @@ globalThis.lootGuide=(()=>{
   const height=lower?1-split:split;
   return frame(col/5,lower?split:0,.2,height,ratio*.2/height)
  }
- function address(e){
-  if(e.mode===1){
-   const p=destination(e);
-   return e.site+'　·　X '+Math.round(p.x)+'　Z '+Math.round(p.z)
-  }
-  return e.site
+ function sourceText(e){
+  if(e.mode===4)return [tr('Başlangıç ekipmanı','Starter gear'),tr('Yeni bir ','Create a ')+heroes(e)+tr(' karakteri bu eşyayla başlar.',' to start with this item.')];
+  if(e.mode===3)return [tr('Şehir · Arven','City · Arven'),tr('Arven’in mağazasında ','Look for the ')+e.site+tr(' koleksiyonunu aç.',' collection in Arven’s shop.')];
+  if(e.mode===0)return [e.enemy+' · Tower',tr('Tower’ın '+e.floor+'. katında '+Spire.floors[e.floor-1].title+' bölgesinde savaş.','Fight on Floor '+e.floor+' of the Tower in '+Spire.floors[e.floor-1].title+'.')];
+  if(e.mode===2)return [e.enemy+' · Trial',tr('Düello kapısından gir ve '+(e.id+1)+'. mücadeleyi seç.','Enter the Duel gate and choose challenge '+(e.id+1)+'.')];
+  return [e.enemy+' · World PvP',e.id<=10?tr('Av bölgesi · ','Hunting ground · ')+e.site:e.site+tr(' · En yakınını haritada takip et.',' · Track the nearest one.')];
  }
  function destination(e){
   if(e.mode!==1)return bridge(e);
@@ -87,7 +116,8 @@ globalThis.lootGuide=(()=>{
   const local=w?.mode==='siege'?me:{x:0,z:0};
   return Wilds.grounds().filter(p=>p.id===e.id).sort((a,b)=>Math.hypot(a.x-local.x,a.z-local.z)-Math.hypot(b.x-local.x,b.z-local.z))[0]
  }
- function show(i,align=true){
+ let railPart=-1;
+ function show(i,align=true,part=railPart){
   if(!rows.length)return;
   selected=Math.max(0,Math.min(rows.length-1,i));
   const e=rows[selected],owned=has(e),job=heroes(e),ink=inks[e.grade];
@@ -116,22 +146,28 @@ globalThis.lootGuide=(()=>{
   portrait.classList.toggle('duo',!!other);
   portrait.innerHTML='<div class="lgOrbit"></div><div class="lgStars" aria-hidden="true">'+
    Array.from({length:3+e.grade*2},(_,j)=>'<i style="left:'+(14+j*29%73)+'%;bottom:'+(6+j*17%66)+'%;animation-delay:-'+(j*.67)+'s"></i>').join('')+
-   '</div>'+art(e)+'<small>'+e.code+'</small>'+
+   '</div>'+art(e,part)+'<small>'+(part>=0?parts[part]:e.store?e.site:e.code)+'</small>'+
    (other?'<button id="lgMatch" aria-label="'+tr('Eşleşen eşya','Matching item')+' · '+other.name+'"><div>'+art(other)+'</div><span>'+other.name+'</span></button>':'');
   if(other)$('lgMatch').onclick=switchPair;
-  const note=e.store?(e.mode===4?tr('Karakterle birlikte gelir','Included at creation'):tr('Arven · KP ile alınır','Arven · Buy with KP')+'　·　'+cost(e.store.price)):
-   tr('Yalnızca avdan düşer · Satın alınamaz','Hunt only · Not for sale');
-  const route=e.store?e.mode===4?tr('Başlangıç ekipmanı','Starter gear'):tr('Şehir · Arven','City · Arven'):modeNames[e.mode];
+  const [route,detail]=sourceText(e);
+  const note=e.mode===4?tr('Ücretsiz','Free'):e.mode===3?cost(e.store.price)+tr(' · Yalnızca KP ile alınır',' · KP only'):
+   (e.pair?tr('Altı parça tek set olarak düşer','All six pieces drop as one set'):tr('Yalnızca avdan düşer','Hunt only'))+tr(' · Satın alınamaz',' · Not for sale');
   const action=inTown()?(e.store?tr('Arven’e yürü','Walk to Arven'):tr('Kapıya yürü','Walk to gate')):tr('Hedefi işaretle','Track target');
-  const lockedFloor=e.mode===0&&e.floor>Spire.unlocked(typeof spirePractice!=='undefined'&&spirePractice?spirePractice.counts:wallet.towerKills);
-  const extra=e.slot===3?tr('Miğfer, gövde, omuzlar, kolluklar, çizme ve pelerin','Helm, chest, shoulders, bracers, boots and mantle'):e.mode===3?tr('Doğrudan para ile satılmaz. KP gerekir.','No direct cash purchase. Requires KP.'):e.slot===-1?tr('Koleksiyon mührü','Collection seal'):e.store?'':tr('Yerdeki eşyaya yaklaş ve ilk sen dokun.','Get close and tap the drop first.');
+  const pieces=e.pair?'<div class="lgParts" role="group" aria-label="'+tags[2]+'">'+
+   [tags[2],...parts].map((label,j)=>'<button data-part="'+(j-1)+'" aria-pressed="'+(part===j-1)+'" title="'+label+'"><div>'+art(e,j-1)+'</div><span>'+label+'</span></button>').join('')+'</div>':'';
   specs.scrollTop=0;
   specs.innerHTML='<div class="lgBadge">'+grades[e.grade]+'　·　'+job+'　/　'+e.label+'</div><h2>'+e.name+'</h2>'+
-   '<div class="lgTarget"><b>'+route+(e.enemy?'　·　'+e.enemy:'')+'</b><small>'+(e.hp?e.hp.toLocaleString(kaLocale)+' HP　·　':'')+address(e)+(lockedFloor?tr(' · Kilitli',' · Locked'):'')+'</small></div>'+
-   '<div class="lgPrice">'+note+'</div><small class="lgExtra">'+extra+'</small>'+
+   '<div class="lgTarget"><b>'+route+'</b><small>'+detail+'</small></div>'+
+   pieces+'<div class="lgPrice">'+note+'</div>'+
    '<div class="lgActions">'+(e.mode===4?'':'<button id="lgTrack">'+action+'　↗</button>')+
    (paired?'<button id="lgPair">'+(e.pair?tags[1]:tags[2])+'　⇄</button>':'')+
    (owned?'<span>✓ '+tr('Sende','Owned')+'</span>':'')+'</div>';
+  for(const button of specs.querySelectorAll('[data-part]'))button.onclick=()=>{
+   const index=+button.dataset.part;
+   portrait.querySelector(':scope > .lgPlate').outerHTML=art(e,index);
+   portrait.querySelector('small').textContent=index<0?e.code:parts[index];
+   for(const b of specs.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',b===button)
+  };
   if($('lgTrack'))$('lgTrack').onclick=()=>followItem(e);
   if($('lgPair'))$('lgPair').onclick=switchPair;
   if(owned&&!e.store&&e.slot>=0&&(e.c<0||e.c===me.c)&&daggerHunt.canWear()){
@@ -148,13 +184,14 @@ globalThis.lootGuide=(()=>{
   const q=normalize($('lgSearch').value.trim()),a=+$('lgClass').value,b=+$('lgMode').value,t=+$('lgType').value;
   const rank=+$('lgRank').value;
   for(const tab of $('lgJobs').children)tab.setAttribute('aria-pressed',+tab.dataset.job===a);
-  rows=contents().filter(e=>(!a||(a===5?e.c===-1:e.c===a-1))&&(!b||e.mode===b-1)&&(!t||e.type===t)&&(!rank||e.grade===rank-1)&&(!mine||has(e))&&
-   normalize([e.name,e.enemy,e.site,e.code,heroes(e),modeNames[e.mode],e.label].join(' ')).includes(q));
+  railPart=t>=6?t-6:!t?parts.findIndex(p=>normalize(p)===q):-1;
+  rows=contents().filter(e=>(!a||e.c===-1||e.c===a-1)&&(!b||e.mode===b-1)&&(!t||(t>=6?e.type===2:e.type===t))&&(!rank||e.grade===rank-1)&&(!mine||has(e))&&
+   normalize([e.name,e.enemy,e.site,e.code,heroes(e),modeNames[e.mode],e.label,e.pair?parts.join(' '):''].join(' ')).includes(q));
   $('lgOwned').textContent=collection.filter(has).length+' / '+collection.length+'　'+tr('ganimet','drops');
-  const cards=a+'|'+rows.map(e=>e.code+':'+e.c+':'+Number(has(e))).join(',');
+  const cards=a+'|'+railPart+'|'+rows.map(e=>e.code+':'+e.c+':'+Number(has(e))).join(',');
   if(rail.dataset.cards!==cards){
    rail.dataset.cards=cards;
-   rail.innerHTML=rows.map((e,i)=>'<button style="--stone:'+inks[e.grade]+'" data-card="'+i+'" aria-label="'+e.code+' · '+e.name+'"><div>'+art(e)+'</div><span>'+e.name+'</span><small>'+(!a?heroes(e)+' · ':'')+e.label+(has(e)?' ✓':'')+'</small></button>').join('');
+   rail.innerHTML=rows.map((e,i)=>'<button style="--stone:'+inks[e.grade]+'" data-card="'+i+'" aria-label="'+e.code+' · '+e.name+'"><div>'+art(e,railPart)+'</div><span>'+e.name+'</span><small>'+(!a?heroes(e)+' · ':'')+(railPart>=0&&e.pair?parts[railPart]:e.label)+(has(e)?' ✓':'')+'</small></button>').join('');
   }
   if(!rows.length){
    selected=0;$('lgSeek').disabled=true;$('lgSeek').value=0;$('lgSeek').removeAttribute('aria-valuetext');
@@ -169,8 +206,8 @@ globalThis.lootGuide=(()=>{
   if(inTown()&&!crossingGate){
    stopTown();atGate=null;
    const g=bridge(e);
-   const preview=e.store&&e.c===me.c&&online&&!touring;
-   const view=preview?{pick:e.id,section:e.store.slot,angle:e.store.looks[e.c].previewPose,whole:false,scroll:0}:null;
+   const preview=e.store&&(e.c<0||e.c===me.c)&&online&&!touring;
+   const view=preview?{pick:e.id,section:e.store.slot,angle:e.store.looks[me.c].previewPose,whole:false,scroll:0}:null;
    if(e.store&&townPlan.nearVendor(me)){merchantIntent=view;openMerchant();return}
    walkToGate(g);if(walkRoute)merchantIntent=view;notifyInput?.()
   }
@@ -252,5 +289,8 @@ globalThis.lootGuide=(()=>{
   node.onpointerleave=ev=>{if(!locked&&ev.pointerType==='mouse')dragOrigin=null};
   node.onpointercancel=()=>{dragOrigin=null;locked=false}
  }
- return {guide,reset,get destination(){return tracked},sync(){if(d.open)refresh(rows[selected]?.code)}}
+ return {guide,reset,source(code){
+  const e=collection.find(x=>x.code===code);
+  return e?[e.enemy,modeNames[e.mode],e.site].join(' · '):''
+ },get destination(){return tracked},sync(){if(d.open)refresh(rows[selected]?.code)}}
 })();

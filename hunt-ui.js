@@ -31,7 +31,7 @@ globalThis.daggerHunt=(()=>{
    const info=make('span','','',row);
    make('strong',e.name+(owned?' × '+owned:''),'',info);
    const who=e.c<0?tr('Ortak','Shared'):['Warrior','Assassin','Archer','Mage'][e.c];
-   make('small',who+' · '+e.enemy+' · '+e.hp+' HP'+(e.slot===3?tr(' · Tam set',' · Full set'):''),'',info);
+   make('small',who+' · '+(globalThis.lootGuide?.source(e.code)||e.enemy)+(e.slot===3?tr(' · Tam set',' · Full set'):''),'',info);
    if(owned&&e.slot>=0&&(e.c<0||me.c===e.c)){
     const b=make('button',on?tr('Çıkar','Remove'):tr('Kuşan','Equip'),'',row);
     b.disabled=!inTown()&&!send;
