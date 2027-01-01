@@ -73,13 +73,18 @@ function sampleWalk(view,now){
 // Send key/touch transitions without waiting for a polling slot. Suppress
 // identical packets, but refresh well before the server releases idle input.
 let notifyInput=null;
-function inputSender(socket){
+function inputSender(socket,lastSnapshot){
  let last=null,lastSent=-Infinity,lastSkill=-Infinity,next=null,stopped=false;
  function send(){
   if(stopped||socket.readyState!==1)return;
   const now=performance.now();
   // Never consume a queued cast or purchase while the transport is blocked.
-  if(socket.bufferedAmount>2048)return;
+  // On a stalled mobile WebView the outbound queue may drain in one burst.
+  // Coalesce motion before sampling controls, preserving the current key state.
+  // A quiet connection still gets periodic input to detect recovery.
+  if(socket.bufferedAmount>384)return;
+  const lag=lastSnapshot?now-lastSnapshot():0;
+  if(lag>650&&now-lastSent<(lag>1800?1000:200))return;
   const wait=Math.max(lastSent+18,lastSkill+35)-now;
   if(wait>0){
    if(next===null)next=setTimeout(()=>{next=null;send()},Math.ceil(wait));
@@ -105,7 +110,7 @@ function enterWorld(url,ticket,choice){
  const protocol=location.hash==='#sample'?0:location.hash==='#baseline'?1:2;
  const predict=protocol===2&&location.hash!=='#stream';
  const capabilities={socialVersion:1,catalog:Atlas.version,delta:1,net:protocol,trace:frameProbe?1:0};
- let jitter=0,lastArrival;
+ let jitter=0,lastArrival,snapshotAt;
  let destination,stop,joined=false,leaving=false,result,returning=false;
  const timer=setTimeout(()=>socket.close(),85000);
  socket.onopen=()=>socket.send(JSON.stringify({ticket,...choice,...capabilities}));
@@ -173,7 +178,8 @@ function enterWorld(url,ticket,choice){
    walkView=null;
    localMotion=w.mode==='siege'&&packet.net&&packet.net===protocol?
     siegeMotion(me,performance.now(),protocol,predict,frameProbe):null;
-   stop=inputSender(socket);
+   snapshotAt=performance.now();
+   stop=inputSender(socket,()=>snapshotAt);
    exitWorld=async()=>{
     if(leaving||destination)return;
     if(!inTown())return travelTo({mode:'city'});
@@ -210,6 +216,7 @@ function enterWorld(url,ticket,choice){
    if(!respawn){fx=[];attacks={}}
   }
   const received=performance.now();
+  snapshotAt=received;
   const meta=localMotion&&packet[typeof packet[4]==='number'?6:8];
   if(frameProbe)frameProbe.packet(received,meta,e.data.length);
   if(localMotion){

@@ -18,7 +18,27 @@ now=1288;s.bufferedAmount=4000;input.k=5;let previous=controls;
 interval();assert.equal(controls,previous);
 s.bufferedAmount=0;interval();assert.equal(frames.at(-1).input.k,5);
 assert.deepEqual(Object.keys(frames.at(-1)),['input']);
-close();assert(stopped&&!notifyInput&&!scheduled)
+close();assert(stopped&&!notifyInput&&!scheduled);
+// Mobile transport stall while moving between rooms. Never drain a queued cast
+// into a blocked buffer, then send the latest direction as soon as it clears.
+let snapshot=now;
+const end=inputSender(s,()=>snapshot);
+const first=frames.length;
+for(let i=0;i<125;i++){
+ now+=40;input.x=-input.x;interval()
+}
+assert(frames.length-first<=27&&frames.length-first>=18);
+let before=frames.length;
+s.bufferedAmount=450;now+=1100;input.k=6;input.x=-1;interval();
+assert.equal(frames.length,before);assert.equal(input.k,6);
+snapshot=now;input.x=1;s.bufferedAmount=0;interval();
+assert.equal(frames.length,before+1);
+assert.equal(frames.at(-1).input.k,6);
+assert.equal(frames.at(-1).input.x,1);
+now+=40;input.x=-1;interval();
+assert.equal(frames.at(-1).input.k,null);
+assert.equal(frames.length,before+2);
+end()
 `)(assert);
 const render=fs.readFileSync('render.js','utf8');
 new Function('assert',`

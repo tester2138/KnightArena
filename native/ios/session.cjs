@@ -16,13 +16,16 @@ WS.WebSocketServer=class extends Server{
   super(options);
   this.on('connection',(ws,req)=>{
    const label=req.headers['x-fixture-peer']?'peer':'simulator';
-   let last=Date.now(),gap=0,count=0;
+   let last=Date.now(),gap=0,count=0,peak=0;
+   const recent=[];
    ws.on('message',()=>{
     const now=Date.now();
-    gap=Math.max(gap,now-last);last=now;count++
+    gap=Math.max(gap,now-last);last=now;count++;
+    while(recent.length&&recent[0]<=now-1000)recent.shift();
+    recent.push(now);peak=Math.max(peak,recent.length)
    });
    ws.on('error',e=>console.log('Fixture transport error',label,e.code));
-   ws.on('close',code=>console.log('Fixture socket closed',label,{code,count,gap,idle:Date.now()-last}))
+   ws.on('close',code=>console.log('Fixture socket closed',label,{code,count,gap,peak,idle:Date.now()-last}))
   })
  }
 };
