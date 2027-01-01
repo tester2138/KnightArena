@@ -77,12 +77,13 @@ function huntDress(p,r,e,detail,fitted){
  stone(H(0,.263,.17),.024);
  const sun=['sun','eclipse','scarab','moon'].includes(cut);
  if(sun){
-  const radius=cut==='moon'?.252:.32;
-  ringlet(H,0,.195,-.196,radius,detail?24:12,gold,v*.09);
+  const radius=cut==='moon'?.30:.395;
+  ringlet(H,0,.235,-.215,radius,detail?24:12,gold,v*.09,glow);
+  if(detail)ringlet(H,0,.235,-.215,radius-.038,20,ink,-v*.1,glow);
   if(fitted)for(let i=0;i<count*2;i++){
    const a=i*Math.PI/count+v*.22;
-   const at=u=>H(u*cos(a),.195+u*sin(a),-.195);
-   bar(at(radius),at(radius+(i%2?.049:.122)),.013,ink,glow,0)
+   const at=u=>H(u*cos(a),.235+u*sin(a),-.215);
+   bar(at(radius),at(radius+(i%2?.068:.159)),.019,ink,glow,0)
   }
  }else if(!['horn','wolf','dragon','bat','veil','stag'].includes(cut)){
   const n=c===1?3:5;
@@ -90,6 +91,16 @@ function huntDress(p,r,e,detail,fitted){
    const a=i/(n-1)*2-1;
    bar(H(a*.118,.28,.08),H(a*.17,.312+crown*(.83-.31*Math.abs(a)),-.07),.03,cut==='ice'?ink:gold,.35,0)
   }
+ }
+ if(fitted){
+  // Back of the hood stays visible to the chase camera.
+  for(const s of [-1,1]){
+   const rim=H(.144*s,.178,-.102),keel=H(0,.038,-.189),tip=H(0,.371,-.044);
+   const mid=H(.059*s,.205,-.189);
+   triangle(rim,mid,keel,plate);triangle(mid,rim,tip,cloth);
+   bar(keel,mid,.011,gold,.46);bar(mid,tip,.009,ink,glow)
+  }
+  stone(H(0,.183,-.193),.031)
  }
  // Layered shoulder fans, segmented vambraces and light along the moving limbs.
  for(const {s,shoulder,wrist,elbow} of hands){
@@ -126,16 +137,13 @@ function huntDress(p,r,e,detail,fitted){
   }
  }
  if(!fitted)return;
- // A body-bound leather quiver with individually fletched arrows.
- if(c===2){
-  const qu=(u,x=0,z=0)=>P(-.20+.53*u+x,1.01+.78*u,-.314+z);
-  bar(qu(0),qu(.79),.07,cloth,.04,.101);
-  for(const u of [.03,.66,.77])bar(qu(u),qu(u+.036),.103,gold);
-  for(let i=0;i<(detail?5:2);i++){
-   const a=(i-2)*.031,h=1.03+.035*sin(i*4),pt=(u,k=0)=>qu(u,a*(1+u)+k,.03*cos(i));
-   bar(pt(.78),pt(h),.007,gold);
-   triangle(pt(h-.125),pt(h,-.021),pt(h,.022),ink)
-  }
+ // Gold mouth and luminous inlay around the archer's existing quiver.
+ if(c===2&&!r.far){
+  const from=P(-.174,.964,-.431),to=P(.28,1.694,-.35);
+  const at=u=>mix3(from,to,u);
+  for(const u of [.04,.73,.97])bar(at(u),at(u+.034),u>.9?.123:.101,gold,.34);
+  bar(plus(at(.12),chest[2],-.091),plus(at(.91),chest[2],-.112),.009,ink,glow);
+  stone(plus(at(.7),chest[2],-.114),.032)
  }
  for(const {foot,knee} of legs){
   const axis=r.pelvis[2];

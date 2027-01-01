@@ -56,10 +56,23 @@ globalThis.lootGuide=(()=>{
   const armor=e.slot===3,seal=e.slot===-1,wing=e.slot===1,clasp=e.slot===2;
   const ranger=armor&&e.c===2;
   const file=ranger?'Rangers':wing||seal?'Sig':clasp?'Trial':armor?e.pair[0]+(e.n>5?'2':'1'):e.code[0]+'X';
-  const w=wing?1:seal?7:5,h=ranger?(e.n<=5?2.19:2.03):wing?1.48:seal?4.38:armor||clasp?1:2;
-  const x=wing?0:((e.n-1)%w)/(w-1),y=ranger?(e.n<=5?0:.901):wing||armor||clasp?0:seal?.923:e.n>5?1:0;
-  const ratio=ranger?(e.n<=5?.438:.406):wing?2.21:seal?.94:clasp?.60:armor?.4:e.c===1?1:.60;
-  return '<span class="lgPlate" style="--ratio:'+ratio+';background-image:url(hunt-plates/'+file+'.webp);background-size:'+w*100+'% '+h*100+'%;background-position:'+x*100+'% '+y*100+'%"></span>'
+  // Each source plate has its own row break. Project just the item's rectangle.
+  const frame=(left,top,width,height,ratio)=>{
+   const x=width===1?0:left/(1-width),y=height===1?0:top/(1-height);
+   return '<span class="lgPlate" data-piece="'+e.code+'" style="--ratio:'+ratio+';background-image:url(hunt-plates/'+file+'.webp);background-size:'+100/width+'% '+100/height+'%;background-position:'+x*100+'% '+y*100+'%"></span>'
+  };
+  const col=(e.n-1)%5,lower=e.n>5;
+  if(wing)return frame(0,0,1,.692,2.18);
+  if(seal)return frame((e.n-1)/7,.701,1/7,.226,.94);
+  if(clasp)return frame(col/5,.09,.2,.77,.78);
+  if(armor){
+   if(ranger)return lower?frame(col/5,.456,.2,.492,.406):frame(col/5,0,.2,.456,.438);
+   const trim=e.code==='C08'?.009:0;
+   return frame(col/5+trim,0,.2-2*trim,1,.4-4*trim)
+  }
+  const split=[.462,.467,.443,.467][e.c],ratio=[1.5,2.5,1.5,1.5][e.c];
+  const height=lower?1-split:split;
+  return frame(col/5,lower?split:0,.2,height,ratio*.2/height)
  }
  function address(e){
   if(e.mode===1){
@@ -138,7 +151,7 @@ globalThis.lootGuide=(()=>{
   rows=contents().filter(e=>(!a||(a===5?e.c===-1:e.c===a-1))&&(!b||e.mode===b-1)&&(!t||e.type===t)&&(!rank||e.grade===rank-1)&&(!mine||has(e))&&
    normalize([e.name,e.enemy,e.site,e.code,heroes(e),modeNames[e.mode],e.label].join(' ')).includes(q));
   $('lgOwned').textContent=collection.filter(has).length+' / '+collection.length+'　'+tr('ganimet','drops');
-  const cards=rows.map(e=>e.code+':'+e.c+':'+Number(has(e))).join(',');
+  const cards=a+'|'+rows.map(e=>e.code+':'+e.c+':'+Number(has(e))).join(',');
   if(rail.dataset.cards!==cards){
    rail.dataset.cards=cards;
    rail.innerHTML=rows.map((e,i)=>'<button style="--stone:'+inks[e.grade]+'" data-card="'+i+'" aria-label="'+e.code+' · '+e.name+'"><div>'+art(e)+'</div><span>'+e.name+'</span><small>'+(!a?heroes(e)+' · ':'')+e.label+(has(e)?' ✓':'')+'</small></button>').join('');
