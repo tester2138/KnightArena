@@ -40,6 +40,12 @@ function compare(e,c,paired=false){
  for(let phase=0;phase<3;phase++){
   const mesh=Buffer.from(generate(p,true,phase));
   const previewBody=body;
+  if(paired){
+   assert(idx/10<55000,e.code+' exceeds paired gear vertex budget');
+   let embroidery=0;
+   for(let j=9;j<idx;j+=10)if(geometry[j]===-34-c)embroidery++;
+   assert(embroidery>=108,e.code+' missing woven panels');
+  }
   for(let i=0;i<idx;i++)if(!Number.isFinite(geometry[i]))assert.fail(e.code+' invalid vertex '+i);
   // Test the game lens in a tall panel, including the reverse view of wings.
   const a=(e.store?[2,3].includes(e.store.slot):e.slot===1)?Math.PI+.22:c===2?-.67:.29;

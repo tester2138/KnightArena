@@ -35,9 +35,10 @@ function huntDress(p,r,e,detail,fitted){
  const dark='#13131e',white='#fff5d9',bulk=c===0?1:c===1?.62:.81;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const t=reduced?0:time,v=t*(1.5+e.weight)+p.id,pulse=.5+.5*sin(v*2);
+ const flare=motion.power*.066;
  const glow=.69+e.weight*.97+.23*pulse+.32*motion.power;
  const H=(x,y,z)=>offset3(neck,head,x,y,z);
- const bar=(a,b,w=.008,col=gold,l=.12,end=w)=>rod(a,b,w,end,col,l,detail?5:3);
+ const bar=(a,b,w=.008,col=gold,l=.12,end=w)=>rod(a,b,w,end,col,l,detail&&w>.023?5:3,w>.022);
  const stone=(a,w,col=ink,l=glow)=>{
   const mid=plus(a,chest[1],.14*w);
   bar(plus(a,chest[1],-w*1.6),mid,0,col,l,w);
@@ -77,7 +78,16 @@ function huntDress(p,r,e,detail,fitted){
  stone(H(0,.263,.17),.024);
  const sun=['sun','eclipse','scarab','moon'].includes(cut);
  if(sun){
-  const radius=cut==='moon'?.30:.395;
+  const radius=cut==='moon'?.30:c===1?.313:.395;
+  if(detail&&cut!=='scarab'){
+   for(let i=0;i<16;i++){
+    const a=i*TAU/16+v*.115;
+    const ray=(d,b)=>H(d*cos(a+b),.235+d*sin(a+b),-.216);
+    const tip=ray(radius+(i%4===0?.213:i%2?.042:.105)+flare,0);
+    triangle(ray(radius-.019,-.046),tip,ray(radius+.014,0),gold,.55);
+    triangle(ray(radius-.019,.046),tip,ray(radius+.014,0),ink,glow)
+   }
+  }
   ringlet(H,0,.235,-.215,radius,detail?24:12,gold,v*.09,glow);
   if(detail)ringlet(H,0,.235,-.215,radius-.038,20,ink,-v*.1,glow);
   if(fitted)for(let i=0;i<count*2;i++){
@@ -154,16 +164,100 @@ function huntDress(p,r,e,detail,fitted){
    ringlet(H,0,.507,-.059,.107,20,ink,v*.1,glow)
   }
  }
+ // Each family has its own silhouette. The articulated panels are sewn to the
+ // moving chest, not to world space. The far LOD keeps only the outer shapes.
+ const mage=c===3,assassin=c===1,ranger=c===2,heavy=c===0;
+ const fur=cut==='wolf'||e.n===3&&c!==2;
+ const feather=ranger||cut==='phoenix'||cut==='moth'||cut==='bat'||sun;
+ 
+ const flicker=glow+.26*pulse;
+ for(const s of [-1,1]){
+  // Folded face guard, split deep cowl, or swept feathered hood.
+  const apex=H(0,heavy?.37:mage?.423:.398,heavy?.067:.144);
+  const temple=H(s*wide,.203,.143),lip=H(0,heavy?.23:assassin?.269:.307,.221);
+  const end=H(s*(heavy?.123:mage?.222:.169),heavy?.007:mage?-.156:-.059,.151);
+  const seam=H(s*.109,.303,.142),rear=H(s*.156,.176,-.074);
+  triangle(apex,lip,seam,heavy?plate:cloth);
+  triangle(lip,seam,temple,heavy?gold:cloth);
+  triangle(temple,seam,rear,plate);
+  triangle(rear,temple,end,heavy?plate:cloth);
+  bar(lip,temple,.009,gold,.37,.013);
+  bar(temple,end,.013,heavy?gold:plate,.22,.004);
+  if(heavy){
+   const jaw=H(s*.098,.03,.162),chin=H(0,-.023,.197);
+   triangle(temple,jaw,chin,plate);triangle(temple,chin,H(0,.136,.206),plate);
+   for(let k=1;k<=3;k++)bar(H(s*k*.025,.118,.205-k*.008),H(s*k*.023,.018+.008*k,.201-k*.009),.006,dark,0,.003)
+  }else if(assassin){
+   triangle(temple,H(0,.14,.21),H(0,-.064,.181),cloth);
+   triangle(end,temple,H(0,-.064,.181),plate);
+   bar(temple,H(0,.119,.213),.006,gold)
+  }
+  if(!fitted)continue;
+  // Tapered, overlapping scales. Shifting the ridge gives a moving specular edge.
+  const layers=detail?(fur?9:heavy?5:4):2;
+  for(let j=0;j<layers;j++){
+   const u=j/layers,h=1.71-u*(fur?.19:.24),x=bulk*.17+.143;
+   const X=(a,y,z)=>P(s*a,y,z);
+   const A=X(x-.142,h+.036,.112),B=X(x+.083,h-.026,.093);
+   const R=X(x+.023,h+.051,.205);
+   const tip=X(x+.16+u*.069+(feather?.14:0)+flare,
+    h+(feather?.12-.31*u+.028*sin(v+u*4):fur?-.19:-.11),-.107+.19*u);
+   const col=fur?cloth:feather&&j%2?gold:plate;
+   triangle(A,R,B,col);triangle(R,tip,B,j%2?plate:cloth);
+   triangle(A,tip,R,col);triangle(A,X(x+.017,h,-.19),tip,plate);
+   bar(R,tip,.009,j%2?ink:gold,j%2?flicker:.37,.001);
+   if(detail)bar(A,R,.008,gold,.25,.004)
+  }
+  if(!detail)continue;
+  // The ceremonial tabard, the split coat and the archer's leaf skirts.
+  const long=mage||cut==='eclipse',rows=long?8:5;
+  const length=long?.97:heavy?.56:assassin?.46:.71;
+  const swing=motion.m.run;
+  const panel=(u,w)=>{
+   const fold=sin(5*u-v+s*.86),k=u*u;
+   const x=.011+.216*w+u*(long?.054:.116)+k*(.053*fold+.082*swing);
+   return P(s*x,1.101-length*u+.16*k*Math.abs(w-.39)+k*(.08*swing+.027*fold),
+    .207+.101*u-.113*w*w+.045*sin(Math.PI*w)+.023*fold*u+.079*swing*s*sin(v*3)*k)
+  };
+  let a=panel(0,0),b=panel(0,.43),d=panel(0,1);
+  for(let j=1;j<=rows;j++){
+   const u=j/rows,l=(j-1)/rows,A=panel(u,0),B=panel(u,.43),D=panel(u,1);
+   suitQuad(a,b,B,A,cloth,-34-c,0,l,.5,u);
+   suitQuad(b,d,D,B,heavy?plate:cloth,heavy?-30:-34-c,.5,l,1,u);
+   bar(a,A,.007,gold,.34);
+   if(j===rows){bar(A,B,.01,gold);bar(B,D,.01,gold)}
+   a=A;b=B;d=D
+  }
+  if(mage){
+   // Open bell sleeves run down from the forearm. Lift the trailing edge on cast.
+   const arm=hands[s>0?1:0],axis=chest[0];
+   const cuff=(u,w)=>plus(plus(mix3(arm.wrist,arm.elbow,.12+.78*w),axis,s*(.077+.086*u)),[0,-1,-.42],u*(.47-.17*motion.power-.23*w));
+   for(let j=0;j<4;j++){
+    const u=j/4,b=u+.25;
+    suitQuad(cuff(u,0),cuff(u,1),cuff(b,1),cuff(b,0),cloth,-32,0,u,1,b);
+    bar(cuff(u,0),cuff(b,0),.009,gold,.3)
+   }
+  }
+  if(sun||cut==='phoenix'||cut==='dragon'||cut==='moth'){
+   // Floating shards follow a curved wake behind the shoulders.
+   for(let j=0;j<5;j++){
+    const a=j*.49+.19*sin(v+j*.37),u=.34+.075*sin(v+a)+flare;
+    const petal=(x,y)=>P(s*(.13+(u+x)*sin(a)),1.82+(u+x)*cos(a)+y,-.31-.17*sin(a));
+    const A=petal(0,-.042),B=petal(.055,.067),M=petal(.037,.007);
+    triangle(A,M,B,gold,.45);triangle(A,petal(-.016,.029),B,ink,flicker);
+   }
+  }
+ }
  // Layered shoulder fans, segmented vambraces and light along the moving limbs.
  for(const {s,shoulder,wrist,elbow} of hands){
   const S=(x,y,z)=>offset3(shoulder,chest,s*x*bulk,y*bulk,z*bulk);
   const long=['dragon','ice','spire','shard'].includes(cut);
   const wing=sun||['moth','bat','scarab','web','phoenix'].includes(cut);
-  const fan=fitted?count:Math.min(2,count);
+  const fan=fitted?Math.min(count,long||wing?5:2):1;
   for(let j=0;j<fan;j++){
    const a=(j+.5)/fan,beat=wing?.047*sin(3*v+a*2):0;
-   const span=wing?.44+.23*sin(a*4):long?.36:.286;
-   const tip=S(span+.05*motion.power,.25-.39*a+beat+(long?crown*.74:wing?.29:0),.02-.35*a-(wing?.23:0));
+   const span=wing?.31+.17*sin(a*4):long?.36:.286;
+   const tip=S(span+.05*motion.power,.25-.39*a+beat+(long?crown*.74:wing?.15:0),.02-.35*a-(wing?.23:0));
    const A=S(.029,.131,.16-.29*a),B=S(.167,.045-.14*a,.19-.24*a),C=S(.115,.128,-.097-.12*a);
    triangle(A,tip,B,j%2?plate:cloth);triangle(C,B,tip,plate);
    bar(B,tip,.014,gold,.16,.004);
@@ -229,13 +323,13 @@ function huntDress(p,r,e,detail,fitted){
    const wave=sin(3*t-4*u+s*.62+p.id);
    return P(s*(.015+.217*w+u*(c===1?.16:.122)+.038*u*wave),1.55-u*(.49+hem*(c===1?.67:.92))+.09*w*u+.11*motion.m.run*u,-.232-.11*u-.11*u*u-.07*u*wave-.36*motion.m.run*u+.04*w*w)
   };
-  const rows=detail?12:4;
+  const rows=detail?9:4;
   for(let i=0;i<rows;i++){
    const a=i/rows,b=(i+1)/rows;
    if(detail){
     const ridge=u=>plus(at(u,.54),chest[2],-.029-.014*sin(u*11-v));
-    quad(at(a,0),ridge(a),ridge(b),at(b,0),cloth,-.23);
-    quad(ridge(a),at(a,1),at(b,1),ridge(b),cloth,-.23);
+    suitQuad(at(a,0),ridge(a),ridge(b),at(b,0),cloth,-34-c,0,a,.54,b);
+    suitQuad(ridge(a),at(a,1),at(b,1),ridge(b),cloth,-34-c,.54,a,1,b);
     const stitch=u=>plus(at(u,.58+.23*sin(u*(count+2)+c)),chest[2],-.052);
     bar(stitch(a),stitch(b),.007,gold,.27);
     if(i%3===1)stone(stitch(a),.013)

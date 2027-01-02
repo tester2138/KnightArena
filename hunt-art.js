@@ -1,13 +1,14 @@
+const huntAlloys={W01:'#61514a',W02:'#387655',W06:'#6c1b2a',W09:'#4459ae',W10:'#61271e',A02:'#326242',A05:'#775195',A06:'#751d34',A09:'#7b1d4e',A10:'#ab5917',R02:'#376042',R05:'#684480',R06:'#72182e',R09:'#187863',R10:'#ad3816'};
 // Weapon coordinates follow the animated grip. X along the blade, Y across, Z through it.
 const huntColors=['','#ff753d','#70efa6','#83dfff','#ff5422','#ce95ff','#ff335e','#ffdb79'];
 const huntSpecial={W08:'#ff9555',W09:'#78aaff',W10:'#ff6026',A08:'#f5a057',A09:'#ff64bc',A10:'#ffbf42',R08:'#ffdea2',R09:'#61ffe2',R10:'#ffaf35',M08:'#e897ff',M09:'#51ffe5',M10:'#acff48',N01:'#cb8bff'};
 function huntTint(e){return huntSpecial[e.pair||e.code]||huntColors[e.n]||'#ffe5a4'}
 function huntWeapon(e,T,near,power=0){
  const {n,c,grade:g,weight:q,code}=e,ink=huntTint(e),gold=n===3||n===5||code==='W09'?'#bcd5ec':'#dcad5f';
- const metal=n===7?'#eee8cd':n===3?'#568cc0':'#424559',dark='#181725',lit='#fff3d2';
+ const metal=huntAlloys[code]||(n===7?'#eee8cd':n===3?'#568cc0':'#424559'),dark='#181725',lit='#fff3d2';
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const v=(reduced?0:time)*(1.5+q),pulse=.5+.5*Math.sin(v*2),glow=.7+q*1.15+power*.35+pulse*.18;
- const bar=(a,b,r,col,h=0,end=r)=>rod(a,b,r,end,col,h,near?6:4);
+ const bar=(a,b,r,col,h=0,end=r)=>rod(a,b,r,end,col,h,r>.019?(near?6:4):3,r>.019);
  const gem=(x,y,z,r,col=ink,h=glow)=>{
   const a=T(x-r*1.5,y,z),b=T(x+r*1.5,y,z),m=T(x,y,z);
   bar(a,m,.001,col,h,r);bar(m,b,r,col,h,.001)
@@ -22,8 +23,20 @@ function huntWeapon(e,T,near,power=0){
    const [x,y,w]=path[j-1],[u,b,d]=path[j];
    for(const side of [-1,1]){
     const a=T(x,y+side*w),z=T(u,b+side*d);
-    for(const face of [-1,1])quad(a,z,T(u,b,face*depth),T(x,y,face*depth),side*face===1?col:gold,.08);
-    if(near||side===1)bar(a,z,.005+q*.003,ink,glow)
+    const wave=sin(v*2.4-TAU*j/(path.length-1));
+    for(const face of [-1,1]){
+     const back=T(x,y,face*depth),ridge=T(u,b,face*depth);
+     const finish=side*face===1?col:n===7?lit:n===3?'#aacde7':gold;
+     if(near)suitQuad(a,back,ridge,z,finish,-33,0,(j-1)/(path.length-1),1,j/(path.length-1));
+     else quad(a,back,ridge,z,finish,.08);
+     if(near&&path.length>=8){
+      // Leaf veins and illuminated runes lie on the two moving bevels.
+      const pt=(t,k)=>T(x+(u-x)*t,y+(b-y)*t+side*(w+(d-w)*t)*k,face*(depth*(1-k)+.003));
+      triangle(pt(.06,.14),pt(.79,.64),pt(.38,.18),wave>.35?lit:ink,.57+.45*wave+power*.48);
+      if(j%2===0)triangle(pt(.82,.65),pt(.4,.49),pt(.48,.81),gold,.46)
+     }
+    }
+    if(near||side===1)bar(a,z,.004+q*.002,ink,glow*(.79+.21*wave))
    }
   }
  }
@@ -65,7 +78,7 @@ function huntWeapon(e,T,near,power=0){
     disc(1.04,0,.106,ink,v);gem(1.04,0,.125,.057)
    }
   }else{
-   const w=dagger?.072:.119,bend=[0,0,.23,0,-.09,.16,-.052,.24,.26,0,-.136][n]*(dagger?1:.6);
+   const w=dagger?.072:.119,bend=[0,0,.23,0,-.09,.16,-.052,dagger?.21:0,.26,0,-.136][n]*(dagger?1:.6);
    const path=[];
    for(let i=0;i<=10;i++){
     let u=i/10,shape=n===10?sin(u*15)*.032:0;
@@ -142,6 +155,43 @@ function huntWeapon(e,T,near,power=0){
  }
  // Silhouette details also remain visible on first-floor and wilderness drops.
  if(near){
+  if(c===2){
+   // Recurved vanes flare away from the string, with a split shaft.
+   for(const side of [-1,1])for(let j=0;j<6;j++){
+    const u=.17+j*.089,reach=n===7||n===10?.34:.18;
+    const y=(n===7?.21:n===4?.09:.147)*sin(Math.PI*u*1.64)*(1-u)-.23*u*u;
+    const root=T(.92*u*side,y,0),a=T(side*(.92*u+.128),y+.065,.045);
+    const tip=T(side*(.92*u+reach),y+.154+.042*sin(v+u*4)+power*.054,.027);
+    triangle(root,a,tip,j%2?gold:metal,.24);
+    triangle(root,T(side*(.92*u+.085),y+.09,-.027),tip,n===7?lit:gold,.31);
+    bar(a,tip,.006,ink,glow,0)
+   }
+  }
+  if(c===3){
+   // Braided spine around the shaft, anchored below the focus.
+   for(let side of [-1,1]){
+    const wrap=i=>T(-.89+i*.101,.035*side*cos(i*.91),.035*side*sin(i*.91));
+    for(let i=0;i<16;i++)bar(wrap(i),wrap(i+1),.006,i%4?gold:ink,i%4?.29:glow)
+   }
+   if(n===7||n===8||n===5)for(let j=0;j<12;j++){
+    const a=j*TAU/12+.15*sin(v),R=n===7?.218:.169;
+    const ray=(d,b)=>T(.99+d*cos(a+b),d*sin(a+b),.032);
+    const tip=ray(R*(j%3===0?1.68:1.22)+power*.067,0);
+    triangle(ray(R,-.084),ray(R*.92,.03),tip,gold,.62);
+    triangle(ray(R,.094),ray(R*.92,.03),tip,ink,glow)
+   }
+  }
+  if(c<2){
+   const radius=dagger?.056:.089,hub=c===0&&[3,4,5,8,9].includes(n)?1.04:.115;
+   for(const side of [-1,1]){
+    const base=dagger?.035:hub>1?.158:.061;
+    for(let j=0;j<10;j++){
+     const a=TAU*j/10+v*.17,at=(w,d,z)=>T(hub+radius*w*cos(a+d),radius*w*sin(a+d),side*(base+z));
+     triangle(at(.42,-.24,0),at(.71,0,.014),at(1.34,.09,0),gold,.34);
+     triangle(at(.42,.24,0),at(.71,0,.014),at(1.34,.09,0),ink,glow)
+    }
+   }
+  }
   if(c===0&&n===2)blade([[.88,.08,.044],[1.08,.23,.076],[1.32,.31,.04],[1.44,.246,0]],.028,'#529675');
   if(c===1&&[2,7,8,10].includes(n)){
    const s=n===10?-1:1;

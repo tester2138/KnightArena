@@ -103,13 +103,13 @@ async function test(){
  assert.equal(await g.take(retry.id,b,{hunt:async()=>{throw Error()}}),'failed');
  assert.equal(list(g)[0].id,retry.id);t+=90000;assert.equal(await g.take(retry.id,a,writer),'gone');
  const skinTest=require('node:vm').runInNewContext(require('node:fs').readFileSync('./hunt-art.js','utf8')+';huntWeapon',{
-  sin:Math.sin,cos:Math.cos,time:1,TAU:2*Math.PI,rod:check,halo:check,quad:check,triangle:check,plus:(a,b,s)=>a.map((x,i)=>x+b[i]*s)
+  sin:Math.sin,cos:Math.cos,time:1,TAU:2*Math.PI,rod:(a,b,r,s,c,g=0,n=5,cap=true)=>{check(a,b,r,s,c,g,n);assert.equal(typeof cap,"boolean")},halo:check,suitQuad:check,quad:check,triangle:check,plus:(a,b,s)=>a.map((x,i)=>x+b[i]*s)
  });
  function check(...args){for(const v of args.flat())if(typeof v!=='string')assert.ok(Number.isFinite(v))}
  for(const e of catalog.all.filter(x=>x.slot===0))for(const detail of [false,true])skinTest(e,(x,y=0,z=0)=>[x,y,z],detail,1);
  const vm=require('node:vm'),fs=require('node:fs');
  const P=(x,y,z)=>[x,y,z],axes=[P(1,0,0),P(0,1,0),P(0,0,1)];
- const ctx={HuntItems:catalog,sin:Math.sin,cos:Math.cos,TAU:2*Math.PI,time:1,offset3:(a,F,x,y,z)=>P(a[0]+x,a[1]+y,a[2]+z),mix3:(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),plus:(a,b,t)=>a.map((x,i)=>x+t*b[i]),rod:check,quad:check,lathe:()=>{},triangle:check,halo:check};
+ const ctx={HuntItems:catalog,sin:Math.sin,cos:Math.cos,TAU:2*Math.PI,time:1,offset3:(a,F,x,y,z)=>P(a[0]+x,a[1]+y,a[2]+z),mix3:(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),plus:(a,b,t)=>a.map((x,i)=>x+t*b[i]),rod:(a,b,r,s,c,g=0,n=5,cap=true)=>{check(a,b,r,s,c,g,n);assert.equal(typeof cap,"boolean")},suitQuad:check,quad:check,lathe:()=>{},triangle:check,halo:check};
  vm.runInNewContext(fs.readFileSync('hunt-art.js','utf8')+'\n'+fs.readFileSync('hunt-armor.js','utf8'),ctx);
  const origin=P(0,0,0),rig={P,chest:axes,neck:origin,head:axes,hands:[-1,1].map(s=>({s,shoulder:origin,elbow:origin,wrist:origin})),legs:[{knee:origin,foot:origin}],pelvis:axes,motion:{power:.5,m:{run:.3}}};
  assert.equal(catalog.armor.length,40);
