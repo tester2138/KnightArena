@@ -64,7 +64,7 @@ ${mirrorCapable?'#define MIRROR':''}
 uniform vec2 screenSize;uniform vec3 rt,fw;uniform float waterWeight;
 uniform sampler2D polish;
 #endif
-uniform float clock;
+uniform float clock,mosaicTime;
 uniform sampler2D noiseMap;
 float noise2D(vec2 p){return texture2D(noiseMap,p/256.).r;}
 float fb(vec2 p){return noise2D(p)*.49+noise2D(p*2.1)*.28+noise2D(p*4.4)*.15+noise2D(p*9.1)*.08;}
@@ -1049,6 +1049,14 @@ void main(){
   c=mix(c,vec3(.62,.39,.185)*(.86+.24*patina),.82*brass);
   c+=tint*(core*(.56+.2*pulse)+.095*exp(-band*3.)+lava*(.09+.38*forge)*pulse+aura*(.81+.19*sin(clock+a*24.)));
   c+=vec3(.22,.19,.16)*core;
+  // The travelling filigree used to use subpixel fire ribbons.
+  if(radius>3.6&&radius<7.5){
+   vec2 phase=(tier+4.)*(1.57079633-a+vec2(.16,-.16)*mosaicTime);
+   vec2 dist=abs(radius-vec2(5.1,6.02)-.45*sin(phase));
+   float width=.103+dr+.42*ds;
+   float ribbon=(1.-smoothstep(0.,width,min(dist.x,dist.y)))*.103/width;
+   c+=mix(tint,vec3(1.,.85,.53),.28)*ribbon*.64;
+  }
  }
  if(deck){
   vec2 bond=uv*vec2(.69,1.22);
@@ -1222,7 +1230,8 @@ function figurePass(reflected=false){
  gl.uniform3f(U('up'),up[0],up[1]*s,up[2]);
  gl.uniform3f(U('fw'),fw[0],fw[1]*s,fw[2]);
  gl.uniform3fv(U('rt'),rt);gl.uniform2f(U('focal'),2*F/W,2*F/H);
- gl.uniform1f(U('clock'),time)
+ gl.uniform1f(U('clock'),time);
+ if(typeof spireMotion!=='undefined'&&w?.mode==='tower')gl.uniform1f(U('mosaicTime'),time*(spireMotion?.matches?.21:1))
 }
 let geometry=new Float32Array(15000000),idx=0,staticBuffer=gl.createBuffer(),dynamic=gl.createBuffer(),staticCount;
 const palette={};

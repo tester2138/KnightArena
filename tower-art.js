@@ -606,15 +606,7 @@ function spireWeather(b){
    if(phase<.38)spireBolt(at(-4,18,48),C,i+Math.floor(cycle),storm,sin(phase/.38*Math.PI),.107)
   }
  }
- // A pair of travelling filigree bands in the central mosaic.
- if(hypot(me.x,me.z)<43){
-  for(const side of [-1,1]){
-   streamer((u,v)=>{
-    const a=TAU*u+side*.16*t,r=5.41+.46*side+.45*sin((f+4)*u*TAU)+v;
-    return [r*sin(a),.055,r*cos(a)]
-   },.31,dye,.76,80)
-  }
- }
+
 }
 function spireAtmosphere(b){
  const f=b.floor,quiet=spireMotion?.matches,t=time*(quiet?.25:1);
