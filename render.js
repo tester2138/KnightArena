@@ -420,13 +420,18 @@ void main(){
   float tracery=min(abs(radius-.79),min(abs(radius-.16),petal));
   vec2 tile=fract(vec2(pane.x+pane.y*2.4,pane.x-pane.y*2.4)*2.7);
   vec2 border=min(tile,1.-tile);
-  float lead=smoothstep(.009,.039,min(border.x,border.y));
+  float paneAA=.00042*depth;
+  #ifdef GRADIENTS
+  paneAA=max(.001,max(fwidth(pane.x),fwidth(pane.y)*2.4));
+  #endif
+  float lead=1.-(1.-smoothstep(.0,.055+paneAA*2.,min(border.x,border.y)))*.055/(.055+paneAA*2.);
   float ash=noise2D(pane*vec2(3.3,4.5)+vec2(offset,-clock*.46));
   float hot=.29+.52*ash+.19*sin(offset+pane.y*5.-clock*.91);
-  vec3 glass=mix(vec3(.039,.034,.086),surface*1.09,hot*(.43+.57*lead));
-  glass+=surface*.49*exp(-3.2*abs(pane.x));
+  vec3 glass=mix(vec3(.039,.034,.086),surface*.92,hot*(.43+.57*lead));
+  glass+=surface*.32*exp(-3.2*abs(pane.x));
   glass=mix(glass,vec3(.081,.042,.063),.93*(1.-smoothstep(.032,.066,tracery)));
-  glass+=mix(surface,vec3(1.,.94,.75),.46)*(.9*exp(-129.*tracery)+.43*exp(-9.*radius));
+  glass+=mix(surface,vec3(1.,.94,.75),.46)*(.55*exp(-tracery/(.018+paneAA))*.018/(.018+paneAA)+.32*exp(-9.*radius));
+  glass/=1.+.76*max(0.,max(glass.r,max(glass.g,glass.b))-.74);
   gl_FragColor=vec4(mix(glass,mist,smoothstep(22.,101.,depth)*.24),1.);return;
  }
  // The reflection is already filtered by the water waves or the rough marble.
@@ -1017,18 +1022,33 @@ void main(){
    tier<5.5?vec3(.56,.24,1.):tier<6.5?vec3(.97,.055,.15):vec3(1.,.72,.19);
   float radius=length(wp.xz);
   float a=atan(wp.z,wp.x+.0001);
-  float inlay=abs(fract(radius/3.+.5)-.5);
-  float joint=abs(inlay-.045);
-  float angle=abs(sin(12.*a));
-  float vein=abs(noise2D(wp.xz*.42+.39*b.xy)-.48);
-  float lava=1.-smoothstep(.0,.055,vein);
-  float pulse=.5+.5*cos(1.4*radius-1.8*clock+.42*sin(12.*a));
-  float lit=exp(-joint*129.)*(.22+.78*pulse)*(.48+.52*angle);
-  float flow=smoothstep(.64,.99,pulse)*lava;
+  // Filter in world units before repeating the pattern. At grazing angles
+  // widen narrow lines while conserving their integrated brightness.
+  float dr=clamp(depth*.002,.012,.65),ds=dr;
+  #ifdef GRADIENTS
+  dr=clamp(fwidth(radius),.012,.65);
+  vec2 tangent=vec2(-wp.z,wp.x)/max(.001,radius);
+  ds=clamp(abs(dot(dFdx(wp.xz),tangent))+abs(dot(dFdy(wp.xz),tangent)),.012,.65);
+  #endif
+  float row=floor(radius/3.);
+  float count=24.*(1.+floor(row/3.));
+  float sector=a*(count/6.2831853)-.5*mod(row,2.);
+  float across=abs(fract(sector+.5)-.5)*radius*(6.2831853/count);
+  float radial=abs(fract(radius/3.+.5)-.5)*3.;
+  float seam=max((1.-smoothstep(0.,.044+dr,radial))*.044/(.044+dr),
+                 (1.-smoothstep(0.,.038+ds,across))*.038/(.038+ds));
+  float band=min(min(abs(radius-4.),abs(radius-8.)),min(abs(radius-22.),min(abs(radius-38.),abs(radius-48.))));
+  float brass=(1.-smoothstep(.0,.093+dr,abs(band-.16)))*.093/(.093+dr);
+  float core=(1.-smoothstep(.0,.065+dr,band))*.065/(.065+dr);
+  float pulse=.5+.5*cos(1.4*radius-1.25*clock+.42*sin(12.*a));
+  float vein=abs(noise2D(wp.xz*.42+.23*b.xy)-.48);
+  float lava=(1.-smoothstep(.0,.085,vein))*(1.-smoothstep(.04,.29,dr));
   float forge=1.-step(.35,abs(tier-4.));
-  float aura=.37*exp(-.27*abs(radius-48.))+.22*exp(-.68*abs(radius-8.));
-  c*=.94-.19*lava;
-  c+=tint*(lit*.42+flow*(.17+forge*.94)+aura*(.62+.38*sin(clock*2.+a*24.))+.17*forge*lava);
+  float aura=.24*exp(-.27*abs(radius-48.))+.12*exp(-.68*abs(radius-8.));
+  c*=(1.02-.11*lava)*(1.-.52*seam);
+  c=mix(c,vec3(.62,.39,.185)*(.86+.24*patina),.82*brass);
+  c+=tint*(core*(.56+.2*pulse)+.095*exp(-band*3.)+lava*(.09+.38*forge)*pulse+aura*(.81+.19*sin(clock+a*24.)));
+  c+=vec3(.22,.19,.16)*core;
  }
  if(deck){
   vec2 bond=uv*vec2(.69,1.22);
@@ -1057,15 +1077,17 @@ void main(){
  c+=sun*pow(max(0.,dot(n,normalize(L+V))),23.)*.09*occlusion;
  }else{
  vec2 uv=(wp.xy+wp.z*vec2(.55,.93));
- float scratch=noise2D(uv*290.)-.5;
- float bevel=noise2D(uv*49.)-.5;
+ // Suppress subpixel metal sparkle without blurring silhouettes.
+ float micro=1.-smoothstep(2.,19.,depth);
+ float scratch=(noise2D(uv*290.)-.5)*micro;
+ float bevel=(noise2D(uv*49.)-.5)*micro;
  float metal=mat<-.1?0.:smoothstep(.095,.27,max(c.r,c.b));
  float brush=texture2D(pores,vec2(.501)+.498*fract(uv*vec2(1.58,1.31))).r-.5;
  float grain=texture2D(pores,vec2(.001,.501)+.498*fract(uv*1.39)).r;
  c*=mix(.43+grain*2.11,1.+brush*.72,metal);
  float weave=sin(uv.x*1509.)*sin(uv.y*1511.);
- c*=mix(1.+.085*weave,.91+.16*grain,metal);
- float rough=clamp(mix(.81,.205,metal)+bevel*.12+brush*.22,.16,.88);
+ c*=mix(1.+.055*weave*micro,.91+.16*grain,metal);
+ float rough=clamp(mix(.81,.205,metal)+bevel*.10+brush*.16,.225+.12*(1.-micro),.88);
  n=normalize(n+vec3(scratch,.3*bevel+brush*2.,-scratch)*.067);
  vec3 R=reflect(-V,n),halfDir=normalize(L+V);
  float nv=clamp(dot(n,V),0.,1.),nl=max(.0,dot(n,L)),nh=max(.0,dot(n,halfDir));
@@ -1082,7 +1104,7 @@ void main(){
  vec3 directF=mix(vec3(.035),c,metal);
  directF+=(1.-directF)*pow(1.-vh,5.);
  vec3 diffuse=c*.82*(vec3(.38,.46,.62)+sun*nl*.96);
- c=diffuse*(1.-.43*metal)+env*fresnel*(.23+1.08*metal)+sun*min(vec3(1.3),directF*spec*nl*vis*.94);
+ c=diffuse*(1.-.43*metal)+env*fresnel*(.23+1.08*metal)+sun*min(vec3(.79),directF*spec*nl*vis*.86);
  c+=vec3(.55,.77,1.)*rim*.26;
  if(mat<-.29){
   float nap=pow(1.-nv,2.);

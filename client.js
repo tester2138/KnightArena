@@ -393,9 +393,8 @@ function profile(now){
  frames++;
  if(now-sampleStart<1250)return;
  fps=Math.round(1000*frames/(now-sampleStart));frames=0;sampleStart=now;
- if(!document.hidden&&me&&!summary&&!screenPrefs.width&&fps>2&&fps<screenPrefs.rate*.73&&qualityScale>.72){
-  qualityScale=max(.72,qualityScale-.14);resize()
- }
+ const nextScale=adaptiveScale(qualityScale,fps,screenPrefs.rate,!document.hidden&&me&&!summary&&!screenPrefs.width);
+ if(nextScale!==qualityScale){qualityScale=nextScale;resize()}
  if(displayDialog?.open)displayDialog.querySelector('output').textContent=W+' × '+H;
  if(me)updateText($('meter'),fps+' FPS'+(frameProbe?frameProbe.report():''));
 }

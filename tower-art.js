@@ -490,14 +490,14 @@ function spireHall(mirror=1){
     const l=(t+(j%2)*.5)/m,h=l+1/m;
     const tile=(i+t+j)%4===0?block:slab;
     quad(at(l,r,0),at(l,R,0),at(h,R,0),at(h,r,0),tile,-2-(1+b.floor)*.05);
-    line(a+l*step,r,R,.005,.017,base,0)
+
    }
   }
   for(const size of [8,22,38]){
    const point=(x,z)=>at(x,z,.024);
    const A=point(0,size-2.4),B=point(-.24,size),C=point(0,size+2.4),D=point(.24,size);
-   triangle(A,B,C,trim,0);triangle(A,C,D,base,0);
-   rod(A,C,.037,.022,light,.56,4);
+   triangle(A,B,C,trim,.68);triangle(A,C,D,trim,.44);
+   
    line(a,size+2.4,size+4,.035,.048,trim,.32)
   }
   for(let j=0;j<b.floor;j++){
@@ -505,11 +505,7 @@ function spireHall(mirror=1){
    line(a,radius,radius+.48,.05,.055,light,.78)
   }
  }
- for(let r=3;r<52;r+=3)ring(0,0,r,base,.014,144,.045);
- for(const r of [4,8,22,38,48]){
-  ring(0,0,r+.16,trim,.035,144,.084);ring(0,0,r,light,.043,144,.031);
-  ring(0,0,r-.16,trim,.033,144,.07)
- }
+ // The pavement shader filters the rings and mortar at the pixel footprint.
  spireBuffer??=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,spireBuffer);
  gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(start,idx),gl.STATIC_DRAW);
  if(idx>geometry.length)throw Error('Tower hall exceeds its vertex budget');
@@ -577,11 +573,11 @@ function spireWeather(b){
   const k=t*2.4+7*i,u=sin(k),H=(i%3?2.7:4.25)*(1+.09*u);
   const at=(side,y,r=50)=>[r*sin(a)+side*cos(a),y,r*cos(a)-side*sin(a)];
   // A core, a wind-bent plume and two orbiting tongues per brazier.
-  gleam(at(0,4.6,49.45),4.9,dye,.94+.16*u);
-  breathCloud(at(.24*u,4.25+.42*H),1.57,H,dye,1,hot,i);
+  gleam(at(0,4.6,49.45),4.25,dye,.48+.06*u);
+  breathCloud(at(.24*u,4.25+.42*H),1.57,H,dye,.79,hot,i);
   for(const side of [-1,1]){
    const j=side*.65;
-   streamer((q,l)=>at(j*(1-q)+.52*q*sin(k+3*q)+(l-.33)*(1-q),3.96+q*H*1.26,49.68+.23*q*cos(k+side)),.61,dye,.83,7)
+   streamer((q,l)=>at(j*(1-q)+.52*q*sin(k+3*q)+(l-.33)*(1-q),3.96+q*H*1.26,49.68+.23*q*cos(k+side)),.61,dye,.56,7)
   }
   if(f===3){
    for(let j=-1;j<=1;j++)glacierLance(at(j*.3,3.83),at(j*1.23,8.26-1.58*Math.abs(j)+.31*u),.37,.87,k*.23)
@@ -622,7 +618,7 @@ function spireWeather(b){
 }
 function spireAtmosphere(b){
  const f=b.floor,quiet=spireMotion?.matches,t=time*(quiet?.25:1);
- for(let j=0;j<72;j++){
+ for(let j=0;j<46;j++){
   const a=j*2.4,r=2+j%19,x=me.x+sin(a)*r+.28*sin(t+a),z=me.z+cos(a)*r;
   const y=f===3?5-(t*.94+j*.71)%5:(t*.67+j*.71)%5;
   if(!spireOnScreen(x,z,y,.29))continue;
@@ -630,8 +626,8 @@ function spireAtmosphere(b){
   if(f===5||f===2){
    const side=[.07*sin(t*3+a),.14,.065*cos(a+t*2)];
    triangle(plus(point,side,-1),plus(point,rt,.083),plus(point,side),b.light,.62)
-  }else rod(point,[x+.018,y+(f===3?-.054:.095),z],.021,.003,b.light,1.1,3);
-  gleam(point,size*1.9,b.light,.52)
+  }
+  gleam(point,size*2.3,b.light,.44*(1-Math.abs(y-2.5)*.36))
  }
 }
 // Draw the skill source before impact. World-space hit volumes never follow

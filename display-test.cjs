@@ -8,7 +8,7 @@ function test(saved){
 for(const invalid of [null,'{','{"rate":25,"width":30000}']){
  const env=test(invalid);
  assert.equal(env.p.rate,30);assert.equal(env.p.width,0);
- assert.equal(env.renderSize(0)[0],1780)
+ assert.equal(env.renderSize(0)[0],2048)
 }
 for(const rate of [20,30,60])for(const hz of [60,90,120,144]){
  const env=test(JSON.stringify({rate,width:1280}));
@@ -16,7 +16,7 @@ for(const rate of [20,30,60])for(const hz of [60,90,120,144]){
  for(let i=0;i<hz*10;i++)if(env.drawDue(i*1000/hz))n++;
  assert.equal(n,rate*10);
  assert(env.drawDue(30000));assert(!env.drawDue(30001));
- for(const w of [960,1280,1600,1920])assert.deepEqual([...env.renderSize(w)],[w,w*9/16]);
+ for(const w of [960,1280,1600,1920,2560])assert.deepEqual([...env.renderSize(w)],[w,w*9/16]);
  env.innerWidth=390;env.innerHeight=844;
  assert.deepEqual([...env.renderSize(1280)],[591,1280]);
  env.renderLimit=1024;assert.equal(env.renderSize(1920)[1],1024)
@@ -48,3 +48,20 @@ for(const rate of [20,30,60])for(const hz of [60,90,120,144,165,240]){
  }
  console.log('Display tests passed')
 })()
+
+{
+ const env=test(null);
+ let scale=1;
+ const sample=(fps,n,active=true)=>{while(n--)scale=env.adaptiveScale(scale,fps,30,active);return scale};
+ assert.equal(sample(12,1),1);
+ assert.equal(sample(30,1),1);
+ assert.equal(sample(12,2),.86);
+ assert.equal(sample(12,6),.72);
+ assert.equal(sample(30,7),.72);
+ assert.equal(sample(30,2,false),.72);
+ assert.equal(sample(30,8),.86);
+ assert.equal(sample(30,8),1);
+ assert.equal(sample(10,6,false),1);
+ env.phone=true;
+ assert.equal(env.renderSize(0)[0],1080);
+}

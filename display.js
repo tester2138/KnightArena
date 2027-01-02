@@ -1,5 +1,5 @@
 // Preferences affect drawing only. Network sends and simulation retain their own clocks.
-const frameRates=[20,30,60],renderWidths=[0,960,1280,1600,1920];
+const frameRates=[20,30,60],renderWidths=[0,960,1280,1600,1920,2560];
 const screenPrefs={rate:30,width:0};
 try{
  const saved=JSON.parse(localStorage.getItem('ka.display'));
@@ -25,9 +25,22 @@ function drawDue(now){
  nextDraw+=period;
  return true
 }
+// 1.25 s samples. Ignore isolated stalls and require sustained recovery.
+let scaleStreak=0;
+function adaptiveScale(scale,fps,target,active){
+ if(!active||fps<=2){scaleStreak=0;return scale}
+ if(fps<target*.73&&scale>.72){
+  scaleStreak=Math.min(0,scaleStreak)-1;
+  if(scaleStreak<=-2){scaleStreak=0;return Math.max(.72,scale-.14)}
+ }else if(fps>=target*.95&&scale<1){
+  scaleStreak=Math.max(0,scaleStreak)+1;
+  if(scaleStreak>=8){scaleStreak=0;return Math.min(1,scale+.14)}
+ }else scaleStreak=0;
+ return scale
+}
 function renderSize(width){
  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
- const auto=Math.min(devicePixelRatio||1,phone?1.25:1.45,(phone?1080:1780)/w)*qualityScale;
+ const auto=Math.min(devicePixelRatio||1,phone?1.25:1.45,(phone?1080:2048)/w)*qualityScale;
  const scale=Math.min(width?width/Math.max(w,h):auto,renderLimit/Math.max(w,h));
  return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))]
 }
@@ -134,7 +147,7 @@ function setupDisplay(){
  }
  function change(){
   try{localStorage.setItem('ka.display',JSON.stringify(screenPrefs))}catch{}
-  qualityScale=1;nextDraw=null;frames=0;sampleStart=performance.now();resize();refresh()
+  scaleStreak=0;qualityScale=1;nextDraw=null;frames=0;sampleStart=performance.now();resize();refresh()
  }
  for(const b of dialog.querySelectorAll('[data-rate]'))b.onclick=()=>{screenPrefs.rate=+b.dataset.rate;change()};
  select.onchange=()=>{screenPrefs.width=+select.value;change()};
