@@ -35,6 +35,17 @@ function compare(e,c,paired=false){
  for(let phase=0;phase<3;phase++){
   const mesh=Buffer.from(generate(p,true,phase));
   for(let i=0;i<idx;i++)if(!Number.isFinite(geometry[i]))assert.fail(e.code+' invalid vertex '+i);
+  // Test the game lens in a tall panel, including the reverse view of wings.
+  const a=(e.store?[2,3].includes(e.store.slot):e.slot===1)?Math.PI+.22:c===2?-.67:.29;
+  const eye=[3.04*Math.sin(a),1.21,3.04*Math.cos(a)],fw=[-Math.sin(a),0,-Math.cos(a)],rt=[Math.cos(a),0,-Math.sin(a)];
+  const scale=guideLens(geometry,idx,eye,fw,rt,[0,1,0],306,280,300);
+  assert(scale>0&&scale<=1);
+  for(let j=0;j<idx;j+=10){
+   const x=geometry[j]-eye[0],y=geometry[j+1]-eye[1],z=geometry[j+2]-eye[2];
+   const depth=fw[0]*x+fw[2]*z;
+   if(depth<=.01||Math.abs(rt[0]*x+rt[2]*z)*306*scale>140*depth||Math.abs(y)*306*scale>150*depth)
+    assert.fail('Clipped '+e.code+' class '+c+' phase '+phase)
+  }
   if(last)assert(!last.equals(mesh),e.code+' static pose');
   last=mesh;
   assert(mesh.equals(generate(worn,false,phase)),e.code+' class '+c+' phase '+phase);

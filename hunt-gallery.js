@@ -399,12 +399,15 @@ function guideStudio(){
    else delete attacks[0];
    const moving=f.mode===2,focus=!moving&&f.focus;
    const distance=focus?1.32:moving?4.4:3.04;
-   const center=focus==='pin'?1.45:focus?1.89:moving?1.29:f.zoom>1?1.45:1.21;
+   const center=focus==='pin'?1.45:focus?1.89:moving?1.29:f.zoom>1?1.45:p.gear[2]>5?1.53:1.21;
    const drift=reduced||f.grab?0:.065*sin(time*.85);
    gl.viewport(0,0,W,H);
    camera(0,center,0,Math.PI+f.angle+drift,.055,distance*max(1,(focus?.85:moving?1.17:.93)*H/W)/(moving?1:f.zoom));
    lightFrame.pos=[1.5,2.9,1.9];lightFrame.color=[.54,.48,.42];
    knight(p,0,true,true);
+   const limit=focus||f.zoom>1&&!moving?1:guideLens(geometry,idx,eye,fw,rt,up,F,W,H);
+   const scale=f.scale=focus||f.zoom>1&&!moving?1:min(limit,(f.scale??1)+dt*.22);
+   F*=scale;
    f.pose=poses.get(0);
    if(moving&&age>1.1)f.mode=0;
    gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);
@@ -416,7 +419,7 @@ function guideStudio(){
    const dest=view.getContext('2d');
    dest.clearRect(0,0,W,H);
    dest.drawImage(canvas,0,canvas.height-H,W,H,0,0,W,H);
-   dest.drawImage(overlay,0,0,W,H,0,0,W,H)
+   dest.drawImage(overlay,0,0,W,H,W*(1-scale)/2,H*(1-scale)/2,W*scale,H*scale)
   }finally{
    [W,H,time,F,eye,fw,rt,up,lightFrame,idx,detailActive]=old;
    if(oldPose)poses.set(0,oldPose);else poses.delete(0);
@@ -426,4 +429,20 @@ function guideStudio(){
   }
  }
  return {open,action,render,close(){frame=null}}
+}
+// The perspective silhouette, including moving tips, must fit even after a turn.
+// The eye and body center stay fixed, so the same lens correction applies to halos.
+function guideLens(buffer,end,eye,forward,right,up,focal,width,height){
+ let limit=1;
+ const kx=width*.47/focal,ky=height*.47/focal;
+ for(let i=0;i<end;i+=10){
+  const x=buffer[i]-eye[0],y=buffer[i+1]-eye[1],z=buffer[i+2]-eye[2];
+  const depth=x*forward[0]+y*forward[1]+z*forward[2];
+  if(depth<=.01)continue;
+  const h=Math.abs(x*right[0]+y*right[1]+z*right[2]);
+  const v=Math.abs(x*up[0]+y*up[1]+z*up[2]);
+  if(h*limit>depth*kx)limit=depth*kx/h;
+  if(v*limit>depth*ky)limit=depth*ky/v
+ }
+ return limit
 }
