@@ -2,10 +2,10 @@
 // follow the live skeleton, including crouches, recoil and landing compression.
 const huntPatterns=(()=>{
  const cuts={
-  V:['grate 3 10 62 423939 c69259 581e19','shell 4 24 61 294438 b2bc68 132e25','ice 5 21 81 52709c d8f3ff 273b62','horn 2 31 47 332c35 da7734 641b0f','moon 4 29 77 514573 d8c9ef 392064','dragon 4 21 61 251e31 c98860 751121','sun 6 32 94 e4d9b3 ffe99a 363049','grate 2 15 55 26354f e3955c 21263d','spire 5 33 99 294977 bbdfee 1a2d63','dragon 6 31 93 31222a e37931 621f12'],
-  D:['veil 1 7 39 39282c c28455 29181c','fang 2 14 51 1d3c33 a7b949 17382c','wolf 2 17 59 b8d4e0 729aaa e6e5de','shard 3 11 47 342835 cd6437 461e19','moth 3 19 73 352540 b499de 371c49','bat 4 16 62 2c1722 c66059 801332','eclipse 3 17 81 cec5ae f4d380 252139','wolf 1 11 45 65402a d89856 51241e','web 4 21 77 32273c b895ca 421737','fang 3 24 53 70502e f4bd53 512c24'],
+  V:['grate 3 10 62 423939 c69259 581e19','shell 4 24 61 294438 b2bc68 132e25','ice 5 21 81 52709c d8f3ff 273b62','horn 2 31 47 332c35 da7734 641b0f','moon 4 29 77 514573 d8c9ef 392064','dragon 4 21 61 251e31 c98860 751121','sun 6 32 94 e4d9b3 ffe99a d9cda4','grate 2 15 55 26354f e3955c 21263d','spire 5 33 99 294977 bbdfee 1a2d63','dragon 6 31 93 31222a e37931 621f12'],
+  D:['veil 1 7 39 39282c c28455 29181c','fang 2 14 51 1d3c33 a7b949 17382c','wolf 2 17 59 b8d4e0 729aaa e6e5de','shard 3 11 47 342835 cd6437 461e19','moth 3 19 73 352540 b499de 371c49','bat 4 16 62 2c1722 c66059 801332','eclipse 3 17 81 cec5ae f4d380 d3c7af','wolf 1 11 45 65402a d89856 51241e','web 4 21 77 32273c b895ca 421737','fang 3 24 53 70502e f4bd53 512c24'],
   B:['veil 2 8 57 483331 b0774c 371a11','fang 3 28 65 145440 c4bf74 102917','ice 5 26 74 699ac0 e0f1fa 253966','shard 4 21 76 322539 ff8140 621b15','moth 5 24 93 483560 c3abe5 352452','horn 3 31 78 562734 daaa92 6a101b','sun 7 29 94 f5e1bd ffd479 b79762','wolf 2 15 58 48382e b19975 332021','stag 4 28 84 175957 d6b775 0b3735','phoenix 6 29 87 832f1f ffc252 701912'],
-  C:['bell 2 12 93 543736 b27b44 501d19','shell 3 13 99 205247 c5af65 163732','ice 5 24 92 667e99 e1f8ff 405478','shard 4 23 93 3d2b27 b87735 55251c','moth 5 26 96 4c315f dbaade 361f42','horn 3 33 99 411c28 d2b991 5f0c20','eclipse 7 27 108 d6caa5 ffd476 141124','web 3 17 85 553c62 e8bedf 301736','scarab 4 21 91 19346a cca74c 101d3b','cobra 3 32 101 254138 d9b456 0c3023']
+  C:['bell 2 12 93 543736 b27b44 501d19','shell 3 13 99 205247 c5af65 163732','ice 5 24 92 667e99 e1f8ff 405478','shard 4 23 93 3d2b27 b87735 55251c','moth 5 26 96 4c315f dbaade 361f42','horn 3 33 99 411c28 d2b991 5f0c20','eclipse 7 27 108 eadfc1 ffd476 e8e0d6','web 3 17 85 553c62 e8bedf 301736','scarab 4 21 91 19346a cca74c 101d3b','cobra 3 32 101 254138 d9b456 0c3023']
  };
  const result=new Map();
  for(const e of HuntItems.armor){
@@ -102,11 +102,63 @@ function huntDress(p,r,e,detail,fitted){
   }
   stone(H(0,.183,-.193),.031)
  }
+ // Fit a unique relief to the chest curvature. Reuse the motif on the cloak,
+ // hand guards and greaves rather than drawing through the player's torso.
+ if(detail){
+  const emblem=(F,scale,flip=1)=>{
+   const n=count+3,R=scale*(1+.04*pulse+.12*motion.power);
+   const at=(i,d,z)=>F(d*R*sin(i*TAU/n),d*R*cos(i*TAU/n),flip*z*R);
+   for(let i=0;i<n;i++){
+    const l=at(i-.46,.55,.11),m=at(i,.26,.41),a=at(i+.46,.55,.11);
+    const tip=at(i,(i%2?.82:1.14)+(sun?.16:0),.07);
+    triangle(l,m,tip,i%2?plate:gold,.17);triangle(a,tip,m,i%2?gold:cloth,.14);
+    bar(l,tip,.004,ink,.66+.44*pulse,.001)
+   }
+   stone(F(0,0,flip*.03),R*.24,sun?white:ink)
+  };
+  emblem((x,y,z)=>P(x,1.454+y,.285+z),.111);
+  const width=c===0?.28:c===3?.253:.226;
+  for(let h of [-1,1]){
+   // Nested articulated breastplate flanges, or folded leather for the light classes.
+   for(let j=0;j<3;j++){
+    const y=1.31-.068*j;
+    const a=P(.008*h,y,.227-j*.008),b=P(h*width*.62,y+.081,.19-j*.006),d=P(h*width*.98,y+.135,.046);
+    const u=P(h*width*.57,y-.013,.197-j*.005);
+    triangle(a,b,u,j===1?cloth:plate);triangle(b,d,u,plate);
+    bar(a,b,.006,gold,.2);bar(b,d,.006,gold,.2);
+    if(!j)bar(a,u,.006,ink,glow,.002)
+   }
+   if(hood){
+    const brow=H(0,.33,.124),cheek=H(.158*h,.17,.15),fold=H(.178*h,-.036,.116);
+    triangle(brow,cheek,H(.147*h,.3,.022),plate);
+    triangle(cheek,fold,H(.17*h,.108,.012),cloth);
+    bar(brow,cheek,.012,gold,.27);bar(cheek,fold,.012,gold,.27,.005)
+   }
+   if(cut==='moth'||cut==='bat'||cut==='web'){
+    for(let j=0;j<3;j++){
+     const a=H(h*.102,.214-.042*j,.1);
+     const b=H(h*(.283-.047*j),.408-.12*j+.022*sin(v+j),-.015);
+     const d=H(h*.159,.092,.066);
+     triangle(a,b,d,j===1?gold:plate);bar(a,b,.01,ink,glow,.002)
+    }
+   }
+   if(cut==='ice'||cut==='spire'||cut==='shard')for(let j=0;j<3;j++){
+    const A=H(.04*h*(j+1),.29,.099-.042*j);
+    const B=H(h*(.07+j*.076),.32+crown*(1-.14*j),.034-.061*j);
+    bar(A,B,.045,plate,.37,0);bar(plus(A,head[2],.037),B,.008,ink,glow,.001)
+   }
+  }
+  if(cut==='eclipse'){
+   const focus=H(0,.507,-.085);
+   bar(plus(focus,head[2],-.018),plus(focus,head[2],.018),.102,dark,0,.102);
+   ringlet(H,0,.507,-.059,.107,20,ink,v*.1,glow)
+  }
+ }
  // Layered shoulder fans, segmented vambraces and light along the moving limbs.
  for(const {s,shoulder,wrist,elbow} of hands){
   const S=(x,y,z)=>offset3(shoulder,chest,s*x*bulk,y*bulk,z*bulk);
   const long=['dragon','ice','spire','shard'].includes(cut);
-  const wing=['moth','bat','scarab','web','phoenix'].includes(cut);
+  const wing=sun||['moth','bat','scarab','web','phoenix'].includes(cut);
   const fan=fitted?count:Math.min(2,count);
   for(let j=0;j<fan;j++){
    const a=(j+.5)/fan,beat=wing?.047*sin(3*v+a*2):0;
@@ -131,6 +183,15 @@ function huntDress(p,r,e,detail,fitted){
   }
   if(fitted){
    const at=u=>mix3(wrist,elbow,u);
+   if(detail){
+    const point=(u,out,side)=>plus(plus(at(u),chest[0],s*out),chest[2],side);
+    for(let j of [-1,1]){
+     const a=point(.08,.084,0),b=point(.54,.077,j*.086),d=point(.91,.128,0);
+     triangle(a,b,d,j===1?plate:cloth);
+     bar(a,b,.008,gold);bar(b,d,.009,gold,.31,.003)
+    }
+    stone(point(.57,.133,0),.024)
+   }
    lathe(wrist,elbow,[[0,.064],[.19,.081],[.66,.105],[.81,.096]],plate,7,-30,chest[2]);
    for(const u of [.12,.63])bar(at(u),at(u+.05),.104,gold);
    bar(plus(at(.18),chest[0],s*.079),plus(at(.75),chest[0],s*.101),.009,ink,glow)
@@ -151,16 +212,34 @@ function huntDress(p,r,e,detail,fitted){
   stone(plus(knee,axis,.117),.032,gold,.22);
   bar(plus(foot,axis,.1),plus(knee,axis,.121),.009,ink,glow,.004)
  }
+ // Raised toe, heel and articulated edge bands follow the ankle.
+ if(detail)for(const {foot,knee,s=1} of legs){
+  const boot=(x,y,z)=>offset3(foot,r.pelvis,x*s,y,z);
+  lathe(boot(0,-.058,-.079),boot(0,-.078,.224),[[0,.069,.064],[.31,.085,.077],[.78,.1,.049],[1,.035,.019]],plate,9,-30,r.pelvis[1]);
+  for(let side of [-1,1]){
+   const a=boot(side*.091,-.067,.127),b=boot(0,-.043,.226),k=plus(knee,r.pelvis[2],.123);
+   bar(a,b,.01,gold);bar(boot(0,.065,.104),a,.013,gold,.12,.006);
+   const band=plus(plus(mix3(foot,knee,.65),r.pelvis[0],side*.1),r.pelvis[2],.061);
+   bar(k,band,.011,gold);bar(band,boot(0,.082,.105),.006,ink,glow,.002)
+  }
+ }
  // Split, wind-driven back panels. A shorter mantle leaves equipped wings clear.
  for(const s of [-1,1]){
   const at=(u,w)=>{
    const wave=sin(3*t-4*u+s*.62+p.id);
    return P(s*(.015+.217*w+u*(c===1?.16:.122)+.038*u*wave),1.55-u*(.49+hem*(c===1?.67:.92))+.09*w*u+.11*motion.m.run*u,-.232-.11*u-.11*u*u-.07*u*wave-.36*motion.m.run*u+.04*w*w)
   };
-  const rows=detail?9:4;
+  const rows=detail?12:4;
   for(let i=0;i<rows;i++){
    const a=i/rows,b=(i+1)/rows;
-   quad(at(a,0),at(a,1),at(b,1),at(b,0),cloth,-.23);
+   if(detail){
+    const ridge=u=>plus(at(u,.54),chest[2],-.029-.014*sin(u*11-v));
+    quad(at(a,0),ridge(a),ridge(b),at(b,0),cloth,-.23);
+    quad(ridge(a),at(a,1),at(b,1),ridge(b),cloth,-.23);
+    const stitch=u=>plus(at(u,.58+.23*sin(u*(count+2)+c)),chest[2],-.052);
+    bar(stitch(a),stitch(b),.007,gold,.27);
+    if(i%3===1)stone(stitch(a),.013)
+   }else quad(at(a,0),at(a,1),at(b,1),at(b,0),cloth,-.23);
    bar(at(a,1),at(b,1),.009,gold);
    bar(at(a,.13),at(b,.13),.005,ink,.38+g*.14);
    if(i===rows-1)bar(at(b,0),at(b,1),.012,gold)

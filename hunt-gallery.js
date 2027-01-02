@@ -116,7 +116,34 @@ globalThis.lootGuide=(()=>{
   const local=w?.mode==='siege'?me:{x:0,z:0};
   return Wilds.grounds().filter(p=>p.id===e.id).sort((a,b)=>Math.hypot(a.x-local.x,a.z-local.z)-Math.hypot(b.x-local.x,b.z-local.z))[0]
  }
- let railPart=-1;
+ const studio=guideStudio();
+ let railPart=-1,modelView=false,pairView=false;
+ function inspectModel(e,other){
+  const job=+$('lgClass').value;
+  const c=e.c>=0?e.c:job>0&&job<=4?job-1:me.c;
+  portrait.classList.remove('duo');
+  const control=(id,label)=>'<button id="'+id+'">'+label+'</button>';
+  portrait.innerHTML='<div class="lgOrbit"></div><canvas tabindex="0" id="lgModel" aria-label="'+
+   e.name+' · '+jobs[c]+' · '+tr('Döndürmek için sürükle','Drag to rotate')+'"></canvas>'+
+   '<div class="lgViewTools">'+control('lgArt',tr('Çizim','Art'))+
+   (other?control('lgBoth',tr('Silah + zırh','Weapon + armor')):'')+'</div>'+
+   '<div class="lgMotion">'+control('lgFlip',tr('Çevir','Turn'))+control('lgZoom',tr('Yakın','Zoom'))+
+   control('lgRun',tr('Koş','Run'))+control('lgSwing',tr('Saldır','Attack'))+'</div>';
+  const launch=()=>studio.open($('lgModel'),e,c,pairView);
+  launch();
+  $('lgArt').onclick=()=>{modelView=false;show(selected,false)};
+  if(other){
+   $('lgBoth').setAttribute('aria-pressed',pairView);
+   $('lgBoth').onclick=()=>{pairView=!pairView;inspectModel(e,other)}
+  }
+  $('lgFlip').onclick=()=>studio.action('turn');
+  $('lgZoom').onclick=()=>studio.action('zoom');
+  const run=$('lgRun');
+  let running=false;
+  run.onclick=()=>{running=!running;run.setAttribute('aria-pressed',running);run.textContent=running?tr('Dur','Stop'):tr('Koş','Run');studio.action(running?1:0)};
+  $('lgSwing').onclick=()=>{running=false;run.setAttribute('aria-pressed',false);run.textContent=tr('Koş','Run');studio.action(2)}
+ }
+ d.onclose=()=>{studio.close();modelView=false;pairView=false};
  function show(i,align=true,part=railPart){
   if(!rows.length)return;
   selected=Math.max(0,Math.min(rows.length-1,i));
@@ -142,13 +169,19 @@ globalThis.lootGuide=(()=>{
    if(!normalize([other.enemy,other.name,e.site,job,modeNames[e.mode]].join(' ')).includes(query))$('lgSearch').value='';
    refresh(paired)
   };
+  studio.close();
+  const wearable=e.slot!==-1;
   portrait.style.setProperty('--ember',e.store?ink:huntTint(e));
   portrait.classList.toggle('duo',!!other);
   portrait.innerHTML='<div class="lgOrbit"></div><div class="lgStars" aria-hidden="true">'+
    Array.from({length:3+e.grade*2},(_,j)=>'<i style="left:'+(14+j*29%73)+'%;bottom:'+(6+j*17%66)+'%;animation-delay:-'+(j*.67)+'s"></i>').join('')+
-   '</div>'+art(e,part)+'<small>'+(part>=0?parts[part]:e.store?e.site:e.code)+'</small>'+
+   '</div>'+(wearable?'<button id="lgTry">'+tr('3D Dene','Try in 3D')+'</button>':'')+art(e,part)+'<small>'+(part>=0?parts[part]:e.store?e.site:e.code)+'</small>'+
    (other?'<button id="lgMatch" aria-label="'+tr('Eşleşen eşya','Matching item')+' · '+other.name+'"><div>'+art(other)+'</div><span>'+other.name+'</span></button>':'');
   if(other)$('lgMatch').onclick=switchPair;
+  if(wearable){
+   if(modelView)inspectModel(e,other);
+   else $('lgTry').onclick=()=>{modelView=true;pairView=false;inspectModel(e,other)}
+  }
   const [route,detail]=sourceText(e);
   const note=e.mode===4?tr('Ücretsiz','Free'):e.mode===3?cost(e.store.price)+tr(' · Yalnızca KP ile alınır',' · KP only'):
    (e.pair?tr('Altı parça tek set olarak düşer','All six pieces drop as one set'):tr('Yalnızca avdan düşer','Hunt only'))+tr(' · Satın alınamaz',' · Not for sale');
@@ -164,6 +197,7 @@ globalThis.lootGuide=(()=>{
    (owned?'<span>✓ '+tr('Sende','Owned')+'</span>':'')+'</div>';
   for(const button of specs.querySelectorAll('[data-part]'))button.onclick=()=>{
    const index=+button.dataset.part;
+   if(modelView){modelView=false;show(selected,false,index);return}
    portrait.querySelector(':scope > .lgPlate').outerHTML=art(e,index);
    portrait.querySelector('small').textContent=index<0?e.code:parts[index];
    for(const b of specs.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',b===button)
@@ -194,7 +228,7 @@ globalThis.lootGuide=(()=>{
    rail.innerHTML=rows.map((e,i)=>'<button style="--stone:'+inks[e.grade]+'" data-card="'+i+'" aria-label="'+e.code+' · '+e.name+'"><div>'+art(e,railPart)+'</div><span>'+e.name+'</span><small>'+(!a?heroes(e)+' · ':'')+(railPart>=0&&e.pair?parts[railPart]:e.label)+(has(e)?' ✓':'')+'</small></button>').join('');
   }
   if(!rows.length){
-   selected=0;$('lgSeek').disabled=true;$('lgSeek').value=0;$('lgSeek').removeAttribute('aria-valuetext');
+   studio.close();selected=0;$('lgSeek').disabled=true;$('lgSeek').value=0;$('lgSeek').removeAttribute('aria-valuetext');
    portrait.innerHTML='';specs.innerHTML='<h2>'+tr('Eşya bulunamadı','No matches')+'</h2><button id="lgClear">'+tr('Filtreleri temizle','Clear filters')+'</button>';
    $('lgClear').onclick=()=>{clearFilters();refresh()};$('lgIndex').textContent='0 / 0';
    $('lgPrev').disabled=$('lgNext').disabled=true;return
@@ -238,7 +272,7 @@ globalThis.lootGuide=(()=>{
   if(pin.innerHTML!==value)pin.innerHTML=value;
   pin.hidden=false
  }
- function reset(){firstOpen=true;delete rail.dataset.cards;tracked=null;pin.hidden=true;d.close();clearFilters();rail.replaceChildren();portrait.replaceChildren();specs.replaceChildren();rows=[]}
+ function reset(){studio.close();modelView=pairView=false;firstOpen=true;delete rail.dataset.cards;tracked=null;pin.hidden=true;d.close();clearFilters();rail.replaceChildren();portrait.replaceChildren();specs.replaceChildren();rows=[]}
  pin.onclick=()=>{tracked=null;pin.hidden=true;if(inTown()){walkRoute=null;merchantIntent=null}};
  $('lgExit').onclick=()=>d.close();
  icon.onclick=()=>{
@@ -265,7 +299,7 @@ globalThis.lootGuide=(()=>{
  rail.onwheel=ev=>{if(Math.abs(ev.deltaY)>Math.abs(ev.deltaX)){ev.preventDefault();rail.scrollLeft+=ev.deltaY}};
  for(const node of [stage,rail]){
   node.onpointerdown=ev=>{
-   if(ev.target.closest('#lgSpecs')||ev.button!==0)return;
+   if(ev.target.closest('#lgSpecs,.lgMotion,.lgViewTools,#lgTry')||ev.button!==0)return;
    locked=false;dragOrigin={x:ev.clientX,y:ev.clientY,pos:rail.scrollLeft,id:ev.pointerId}
   };
   node.onpointermove=ev=>{
@@ -289,8 +323,107 @@ globalThis.lootGuide=(()=>{
   node.onpointerleave=ev=>{if(!locked&&ev.pointerType==='mouse')dragOrigin=null};
   node.onpointercancel=()=>{dragOrigin=null;locked=false}
  }
- return {guide,reset,source(code){
+ return {guide,reset,drawModel:studio.render,source(code){
   const e=collection.find(x=>x.code===code);
   return e?[e.enemy,modeNames[e.mode],e.site].join(' · '):''
  },get destination(){return tracked},sync(){if(d.open)refresh(rows[selected]?.code)}}
 })();
+
+// Try-on is a read-only outfit. Never borrow the player's gear or submit a wear action.
+function guideMannequin(e,job,paired=false){
+ const c=e.c<0?job:e.c,gear=[0,1,2,3,4,5];
+ let huntSkin='';
+ if(e.store)gear[e.store.slot]=e.id;
+ else if(e.slot===3)huntSkin=(paired?e.pair:'')+e.code;
+ else if(e.slot===0)huntSkin=e.code+(paired?HuntItems.outfits.get(e.source)?.code||'':'');
+ else if(e.slot>0)huntSkin=e.code;
+ else return null; // Collection seals have no wearable counterpart.
+ return {id:0,x:0,z:0,c,gear,huntSkin,skin:tierOf({gear},0),yaw:0,run:false}
+}
+
+// Reuse the game's rig, materials, lighting shader, dynamic buffers and FX.
+// This pass runs just before the normal world draw, never in a second WebGL context.
+function guideStudio(){
+ let frame=null;
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ function open(view,e,c,paired){
+  const p=guideMannequin(e,c,paired);
+  const back=e.store?[2,3].includes(e.store.slot):e.slot===1;
+  frame={view,p,angle:back?Math.PI+.22:p.c===2?-.67:.29,last:-Infinity,start:0,pose:null,
+   zoom:1,mode:0,grab:null,t:0,focus:e.slot===2&&!e.store?'pin':e.store?.slot===4?'crown':''};
+  const f=frame;
+  view.onpointerdown=ev=>{
+   if(ev.button!==0)return;
+   ev.stopPropagation();view.setPointerCapture(ev.pointerId);
+   f.grab={id:ev.pointerId,x:ev.clientX,a:f.angle}
+  };
+  view.onpointermove=ev=>{
+   if(f.grab?.id!==ev.pointerId)return;
+   f.angle=f.grab.a+(ev.clientX-f.grab.x)*.016;f.last=-Infinity
+  };
+  view.onlostpointercapture=()=>{f.grab=null};
+  view.onkeydown=ev=>{
+   if(!['ArrowRight','ArrowLeft'].includes(ev.key))return;
+   ev.stopPropagation();ev.preventDefault();f.angle+=ev.key==='ArrowRight'?.3:-.3;f.last=-Infinity
+  };
+ }
+ function action(mode){
+  if(!frame)return;
+  const f=frame;
+  if(mode==='zoom')f.zoom=f.zoom===1?1.55:1;
+  else if(mode==='turn')f.angle+=Math.PI;
+  else{f.mode=mode;f.start=f.t;f.pose=null}
+  f.last=-Infinity
+ }
+ function render(now){
+  const f=frame;
+  if(!f||!f.view.isConnected||!f.view.closest('dialog')?.open){frame=null;return}
+  if(now-f.last<(phone?50:33)||!f.view.clientHeight)return;
+  const p=f.p,view=f.view,ratio=min(2,devicePixelRatio, W/view.clientWidth,H/view.clientHeight,640/max(view.clientWidth,view.clientHeight));
+  const width=Math.round(view.clientWidth*ratio),height=Math.round(view.clientHeight*ratio);
+  if(width<2||height<2)return;
+  if(view.width!==width||view.height!==height){view.width=width;view.height=height}
+  const dt=Number.isFinite(f.last)?min(.08,(now-f.last)*.001):0;
+  f.last=now;
+  if(!reduced||f.mode)f.t+=dt;
+  const age=f.t-f.start,old=[W,H,time,F,eye,fw,rt,up,lightFrame,idx,detailActive],oldPose=poses.get(0),oldAttack=attacks[0];
+  try{
+   W=width;H=height;time=f.t;
+   p.run=f.mode===1;
+   if(f.pose){
+    f.pose.run=p.run?1:0;
+    if(p.run)f.pose.stride+=dt*10;
+    poses.set(0,f.pose)
+   }else poses.delete(0);
+   if(f.mode===2)attacks[0]={k:p.c===0?1:0,t:f.start,yaw:0};
+   else delete attacks[0];
+   const moving=f.mode===2,focus=!moving&&f.focus;
+   const distance=focus?1.32:moving?4.4:3.04;
+   const center=focus==='pin'?1.45:focus?1.89:moving?1.29:f.zoom>1?1.45:1.21;
+   const drift=reduced||f.grab?0:.065*sin(time*.85);
+   gl.viewport(0,0,W,H);
+   camera(0,center,0,Math.PI+f.angle+drift,.055,distance*max(1,(focus?.85:moving?1.17:.93)*H/W)/(moving?1:f.zoom));
+   lightFrame.pos=[1.5,2.9,1.9];lightFrame.color=[.54,.48,.42];
+   knight(p,0,true,true);
+   f.pose=poses.get(0);
+   if(moving&&age>1.1)f.mode=0;
+   gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);
+   gl.bufferData(gl.ARRAY_BUFFER,geometry.subarray(0,idx),gl.STREAM_DRAW);
+   uploadHumans();
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+   figurePass();gl.uniform3f(uniformFor(figures,'sunBox'),0,0,0);
+   drawHumans();draw(dynamic,idx/10);
+   const dest=view.getContext('2d');
+   dest.clearRect(0,0,W,H);
+   dest.drawImage(canvas,0,canvas.height-H,W,H,0,0,W,H);
+   dest.drawImage(overlay,0,0,W,H,0,0,W,H)
+  }finally{
+   [W,H,time,F,eye,fw,rt,up,lightFrame,idx,detailActive]=old;
+   if(oldPose)poses.set(0,oldPose);else poses.delete(0);
+   if(oldAttack)attacks[0]=oldAttack;else delete attacks[0];
+   batches.length=0;humanFloats=humanCount=layoutSize=0;
+   gl.useProgram(prog);gl.viewport(0,0,W,H)
+  }
+ }
+ return {open,action,render,close(){frame=null}}
+}

@@ -65,14 +65,14 @@ function costumeLOD(p,cameraDistance){
  if(near)plumeCount++;
  return {near,fitted}
 }
-function knight(p,unused,hero=false){
- const {x,z,id,c}=p,r=articulate(p,hero),{hands,legs,neck,root,motion,P,chest,pelvis,act}=r;
+function knight(p,unused,hero=false,livePose=false){
+ const {x,z,id,c}=p,r=articulate(p,hero,livePose),{hands,legs,neck,root,motion,P,chest,pelvis,act}=r;
  const {power,sweep,k,phase,gait,wind,strike}=motion;
  const detail=hero||p===me,distance=hypot(x-eye[0],z-eye[2]);
  const {near,fitted}=detail?{near:true,fitted:true}:costumeLOD(p,distance);
- if(p.huntSkin&&typeof huntMantle==='function'&&near)huntMantle(p,r,detail);
+ if(p.huntSkin&&typeof huntMantle==='function'&&near)huntMantle(p,r,detail,livePose);
  const suit=p.huntSkin&&typeof huntSuit==='function'&&huntSuit(p);
- const rank=suit?1:tierOf(p,1),cape=tierOf(p,3),[,color,base,trim,cloth]=suit?suit.palette:houses[rank];
+ const rank=suit?1:tierOf(p,1),cape=suit?0:tierOf(p,3),[,color,base,trim,cloth]=suit?suit.palette:houses[rank];
  if(suit&&near)huntDress(p,r,suit,detail,fitted);
  const plate=p.hit?'#8e574c':base,hide='#311e18',iron='#65707b';
  const f=chest[2],N=detail?16:fitted?9:near?7:6;
@@ -103,7 +103,7 @@ function knight(p,unused,hero=false){
  if(c===3)torso(.19,1.09,[[0,.411,.37],[1,.235,.17]],cloth,-.2);
  if(p.kind!==2){
  if(cape)quad(P(-.204,1.63,-.18),P(.204,1.63,-.18),P(.383,.45,-.52),P(-.383,.45,-.52),houses[cape][4],-.23);
- if(wingsVisible)plumes(p,P,color,trim,plate,near,false,false,power)
+ if(wingsVisible&&!p.huntSkin?.includes("N01"))plumes(p,P,color,trim,plate,near,false,false,power)
  }
  return
  }
@@ -184,8 +184,8 @@ function knight(p,unused,hero=false){
  if(p.kind!==2){
  if(cape)cloak(p,r,houses[cape][4],houses[cape][3],detail);
  if(rank&&near&&!suit)houseArms(p,r,rank,detail);
- ornaments(p,r,detail);
- if(wingsVisible||hero&&typeof forgeOpen==="function"&&forgeOpen())plumes(p,P,color,trim,plate,near,detail,hero,power)
+ ornaments(p,r,detail,suit);
+ if((wingsVisible||livePose||hero&&typeof forgeOpen==="function"&&forgeOpen())&&!p.huntSkin?.includes("N01"))plumes(p,P,color,trim,plate,near,detail,hero,power,livePose)
  }
  if(p.shield||p.peace)ring(x,z,.89,p.shield?'#ffe18b':'#5bc8ff',.045,32,.027)
 }
@@ -215,6 +215,7 @@ function weapon(p,r,G,s,detail,col,gold,steel){
   if(p.id&&!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,huntTint(relic),phase);
   return huntWeapon(relic,(x,y=0,z=0)=>B(x/length,y,z),detail&&!r.far,power)
  }
+ if(detail&&tier&&typeof forgePulse==='function')forgePulse(c,tier,(x,y,z)=>B(x/length,y,z),power,s);
  if(tier){
   if(p.id&&!r.far&&k!==3&&k!==5)bladeTrail(p,act,s,B,col,phase);
   drawRelic(c,tier,s,detail,(x,y,z=0)=>B(x/length,y,z));return
@@ -279,6 +280,7 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  }else if(tier){
   const point=(x,y,z=0)=>T(.034*Math.abs(x)+z,x*(1-.05*pull),y-.062*pull*Math.abs(x));
   drawRelic(c,tier,s,detail,point);
+  if(detail&&typeof forgePulse==='function')forgePulse(c,tier,point,power,s);
   for(let h of [-1,1])line(point(.921*h,tier===1?-.22:tier===7?-.227:-.23),nock,.003,'#e9dcbe',1.1)
  }else{
  line(T(0,-.094,0),T(0,.094,0),.024,'#472c1c');
@@ -313,7 +315,10 @@ function weapon(p,r,G,s,detail,col,gold,steel){
  let D=r.hands[1].axis;
  let T=(h,u=0,v=0)=>offset3(G,[D,F[0],F[2]],h,u,v);
  if(custom)return huntWeapon(relic,T,detail&&!r.far,power);
- if(tier)return drawRelic(c,tier,s,detail,T);
+ if(tier){
+  if(detail&&typeof forgePulse==='function')forgePulse(c,tier,T,power,s);
+  return drawRelic(c,tier,s,detail,T)
+ }
  line(T(-.96),T(.94),.022,'#442e23');line(T(.66),T(.93),.038,gold);
  gem(T(1),.071,col,1.12);
  if(!r.far){
@@ -351,10 +356,10 @@ function cloak(p,r,cloth,gold,detail){
  if(detail&&tier>1&&(j===rows-3||i===2||i===n-3))rod(A,j===rows-3?B:D,.005,.005,gold,0,3);
  })
 }
-function plumes(p,P,color,trim,plate,near,detail,hero,power){
+function plumes(p,P,color,trim,plate,near,detail,hero,power,livePose){
  const tier=tierOf(p,2);if(!tier||p.kind===2)return;
  [,color,plate,trim]=houses[tier];
- let flap=.12*sin(time*2.15+p.id)+.28*power,scale=(1-.39*power)*(hero?.45:p===me?.41-.19*pressure:.38)*[0,.55,.75,.95,1.14,1.34,1.10,1.20,1.25,1.30,1.34][tier];
+ let flap=.12*sin(time*2.15+p.id)+.28*power,scale=(1-.39*power)*(livePose?.41:hero?.45:p===me?.41-.19*pressure:.38)*[0,.55,.75,.95,1.14,1.34,1.10,1.20,1.25,1.30,1.34][tier];
  for(let s of [-1,1]){
  let at=(x,y,z)=>P(s*x*scale,1.49+(y-1.54)*scale-(p===me?.23*pressure*x:0),z-.32-x*flap-.15*x);
  let base=at(.12,1.53,.09),shoulder=at(.69,2.13,.045),peak=at(1.15,2.47+flap,-.04);
@@ -471,7 +476,7 @@ function finery(p,r,detail,plate,cloth,trim,color,fitted=true){
  let edge=(A,B,w=.006,col=trim)=>rod(A,B,w,w*.86,col,0,detail?5:3);
  let jewel=(A,w,col=trim,g=0)=>lathe(plus(A,head[1],-w*1.36),plus(A,head[1],w*1.36),[[0,0],[.49,w],[1,0]],col,6,g);
  let Y=dot(sub(neck,P(0,0,0)),chest[1]);
- if(fitted&&tierOf(p,1))for(let s of [-1,1]){
+ if(fitted&&tierOf(p,1)&&!(p.huntSkin&&typeof huntSuit==="function"&&huntSuit(p)))for(let s of [-1,1]){
  // The contour follows the breastplate rather than crossing through its front.
  let at=(a,t)=>P(W*s*sin(a)*(.29-.036*t),Y-.073-.169*t+.058*sin(a),cos(a)*(.178+.05*t)+.013);
  for(let i=0;i<(detail?11:5);i++){
@@ -639,8 +644,8 @@ function regalia(p,r,detail,plate,cloth,gold,color,fitted=true){
 }
 
 // Each ornament follows its anchor. None of these vertices enter the combat simulation.
-function ornaments(p,r,detail){
- const crown=tierOf(p,4),aura=tierOf(p,5),rank=tierOf(p,1);
+function ornaments(p,r,detail,suit){
+ const crown=tierOf(p,4),aura=tierOf(p,5),rank=suit?0:tierOf(p,1);
  if(crown){
   const [,light,metal,gold]=houses[crown],H=(a,h,d=0)=>offset3(r.neck,r.head,(.123+d)*sin(a),[.255,.249,.276,.252][p.c]+h+.023*(1-cos(a)),.032+(.135+d)*cos(a));
   for(let i=-12;i<12;i++){

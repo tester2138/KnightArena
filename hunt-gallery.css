@@ -204,3 +204,19 @@ html.phone #hud.peace #lootCompass{right:calc(var(--r) + min(22dvh,92px) + 125px
  #lgSpecs:has(.lgParts) .lgPrice{font-size:11px}
  #lootGuide .lgActions button:first-child{padding:5px 7px}
 }
+/* The try-on camera uses the same actor renderer as the world. */
+#lootGuide #lgTry,.lgViewTools,.lgMotion{position:absolute;z-index:4;display:flex;gap:4px}
+#lootGuide #lgTry,.lgViewTools{left:5px;top:6px}
+#lootGuide #lgTry,#lootGuide .lgViewTools button,#lootGuide .lgMotion button{border:1px solid #e4bc7666;color:#ffe9b9;background:#0a1424eb;font-size:12px;padding:7px 10px;box-shadow:0 2px 6px #0004}
+#lootGuide #lgTry{background:linear-gradient(#63472a,#281d19);border-color:#dab570}
+#lootGuide #lgPortrait button:is(:hover,[aria-pressed=true]){border-color:#ffe0a9;background:#3c3541}
+#lgModel{position:absolute;inset:32px 0 36px;width:100%;height:calc(100% - 68px);pointer-events:auto;touch-action:none;cursor:grab;z-index:2}
+#lgModel:active{cursor:grabbing}
+.lgMotion{bottom:4px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#lgPortrait:has(#lgModel){background:radial-gradient(ellipse 40% 5% at 50% 84%,#0009,transparent),radial-gradient(ellipse at center,color-mix(in srgb,var(--ember) 21%,#182233),transparent 68%)}
+@media(max-height:540px),(max-width:740px){
+ #lootGuide #lgTry,#lootGuide .lgViewTools button,#lootGuide .lgMotion button{font-size:11px;padding:6px}
+ #lgModel{inset:0 0 29px;height:calc(100% - 29px)}
+ .lgViewTools{top:2px;flex-direction:column;max-width:27%}
+ .lgMotion{bottom:1px}
+}

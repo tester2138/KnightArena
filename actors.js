@@ -139,7 +139,7 @@ function skinActor(rig,M,c,far,falling,portrait){
  for(let k=0;k<4;k++)geometry[idx++]=surface[j*4+k]
  }
 }
-function articulate(p,hero){
+function articulate(p,hero,livePose=false){
  let {c,x,z,id}=p;
  const variant=p.guardian?c:p.kind===2?[4,7,3,0][id%4]:p.kind===1?[[4,7,3],[5,6,2],[6,1,5],[7,0,4]][c][Math.floor(((Number(p.botId?.split('-')[1])||id)-1)/4)%3]:c;
  const rig=actors[variant],J=rig.joints,M=jointTransforms;
@@ -194,7 +194,7 @@ function articulate(p,hero){
  legs.push({s,hip,knee,foot});
  const shoulder=move(waist,chest,1,j),armed=s===1||c===1;
  let U=s*(c===0?.397:.34),Y=1.112+.07*m.run,V=.234-gait*s*.26;
- if(hero){
+ if(hero&&!livePose){
  Y+=[.181,.041,.149,.201][c]*(s>0?1:.34);
  V+=(s>0?.099:-.132)+breath;
  U+=s*.028
@@ -212,7 +212,7 @@ function articulate(p,hero){
   V+=s>0?power*(-.15+.28*strike):.65*power
  }
  if(k===5&&power>0){U*=1-.78*power;V+=(.42-V)*power;Y+=(1.53-Y)*power}
- if(!hero&&c<2){Y+=(1-power)*(s>0?.104:.19);V+=(1-power)*.09}
+ if((!hero||livePose)&&c<2){Y+=(1-power)*(s>0?.104:.19);V+=(1-power)*.09}
  if(c===1&&k!==5){
  const lead=(k===1||k===4)?s<0?sweep:2*strike*strike*power-power:s*sweep;
  U-=s*power*(.27+.193*lead);

@@ -105,6 +105,10 @@ globalThis.daggerHunt=(()=>{
    const P=(u,b=0,c=0)=>C(.48*(u*cos(f*.42)-b*sin(f*.42)),.31+.049*sin(f)+.48*c,.48*(u*sin(f*.42)+b*cos(f*.42)));
    if(e.slot===3&&dist<15)huntCuirass(e,C,f);
    else if(e.slot===0&&dist<15)huntWeapon(e,P,dist<7,.24);
+   else if((e.slot===2||e.slot===-1)&&dist<15){
+    const spin=f*.41;
+    huntInsignia(e,(a,b,c)=>C(.21*(a*cos(spin)+c*sin(spin)),.42+.21*b+.035*sin(f),.21*(c*cos(spin)-a*sin(spin))),dist<7)
+   }
    else {rod(C(0,.09,0),C(0,.36,0),0,.17,color,1.45,6);rod(C(0,.36,0),C(0,.59,0),.17,.001,color,1.25,6)}
    for(let i=0;i<12;i++){
     const pt=j=>C(.49*cos(j*TAU/12+f*.22),.065,.49*sin(j*TAU/12+f*.22));

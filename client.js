@@ -419,6 +419,7 @@ function frame(now){
  }else if(!me){if(scouting)scoutValley();else previewScene()
  }else{
 
+ globalThis.lootGuide?.drawModel?.(now);
  shaking=max(0,shaking-dt*.65);trauma=max(0,trauma-dt*1.9);push*=Math.exp(-14*dt);
  const started=frameProbe?performance.now():0;
  const turnKey=+!!keys.KeyQ-!!keys.KeyE;

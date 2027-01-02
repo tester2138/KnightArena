@@ -5,7 +5,8 @@ function huntTint(e){return huntSpecial[e.pair||e.code]||huntColors[e.n]||'#ffe5
 function huntWeapon(e,T,near,power=0){
  const {n,c,grade:g,weight:q,code}=e,ink=huntTint(e),gold=n===3||n===5||code==='W09'?'#bcd5ec':'#dcad5f';
  const metal=n===7?'#eee8cd':n===3?'#568cc0':'#424559',dark='#181725',lit='#fff3d2';
- const v=time*(1.5+q),pulse=.5+.5*Math.sin(v*2),glow=.7+q*1.15+power*.35+pulse*.18;
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const v=(reduced?0:time)*(1.5+q),pulse=.5+.5*Math.sin(v*2),glow=.7+q*1.15+power*.35+pulse*.18;
  const bar=(a,b,r,col,h=0,end=r)=>rod(a,b,r,end,col,h,near?6:4);
  const gem=(x,y,z,r,col=ink,h=glow)=>{
   const a=T(x-r*1.5,y,z),b=T(x+r*1.5,y,z),m=T(x,y,z);
@@ -139,10 +140,47 @@ function huntWeapon(e,T,near,power=0){
   }
   if(n!==10)gem(.99+.018*sin(v),0,0,n===7?.084:.065,n===7?dark:ink,n===7?0:glow)
  }
+ // Silhouette details also remain visible on first-floor and wilderness drops.
+ if(near){
+  if(c===0&&n===2)blade([[.88,.08,.044],[1.08,.23,.076],[1.32,.31,.04],[1.44,.246,0]],.028,'#529675');
+  if(c===1&&[2,7,8,10].includes(n)){
+   const s=n===10?-1:1;
+   blade([[.33,.02*s,.034],[.46,.134*s,.042],[.58,.14*s,.024],[.62,.088*s,0]],.018,n===7?lit:gold)
+  }
+  if((c===0||c===1)&&n===7){
+   const h=c===0?.126:.068;
+   for(let j=0;j<12;j++){
+    const a=TAU*j/12+.13*sin(v);
+    bar(T(.11+h*cos(a),h*sin(a),.04),T(.11+1.58*h*cos(a),1.58*h*sin(a),.04),h*.097,gold,.58,0)
+   }
+  }
+  if(c===2){
+   for(let side of [-1,1])for(let j=0;j<3;j++){
+    const a=side*(.17+j*.094),w=.05+.012*sin(v+j);
+    const root=T(a,.126,.01),tip=T(a+side*(n===10?.28:.14),.21+w,.01);
+    triangle(root,tip,T(a+.09*side,.15,.038),j%2?gold:metal);
+    bar(root,tip,.008,ink,glow,0)
+   }
+  }
+  if(c===3&&[1,2,4,5,6,9].includes(n)){
+   const N=n===1?6:n===2?3:n===9?12:5;
+   for(let j=0;j<N;j++){
+    const a=j*TAU/N+v*.18,r=n===9?.19:.12;
+    const start=T(.99,r*cos(a),r*sin(a));
+    if(n===9){
+     const b=j*TAU/N;
+     bar(T(.99+.16*cos(b),.16*sin(b),.024),T(.99+.225*cos(b),.225*sin(b),.024),.017,gold,.61,0)
+    }else{
+     bar(T(.803),start,.016,gold,.23,.009);
+     bar(start,T(1.18,.06*cos(a+.43),.06*sin(a+.43)),.011,n===4?ink:gold,.53,.003)
+    }
+   }
+  }
+ }
  if(!near)return;
  const core=T(heart,offset,.07*scale);
  halo(core,(.09+q*.21)*scale,ink,.14+q*.32);
- if(!g||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ if(!g||reduced)return;
  for(let i=0;i<g+1;i++){
   const f=(time*(.78+q*.32)+i*.381)%1,a=i*2.4+v;
   const x=heart+scale*.19*sin(a),y=offset+.087*scale*cos(a),z=.07*scale*sin(a);
@@ -160,9 +198,9 @@ function huntWeapon(e,T,near,power=0){
  }
  if(g===5)for(let i=0;i<3;i++)gem(heart+.21*cos(v+i*2.094),offset+.14*sin(v+i*2.094),.12*cos(i*2.094-v),.026)
 }
-function huntMantle(p,r,detail){
+function huntMantle(p,r,detail,livePose=false){
  const P=r.P,code=p.huntSkin,shade='#b98bff';
- if(code.includes('N01')&&(typeof wingsVisible==='undefined'||wingsVisible)){
+ if(code.includes('N01')&&(livePose||typeof wingsVisible==='undefined'||wingsVisible)){
   for(const h of [-1,1])for(let i=0;i<7;i++){
    const t=i/6,bend=(.04+.025*i)*sin(time*2.4+i*.21);
    const a=P(.08*h,1.48,-.24),b=P(h*(.55-t*.24),1.68-.53*t,-.4);
@@ -170,12 +208,110 @@ function huntMantle(p,r,detail){
    triangle(a,b,tip,'#342054');triangle(a,P(h*(.59-.29*t),1.47-.5*t,-.44),tip,'#1c1536');
    rod(b,tip,.018,.002,shade,1.15,3)
   }
-  if(detail)halo(P(0,1.46,-.31),.31,shade,.24)
+  if(detail){
+   const at=i=>P(.161*sin(i*TAU/22),1.591+.161*cos(i*TAU/22),-.482);
+   for(let j=0;j<22;j++){
+    rod(at(j),at(j+1),.013,.009,j%2?shade:'#c6a87a',1.21,4);
+    if(j%2===0)rod(at(j),P(.23*sin(j*TAU/22),1.591+.23*cos(j*TAU/22),-.45),.013,.001,shade,1.15,4)
+   }
+   rod(P(0,1.591,-.405),P(0,1.591,-.479),.13,.148,'#130f24',0,16);
+   halo(P(0,1.591,-.48),.25,shade,.24)
+  }
  }
  const pin=code.match(/P0[1-5]/);
  if(pin){
-  const e=HuntItems.byCode.get(pin[0]),a=P(-.16,1.46,.17);
-  rod(a,P(-.16,1.46,.245),.066,.05,'#d39e50',.23,8);
-  rod(P(-.16,1.46,.24),P(-.16,1.46,.267),.036,.008,['','#ff8b44','#95ddff','#73eea2','#cc7dff','#ffd766'][e.n],1.6,6)
+  const e=HuntItems.byCode.get(pin[0]);
+  huntInsignia(e,(x,y,z)=>P(-.148+.081*x,1.451+.081*y,.259+.081*z+.039*x),detail)
+ }
+}
+// Shared geometry for the dropped medallions and the five wearable clasps.
+// Local XY is the face of the pin. Z is the relief above the metal backing.
+function huntInsignia(e,T,detail){
+ const n=e.n,seal=e.slot===-1;
+ const hue=seal?huntColors[n]:['','#ff8b44','#95ddff','#73eea2','#cc7dff','#ffd766'][n];
+ const gilt=n===2||n===4?'#cbd9ea':'#edbb70',rim='#75482c';
+ const t=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:time;
+ const glow=1+.32*sin(t*3+n),count=detail?16:8;
+ const wire=(a,b,w=.05,col=gilt,g=.18,end=w)=>rod(a,b,w,end,col,g,detail?5:3);
+ const polar=(a,r,z=.16)=>T(r*cos(a),r*sin(a),z);
+ // Radius is in local units, independent of the world-space size of the wearer.
+ const d=T(1,0,0),o=T(0,0,0),k=Math.hypot(...d.map((v,j)=>v-o[j]));
+ const line=(a,b,w=.05,col=gilt,g=.18,end=w)=>{
+  wire(a,b,w*k,col,g,end*k)
+ };
+ for(let i=0;i<count;i++){
+  const a=i*TAU/count,b=(i+1)*TAU/count;
+  triangle(T(0,0,.09),polar(a,1,0),polar(b,1,0),'#211927');
+  line(polar(a,1,0),polar(b,1,0),.077,i%2?gilt:rim);
+  if(detail)line(polar(a,.84),polar(b,.84),.021,hue,.76)
+ }
+ if(seal){
+  const rays=[0,4,5,6,4,8,3,12][n];
+  for(let i=0;i<rays;i++){
+   const a=i*TAU/rays+t*.3;
+   const mid=polar(a+.23,.48,.29),tip=polar(a,.77);
+   triangle(T(0,0,.22),mid,tip,i%2?gilt:hue,.62);
+   line(mid,tip,.057,hue,glow,0)
+  }
+ }else if(n===1){
+  line(T(-.68,0,.25),T(.68,0,.25),.085);
+  for(let s of [-1,1])for(let i=0;i<3;i++)line(T(0,.08*s,.28),T((i-1)*.29,s*(.78-.2*Math.abs(i-1)),.29),.16,hue,glow,0)
+ }else if(n===2){
+  for(let i=-1;i<=1;i++){
+   const tip=T(.54*i,.85-.26*Math.abs(i),.3);
+   line(T(i*.17,-.6,.24),tip,.049);
+   line(T(.37*i,.43-.2*Math.abs(i),.31),tip,.136,hue,glow,0)
+  }
+ }else if(n===3){
+  for(let s of [-1,1]){
+   line(T(0,-.71,.24),T(.61*s,.36,.24),.071);
+   triangle(T(0,-.34,.28),T(.68*s,.49,.26),T(.17*s,.27,.41),hue,glow)
+  }
+ }else if(n===4){
+  for(let s of [-1,1]){
+   line(T(-s*.55,-.55,.28),T(s*.63,.63,.28),.09,hue,glow,.018);
+   line(T(-s*.53,-.08,.32),T(-s*.08,-.53,.32),.06)
+  }
+ }else{
+  for(let s of [-1,1])for(let i=0;i<4;i++){
+   const a=T(0,-i*.11,.3),b=T(s*(.36+i*.11),.84-.21*i,.29);
+   triangle(a,b,T(.25*s,.16,.38),i%2?gilt:hue,.58);line(a,b,.06,gilt,.48,.01)
+  }
+ }
+ line(T(0,0,.26),T(0,0,.55),.234,hue,glow,0)
+}
+
+// Live inlays ride the grip transform, outside the cached forge mesh.
+function forgePulse(c,tier,T,power,side){
+ const [,ink,,metal]=houses[tier];
+ const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const phase=still?0:time*(1.3+tier*.09)+side*.4;
+ const u=phase%1<0?phase%1+1:phase%1;
+ const glow=.83+tier*.061+.28*sin(phase*4)+power*.51;
+ const bolt=(a,b,w=.005,col=ink)=>rod(a,b,w,w*.54,col,glow,4);
+ if(c===3||c===0&&tier>=6&&tier<=9){
+  const h=c===3?1.11:1.1,R=(c===3?.114:.091)+.005*tier+.038*power;
+  const point=a=>T(h+R*cos(a),R*sin(a),.056*sin(phase+a));
+  for(let i=0;i<(tier>=5?3:1);i++){
+   const a=i*TAU/3+phase;
+   for(let j=0;j<5;j++)bolt(point(a+.18*j),point(a+.18*(j+1)),.007,j?ink:metal);
+   rod(point(a+.9),point(a+.99),.021,0,ink,glow,5)
+  }
+  halo(T(h,0,.03),R*1.54,ink,.17+.15*power)
+ }else if(c===2){
+  for(let h of [-1,1]){
+   const pt=a=>T(h*(.09+.28*a),.065+.028*sin(a*TAU+phase),.043);
+   for(let j=0;j<6;j++)bolt(pt(j/6),pt((j+1)/6),.006);
+   halo(pt(u),.073,ink,.14+power*.28)
+  }
+ }else{
+  const short=c===1,L=short?(side<0?.53:.59):1.27;
+  for(const h of [-1,1]){
+   const at=v=>T(L*(.19+.7*v),.013*sin(v*8+phase),h*(short?.022:.032));
+   for(let j=0;j<5;j++){
+    const t=u-j*.037;if(t>.037)bolt(at(t),at(t-.037),.01-.0015*j)
+   }
+   if(tier>5)halo(at(u),.077,ink,.23+power*.2)
+  }
  }
 }
