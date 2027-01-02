@@ -98,7 +98,7 @@ globalThis.daggerHunt=(()=>{
    if(owned&&e.slot>=0&&(e.c<0||me.c===e.c)){
     const b=make('button',on?tr('Çıkar','Remove'):tr('Kuşan','Equip'),'',row);
     b.disabled=!inTown()&&!send;
-    b.onclick=()=>{b.disabled=true;post({wearHunt:e.code})}
+    b.onclick=()=>{b.disabled=true;wear(e.code)}
    }
   }
   book.scrollTop=top
@@ -107,6 +107,10 @@ globalThis.daggerHunt=(()=>{
   if(!enabled)return false;
   if(!book){book=make('dialog','','huntBook');book.id='huntBook'}
   fill();if(!book.open)book.showModal();return true
+ }
+ function wear(code){
+  const item=HuntItems.byCode.get(code);
+  if(item&&item.slot>=0)post({wearHunt:code,expectedSlot:look[item.slot]||''})
  }
  function post(data){if(send)send(data);else if(enabled)marketSend(data)}
  function join(on,preview=null){
@@ -245,5 +249,5 @@ globalThis.daggerHunt=(()=>{
    btn.hidden=false;btn.dataset.urgent=seconds<=10;d.note.textContent=(dist>3.5?Math.ceil(dist)+' m':tr('Yerden al','Pick up'))+' · '+seconds+'s'
   }
  }
- return {join,receive,draw,drawEffects,update,open,owned:k=>inventory[k]||0,worn:k=>look.includes(k),canWear:()=>enabled&&(inTown()||!!send),wear:code=>post({wearHunt:code})}
+ return {join,receive,draw,drawEffects,update,open,owned:k=>inventory[k]||0,worn:k=>look.includes(k),canWear:()=>enabled&&(inTown()||!!send),wear}
 })();

@@ -185,11 +185,11 @@ function createWorld(origin,key,store=remoteStore()){
     const answer=(status,item)=>{
      if(!leaving&&p===actor&&room===r&&socket.readyState===1)socket.send(JSON.stringify({huntStatus:status,item,drop:b.pickup,wear:b.wearHunt}))
     };
-    if(typeof b.pickup==='string'&&b.pickup.length===36&&r.ground){
+    if(typeof b.pickup==='string'&&b.pickup.length===36&&b.wearHunt===undefined&&r.ground){
      const code=r.ground.item(b.pickup);answer(await r.ground.take(b.pickup,p,ledger),code)
-    }else if(typeof b.wearHunt==='string'&&b.wearHunt.length===3&&!wearing&&w.mode==='city'){
+    }else if(b.pickup===undefined&&typeof b.wearHunt==='string'&&b.wearHunt.length===3&&!wearing&&w.mode==='city'){
      wearing=true;
-     try{await ledger.hunt(b.wearHunt);answer('worn')}catch{answer('invalid')}finally{wearing=false}
+     try{await ledger.hunt(b.wearHunt,false,b.expectedSlot);answer('worn')}catch{answer('invalid')}finally{wearing=false}
     }else answer('invalid');
     return
    }

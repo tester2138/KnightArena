@@ -158,7 +158,7 @@ function session(store,board,id,profile,saved,send,stats){
  }
  // Reserve a place in the same account writer immediately, even during a KP commit.
  let chain=null;
- function hunt(code,award=false){
+ function hunt(code,award=false,expectedSlot){
   const item=require('./hunt-items').byCode.get(code);
   if(closed||!item||(!award&&(chain||busy||item.slot<0||!confirmed.loot?.[code]||
     item.c>=0&&item.c!==a.c)))return Promise.reject(Error('unavailable'));
@@ -168,6 +168,9 @@ function session(store,board,id,profile,saved,send,stats){
    if(award){
     next.loot??={};next.loot[code]=(next.loot[code]||0)+1
    }else{
+    // Compare inside the serialized writer. Retrying a successful toggle must
+    // never remove the item or overwrite a newer appearance.
+    if(expectedSlot!==undefined&&expectedSlot!==(next.huntLook?.[item.slot]||''))throw Error('stale appearance');
     next.huntLook??=['','',''];
     if(next.huntLook.length===3)next.huntLook.push('');
     next.huntLook[item.slot]=next.huntLook[item.slot]===code?'':code;
@@ -175,7 +178,14 @@ function session(store,board,id,profile,saved,send,stats){
    }
    if(!KP.valid(next))throw Error('invalid hunt');
    next.version++;busy=true;quote=null;
-   writing=snapshot(next).then(()=>{a=next;expose(next)}).finally(()=>{busy=false;writing=null});
+   writing=snapshot(next).then(()=>{
+    // A successful snapshot is final. A disconnected socket or observer
+    // failure must never signal ground.take to publish the same drop again.
+    a=next;
+    try{expose(next)}catch{
+     console.warn('Hunt saved, account update delivery failed')
+    }
+   }).finally(()=>{busy=false;writing=null});
    return writing
   };
   const task=(chain||Promise.resolve()).then(run);

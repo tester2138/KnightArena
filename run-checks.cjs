@@ -2,7 +2,7 @@
 const {spawnSync}=require('node:child_process');
 if(!require('node:fs').existsSync(__dirname+'/dist/game.html'))require('./web-build');
 const checks=[
- "hunt-gallery-test.cjs","hunt-rig-test.cjs","hunt-test.cjs","tower-test.cjs",
+ "hunt-gallery-test.cjs","hunt-rig-test.cjs","hunt-test.cjs","hunt-race-test.cjs","tower-test.cjs",
  "admin/test.cjs","admin/metrics-test.cjs","admin/load-test.cjs",
  "landing/guides/test.cjs",
  "encounters-test.cjs","open-world-test.cjs","footpaths-test.cjs",
