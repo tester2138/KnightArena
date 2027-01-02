@@ -35,6 +35,11 @@ const coinArt=new Map();
 function engraving(i,c){
  const t=i.tier,key=c+'-'+i.id;
  if(coinArt.has(key))return coinArt.get(key);
+ const plate=globalThis.lootGuide?.storeArt?.(i,c);
+ if(plate){
+  const icon='<i class="gearPrint" aria-hidden="true">'+plate+'</i>';
+  coinArt.set(key,icon);return icon
+ }
  const [,gem,ink,gold]=houses[t];
  let art='';
  if(i.slot===0&&t){
@@ -128,6 +133,7 @@ function studio(dt){
   }
   studioBounds={frame:W+'x'+H,d:max(2.4,side,height-mid*sn)+.09,center:mid}
  }
+ if(!tryingProfile)globalThis.daggerHunt?.drawEffects?.(performance.now(),p);
  shadowCount=idx;atmosphere(true);finish();time=old
 }
 const planNow=()=>Atlas.offer(wallet,pick,buySet,useLegacy);

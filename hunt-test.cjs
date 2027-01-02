@@ -102,6 +102,35 @@ async function test(){
  w.onHunt(npc,a);const retry=list(g)[0];
  assert.equal(await g.take(retry.id,b,{hunt:async()=>{throw Error()}}),'failed');
  assert.equal(list(g)[0].id,retry.id);t+=90000;assert.equal(await g.take(retry.id,a,writer),'gone');
+ // Run each wearable through the real writer. Check removal as well as equip,
+ // including shared appearances and rejection of every foreign class.
+ for(let c=0;c<4;c++){
+  const game=world('city'),hero=game.add('Hero',c);
+  const db={write:async()=>{}};
+  const session=econ.session(db,econ.standings(db),'hero'+c,{name:'Hero',c},{np:0,revision:0},()=>{});
+  session.attach(hero,game.w);
+  let equipped=0;
+  for(const e of catalog.all){
+   await session.hunt(e.code,true);
+   if(e.slot<0||e.c>=0&&c!==e.c){
+    await assert.rejects(session.hunt(e.code));continue
+   }
+   await session.hunt(e.code);assert.equal(hero.huntSkin,e.code);
+   await session.hunt(e.code);assert.equal(hero.huntSkin,'');
+   equipped++
+  }
+  assert.equal(equipped,26)
+ }
+ // Validate the exclusive deadline and inclusive distance without real-time sleeps.
+ for(const [age,distance,status] of [[89999,3.5,'taken'],[90000,0,'gone'],[0,3.501,'closer']]){
+  let clock=0,awards=0;
+  const hero={kind:0,hp:1,x:distance,z:0},room={players:[hero],mode:'tower'};
+  const g=ground(room,()=>0,()=>clock);
+  room.onHunt({kind:5,beast:101,x:0,z:0},hero);
+  const d=list(g)[0];assert.equal(d.until,90000);clock=age;
+  assert.equal(await g.take(d.id,hero,{hunt(){awards++}}),status);
+  assert.equal(awards,Number(status==='taken'))
+ }
  const skinTest=require('node:vm').runInNewContext(require('node:fs').readFileSync('./hunt-art.js','utf8')+';huntWeapon',{
   sin:Math.sin,cos:Math.cos,time:1,TAU:2*Math.PI,rod:(a,b,r,s,c,g=0,n=5,cap=true)=>{check(a,b,r,s,c,g,n);assert.equal(typeof cap,"boolean")},halo:check,suitQuad:check,quad:check,triangle:check,plus:(a,b,s)=>a.map((x,i)=>x+b[i]*s)
  });
@@ -119,6 +148,38 @@ async function test(){
   for(const d of [true,false])ctx.huntDress(p,rig,suit,d,d);
   ctx.huntCuirass(item,P,2);
  }
+ // The same UI used in WebGL, with a controllable clock and geometry recorder.
+ let now=0,sent,interval,flash,landed=0;
+ const labels=[],points=[];
+ const element=()=>({style:{setProperty(){}},dataset:{},setAttribute(){},append(){},remove(){this.removed=true}});
+ const page={document:{createElement(tag){const el=element();if(tag==='button')labels.push(el);return el},body:element(),head:element()},
+  w:{mode:'tower'},me:{x:0,z:0},kaLocale:'en',mute:true,HuntItems:catalog,performance:{now:()=>now},
+  setTimeout(){},clearTimeout(){},setInterval(f){interval=f},clearInterval(){interval=null},
+  project:()=>[150,150],innerWidth:390,innerHeight:844,W:390,H:844,time:1,TAU:Math.PI*2,
+  sin:Math.sin,cos:Math.cos,plus:ctx.plus,ring(){landed++},rod:check,triangle:check,halo:p=>points.push(p),
+  huntTint:()=>'#ffeedd',huntCuirass(e,C){flash=C(0,0,0)[1]},huntWeapon:()=>{},huntInsignia:()=>{}};
+ vm.runInNewContext(fs.readFileSync('hunt-ui.js','utf8'),page);
+ const ui=page.daggerHunt,click=btn=>btn.onclick({stopPropagation(){}});
+ ui.join(true,b=>sent=b);ui.update({huntLook:[]});
+ const raw={id:'one',x:1,z:0,until:90000,code:'V01'};
+ const show=()=>ui.receive({ground:[raw],clock:now});
+ show();ui.draw();assert.ok(flash>.9);now=450;show();ui.draw();assert.equal(flash,0);assert.equal(landed,1);
+ const btn=labels.at(-1);click(btn);assert.equal(sent.pickup,raw.id);
+ ui.receive({huntStatus:'closer',drop:raw.id});assert.equal(btn.disabled,false);
+ click(btn);ui.receive({ground:[],clock:now});points.length=0;ui.draw();assert.equal(points.length,0);
+ ui.receive({huntStatus:'taken',item:raw.code,drop:raw.id});now+=235;ui.draw();assert.ok(Math.abs(points[0][0]-.5)<.001);
+ now+=500;points.length=0;ui.draw();assert.equal(points.length,0);
+ for(const e of catalog.all){
+  if(e.slot<0)continue;
+  const bag={huntLook:['','','','']};
+  for(const value of [e.code,'']){
+   bag.huntLook[e.slot]=value;ui.update(bag);now+=300;ui.draw();assert.ok(points.length);
+   points.length=0;now+=500;ui.update(bag);ui.draw();assert.equal(points.length,0)
+  }
+ }
+ now=0;page.w.mode='trial';show();now=90000;interval();assert.ok(labels.at(-1).removed);assert.equal(interval,null);
+ now=0;page.w.mode='tower';show();now=90000;sent=null;click(labels.at(-1));assert.equal(sent,null);
+ console.log('All drop wear/remove transitions, deadline, radius, pickup acknowledgement and trial clock passed');
  for(const f of ['hunt-items.js','hunt-gallery.js','hunt-ui.js'])assert.doesNotMatch(fs.readFileSync(f,'utf8'),/\bppm\b|hunt-server|dropRate|dropChance/);
  console.log('53 sources, 40 outfits, 40 weapon profiles, 7 floors, race, expiry, storage and reconnect passed')
 }

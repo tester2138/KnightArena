@@ -323,10 +323,22 @@ globalThis.lootGuide=(()=>{
   node.onpointerleave=ev=>{if(!locked&&ev.pointerType==='mouse')dragOrigin=null};
   node.onpointercancel=()=>{dragOrigin=null;locked=false}
  }
- return {guide,reset,drawModel:studio.render,source(code){
+ return {guide,reset,drawModel:studio.render,storeArt(store,c){
+  return store.tier||store.slot<2?art({store,c}):''
+ },thumbnail(code){
+  const item=HuntItems.byCode.get(code);
+  return item?art(item):''
+ },source(code){
   const e=collection.find(x=>x.code===code);
   return e?[e.enemy,modeNames[e.mode],e.site].join(' · '):''
- },get destination(){return tracked},sync(){if(d.open)refresh(rows[selected]?.code)}}
+ },get destination(){return tracked},sync(changed){
+  if(!d.open)return;
+  refresh(rows[selected]?.code);
+  if(changed&&rows[selected]?.code===changed&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+   const target=portrait.querySelector('#lgModel, :scope > .lgPlate');
+   target?.animate?.([{filter:'brightness(1)'},{filter:'brightness(1.65) saturate(1.35)',offset:.31},{filter:'brightness(1)'}],560)
+  }
+ }}
 })();
 
 // Try-on is a read-only outfit. Never borrow the player's gear or submit a wear action.

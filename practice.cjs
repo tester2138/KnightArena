@@ -89,14 +89,15 @@ function practice(){
    const show=()=>ui.receive({ground:taken?[]:[item],clock:Date.now()});
    ui.join(true,b=>{
     if(b.pickup===item.id&&!taken){
+     if(Date.now()>=item.until)return ui.receive({huntStatus:'gone',drop:item.id});
      if(Math.hypot(me.x-item.x,me.z-item.z)>3.5)return ui.receive({huntStatus:'closer',drop:item.id});
-     taken=true;bag.loot[item.code]=1;ui.update(bag);show();ui.receive({huntStatus:'taken',item:item.code})
+     taken=true;bag.loot[item.code]=1;ui.update(bag);show();ui.receive({huntStatus:'taken',item:item.code,drop:item.id})
     }else if(taken&&b.wearHunt===item.code&&example.slot>=0){
      bag.huntLook[example.slot]=bag.huntLook[example.slot]?'':item.code;
      me.huntSkin=bag.huntLook.join('');ui.update(bag);
     }
    });
-   show();
+   ui.update(bag);show();
    const bagButton=document.createElement('button');bagButton.textContent='◆ Loot';
    bagButton.style='position:fixed;z-index:5000;top:30%;left:10px;background:#111c2a;padding:10px;color:wheat';
    bagButton.onclick=()=>ui.open();document.body.append(bagButton)

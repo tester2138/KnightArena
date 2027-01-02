@@ -28,6 +28,22 @@ function test(kaLocale){
   assert.equal(select('lgClass',c+1),95);
   const codes=new Set(cards().map(x=>x[0]));
   for(const e of HuntItems.all)assert.equal(codes.has(e.code),e.c<0||e.c===c);
+  for(const [i,[code,art]] of cards().entries()){
+   seek(i);
+   assert.ok(portrait.innerHTML.includes(art),code);
+   const drop=HuntItems.byCode.get(code);
+   if(drop)assert.equal(ctx.lootGuide.thumbnail(code),art);
+   else assert.equal(ctx.lootGuide.storeArt(Atlas.catalog[parseInt(code.slice(1))],c),art);
+   assert.equal(portrait.innerHTML.includes('id="lgTry"'),drop?.slot!==-1);
+   assert.doesNotMatch(art,/NaN|undefined|Infinity/);
+  }
+  for(let part=0;part<6;part++){
+   assert.equal(select('lgType',6+part),10);
+   for(const [i,[code,art]] of cards().entries()){
+    seek(i);assert.ok(portrait.innerHTML.includes(art),code)
+   }
+  }
+  select('lgType',0);
   assert.equal(select('lgMode',5),2);
   assert.equal(select('lgMode',4),60);
   select('lgMode',0)
