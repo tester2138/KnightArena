@@ -5,6 +5,14 @@ function bindMap(unit,name,img){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
  gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ // Only oblique ground surfaces benefit enough to justify the extra samples.
+ if(name==='groundMap'||name==='bumpMap'){
+  const ext=gl.getExtension('EXT_texture_filter_anisotropic');
+  if(ext&&!globalThis.daggerCompact){
+   const limit=gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+   gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(limit,phone?2:4))
+  }
+ }
  gl.uniform1i(uniformFor(prog,name),unit);
  // The atlas is already resident on the GPU. Release its staging surface.
  if(img instanceof HTMLCanvasElement){img.width=0;img.height=0}
@@ -91,7 +99,7 @@ function landscapeLight(){
  }
  for(const [x,z] of townPlan.trees)spot(1,x,z,3.86,3.86);
  for(const [x,z] of townPlan.lamps){
-  spot(2,x,z,4.35,4.35);spot(1,x,z,1.37,1.37)
+  spot(2,x,z,6.4,6.4,.39);spot(2,x,z,3.8,3.8,.96);spot(1,x,z,1.37,1.37)
  }
  for(const [x,z,a,b] of townPlan.pools)for(const side of [-1,1])
   for(let u=-a;u<=a;u+=4)spot(2,x+u,z+side*b,2.2,2.2,.61);

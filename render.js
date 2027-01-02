@@ -170,6 +170,11 @@ vec3 waterSurface(vec2 p,float shore,vec3 V,vec3 L,vec3 sky,vec3 sun,float night
  foam+=wake*smoothstep(.18,.91,lace+.35*sin(crest))*.76;
  return mix(water,vec3(.8,.91,.87),min(.9,foam));
 }
+// Analytical pixel coverage for thin inlaid metal, also on WebGL without derivatives.
+float insetLine(float distanceToLine,float halfWidth,float footprint){
+ float aa=max(.001,footprint*.55);
+ return (1.-smoothstep(max(0.,halfWidth-aa),halfWidth+aa,distanceToLine))*min(1.,2.*halfWidth/(halfWidth+aa));
+}
 float cover(vec3 p){
  vec2 q=(p.xz+vec2(.88,.64)*p.y)/(valleyPass>.5?432.:cityPass>.5?196.:144.)+.5;
  if(max(abs(q.x-.5),abs(q.y-.5))>.497||p.y>62.)return 1.;
@@ -410,6 +415,16 @@ void main(){
  #ifndef ACTORS
  // Tower windows carry local nave coordinates in N. Leaded panes, a rotating
  // rose and slow clouds share the existing noise map, including in reflections.
+ // Frosted lantern glass: hot centre, bronze edges and cooler daylight.
+ if(abs(mat+4.15)<.01){
+  float h=clamp((wp.y-3.1)/.58,0.,1.);
+  float face=abs(dot(normalize(N),V));
+  float wick=exp(-12.*(h-.44)*(h-.44))*(.55+.45*face);
+  vec3 lamp=mix(vec3(.59,.285,.098),vec3(1.,.875,.59),.21+.76*wick);
+  lamp*=.82+.24*twilight+.12*face;
+  lamp+=vec3(.08,.068,.04)*smoothstep(.64,.98,face);
+  gl_FragColor=vec4(mix(lamp,mist,.48*smoothstep(15.,80.,depth)),1.);return;
+ }
  if(abs(mat+4.43)<.012){
   vec2 pane=N.xy;
   float offset=N.z;
@@ -818,8 +833,12 @@ void main(){
   float seam=1.-smoothstep(.018,.065,abs(border-.82));
   c+=vec3(.32,.19,.061)*seam*(.48+.52*patch);
  }
+ float footprint=clamp(depth*.003,.009,.65);
+ #ifdef GRADIENTS
+ footprint=clamp(fwidth(r),.005,.68);
+ #endif
  float circle=min(abs(r-9.),abs(r-9.32));
- c=mix(c,vec3(.85,.63,.29),1.-smoothstep(.014,.05,circle));
+ c=mix(c,vec3(.85,.63,.29),insetLine(circle,.032,footprint));
  c*=.72+.37*land+.26*patch;
  c*=.92+.16*noise2D(p*.047);
  c*=vec3(.36,.43,.53)+sun*max(dot(n,L),0.)*1.05;
@@ -840,7 +859,7 @@ void main(){
  float fres=.155+.62*pow(1.-abs(V.y),4.);
  c=mix(c,c*.67+texture2D(skyMap,panorama(mirror),3.).rgb*fres*.67,wet);
  float band=abs(r-4.47);
- c=mix(c,vec3(.69,.46,.21),1.-smoothstep(.01,.054,band));
+ c=mix(c,vec3(.69,.46,.21),insetLine(band,.032,footprint));
  if(r<9.68&&valleyPass<.5){
   float phi=atan(p.y,p.x), sector=abs(fract(phi*2.54648+.5)-.5);
   float joint=min(abs(fract(r*.82+.12)-.5),sector*r*.322);
@@ -849,21 +868,24 @@ void main(){
   float arc=abs(r-3.97+.27*cos(phi*16.));
   float ink=min(min(abs(r-1.04),abs(r-4.46)),min(arc,sunburst));
   float filigree=min(abs(ink-.094),min(abs(r-4.63),abs(r-8.78)));
-  float inlay=1.-smoothstep(.015,.033,ink);
-  inlay=max(inlay,1.-smoothstep(.006,.018,filigree));
-  float petals=1.-smoothstep(.0,.04,r-2.24-1.22*abs(cos(phi*8.)));
+  float stroke=footprint;
+  #ifdef GRADIENTS
+  stroke=max(stroke,min(.7,fwidth(ink)));
+  #endif
+  float inlay=max(insetLine(ink,.037,stroke),insetLine(filigree,.016,stroke));
+  float petals=1.-smoothstep(-stroke*.5,stroke*.5,r-2.24-1.22*abs(cos(phi*8.)));
   vec3 marble;
   vec3 courtStone=mix(vec3(.51,.525,.53),vec3(.28,.46,.437),duelPass);
-  marble=mix(courtStone,duelPass>.5?vec3(.061,.165,.181):vec3(.116,.174,.214),max(petals,step(3.98,r)*step(r,4.64)));
+  marble=mix(courtStone,duelPass>.5?vec3(.061,.165,.181):vec3(.116,.174,.214),max(petals,smoothstep(3.98-stroke,3.98+stroke,r)*(1.-smoothstep(4.64-stroke,4.64+stroke,r))));
   if(duelPass>.5){
    float lotus=abs(r-6.56-1.26*abs(cos(phi*6.)));
-   inlay=max(inlay,1.-smoothstep(.009,.032,min(lotus,abs(lotus-.11))));
+   inlay=max(inlay,insetLine(min(lotus,abs(lotus-.11)),.029,stroke));
   }
   marble*=.54+.53*vein+.57*stone.r;
-  marble*=.9+.18*noise2D(p*41.);
-  marble+=.11*(1.-smoothstep(.0,.033,abs(vein-.46)));
-  marble*=.38+.62*smoothstep(.0,.018,joint);
-  marble=mix(marble,vec3(.91,.647,.304)*(.8+.42*patch),inlay);
+  marble*=1.+.13*(noise2D(p*41.)-.5)*(1.-smoothstep(.02,.12,footprint));
+  marble+=.074*insetLine(abs(vein-.46),.019,footprint*.43);
+  marble*=1.-.45*insetLine(joint,.012,footprint);
+  marble=mix(marble,vec3(.8,.55,.255)*(.82+.32*patch),inlay);
   if(winter>.5){
    marble=mix(marble*vec3(.38,.69,.96),vec3(.43,1.35,1.65),inlay);
    marble+=vec3(.32,.74,.87)*exp(-abs(vein-.46)*126.)*.41;
@@ -906,7 +928,7 @@ void main(){
   float wear=.55+.45*smoothstep(.22,.63,patch);
   float trim=(1.-smoothstep(.096,.125,curb))*plaza*wear;
   c=mix(c,c*vec3(1.24,1.19,1.03),trim);
-  c*=1.-.37*(1.-smoothstep(.009,.029,abs(curb-.12)))*plaza*wear;
+  c*=1.-.37*(insetLine(abs(curb-.12),.02,footprint))*plaza*wear;
   c*=.92+.15*smoothstep(.12,.78,patch);
  }
  c*=mix(vec3(.26,.36,.46),vec3(1.),smoothstep(.25,1.,occlusion)*.82+.18);
@@ -915,7 +937,11 @@ void main(){
   c*=1.-.47*baked.x;
   vec3 lamp=vec3(1.,.46,.108);
   if(p.y< -18.)lamp=p.x< -9.?vec3(.22,.75,1.):p.x>9.?vec3(1.,.13,.083):lamp;
-  c+=lamp*baked.y*(.068+twilight*.42)*(.84+.48*land+.5*wet);
+  // Let the normals and damp stone break up the warm pool of light.
+  float lightPool=baked.y*(.064+.32*twilight);
+  c+=lamp*lightPool*(.76+.42*land+.48*wet)*(.68+.32*n.y);
+  c+=vec3(.14,.099,.047)*baked.y*plaza*wet*(1.-abs(V.y));
+  c*=1.+.13*plaza*(B.z-.65)*(1.-smoothstep(8.,26.,depth));
  }else if(valleyPass>.5){
   c*=1.-.48*texture2D(noiseMap,p/432.+.5).a;
  }
@@ -943,7 +969,7 @@ void main(){
   float curtain=fb(p*vec2(4.2,.57)+drift*2.8-vec2(0.,clock*.47));
   float rim=smoothstep(1.45,2.84,radius);
   c=surface*(.087+.52*drift*curtain+rim*(.21+.6*curtain));
-  c+=surface*pow(max(0.,curtain+rim*.16),5.);
+  c+=surface*.64*pow(max(0.,curtain+rim*.12),5.);
   c+=vec3(.18,.19,.22)*exp(-abs(2.44-radius+.41*(drift-.5))*17.);
  }else if(abs(mat+3.4)<.04){
   // Continuous, warped layers cross facet boundaries. Erosion cuts channels
@@ -1049,6 +1075,28 @@ void main(){
   c=mix(c,vec3(.62,.39,.185)*(.86+.24*patina),.82*brass);
   c+=tint*(core*(.56+.2*pulse)+.095*exp(-band*3.)+lava*(.09+.38*forge)*pulse+aura*(.81+.19*sin(clock+a*24.)));
   c+=vec3(.22,.19,.16)*core;
+  // The 24 window bays cast elongated pools across the hand-cut stone.
+  float arcDist=abs(sin(12.*a))*radius/12.;
+  float spill=1./(1.+.078*(50.-radius)*(50.-radius)+.34*arcDist*arcDist);
+  c+=tint*spill*(.36+.32*patina+.11*b.x);
+  // Three orders of engraved lozenges. The border, recessed core and bevel
+  // share the slab texture, shadow and pixel footprint instead of flat decals.
+  float order=min(abs(radius-8.),min(abs(radius-22.),abs(radius-38.)));
+  if(order<2.75){
+   float width=radius*.054;
+   float edge=(order/2.35+arcDist/max(.24,width)-1.)*width;
+   float aa=min(.46,ds+dr*width/2.35);
+   float body=1.-smoothstep(-.5*aa,.5*aa,edge);
+   float rim=insetLine(abs(edge),.052,aa);
+   float etch=insetLine(abs(edge+.17),.022,aa);
+   float ridge=insetLine(arcDist,.027,ds);
+   vec3 alloy=mix(vec3(.58,.395,.205),tint,.36)*(.71+.32*patina+.14*b.x);
+   c=mix(c,c*.52+alloy*.42,body);
+   c+=alloy*(rim*.88+body*(etch*.54+ridge*.37));
+  }
+  float marker=clamp(floor((radius-12.)*.25),0.,tier-1.)*4.+14.24;
+  float mark=max(abs(radius-marker)-.24,arcDist-.047);
+  c+=tint*.41*(1.-smoothstep(-ds,ds,mark))*(.05/(.05+ds));
   // The travelling filigree used to use subpixel fire ribbons.
   if(radius>3.6&&radius<7.5){
    vec2 phase=(tier+4.)*(1.57079633-a+vec2(.16,-.16)*mosaicTime);
@@ -1181,7 +1229,7 @@ void main(){
   c*=mix(vec3(1.),mix(vec3(.88,.88,1.03),vec3(.49,.57,.76),terrain),twilight);
   if(cityPass>.5&&mat<-.5&&mat> -1.5){
    float pool=texture2D(noiseMap,(wp.xz-vec2(0.,22.))/144.+.5).b;
-   c+=vec3(.122,.062,.008)*pool*twilight;
+   c+=vec3(.082,.048,.018)*pool*twilight;
   }
   c+=twilight*eclipse.rgb*(.14*band+.12*pow(1.-clamp(dot(n,V),0.,1.),3.)*(1.-terrain));
  }

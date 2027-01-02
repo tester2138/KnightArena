@@ -29,8 +29,18 @@ function optics(){
  vec2 dx=vec2(px.x,0.),dy=vec2(0.,px.y);
  vec3 c=sampleRGB(uv),l=sampleRGB(uv-dx),r=sampleRGB(uv+dx),u=sampleRGB(uv+dy),b=sampleRGB(uv-dy);
  vec3 average=(l+r+u+b)*.25;
- float edge=max(abs(luma(l-r)),abs(luma(u-b)));
- c=mix(c,average,smoothstep(.12,.46,edge)*.47-.115);
+ // Resolve stepped silhouettes along the edge, not across its normal.
+ // Thin isolated highlights also need coverage when opposing taps agree.
+ vec2 gradient=vec2(luma(r-l),luma(u-b));
+ float edge=max(abs(gradient.x),abs(gradient.y));
+ float contrast=abs(luma(c-average));
+ float line=smoothstep(.085,.39,contrast);
+ if(edge>.065){
+  vec2 along=vec2(-gradient.y,gradient.x)*(px*.84/edge);
+  vec3 pair=.5*(sampleRGB(uv-along)+sampleRGB(uv+along));
+  c=mix(c,pair,.63*smoothstep(.065,.26,edge));
+ }
+ c=mix(c,average,.32*line-.055*(1.-smoothstep(.018,.08,contrast))*(1.-smoothstep(.04,.14,edge)));
  // Opposing samples cancel the contribution of sloping planar surfaces.
  float shade=0.;
  vec2 axis=vec2(.932,.362);
@@ -63,16 +73,20 @@ function optics(){
  float valid=step(min(6.,z*.6),zAt(q));
  haze+=s*valid;total+=valid;
  }
- scatter+=s*smoothstep(.66,.99,luma(s))*(1.-t);
+ scatter+=s*smoothstep(.73,.99,luma(s))*(1.-t);
  }
  c=mix(c,haze/max(1.,total),blur*.95);
- c+=scatter*(lens>0.?.031:.062);
+ c+=scatter*(lens>0.?.021:.042);
  float y=luma(c);
  c=mix(vec3(y),c,1.055);
- c=c*(.88+.23*smoothstep(.04,.69,c));
+ c=c*(.91+.17*smoothstep(.04,.69,c));
  c+=vec3(.009,.017,.024)*(1.-smoothstep(.05,.48,y));
  c+=vec3(.038,.018,.001)*smoothstep(.32,.86,y);
- c*=1.-.105*smoothstep(.24,.71,length(uv-.5));
+ // Preserve colour ratios on bright stained glass and enchanted metal.
+ float peak=max(c.r,max(c.g,c.b));
+ float high=max(0.,peak-.76);
+ c*=(min(peak,.76)+high/(1.+high*3.1))/max(.0001,peak);
+ c*=1.-.085*smoothstep(.24,.71,length(uv-.5));
  gl_FragColor=vec4(c,1.);
  }`);
  gl.linkProgram(program);

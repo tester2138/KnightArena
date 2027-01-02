@@ -39,7 +39,7 @@ function prepareTown(){
   for(let i=0;i<32;i++){
    triangle(P(0,h),arc(i,2.85,0),arc(i+1,2.85,0),color,-4);
    quad(arc(i,2.72,.02),arc(i+1,2.72,.02),arc(i+1,2.72,.86),arc(i,2.72,.86),base,-2);
-   for(const [r,s,d,c,m] of [[2.68,2.78,.9,color,1.8],[2.79,3.47,.76,stone,-2],[3.48,3.6,.85,brass,1],[2.22,2.27,.04,color,1.3]]){
+   for(const [r,s,d,c,m] of [[2.68,2.78,.9,color,1.17],[2.79,3.47,.76,stone,-2],[3.48,3.6,.85,brass,1],[2.22,2.27,.04,color,1.3]]){
     const depth=d+(m===-2&&i%2?.06:0);
     quad(arc(i,r,depth),arc(i+1,r,depth),arc(i+1,s,depth),arc(i,s,depth),c,m)
    }
@@ -52,7 +52,7 @@ function prepareTown(){
     for(const y of [1,6.8,8.6])block(u,y,z-1.5,1.72,.32,2.86,rock)
    }else tower(u,z-1,spire?11:duel?10:7,1.55,spire?'#392452':duel?slate:null);
    block(x+3.07*s,0,z+.4,.36,h,.43,stone);
-   for(const [r,d] of [[2.71,.91],[2.24,.04]])bar(P(r*s,0,d),P(r*s,h,d),.052,color,1.7);
+   for(const [r,d] of [[2.71,.91],[2.24,.04]])bar(P(r*s,0,d),P(r*s,h,d),.062,color,1.14);
    const face=war?1.48:.92;
    block(u,2.9,z+face,.69,3.85,.05,cloth,-3);
    triangle(P(4.35*s-.7,2.94,face+.06),P(4.35*s+.7,2.94,face+.06),P(4.35*s,2.08,face+.06),cloth,-3);
@@ -323,7 +323,15 @@ function prepareTown(){
  townPlan.gates.forEach(gate);
  for(const [x,z] of townPlan.lamps){
   post(x,z,0,.46,.34,.29,base);post(x,z,.45,2.5,.123,.079,brass,0);
-  post(x,z,2.9,.21,.15,.36,oak);post(x,z,3.1,.58,.29,.33,glass,1.54,6);
+  post(x,z,2.9,.21,.15,.36,oak);post(x,z,3.1,.58,.29,.33,glass,-4.15,6);
+  // Hexagonal mullions share the glass profile and are baked with the town.
+  post(x,z,3.07,.078,.34,.32,brass,0,6);
+  post(x,z,3.64,.07,.36,.39,brass,0,6);
+  for(let j=0;j<6;j++){
+   const a=(j+.5)*TAU/6,edge=(r,y)=>[x+r*cos(a),y,z+r*sin(a)];
+   rod(edge(.293,3.12),edge(.334,3.67),.024,.018,base,-.21,4,false)
+  }
+  post(x,z,4.03,.18,.081,.023,brass,0,6);
   post(x,z,3.68,.39,.47,0,slate,0,6)
  }
  for(const [y,h,r,s,c,m] of [[0,.32,2.28,2.2,rock,-2],[.32,.25,2.24,2.3,lime,-2],[.57,.025,2.07,2.07,'#338eae',-3.6],[.6,1.05,.51,.27,lime,-2],[1.65,.36,.34,1.23,brass,-.2],[2,.06,1.23,1.23,'#7dd8e8',-3.6],[2.06,1.36,.13,.065,brass,0]])
@@ -362,7 +370,7 @@ function townMotion(){
   quad(blade(1.3,0),blade(5.84,0),blade(5.84,1.08),blade(1.3,.37),'#f6dfac',-.21);
   quad(blade(5.1,0),blade(5.52,0),blade(5.52,1),blade(5.1,.95),'#b23726',-.2)
  }
- for(const [x,z] of townPlan.lamps)halo([x,3.4,z],1.24,'#ffb345',.65);
+ for(const [x,z] of townPlan.lamps)halo([x,3.4,z],1.46,'#ffb156',.36);
  for(const {x,z,color,mode} of townPlan.gates){
   if(mode==='tower'){
    for(let j=0;j<7;j++){
@@ -381,11 +389,11 @@ function townMotion(){
   for(let k=0;k<10;k++){
    const t=k/10;
    const point=u=>[-7+cos(a)*(.16+1.79*u),3.36+.78*u-3.55*u*u,3+sin(a)*(.16+1.79*u)];
-   const width=.021+.005*sin(k*1.68-time*8+j);
+   const width=.028+.003*sin(k*1.68-time*8+j);
    rod(point(t),point(t+.101),width,width*.9,'#91c8cf',.87,4);
    if(k%2===0){
     const u=t+((time*2.4+j*.31)%1)*.2;
-    rod(point(u),point(u+.017),.028,.026,'#e0faff',1.14,4)
+    rod(point(u),point(u+.017),.028,.026,'#cdebf1',.94,4)
    }
   }
  }

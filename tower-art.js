@@ -415,7 +415,7 @@ function spireHall(mirror=1){
  const slab=['#887371','#588077','#83a3b9','#82625e','#6f6084','#835568','#b9aca3'][b.floor-1];
  const {base,trim,light}=b;
  const P=(a,r,y)=>[r*sin(a),y,r*cos(a)];
- const line=(a,r,R,y,width,c,g)=>rod(P(a,r,y),P(a,R,y),width,width,c,g,4);
+ const secondary=['#725e5d','#476b64','#70899f','#704f4e','#594e70','#6e424c','#9b8d87'][b.floor-1];
  const n=24,step=TAU/n;
  spireWalls.length=0;
  for(let i=0;i<n;i++){
@@ -488,21 +488,10 @@ function spireHall(mirror=1){
    const r=3*j,R=r+3,m=1+Math.floor(j/3);
    for(let t=0;t<m;t++){
     const l=(t+(j%2)*.5)/m,h=l+1/m;
-    const tile=(i+t+j)%4===0?block:slab;
+    const tile=(i+t+j)%4===0?secondary:slab;
     quad(at(l,r,0),at(l,R,0),at(h,R,0),at(h,r,0),tile,-2-(1+b.floor)*.05);
 
    }
-  }
-  for(const size of [8,22,38]){
-   const point=(x,z)=>at(x,z,.024);
-   const A=point(0,size-2.4),B=point(-.24,size),C=point(0,size+2.4),D=point(.24,size);
-   triangle(A,B,C,trim,.68);triangle(A,C,D,trim,.44);
-   
-   line(a,size+2.4,size+4,.035,.048,trim,.32)
-  }
-  for(let j=0;j<b.floor;j++){
-   const radius=14+j*4;
-   line(a,radius,radius+.48,.05,.055,light,.78)
   }
  }
  // The pavement shader filters the rings and mortar at the pixel footprint.
@@ -615,10 +604,8 @@ function spireAtmosphere(b){
   const y=f===3?5-(t*.94+j*.71)%5:(t*.67+j*.71)%5;
   if(!spireOnScreen(x,z,y,.29))continue;
   const point=[x,y,z],size=.062+.043*(.5+.5*sin(3*t+a));
-  if(f===5||f===2){
-   const side=[.07*sin(t*3+a),.14,.065*cos(a+t*2)];
-   triangle(plus(point,side,-1),plus(point,rt,.083),plus(point,side),b.light,.62)
-  }
+  // Fade motes smoothly near the camera instead of opaque floating triangles.
+  if((f===5||f===2)&&r>4)gleam(point,size*3.5,b.light,.13);
   gleam(point,size*2.3,b.light,.44*(1-Math.abs(y-2.5)*.36))
  }
 }
