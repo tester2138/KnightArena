@@ -65,3 +65,16 @@ for(const rate of [20,30,60])for(const hz of [60,90,120,144,165,240]){
  env.phone=true;
  assert.equal(env.renderSize(0)[0],1080);
 }
+
+for(const [innerWidth,innerHeight] of [[844,390],[932,430],[1366,1024],[1024,1366]]){
+ const env=test(null);
+ Object.assign(env,{innerWidth,innerHeight,phone:true,daggerTouch:true,devicePixelRatio:3});
+ const [w,h]=env.renderSize(0);
+ assert(Math.max(w,h)<=1600&&w*h<1452000);
+ assert(w>innerWidth||w>=1300||innerHeight>innerWidth);
+ env.qualityScale=.72;
+ assert(env.renderSize(0)[0]<w);
+ env.qualityScale=1;env.daggerCompact=true;
+ assert(env.renderSize(0)[0]<=1080);
+ assert.equal(Math.max(...env.renderSize(1920)),1920);
+}

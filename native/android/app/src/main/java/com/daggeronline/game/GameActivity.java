@@ -55,9 +55,14 @@ public final class GameActivity extends Activity {
         settings.setUserAgentString(settings.getUserAgentString() + " DaggerMobile/1");
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
+            android.app.ActivityManager memory = getSystemService(android.app.ActivityManager.class);
+            boolean conserve = (memory != null && memory.isLowRamDevice()) ||
+                    (power != null && (power.isPowerSaveMode() ||
+                    power.getCurrentThermalStatus() >= android.os.PowerManager.THERMAL_STATUS_SEVERE));
             String tags = getResources().getConfiguration().getLocales().toLanguageTags();
             androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web,
-                "window.daggerLanguages = " + org.json.JSONObject.quote(tags) + ".split(',')",
+                "window.daggerLanguages = " + org.json.JSONObject.quote(tags) + ".split(',');window.daggerConserve = " + conserve,
                 java.util.Collections.singleton("https://" + HOST));
         }
         web.setWebChromeClient(new WebChromeClient());

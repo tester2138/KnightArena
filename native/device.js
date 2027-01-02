@@ -2,6 +2,9 @@
  const app=/DaggerMobile\/1/.test(navigator.userAgent);
  if(!app&&!new URLSearchParams(location.search).has('mobile'))return;
  window.daggerTouch=true;
+ // A power hint may lower the automatic pixel budget, never override a manual choice.
+ window.daggerCompact=window.daggerConserve===true||navigator.connection?.saveData===true||
+  (navigator.deviceMemory>0&&navigator.deviceMemory<=2);
 
  function recover(){
   if(document.getElementById('gameRecovery'))return;

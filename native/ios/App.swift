@@ -103,6 +103,12 @@ final class ArenaController: UIViewController, WKNavigationDelegate, WKUIDelegat
                 source: "window.daggerLanguages = " + languages,
                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        // Snapshot at WebView creation. Older builds use the shared adaptive fallback.
+        let conserve = ProcessInfo.processInfo.isLowPowerModeEnabled ||
+            ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        config.userContentController.addUserScript(WKUserScript(
+            source: "window.daggerConserve = " + String(conserve),
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.applicationNameForUserAgent = "DaggerMobile/1"
         config.allowsInlineMediaPlayback = true
         config.userContentController.add(Impact(), name: "impact")

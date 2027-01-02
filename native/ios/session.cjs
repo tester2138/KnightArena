@@ -124,8 +124,8 @@ const server=https.createServer({key:read(dir+'/server.key'),cert:read(dir+'/ser
   res.setHeader('Content-Type','application/javascript');
   return res.end(read('native/ios/probe.js'))
  }
- if(/^\/(?:[a-f0-9]{20}\.bin|dagger-\d+\.png|landing\/media\/flame\.jpg)$/.test(path)&&fs.existsSync('dist'+path)){
-  res.setHeader('Content-Type',path.endsWith('.bin')?'application/octet-stream':path.endsWith('png')?'image/png':'image/jpeg');
+ if(/^\/(?:[a-f0-9]{20}\.bin|hunt-plates\/[a-zA-Z0-9_-]+\.webp|dagger-\d+\.png|landing\/media\/flame\.jpg)$/.test(path)&&fs.existsSync('dist'+path)){
+  res.setHeader('Content-Type',path.endsWith('.bin')?'application/octet-stream':path.endsWith('.webp')?'image/webp':path.endsWith('png')?'image/png':'image/jpeg');
   return fs.createReadStream('dist'+path).pipe(res)
  }
  res.writeHead(404);res.end()

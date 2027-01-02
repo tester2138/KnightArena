@@ -76,6 +76,22 @@
   }
   await until('touch HUD',()=>el('stick').getBoundingClientRect().width>60&&innerWidth>innerHeight);
   await step('city',innerWidth+'x'+innerHeight);
+  // Both CI emulators load this fixture. Exercise the packaged guide on actual WebViews.
+  el('lootCompass').click();
+  const guide=el('lootGuide');
+  if(!guide.open||!phone||!window.daggerTouch)throw Error('Mobile guide inaccessible');
+  const filter=el('lgClass'),original=filter.value;
+  for(const job of ['1','2','3','4',original]){
+   filter.value=job;filter.dispatchEvent(new Event('change'));
+   const plate=guide.querySelector('#lgPortrait .lgPlate');
+   if(!plate||!plate.getBoundingClientRect().width||!el('lgRail').childElementCount)throw Error('Empty guide '+job);
+   const img=new Image();
+   img.src=getComputedStyle(plate).backgroundImage.slice(4,-1).replace(/["']/g,'');
+   await img.decode();
+   if(!img.naturalWidth)throw Error('Missing gear art '+job)
+  }
+  el('lgExit').click();
+  await until('guide closed',()=>!guide.open);
   // An empty button has an intrinsic width before townRadar places it on the first frame.
   await until('city map',()=>el('hud').classList.contains('peace')&&
    el('townMap')?.style.left&&el('townMap').style.width&&el('townMap').getBoundingClientRect().width>0);

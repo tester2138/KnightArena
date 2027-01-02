@@ -8,6 +8,14 @@ const runtime=read('native/device.js');
 const previewBrowser={navigator:{language:'en',userAgent:'Macintosh DaggerMobile/1'},document:{addEventListener(){}},addEventListener(){},window:{}};
 vm.runInNewContext(runtime,previewBrowser);
 assert.equal(previewBrowser.window.daggerTouch,true);
+for(const agent of ['iPhone DaggerMobile/1','Android DaggerMobile/1']){
+ for(const conserve of [true,false,undefined]){
+  const browser={...previewBrowser,navigator:{userAgent:agent},window:{daggerConserve:conserve}};
+  vm.runInNewContext(runtime,browser);
+  assert(browser.window.daggerTouch);
+  assert.equal(browser.window.daggerCompact,conserve===true);
+ }
+}
 for(const text of ['gg','Meet at the bridge','Hep birlikte gidelim','epic'])assert(allowed(text));
 for(const text of ['hTtPs://example.org','kill yourSelf','sİktİr git','f.u.c.k y.o.u'])assert(!allowed(text));
 for(const userAgent of ['iPad','Macintosh','Android 12 Tablet']){

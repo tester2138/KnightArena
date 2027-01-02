@@ -40,7 +40,10 @@ function adaptiveScale(scale,fps,target,active){
 }
 function renderSize(width){
  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
- const auto=Math.min(devicePixelRatio||1,phone?1.25:1.45,(phone?1080:2048)/w)*qualityScale;
+ const mobileHD=phone&&globalThis.daggerTouch&&!globalThis.daggerCompact;
+ // Cap both the long edge and total pixels on tablets and folding screens.
+ const mobileScale=mobileHD?Math.min(1.65,1600/Math.max(w,h),Math.sqrt(1450000/(w*h))):Math.min(1.25,1080/w);
+ const auto=Math.min(devicePixelRatio||1,phone?mobileScale:Math.min(1.45,2048/w))*qualityScale;
  const scale=Math.min(width?width/Math.max(w,h):auto,renderLimit/Math.max(w,h));
  return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))]
 }
