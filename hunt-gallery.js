@@ -415,6 +415,9 @@ function guideStudio(){
    uploadHumans();
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
    figurePass();gl.uniform3f(uniformFor(figures,'sunBox'),0,0,0);
+   // The previous frame's postprocessing pass disables the actor attributes.
+   // Unlike the world pass, the studio has no terrain draw to restore them.
+   for(const a of attrs)gl.enableVertexAttribArray(a);
    drawHumans();draw(dynamic,idx/10);
    const dest=view.getContext('2d');
    dest.clearRect(0,0,W,H);
