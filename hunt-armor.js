@@ -38,7 +38,7 @@ function huntDress(p,r,e,detail,fitted){
  const flare=motion.power*.066;
  const glow=.69+e.weight*.97+.23*pulse+.32*motion.power;
  const H=(x,y,z)=>offset3(neck,head,x,y,z);
- const bar=(a,b,w=.008,col=gold,l=.12,end=w)=>rod(a,b,w,end,col,l,detail&&w>.023?5:3,w>.022);
+ const bar=(a,b,w=.008,col=gold,l=.12,end=w)=>rod(a,b,w,end,col,col===gold&&l>0?.67+.62*l:l,detail&&w>.023?5:3,w>.022);
  const stone=(a,w,col=ink,l=glow)=>{
   const mid=plus(a,chest[1],.14*w);
   bar(plus(a,chest[1],-w*1.6),mid,0,col,l,w);
@@ -194,14 +194,14 @@ function huntDress(p,r,e,detail,fitted){
   }
   if(!fitted)continue;
   // Tapered, overlapping scales. Shifting the ridge gives a moving specular edge.
-  const layers=detail?(fur?9:heavy?5:4):2;
+  const layers=detail?(fur?8:heavy?5:4):2;
   for(let j=0;j<layers;j++){
-   const u=j/layers,h=1.71-u*(fur?.19:.24),x=bulk*.17+.143;
+   const u=j/layers,h=1.71-u*(fur?.19:.24),x=bulk*.17+.143+(fur?.056*sin(29*j):0);
    const X=(a,y,z)=>P(s*a,y,z);
    const A=X(x-.142,h+.036,.112),B=X(x+.083,h-.026,.093);
    const R=X(x+.023,h+.051,.205);
    const tip=X(x+.16+u*.069+(feather?.14:0)+flare,
-    h+(feather?.12-.31*u+.028*sin(v+u*4):fur?-.19:-.11),-.107+.19*u);
+    h+(feather?.12-.31*u+.028*sin(v+u*4):fur?-.16-.085*sin(7*j):-.11),-.107+.19*u);
    const col=fur?cloth:feather&&j%2?gold:plate;
    triangle(A,R,B,col);triangle(R,tip,B,j%2?plate:cloth);
    triangle(A,tip,R,col);triangle(A,X(x+.017,h,-.19),tip,plate);
@@ -209,9 +209,27 @@ function huntDress(p,r,e,detail,fitted){
    if(detail)bar(A,R,.008,gold,.25,.004)
   }
   if(!detail)continue;
+  // Winged diadem, split crown or cowl cords. Use head space even in recoil.
+  if(sun||cut==='phoenix'||cut==='spire'||cut==='ice'){
+   const rays=heavy?5:assassin?2:4;
+   for(let j=0;j<rays;j++){
+    const u=(j+.5)/rays;
+    const root=H(s*.131,.18+u*.081,.129);
+    const tip=H(s*(.113+u*(ranger?.238:heavy?.169:.121)),.32+crown*(1-u*.89),.102-u*.19);
+    const keel=H(s*(.115+u*.098),.317,.122-u*.119);
+    triangle(root,keel,tip,gold,.81);triangle(root,H(s*.173,.231,.019),tip,plate);
+    bar(keel,tip,.006,ink,flicker,.001)
+   }
+  }
+  if(mage||assassin){
+   const A=H(s*.139,.177,.156),B=P(s*.185,1.58,.217),C=P(s*.126,1.287,.248);
+   triangle(A,B,P(s*.26,1.601,.093),cloth);
+   triangle(A,B,C,cloth);bar(A,B,.009,gold,.32);bar(B,C,.007,gold,.28,.003);
+   stone(C,.016)
+  }
   // The ceremonial tabard, the split coat and the archer's leaf skirts.
   const long=mage||cut==='eclipse',rows=long?8:5;
-  const length=long?.97:heavy?.56:assassin?.46:.71;
+  const length=long?.97:heavy?.68:assassin?.54:.78;
   const swing=motion.m.run;
   const panel=(u,w)=>{
    const fold=sin(5*u-v+s*.86),k=u*u;
@@ -225,6 +243,12 @@ function huntDress(p,r,e,detail,fitted){
    suitQuad(a,b,B,A,cloth,-34-c,0,l,.5,u);
    suitQuad(b,d,D,B,heavy?plate:cloth,heavy?-30:-34-c,.5,l,1,u);
    bar(a,A,.007,gold,.34);
+   if(j>1){
+    const crest=plus(B,chest[2],.019);
+    triangle(a,crest,plus(b,chest[2],.006),j%2?plate:cloth);
+    bar(a,crest,.006,gold,.31,.002);
+    bar(crest,d,.005,gold,.21,.002)
+   }
    if(j===rows){bar(A,B,.01,gold);bar(B,D,.01,gold)}
    a=A;b=B;d=D
   }
@@ -321,18 +345,26 @@ function huntDress(p,r,e,detail,fitted){
  for(const s of [-1,1]){
   const at=(u,w)=>{
    const wave=sin(3*t-4*u+s*.62+p.id);
-   return P(s*(.015+.217*w+u*(c===1?.16:.122)+.038*u*wave),1.55-u*(.49+hem*(c===1?.67:.92))+.09*w*u+.11*motion.m.run*u,-.232-.11*u-.11*u*u-.07*u*wave-.36*motion.m.run*u+.04*w*w)
+   return P(s*((detail?.003+w*(.234+u*(assassin?.102:mage?.214:.18))+.019*u*wave*w:.015+.217*w+u*(assassin?.16:.122)+.038*u*wave)),1.55-u*(.49+hem*(c===1?.67:.92))+.12*w*w*u+.11*motion.m.run*u,-.251-.18*u-.11*u*u-.07*u*wave-.36*motion.m.run*u+.04*w*w)
   };
   const rows=detail?9:4;
   for(let i=0;i<rows;i++){
    const a=i/rows,b=(i+1)/rows;
    if(detail){
-    const ridge=u=>plus(at(u,.54),chest[2],-.029-.014*sin(u*11-v));
+    const ridge=u=>plus(at(u,.54),chest[2],-.063-.017*sin(u*11-v));
     suitQuad(at(a,0),ridge(a),ridge(b),at(b,0),cloth,-34-c,0,a,.54,b);
     suitQuad(ridge(a),at(a,1),at(b,1),ridge(b),cloth,-34-c,.54,a,1,b);
-    const stitch=u=>plus(at(u,.58+.23*sin(u*(count+2)+c)),chest[2],-.052);
+    const stitch=u=>plus(at(u,.54+.22*sin(u*(count+2)+c)),chest[2],-.079);
+    const spine=u=>plus(ridge(u),chest[2],-.009);
+    bar(spine(a),spine(b),.006,gold,.27);
+    if(i%2===0){
+     const point=plus(spine(b),chest[2],-.024);
+     triangle(at(a,.05),point,spine(a),plate);
+     bar(at(a,.05),point,.008,gold,.25,.002);
+     bar(at(a,.98),point,.008,gold,.25,.002)
+    }
     bar(stitch(a),stitch(b),.007,gold,.27);
-    if(i%3===1)stone(stitch(a),.013)
+    if(i%3===1)stone(stitch(a),.022)
    }else quad(at(a,0),at(a,1),at(b,1),at(b,0),cloth,-.23);
    bar(at(a,1),at(b,1),.009,gold);
    bar(at(a,.13),at(b,.13),.005,ink,.38+g*.14);

@@ -8,7 +8,7 @@ function huntWeapon(e,T,near,power=0){
  const metal=huntAlloys[code]||(n===7?'#eee8cd':n===3?'#568cc0':'#424559'),dark='#181725',lit='#fff3d2';
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const v=(reduced?0:time)*(1.5+q),pulse=.5+.5*Math.sin(v*2),glow=.7+q*1.15+power*.35+pulse*.18;
- const bar=(a,b,r,col,h=0,end=r)=>rod(a,b,r,end,col,h,r>.019?(near?6:4):3,r>.019);
+ const bar=(a,b,r,col,h=0,end=r)=>rod(a,b,r,end,col,col===gold&&h>0?.61+.63*h:h,r>.019?(near?6:4):3,r>.019);
  const gem=(x,y,z,r,col=ink,h=glow)=>{
   const a=T(x-r*1.5,y,z),b=T(x+r*1.5,y,z),m=T(x,y,z);
   bar(a,m,.001,col,h,r);bar(m,b,r,col,h,.001)
